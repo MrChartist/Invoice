@@ -125,7 +125,8 @@ export function Inventory() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [editing, setEditing] = useState<{ item: StockItem; isNew: boolean } | null>(null);
+  // `?new=1` (the checklist's "Add your first item", the empty POS / table order) opens the new-item form.
+  const [editing, setEditing] = useState<{ item: StockItem; isNew: boolean } | null>(() => (searchParams.get('new') ? { item: blankStockItem(), isNew: true } : null));
   const [adjustId, setAdjustId] = useState<string | null>(null);
   const [ledgerId, setLedgerId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<StockItem | null>(null);

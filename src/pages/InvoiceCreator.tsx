@@ -188,10 +188,15 @@ export function InvoiceCreator() {
     setHasDraft(Boolean(draft && !draft.id && !useInvoiceStore.getState().dirty));
   }, [id, searchParams, navigate]);
 
-  // Keep the sender snapshot populated for brand-new documents.
+  // Keep the sender snapshot populated for brand-new documents. A draft made before the business existed (the store's
+  // first draft is built at boot, before the setup wizard saves the profile) holds a blank sender: refill it, or the
+  // first invoice after the wizard is refused with "Add a sender profile" (loop10 flows). An untouched draft is rebuilt
+  // from the saved settings (GST, design, terms the wizard chose); saved documents keep theirs.
   useEffect(() => {
     const store = useInvoiceStore.getState();
-    if (!store.sender && profiles.length) store.setSender(issuingProfile(profiles, localDb.settings.activeProfile()) ?? profiles[0]);
+    if (store.sender?.companyName?.trim() || store.id || !profiles.length) return;
+    if (!store.dirty) store.newDraft(store.doc_type);
+    if (!useInvoiceStore.getState().sender?.companyName?.trim()) store.setSender(issuingProfile(profiles, localDb.settings.activeProfile()) ?? profiles[0]);
   }, [profiles, id]);
 
   const mrpConfirmed = useRef<string[]>([]); // R9 (RT-A2): MRP lines the owner confirmed ("Sell anyway"), audited on save

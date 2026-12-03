@@ -87,7 +87,8 @@
   min-width: 0;
 }
 .saveBar { display: flex; width: 100%; }
-.mobileBar .saveBar { width: auto; }
+/* On the phone bar Save keeps its label's width (it was halved with the total and read "Sa…"); the total takes the rest. */
+.mobileBar .saveBar { width: auto; flex: 0 1 auto; }
 .saveJoin { display: flex; width: 100%; }
 .saveJoin > :first-child { flex: 1 1 auto; min-width: 0; }
 
