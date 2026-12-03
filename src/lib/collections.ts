@@ -18,6 +18,7 @@ import { round2 } from './invoice-calc';
 import { generateId, getTable, setTable } from './storage';
 import { currentActor, requireAccess } from './access';
 import { isoDay, localDayOf } from './dates';
+import { movedNoCash } from './advance-tax'; // no-cash.ts
 
 export const COLLECTION_NOTES_TABLE = 'collection_notes';
 
@@ -70,7 +71,7 @@ export function idByNameOf(clients: readonly Client[]): Map<string, string> {
   return m;
 }
 
-/** Receipts per party from the payment rows (advance adjustments and write-offs are not money received now). */
+/** Receipts per party from the payment rows (rows that moved no money, `movedNoCash`, are not money received). */
 export function receiptsByParty(
   invoices: readonly InvoiceRecord[],
   payments: readonly (Payment & { client_id?: string; client_name?: string })[],
@@ -81,7 +82,7 @@ export function receiptsByParty(
   const out: PartyReceipt[] = [];
   for (const p of payments) {
     const amount = round2(Number(p.amount) || 0);
-    if (!(amount > 0) || p.advance_id || p.write_off) continue;
+    if (!(amount > 0) || movedNoCash(p)) continue;
     const inv = p.invoice_id ? byId.get(p.invoice_id) : undefined;
     const key = inv ? partyKeyFor(inv.client, idByName) : p.client_id || p.client_name ? partyKeyFor({ id: p.client_id, name: p.client_name ?? '' }, idByName) : '';
     if (key) out.push({ party_key: key, date: isoDay(p.date), amount });

@@ -94,4 +94,19 @@ test('interest: a draft credit note does not reduce the balance; a bill marked P
   assert.equal(withRow.accrued_to, '2026-10-30');
 });
 
+test('collections.receiptsByParty: a no-cash row (gift voucher, exchange, deposit, RA journal) never counts as money received', async () => {
+  const { receiptsByParty } = await import('../src/lib/collections.ts');
+  const inv = bill({ client: { id: 'c1', name: 'Acme' } } as Partial<InvoiceRecord>);
+  const rows = [
+    { id: 'a', invoice_id: 'i1', amount: 100, method: 'Cash', date: '2026-11-01' },
+    { id: 'b', invoice_id: 'i1', amount: 100, method: 'Voucher', date: '2026-11-01', gift_voucher_id: 'gv' },
+    { id: 'c', invoice_id: 'i1', amount: 100, method: 'Exchange', date: '2026-11-01', exchange_purchase_id: 'x' },
+    { id: 'd', invoice_id: 'i1', amount: 100, method: 'Deposit', date: '2026-11-01', deposit_adjustment_id: 'd' },
+    { id: 'e', invoice_id: 'i1', amount: 100, method: 'RA', date: '2026-11-01', ra_journal_id: 'r' },
+  ] as unknown as Payment[];
+  const out = receiptsByParty([inv], rows);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].amount, 100);
+});
+
 // @end
