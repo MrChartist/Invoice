@@ -43,7 +43,7 @@ export interface RealisedFx {
 }
 
 type FxInvoice = Pick<InvoiceRecord, 'currency' | 'exchange_rate'> | null | undefined;
-type FxPayment = Pick<Payment, 'amount'> & Partial<Pick<Payment, 'realised_rate'>>;
+type FxPayment = Pick<Payment, 'amount'> & Partial<Pick<Payment, 'realised_rate' | 'write_off'>>;
 
 /** A usable realised rate: positive and finite, else undefined. */
 export function cleanRate(v: unknown): number | undefined {
@@ -56,7 +56,8 @@ export function cleanRate(v: unknown): number | undefined {
  * (INR invoice, foreign invoice without a rate, or no realised rate on the receipt).
  */
 export function realisedFx(payment: FxPayment, inv: FxInvoice): RealisedFx | null {
-  if (!inv || !isForeignCurrency(inv)) return null;
+  // A write-off received nothing, so it realised no exchange difference (a stray rate is ignored).
+  if (!inv || payment.write_off || !isForeignCurrency(inv)) return null;
   const bookRate = fxRate(inv);
   const realisedRate = cleanRate(payment.realised_rate);
   if (bookRate === null || realisedRate === undefined) return null;

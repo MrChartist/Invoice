@@ -1593,6 +1593,11 @@ export interface NormalizedPurchase {
   importType: '' | 'GOODS' | 'SERVICES';
   /** Additive: the bill's category is not a supply at all (salaries, taxes … — `isNonSupplyCategory`). */
   nonSupply?: boolean;
+  /**
+   * Additive (loop 10 carry): a reverse-charge bill with no tax whose rate is an explicit 0 % (exempt / nil): an exempt
+   * inward supply (Table 5), not 3.1(d). A reverse-charge bill at a positive rate with no tax keeps its 3.1(d) value.
+   */
+  rcmNil?: boolean;
 }
 
 /**
@@ -1629,7 +1634,15 @@ export function normalizePurchase(raw: unknown, filerStateCode: string): Normali
     itcReversalReason: c.itcReversalReason,
     importType: c.importType,
     ...(isNonSupplyCategory(c.category) ? { nonSupply: true } : {}),
+    ...(c.reverseCharge && !(igst + cgst + sgst + c.cess) && rateIsNil(raw) ? { rcmNil: true } : {}),
   };
+}
+
+/** Every line (else the bill) carries an explicit 0 % rate: nil / exempt, not a rate whose tax was left out. */
+function rateIsNil(raw: unknown): boolean {
+  const o = (raw ?? {}) as { lines?: unknown; items?: unknown };
+  const lines = (Array.isArray(o.lines) ? o.lines : Array.isArray(o.items) ? o.items : [o]) as { tax_rate?: unknown; gst_rate?: unknown }[];
+  return lines.length > 0 && lines.every((l) => { const r = l?.tax_rate ?? l?.gst_rate; return r !== undefined && r !== null && r !== '' && Number(r) === 0; });
 }
 
 /** Reversal reasons reported in 3B 4B(1) (permanent); everything else goes to 4B(2). */
@@ -1833,7 +1846,7 @@ export function buildGstr3b(
       rcm.taxable = round2(rcm.taxable + p.taxable);
       add(rcm, p);
       claim(impServices);
-    } else if (p.reverseCharge) {
+    } else if (p.reverseCharge && !p.rcmNil) {
       rcm.taxable = round2(rcm.taxable + p.taxable);
       add(rcm, p);
       claim(availRcm);

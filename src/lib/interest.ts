@@ -258,6 +258,10 @@ export function computeInterest(
     .map((e) => ({ day: dayNo(e.day), amount: e.amount }))
     .sort((a, b) => a.day - b.day);
 
+  // Marked Paid with no rows covering it (legacy / hand-set status): the date it was paid is not stored, so no
+  // interest is worked out at all rather than running to today.
+  if (inv.status === 'Paid' && events.reduce((s, e) => s + e.amount, 0) < principal - 0.004) return { ...empty('nothing_due', principal), settled: true, outstanding: 0 };
+
   let balance = principal;
   let ei = 0;
   let clearedDay: number | undefined;
@@ -359,7 +363,8 @@ export function interestInputFor(
     payments: payments
       .filter((p) => p.invoice_id === invoice.id)
       .map((p) => ({ date: p.date, amount: p.amount })),
-    credits: creditNotesFor(invoice.id, links, allInvoices).map((c) => ({
+    // A draft note has not reduced anything yet (creditNotesFor skips only cancelled ones).
+    credits: creditNotesFor(invoice.id, links, allInvoices).filter((c) => c.status !== 'Draft').map((c) => ({
       date: c.issue_date,
       amount: Math.max(receivableTotal(c), 0),
     })),

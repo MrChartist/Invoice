@@ -127,7 +127,7 @@ export function computeTiles(data: TileData, today: string = localDayOf(new Date
     receivables: { outstanding: round2(sum.outstanding), overdue: round2(sum.overdueAmount), overdueCount: sum.overdueCount },
     payables: { due: round2(open.reduce((s, p) => s + num(p.total) - num(p.amount_paid), 0)), bills: open.length },
     cashBank: { cash: accountBalanceAt(vouchers, b.openings, 'cash', today), bank: accountBalanceAt(vouchers, b.openings, 'bank', today) },
-    gstDue: { month, payable: round2(Math.max(gst.netPayable, 0)), cess: round2(num(gst.outputCess)) },
+    gstDue: { month, payable: round2(Math.max(gst.netPayableNet ?? gst.netPayable, 0)), cess: round2(num(gst.outputCess)) },
     topItems: topItems(b.invoices, fyStart, today),
     lowStock: (data.stock ?? []).filter((s) => s.isLow).slice(0, 5).map(({ name, qty, unit, reorder }) => ({ name, qty, unit, reorder })),
     branches: branchSummary(data.branches, b.invoices, purchases, fyStart, today),

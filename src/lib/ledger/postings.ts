@@ -689,7 +689,9 @@ export function buildLedger(input: LedgerInput): Ledger {
     const bill = (t as { netting_id?: unknown }).netting_id && t.exchange_purchase_id ? input.purchases.find((x) => x.id === t.exchange_purchase_id) : undefined;
     return bill ? normalizePurchase(bill, input.vendors)?.party : undefined;
   };
-  for (const t of input.transactions) if (!isAdvanceAdjustment(t) && !allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id))) push(receiptVoucher(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0, gvAcc, riderAcc, netParty(t)));
+  // A write-off on a since-cancelled bill moved no money and clears nothing (Receivables leaves it out too).
+  const woCancelled = (t: Payment) => !!t.write_off && invById.get(t.invoice_id)?.status === 'Cancelled';
+  for (const t of input.transactions) if (!isAdvanceAdjustment(t) && !woCancelled(t) && !allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id))) push(receiptVoucher(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0, gvAcc, riderAcc, netParty(t)));
   // R6-C2: the voucher posts the money, but the customer's TDS on the bill it clears is booked here, as for an invoice receipt.
   for (const t of input.transactions) if (allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id)) && (tds.get(String(t.id)) ?? 0) > 0) push(voucherTdsJournal(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0));
   for (const m of advanceMovements(input.advances ?? [], input.transactions, input.invoices)) {

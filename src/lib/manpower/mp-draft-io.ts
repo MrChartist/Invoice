@@ -61,6 +61,7 @@ export function billMonth(month: string, siteIds?: readonly string[], again = fa
   out.skipped.push(...loadMusters(month).filter((m) => billed(m) && !keep(m) && (!siteIds || siteIds.includes(m.site_id))).map((m) => sites.find((s) => s.id === m.site_id)?.mp.code ?? m.site_id));
   const plans = planMonth(month, keep).filter(mine);
   return withTablesRollback(['invoices', 'series_counters'], () => {
+    const drafts: InvoiceRecord[] = [];
     for (const p of plans) {
       const label = p.sites.map((s) => s.mp.code).join(', ');
       const client: Client = { ...blankClient(), ...localDb.clients.getById(p.client_id) };
@@ -69,11 +70,12 @@ export function billMonth(month: string, siteIds?: readonly string[], again = fa
       const patch = mpRegimePatch({ items: p.items, mp: p.mp }, p.regime);
       const draft = buildBillDraft({ ...base, ...patch, id: generateId(), issue_date: p.date, ...(p.sites.length === 1 ? { cost_centre_id: p.sites[0].id } : {}) }, client, patch.items ?? p.items, sender);
       const tds = clientTds(client, p.date, draft.taxable_value ?? p.taxable, all, ours);
-      const saved = localDb.invoices.save({ ...draft, mp: { ...draft.mp, ...(tds ? { tds } : {}), ...(settings.print_tds && tds ? { tds_print: true } : {}) } });
-      out.invoices.push(saved);
+      drafts.push({ ...draft, mp: { ...draft.mp, ...(tds ? { tds } : {}), ...(settings.print_tds && tds ? { tds_print: true } : {}) } });
       const h = gstTdsHint(client, p.regime.regime, p.taxable, p.date);
       if (h) out.hints.push(`${label}: ${h}`);
     }
+    // One write of the invoices table for the month (the batch-issuing rule), not a loop of `save`.
+    out.invoices.push(...localDb.invoices.saveMany(drafts));
     return out;
   });
 }

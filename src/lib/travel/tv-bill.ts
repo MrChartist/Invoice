@@ -44,6 +44,10 @@ export function tripLines(name: string, regime: NonNullable<InvoiceRecord['tv']>
     });
     items.unshift(main);
     for (const b of rest) refs.set(b.id, main.id);
+  } else if (items.length) {
+    // No margin left over the pass-through lines: the other bookings are billed on this invoice too (no line of their
+    // own), so they point at its first line and never show unbilled.
+    for (const b of rest) refs.set(b.id, items[0].id);
   }
   return { items, refs };
 }

@@ -591,14 +591,15 @@ export const localDb = {
       const target = peekTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === input.invoiceId);
       // QA-3 F3: money is received only against a revenue document type. A receipt on a quotation,
       // proforma or delivery challan would be missing from every total (an advance against a quote goes
-      // through Advances). Only the type is judged here: a receipt on a cancelled bill stays tracked and a
+      // through Advances). Only the type is judged here (a cancelled bill is refused below; rows recorded before it was cancelled stay tracked) and a
       // pending draft gets the approval message below. Opening bills have no invoice row.
       if (target && !isRevenueDoc({ doc_type: target.doc_type, status: 'Sent' })) {
         throw new Error('Payments are recorded against invoices only. For money received against this document, record an advance receipt for the customer.');
       }
+      if (target?.status === 'Cancelled') throw new Error('This invoice is cancelled.');
       // Realised rate (6.19): only on a foreign-currency invoice; amount stays in that currency.
       const realised = Number(input.realisedRate);
-      if (realised > 0 && Number.isFinite(realised) && (target?.currency || 'INR').toUpperCase() !== 'INR') {
+      if (realised > 0 && Number.isFinite(realised) && !payment.write_off && (target?.currency || 'INR').toUpperCase() !== 'INR') {
         payment.realised_rate = realised;
       }
       const overridden = target ? assertUnlocked(target, 'pay') === 'overridden' : false;
@@ -639,7 +640,7 @@ export const localDb = {
       if (idx < 0) return undefined;
       const row = rows[idx];
       const target = getTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === row.invoice_id);
-      if (!target || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
+      if (!target || row.write_off || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
       const value = Number(rate);
       const next: Payment = { ...row };
       if (value > 0 && Number.isFinite(value)) next.realised_rate = value;
