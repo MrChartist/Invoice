@@ -179,9 +179,8 @@ export function invoiceAmounts(source: InvoiceRecord): InvoiceAmounts {
   const tax = round2(Math.max(num(inv.tax_amount), cgst + sgst + igst));
   const otherTax = round2(Math.max(0, tax - cgst - sgst - igst));
   const chargesTaxed = chargesAreTaxed(source);
-  const charges = chargesTaxed
-    ? round2(Math.max(num(inv.shipping), 0) + num(inv.other_charges))
-    : round2(num(inv.shipping) + num(inv.other_charges));
+  // Shipping is never negative in the calculator, taxed or not.
+  const charges = round2(Math.max(num(inv.shipping), 0) + num(inv.other_charges));
   const cess = round2(num(inv.cess_amount));
   const tcs = round2(num(inv.tcs_amount));
   const parts = round2(taxable + tax + (chargesTaxed ? 0 : charges) + cess + tcs);

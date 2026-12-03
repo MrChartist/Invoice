@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateInvoice, type CalcInput } from '../src/lib/invoice-calc.ts';
-import type { InvoiceItem } from '../src/types/invoice.ts';
+import { calculateInvoice, lineNetAmount, untaxedCharges, type CalcInput } from '../src/lib/invoice-calc.ts';
+import type { InvoiceItem, InvoiceRecord } from '../src/types/invoice.ts';
 
 function item(over: Partial<InvoiceItem>): InvoiceItem {
   return { id: 'x', name: 'n', type: 'Service', quantity: 1, rate: 0, amount: 0, tax_rate: 0, ...over };
@@ -241,4 +241,54 @@ test('R2-B3: unselected optional / alternative quotation lines stay out of every
   assert.equal(t.taxable_value, 1260);
   const sel = calculateInvoice({ ...base, items: [item('a'), item('opt', { optional: true, selected: true })] });
   assert.equal(sel.subtotal, 2000);
+});
+
+/* ── loop10-calc edge cases ────────────────────────────────────────── */
+test('inclusive: a negative (return) line backs out like its positive mirror', () => {
+  const t = calculateInvoice(input([item({ quantity: -1, rate: 118, tax_rate: 18 })], { price_includes_tax: true, gst_mode: 'CGST_SGST' }));
+  assert.equal(t.taxable_value, -100);
+  assert.equal(t.tax_amount, -18);
+  assert.equal(t.cgst_amount, -9);
+  assert.equal(t.total, -118);
+  const pos = calculateInvoice(input([item({ quantity: 1, rate: 1400, tax_rate: 28, cess_rate: 12 })], { price_includes_tax: true }));
+  const neg = calculateInvoice(input([item({ quantity: -1, rate: 1400, tax_rate: 28, cess_rate: 12 })], { price_includes_tax: true }));
+  assert.deepEqual([neg.taxable_value, neg.tax_amount, neg.cess_amount], [-pos.taxable_value, -pos.tax_amount, -pos.cess_amount]);
+});
+
+test('inclusive: a fixed cess larger than the line never produces negative GST', () => {
+  const t = calculateInvoice(input([item({ quantity: 1, rate: 10, tax_rate: 28, cess_per_unit: 20 })], { price_includes_tax: true }));
+  assert.ok(t.tax_amount >= 0, `GST ${t.tax_amount} must not be negative`);
+  assert.equal(t.taxable_value + t.tax_amount + t.cess_amount, 10, 'the line still reconciles to what was typed');
+});
+
+test('TDS on taxable value includes untaxed freight, so toggling charges_taxable does not move it', () => {
+  const items = [item({ quantity: 1, rate: 1000, tax_rate: 18 })];
+  const untaxed = calculateInvoice(input(items, { shipping: 500, tds_enabled: true, tds_rate: 2 }));
+  const taxed = calculateInvoice(input(items, { shipping: 500, charges_taxable: true, tds_enabled: true, tds_rate: 2 }));
+  assert.equal(untaxed.tds_amount, 30);
+  assert.equal(taxed.tds_amount, 30);
+  // a negative other charge (a discount after tax) reduces the base too
+  assert.equal(calculateInvoice(input(items, { other_charges: -100, tds_enabled: true, tds_rate: 10 })).tds_amount, 90);
+});
+
+test('lineNetAmount: receipt / display / bill line values match the calculator to the paisa', async () => {
+  const { billMessage } = await import('../src/lib/pos-display.ts');
+  const { receiptLines } = await import('../src/lib/escpos.ts');
+  const it = item({ name: 'Soap', quantity: 1, rate: 10.5, discount_percent: 5 });
+  const calc = calculateInvoice(input([it]));
+  assert.equal(calc.lines[0].taxable, 9.97, '0.525 discount rounds to 0.53');
+  assert.equal(lineNetAmount(it), 9.97);
+  const shown = billMessage({ items: [it], total: 9.97 }) as { lines: { amount: number }[] };
+  assert.equal(shown.lines[0].amount, 9.97);
+  const rec = { doc_type: 'INVOICE', invoice_number: 'X', issue_date: '2026-04-01', items: [it], subtotal: 10.5, discount_amount: 0.53, total: 9.97 } as unknown as InvoiceRecord;
+  const printed = receiptLines(rec, { companyName: 'Shop' }, 32 as never).join('\n');
+  assert.match(printed, /9\.97/);
+  assert.doesNotMatch(printed, /9\.98/);
+});
+
+test('untaxedCharges reads a stored negative shipping as 0, like the calculator', () => {
+  const rec = { shipping: -10, other_charges: 5 };
+  const calc = calculateInvoice(input([item({ quantity: 1, rate: 100 })], rec));
+  assert.equal(calc.total, 105);
+  assert.equal(untaxedCharges(rec), 5);
 });

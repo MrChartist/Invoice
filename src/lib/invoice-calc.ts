@@ -417,6 +417,16 @@ export function isExcludedLine(item: Pick<InvoiceItem, 'optional' | 'alt_group' 
   return !!item && (!!item.optional || !!(item.alt_group ?? '').trim()) && !item.selected;
 }
 
+/**
+ * A line's amount after its own discount (steps 1-2), exactly as the calculator works it out:
+ * gross to the paisa first, then the discount. Receipts / displays that print a line value use
+ * this, so they never differ by a paisa from the invoice (10.5 less 5% is 9.97, not 9.98).
+ */
+export function lineNetAmount(item: Pick<InvoiceItem, 'quantity' | 'rate' | 'discount_percent'>): number {
+  const gross = mulRound2(num(item.quantity), num(item.rate));
+  return round2(gross - pctOf(gross, Math.min(Math.max(num(item.discount_percent), 0), 100)));
+}
+
 export function calculateInvoice(input: CalcInput): CalcTotals {
   const items = (input.items ?? []).filter((i) => !isExcludedLine(i));
   const fallbackRate = num(input.tax_rate);
@@ -480,8 +490,12 @@ export function calculateInvoice(input: CalcInput): CalcTotals {
     if (inclusive && (l.tax_rate > 0 || l.cess_rate > 0 || fixedCess > 0)) {
       // `net` already contains GST + cess: back-calculate, then let GST absorb
       // the paise drift so taxable + gst + cess == net exactly.
-      taxable = backOutPct(Math.max(net - fixedCess, 0), l.tax_rate + l.cess_rate);
+      // A negative (return) line backs out like its positive mirror; a fixed cess larger than the
+      // line takes the whole amount and leaves no GST (never a negative GST on a positive line).
+      const base = round2(net - fixedCess);
+      taxable = backOutPct(net < 0 ? Math.min(base, 0) : Math.max(base, 0), l.tax_rate + l.cess_rate);
       cess = round2(pctOf(taxable, l.cess_rate) + fixedCess);
+      if (Math.abs(cess) > Math.abs(net)) cess = net;
       tax = round2(net - taxable - cess);
     } else {
       taxable = net;
@@ -540,7 +554,9 @@ export function calculateInvoice(input: CalcInput): CalcTotals {
 
   // TDS is a deduction from what the customer pays; it never changes `total`.
   const tdsRate = input.tds_enabled ? Math.max(num(input.tds_rate), 0) : 0;
-  const tdsBase = input.tds_on_taxable === false ? total : taxable_value;
+  // "On taxable value" = the value before GST: untaxed freight / other charges are part of it too,
+  // so the TDS does not move when `charges_taxable` is toggled.
+  const tdsBase = input.tds_on_taxable === false ? total : round2(taxable_value + (charges_line ? 0 : chargesBase));
   const tds_amount = pctOf(tdsBase, tdsRate);
   const payable = round2(total - tds_amount);
 
@@ -622,7 +638,8 @@ export function chargesAreTaxed(rec: Partial<Pick<InvoiceRecord, 'charges_taxabl
 
 /** Shipping + other charges of a stored record that sit OUTSIDE its taxable value (0 when they were taxed). */
 export function untaxedCharges(rec: Partial<Pick<InvoiceRecord, 'charges_taxable' | 'shipping' | 'other_charges'>>): number {
-  return chargesAreTaxed(rec) ? 0 : round2(num(rec.shipping) + num(rec.other_charges));
+  // Shipping is never negative in the calculator (step 6), so a stored negative one is read as 0 here too.
+  return chargesAreTaxed(rec) ? 0 : round2(Math.max(num(rec.shipping), 0) + num(rec.other_charges));
 }
 
 /**

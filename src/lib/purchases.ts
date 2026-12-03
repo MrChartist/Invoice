@@ -10,7 +10,7 @@ import { currentActor, requireAccess } from './access';
 import { checkDocRight } from './rights';
 import type { PurchaseLine, PurchaseRecord } from '../types/purchases';
 import type { GstMode, InvoiceItem } from '../types/invoice';
-import { calculateInvoice, num, round2 } from './invoice-calc';
+import { calculateInvoice, lineNetAmount, num, round2 } from './invoice-calc';
 import { generateId, getTable, setTable } from './storage';
 import { assertUnlocked, type LockAction } from './period-lock';
 import { releaseAttachments, releaseDropped } from './attachments';
@@ -79,7 +79,7 @@ function toItem(l: PurchaseLine): InvoiceItem {
     tax_rate: num(l.tax_rate),
     // R9 (RT-A4): the line discount typed on the bill reduces the taxable value; free units (`free_qty`) add none.
     ...(num(l.discount_percent) > 0 ? { discount_percent: Math.min(num(l.discount_percent), 100) } : {}),
-    amount: round2(num(l.quantity) * num(l.rate) * (1 - Math.min(Math.max(num(l.discount_percent), 0), 100) / 100)),
+    amount: lineNetAmount(l),
   };
 }
 
