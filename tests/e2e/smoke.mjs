@@ -146,6 +146,7 @@ const browser = await chromium.launch();
  * when shown, else pick it from More (the menu row is a menuitemradio with the same name).
  */
 async function openTab(page, name) {
+  await page.locator('main [role="tab"]').first().waitFor();
   const tab = page.locator('main').getByRole('tab', { name, exact: true });
   if (await tab.count()) return tab.first().click();
   await page.locator('main [data-tab-more] button').first().click();
