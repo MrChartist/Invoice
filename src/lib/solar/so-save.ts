@@ -9,6 +9,7 @@ import { requireAccess } from '../access';
 import { assertUnlocked } from '../period-lock';
 import { soT } from '../../i18n/areas/solar-r22a';
 import type { SolarJob } from '../../types/solar-r22';
+import type { StockItem } from '../inventory';
 import { cleanJob, jobHasDocuments, validateJob, type SoDoc } from './so-job';
 import { SO_TABLES } from './so-shared';
 
@@ -37,6 +38,16 @@ export function deleteSolarJob(id: string): void {
   const j = all.find((x) => x.id === id);
   if (!j) throw new Error(soT('eNoJob'));
   if (jobHasDocuments(id, getTable<SoDoc>(KEYS.invoices))) throw new Error(soT('eBilled'));
+  // QA26 W6: an advance received for the job (refund or re-tag it first) keeps the job.
+  if (getTable<{ so?: { job_id?: string } }>('advances').some((a) => a?.so?.job_id === id)) throw new Error(soT('eBilled'));
   assertUnlocked(lockOf(j), 'delete');
   setTable(SO_TABLES.jobs, all.filter((x) => x.id !== id));
+}
+
+/** QA26 W4: tag a stock item as a solar component (`StockItem.so`: role, Wp, DCR) so a kit's kWp reads from its BOM. */
+export function tagSolarItem(itemId: string, so: StockItem['so']): void {
+  requireAccess('master.edit');
+  const all = getTable<StockItem>('stock_items');
+  if (!all.some((i) => i.id === itemId)) return;
+  setTable('stock_items', all.map((i) => (i.id === itemId ? ({ ...i, so: so?.role ? so : undefined } as StockItem) : i)));
 }

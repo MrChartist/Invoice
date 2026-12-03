@@ -58,9 +58,11 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       built / moved note; `ROADMAP.md` status. Core 3,289.2 kB, first paint 179.7, Hindi pack 396.0.
 
 ### 3. QA round on Round 22
-- [ ] Audit Round 22 the way QA round 25 audited fuel (`docs/prd/qa-round-25.md` shape): money twice / never, GST split,
+- [x] Audit Round 22 the way QA round 25 audited fuel (`docs/prd/qa-round-25.md` shape): money twice / never, GST split,
       registry and backup coverage, sync, recycle bin, Hindi, phone width. Write `docs/prd/qa-round-26.md`, fix every
       W-item that is code, re-verify.
+      Done: `docs/prd/qa-round-26.md` W1–W6 (P0 double bill, P1 advance-edit share, discount / inclusive split, kit
+      tagging; P2 advances column, delete guard) fixed; `tests/qa26-solar.test.ts`; 4,366 green; core 3,290.1 kB.
 
 ### 4. Open backlog rows still open in code
 - [x] Already done in code (`hs-units-import.ts`): PENDING #2 society unit import (CSV / XLSX, `import_runs` kind `society_units`).

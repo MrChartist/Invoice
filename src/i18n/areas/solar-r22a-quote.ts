@@ -13,6 +13,7 @@ export const soQT = defineArea(
     panel: 'Solar contract (supply with installation)', lede: 'Splits the contract into two lines: the kit at the goods share and installation at the service share. Other lines join the contract unless marked "Separate supply"; pure-agent lines never join.',
     withInstall: 'Supplied with installation (70:30 split)', standalone: 'Without installation each line takes its own slab: panels 8541 at 5 %, inverter 8504 at 18 %, structure 7308 at 18 %, installation 9954 at 18 %.',
     amount: 'Contract amount (₹)', apply: 'Split into two lines', separate: 'Separate supply', reason: 'Reason', joins: '{n} lines join the contract.', applied: 'Split: goods {g}, installation {s}.', current: 'On this bill: contract {g}, rule of {d}.',
+    tagLede: 'The kit\'s parts: tick the panels and type their rating (Wp) to read the kWp from the kit.', wp: 'Wp', dcr: 'DCR', isModule: 'Panel',
   } as const,
   {
     price: 'अनुबंध मूल्य (₹)', basis: 'मूल्य', basisList: 'GST सहित,GST रहित', kit: 'सिस्टम किट', noKit: 'कोई किट नहीं (kWp लिखें)', jobOpt: 'जॉब', noJob: 'कोई जॉब नहीं',
@@ -22,5 +23,6 @@ export const soQT = defineArea(
     panel: 'सोलर अनुबंध (इंस्टॉलेशन सहित आपूर्ति)', lede: 'अनुबंध को दो लाइनों में बाँटता है: माल के हिस्से पर किट और सेवा के हिस्से पर इंस्टॉलेशन। बाकी लाइनें अनुबंध में जुड़ती हैं जब तक "अलग आपूर्ति" न हों; प्योर-एजेंट लाइनें कभी नहीं जुड़तीं।',
     withInstall: 'इंस्टॉलेशन सहित आपूर्ति (70:30 बँटवारा)', standalone: 'इंस्टॉलेशन के बिना हर लाइन अपनी दर पर: पैनल 8541 पर 5 %, इन्वर्टर 8504 पर 18 %, स्ट्रक्चर 7308 पर 18 %, इंस्टॉलेशन 9954 पर 18 %।',
     amount: 'अनुबंध राशि (₹)', apply: 'दो लाइनों में बाँटें', separate: 'अलग आपूर्ति', reason: 'कारण', joins: '{n} लाइनें अनुबंध में जुड़ती हैं।', applied: 'बँटवारा: माल {g}, इंस्टॉलेशन {s}।', current: 'इस बिल पर: अनुबंध {g}, {d} का नियम।',
+    tagLede: 'किट के हिस्से: पैनलों पर टिक करें और उनकी रेटिंग (Wp) लिखें, ताकि kWp किट से पढ़ा जाए।', wp: 'Wp', dcr: 'DCR', isModule: 'पैनल',
   },
 );

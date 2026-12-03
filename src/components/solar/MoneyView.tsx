@@ -17,6 +17,7 @@ import { jobMoney } from '../../lib/solar/so-job';
 import { milestonesDue, moneyBuckets, MONEY_BUCKETS, soAdvanceTax } from '../../lib/solar/so-bill';
 import { isSplit, soSplit } from '../../lib/solar/so-split';
 import { billJob, receiveJobAdvance } from '../../lib/solar/so-issue-io';
+import { loadAdvances } from '../../lib/advances';
 import { loadSolarJobs } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
 import { kwp, num, row, rupees } from '../../lib/solar/so-fmt';
@@ -38,7 +39,9 @@ export default function MoneyView({ notify }: SoViewProps) {
   const today = todayInput();
   const data = useMemo(() => {
     void tick;
-    return { jobs: loadSolarJobs().filter((j) => j.status !== 'cancelled'), money: jobMoney(localDb.invoices.getAll()), names: new Map(localDb.clients.getAll().map((c) => [c.id ?? '', c.name])) };
+    const adv = new Map<string, number>();
+    for (const a of loadAdvances()) if (a.so?.job_id) adv.set(a.so.job_id, Math.round(((adv.get(a.so.job_id) ?? 0) + a.amount) * 100) / 100);
+    return { adv, jobs: loadSolarJobs().filter((j) => j.status !== 'cancelled'), money: jobMoney(localDb.invoices.getAll()), names: new Map(localDb.clients.getAll().map((c) => [c.id ?? '', c.name])) };
   }, [tick]);
   const b = moneyBuckets(data.jobs, data.money, !!s.collect_after_subsidy, today, s.stuck_days.inspection ?? 30);
   const labels = soBT('buckets').split(',');
@@ -49,7 +52,7 @@ export default function MoneyView({ notify }: SoViewProps) {
     const sp = soSplit(amt ?? 0, basis, today);
     if (!amt || !isSplit(sp)) throw new Error(soQT('ask'));
     const r = billJob({ job: j, split: sp, basis, kwp: j.dc_kwp, date: today });
-    return soBT('billed', { n: r.invoice.invoice_number, a: rupees(r.adjusted) });
+    return [soBT('billed', { n: r.invoice.invoice_number, a: rupees(r.adjusted) }), ...r.failed].join(' ');
   });
   const receive = (id: string) => run(() => {
     const a = receiveJobAdvance(data.jobs.find((x) => x.id === id)!, { amount: adv ?? 0, date: today, method: 'Bank transfer' });
@@ -69,7 +72,7 @@ export default function MoneyView({ notify }: SoViewProps) {
       {data.jobs.length ? (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
-            <thead><tr><th>{soT('client')}</th><th>{soT('billed')}</th><th>{soT('paid')}</th><th>{soT('due')}</th><th /></tr></thead>
+            <thead><tr><th>{soT('client')}</th><th>{soBT('advances')}</th><th>{soT('billed')}</th><th>{soT('paid')}</th><th>{soT('due')}</th><th /></tr></thead>
             <tbody>
               {data.jobs.map((j) => {
                 const m = data.money.get(j.id);
@@ -77,11 +80,11 @@ export default function MoneyView({ notify }: SoViewProps) {
                 return [
                   <tr key={j.id} data-so-money-job={j.id}>
                     <td>{data.names.get(j.client_id) ?? ''}<br /><span className={controls.hint}>{j.consumer_no} · {kwp(j.dc_kwp)}</span></td>
-                    <td>{rupees(m?.billed ?? 0)}</td><td>{rupees(m?.paid ?? 0)}</td><td>{rupees(m?.due ?? 0)}</td>
+                    <td>{rupees(data.adv.get(j.id) ?? 0)}</td><td>{rupees(m?.billed ?? 0)}</td><td>{rupees(m?.paid ?? 0)}</td><td>{rupees(m?.due ?? 0)}</td>
                     <td><button type="button" className={sm(controls.btnOutline)} onClick={() => setOpen(open === j.id ? '' : j.id)}>{soT('open')}</button></td>
                   </tr>,
                   open === j.id && (
-                    <tr key={`${j.id}-x`}><td colSpan={5}>
+                    <tr key={`${j.id}-x`}><td colSpan={6}>
                       <div style={row}>
                         <In label={soBT('contract')} type="number" value={amt} onChange={(v) => setAmt(num(v))} attr="contract" />
                         <Pick label={soQT('basis')} value={basis} ids={BASES} name={(x) => soQT('basisList').split(',')[BASES.indexOf(x as 'inclusive')]} onChange={(v) => setBasis(v as 'inclusive')} />

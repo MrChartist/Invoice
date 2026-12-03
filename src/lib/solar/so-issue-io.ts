@@ -18,6 +18,8 @@ import { blankClient, makeDraft, senderStateCode } from '../../store/invoice-def
 import { contractLines, splitSnap, type SoSplit } from './so-split';
 import { soAdvanceTax } from './so-bill';
 import { soDefaultsFor } from './so-settings';
+import { jobHasDocuments } from './so-job';
+import { soT } from '../../i18n/areas/solar-r22a';
 
 export interface ContractIn { job: SolarJob; split: SoSplit; basis: 'inclusive' | 'exclusive'; kit?: { name: string; hsn?: string }; kwp: number; date: string }
 
@@ -52,18 +54,25 @@ export function jobAdvances(jobId: string): AdvanceRecord[] {
 }
 
 /** B1: bill the job (one write), then adjust its open advances against the bill, oldest first. */
-export function billJob(q: ContractIn): { invoice: InvoiceRecord; adjusted: number } {
+export function billJob(q: ContractIn): { invoice: InvoiceRecord; adjusted: number; failed: string[] } {
+  // QA26 W2: a job with a live bill is not billed again (cancel it first); a failed adjustment never re-runs the bill.
+  if (jobHasDocuments(q.job.id, localDb.invoices.getAll().filter((d) => d.doc_type !== 'QUOTATION' && d.status !== 'Draft'))) throw new Error(soT('eBilled'));
   const [invoice] = localDb.invoices.saveMany([contractDoc('INVOICE', q, {})]);
+  const failed: string[] = [];
   const mine = new Set(jobAdvances(q.job.id).map((a) => a.id));
   let adjusted = 0;
   for (const o of openAdvancesFor(invoice.client, loadAdvances(), localDb.payments.getAll(), localDb.invoices.getAll()).filter((x) => mine.has(x.advance.id))) {
     const inv = localDb.invoices.getById(invoice.id);
     const amount = Math.min(o.balance.open, inv ? invoiceOpen(inv) : 0);
     if (!(amount > 0.004)) break;
-    applyAdvance({ advanceId: o.advance.id, invoiceId: invoice.id, amount: Math.round(amount * 100) / 100, date: q.date > o.advance.date ? q.date : o.advance.date });
-    adjusted += amount;
+    try {
+      applyAdvance({ advanceId: o.advance.id, invoiceId: invoice.id, amount: Math.round(amount * 100) / 100, date: q.date > o.advance.date ? q.date : o.advance.date });
+      adjusted += amount;
+    } catch (e) {
+      failed.push(`${o.advance.number}: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
-  return { invoice, adjusted: Math.round(adjusted * 100) / 100 };
+  return { invoice, adjusted: Math.round(adjusted * 100) / 100, failed };
 }
 
 /** B1: an advance for the job, taxed on the service share at its rate (none when the date has no deemed split). */

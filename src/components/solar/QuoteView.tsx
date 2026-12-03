@@ -14,7 +14,7 @@ import { todayInput } from '../../lib/utils';
 import { cfaFor, kitKwp, type CfaReason } from '../../lib/solar/so-cfa';
 import { isSplit, soSplit } from '../../lib/solar/so-split';
 import { makeQuotation } from '../../lib/solar/so-issue-io';
-import { loadSolarJobs } from '../../lib/solar/so-save';
+import { loadSolarJobs, tagSolarItem } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
 import { SO_SEGMENTS, specialFor } from '../../lib/solar/so-job';
 import { kwp as fmtKwp, num, row, rupees } from '../../lib/solar/so-fmt';
@@ -31,10 +31,12 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export default function QuoteView({ notify }: SoViewProps) {
   useT();
+  const [tick, setTick] = useState(0);
   const data = useMemo(() => {
+    void tick;
     const items = getTable<StockItem>('stock_items');
     return { jobs: loadSolarJobs().filter((j) => j.status !== 'cancelled'), items, kits: items.filter((i) => i.kit), boms: getTable<Bom>('boms'), names: new Map(localDb.clients.getAll().map((c) => [c.id ?? '', c.name])) };
-  }, []);
+  }, [tick]);
   const s = soDefaultsFor(localDb.settings.get().solar_kind);
   const date = todayInput();
   const [jobId, setJobId] = useState('');
@@ -71,6 +73,7 @@ export default function QuoteView({ notify }: SoViewProps) {
         <In label={soQT('price')} type="number" value={price} onChange={(v) => setPrice(num(v))} attr="price" />
         <Pick label={soQT('basis')} value={basis} ids={BASES} name={(x) => soQT('basisList').split(',')[BASES.indexOf(x as 'inclusive')]} onChange={(v) => setBasis(v as 'inclusive')} />
       </div>
+      {kit && <KitParts kitId={kit.id} items={data.items} boms={data.boms} onTag={(id, so) => { tagSolarItem(id, so); setKw(undefined); setTick((t) => t + 1); }} />}
       {split && !ok && <p className={controls.hint}>{soQT('ask')}</p>}
       {ok && (
         <div className={surface.tableWrap}>
@@ -88,6 +91,29 @@ export default function QuoteView({ notify }: SoViewProps) {
       )}
       {cfa.reason && kwp > 0 && <p className={controls.hint}>{soQT(WHY[cfa.reason])}</p>}
       <button type="button" className={controls.btnPrimary} disabled={!ok} onClick={make} data-so-make-quote>{soQT('make')}</button>
+    </div>
+  );
+}
+
+/** QA26 W4: the kit's BOM parts, each tickable as a panel with its Wp and DCR (saved on the stock item as `so`). */
+function KitParts({ kitId, items, boms, onTag }: { kitId: string; items: readonly StockItem[]; boms: readonly Bom[]; onTag: (id: string, so: StockItem['so']) => void }) {
+  const bom = boms.find((b) => b.item_id === kitId && b.is_default) ?? boms.find((b) => b.item_id === kitId);
+  const parts = (bom?.components ?? []).map((c) => ({ c, it: items.find((i) => i.id === c.item_id) })).filter((x) => x.it);
+  if (!parts.length) return null;
+  return (
+    <div data-so-kit-parts>
+      <p className={controls.hint}>{soQT('tagLede')}</p>
+      {parts.map(({ c, it }) => {
+        const so = it!.so;
+        const mod = so?.role === 'module';
+        return (
+          <div key={c.id} style={row}>
+            <label className={controls.check}><input type="checkbox" checked={mod} onChange={(e) => onTag(it!.id, e.target.checked ? { role: 'module', wp: so?.wp, dcr: so?.dcr } : undefined)} data-so-part-module={it!.id} /> {soQT('isModule')}: {it!.name} × {c.qty}</label>
+            {mod && <In label={soQT('wp')} type="number" value={so?.wp} onChange={(v) => onTag(it!.id, { ...so!, wp: num(v) })} attr={`wp-${it!.id}`} />}
+            {mod && <label className={controls.check}><input type="checkbox" checked={!!so?.dcr} onChange={(e) => onTag(it!.id, { ...so!, dcr: e.target.checked || undefined })} /> {soQT('dcr')}</label>}
+          </div>
+        );
+      })}
     </div>
   );
 }

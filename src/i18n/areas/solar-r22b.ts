@@ -11,7 +11,7 @@ export const soBT = defineArea(
     advNote: 'GST on a solar advance is on the installation share only ({p} % at {r} %); the goods share carries none.', dueNow: 'Due now (milestones)', reached: 'Reached: {m}',
     expectedBy: 'Subsidy expected by', token: 'e-token amount', credited: 'Subsidy credited', on: 'on', waiting: 'Waiting for subsidy', overdue: 'Overdue', late: 'Late',
     collect: 'Collect {a}: subsidy credited on {d}.', loan: 'Loan: the subsidy goes to the loan account ({l}).', mismatch: 'e-token differs from the expected subsidy by {a}.', saved: 'Saved.',
-    none: 'No jobs with a subsidy yet.',
+    none: 'No jobs with a subsidy yet.', advances: 'Advances',
   } as const,
   {
     buckets: 'बुक,इंस्टॉल पर बिल नहीं,बिल पर भुगतान नहीं,सब्सिडी की प्रतीक्षा,निरीक्षण बाकी,नेट मीटर बाकी', amount: 'राशि', csv: 'CSV डाउनलोड',
@@ -19,6 +19,6 @@ export const soBT = defineArea(
     advNote: 'सोलर अग्रिम पर GST केवल इंस्टॉलेशन हिस्से पर ({p} % पर {r} %); माल के हिस्से पर नहीं।', dueNow: 'अभी देय (माइलस्टोन)', reached: 'पूरे: {m}',
     expectedBy: 'सब्सिडी अपेक्षित तारीख', token: 'ई-टोकन राशि', credited: 'सब्सिडी जमा', on: 'को', waiting: 'सब्सिडी की प्रतीक्षा', overdue: 'अतिदेय', late: 'देर',
     collect: '{a} वसूलें: सब्सिडी {d} को जमा हुई।', loan: 'लोन: सब्सिडी लोन खाते में जाती है ({l})।', mismatch: 'ई-टोकन अपेक्षित सब्सिडी से {a} अलग है।', saved: 'सहेजा।',
-    none: 'अभी सब्सिडी वाली कोई जॉब नहीं।',
+    none: 'अभी सब्सिडी वाली कोई जॉब नहीं।', advances: 'अग्रिम',
   },
 );

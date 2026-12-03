@@ -32,7 +32,8 @@ export const splitSnap = (s: SoSplit, basis: 'inclusive' | 'exclusive', kwp?: nu
   gross: s.gross, goods_pct: s.goods_pct, goods_rate: s.goods.rate, svc_rate: s.service.rate, rule_from: s.rule_from, basis, ...(kwp ? { kwp } : {}),
 });
 
-const lineValue = (it: Pick<InvoiceItem, 'quantity' | 'rate'>) => r2((Number(it.quantity) || 0) * (Number(it.rate) || 0));
+// QA26 W3: a line's value after its own discount (the contract gross is what the customer pays before GST).
+const lineValue = (it: Pick<InvoiceItem, 'quantity' | 'rate' | 'discount_percent'>) => r2((Number(it.quantity) || 0) * (Number(it.rate) || 0) * (1 - (Number(it.discount_percent) || 0) / 100));
 const outside = (it: InvoiceItem, lines: Record<string, SoLine>) => lines[it.id]?.part === 'outside' || it.charge_head_id === 'rule33';
 
 /** The contract gross of a bill's lines: every line except separate supplies and pure-agent lines (exclusive of GST). */
@@ -67,11 +68,12 @@ export function contractLines(s: SoSplit, o: ContractOpts): { items: InvoiceItem
  * Re-split: drops the old contract lines and every line that joins the gross, adds the two new lines in their place
  * (separate supplies and pure-agent lines stay as they are).
  */
-export function applyContract(items: readonly InvoiceItem[], lines: Record<string, SoLine>, s: SoSplit, o: ContractOpts): { items: InvoiceItem[]; lines: Record<string, SoLine> } {
+export function applyContract(items: readonly InvoiceItem[], lines: Record<string, SoLine>, s: SoSplit, o: ContractOpts): { items: InvoiceItem[]; lines: Record<string, SoLine>; price_includes_tax: false } {
   const { join } = contractGross(items, lines);
   const drop = new Set(join);
   const keep = items.filter((it) => !drop.has(it.id));
   const keptLines = Object.fromEntries(Object.entries(lines).filter(([id]) => !drop.has(id)));
   const made = contractLines(s, o);
-  return { items: [...made.items, ...keep], lines: { ...keptLines, ...made.lines } };
+  // QA26 W3: the shares are values before GST: a bill typed GST-inclusive is switched to exclusive, or GST is taken twice.
+  return { items: [...made.items, ...keep], lines: { ...keptLines, ...made.lines }, price_includes_tax: false };
 }

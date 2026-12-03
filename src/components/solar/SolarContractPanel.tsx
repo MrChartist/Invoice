@@ -56,7 +56,7 @@ export default function SolarContractPanel() {
     const kit = data.kits.find((k) => k.id === kitId);
     const kwp = kitId ? kitKwp(kitId, data.items, data.boms) : so.split?.kwp;
     const done = applyContract(st.items, lines, sp, { kitName: kit?.name ?? '', kitHsn: kit?.hsn || s.goods_hsn || '8541', sac: s.svc_sac || '9954', contract: so.job_id ?? 'contract', kwp, newId: generateId });
-    st.patch({ items: done.items, so: { ...so, split: splitSnap(sp, amount === undefined ? 'exclusive' : basis, kwp || undefined), lines: done.lines } });
+    st.patch({ items: done.items, price_includes_tax: done.price_includes_tax, so: { ...so, split: splitSnap(sp, amount === undefined ? 'exclusive' : basis, kwp || undefined), lines: done.lines } });
     setAmount(undefined);
     setMsg(soQT('applied', { g: rupees(sp.goods.value), s: rupees(sp.service.value) }));
   };

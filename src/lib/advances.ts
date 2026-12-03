@@ -207,6 +207,7 @@ export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
   const sender = prev?.sender !== undefined ? prev.sender : senderSnapshot();
   const amount = round2(num(input.amount));
   const tax_rate = num(input.tax_rate);
+  const share = input.share ?? prev?.tax?.share; // QA26 W1: an edit on the Advances screen keeps a solar advance's service share
   const pos = String(input.place_of_supply).trim();
   const row: AdvanceRecord = {
     id,
@@ -225,7 +226,7 @@ export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
     ...(input.booking ?? (prev?.booking_id || prev?.pass_through ? { booking_id: prev.booking_id, pass_through: prev.pass_through } : {})),
     ...(input.lg ?? prev?.lg ? { lg: input.lg ?? prev?.lg } : {}),
     ...(input.so ?? prev?.so ? { so: input.so ?? prev?.so } : {}),
-    tax: shareTax(computeAdvanceTax({ amount: input.share ? round2(amount * input.share) : amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }), amount, input.share),
+    tax: shareTax(computeAdvanceTax({ amount: share ? round2(amount * share) : amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }), amount, share),
     sender,
     refunds: prev?.refunds ?? [],
     created_at: prev?.created_at ?? nowIso,
