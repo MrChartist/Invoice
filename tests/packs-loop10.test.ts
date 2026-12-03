@@ -156,3 +156,34 @@ test('R10: a cancelled IPD bill (with a payer claim) or OPD bill frees the admis
   assert.equal(loadVisits().find((x) => x.id === v.id)?.status, 'done');
   assert.notEqual(billVisit(v.id, extra(), '2026-10-05').id, inv.id);
 });
+
+test('R9 / R10: a repair job whose bill was cancelled can be billed again or deleted ("cancel the bill first" did nothing)', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { clientRetail, installSettings } = await import('./helpers/world.ts');
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { cancelDocument } = await import('../src/lib/documents.ts');
+  const { blankStockItem, stockDb } = await import('../src/lib/inventory.ts');
+  const { loadTracking } = await import('../src/lib/stock-tracking.ts');
+  const { addJob, billJob, deleteJob, loadJobs, updateJob } = await import('../src/lib/retail/rt-service-jobs.ts');
+  resetStorage();
+  installSettings();
+  const screen = blankStockItem({ name: 'Display', hsn: '8517', opening_qty: 5, opening_rate: 1500, sale_rate: 2500, tax_rate: 18 });
+  stockDb.saveItem(screen);
+  const DAY = '2026-07-20';
+  const j = addJob({ date: DAY, customer: clientRetail.name, asset: { model: 'Redmi 13' }, complaint: 'Broken screen', estimate: 900 } as never, loadTracking());
+  updateJob(j.id, { labour: 700, parts: [{ id: '', item_id: screen.id, name: screen.name, hsn: '8517', qty: 1, rate: 2500, tax_rate: 18, warranty: true }], warranty: { status: 'active' } as never });
+  const qty = () => [...loadTracking().values()].find((t) => t.item.id === screen.id)!.qty;
+  const first = billJob(j.id, DAY)!;
+  assert.equal(qty(), 4, 'the warranty part left stock');
+  cancelDocument(localDb.invoices.getById(first.id)!, 'Wrong labour');
+  assert.equal(loadJobs()[0].invoice_id, undefined, 'the cancelled bill no longer bills the job');
+  updateJob(j.id, { labour: 600 });
+  const again = billJob(j.id, DAY)!;
+  assert.notEqual(again.id, first.id);
+  assert.equal(again.items[0].rate, 600);
+  assert.equal(qty(), 4, 'the warranty part is not issued a second time');
+  assert.throws(() => deleteJob(j.id), /billed/);
+  cancelDocument(localDb.invoices.getById(again.id)!, 'Job dropped');
+  deleteJob(j.id);
+  assert.equal(loadJobs().length, 0);
+});
