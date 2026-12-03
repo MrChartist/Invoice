@@ -672,6 +672,8 @@ export function buildSummaryHtml(rep: GstReport, periodTitle: string, filerName 
   const g1 = rep.gstr1;
   const b = rep.gstr3b;
   const t = g1.totals;
+  const notes: CdnRow[] = [...g1.cdnr, ...g1.cdnur];
+  const signedSum = (rows: CdnRow[], key: 'taxable' | 'igst' | 'cgst' | 'sgst') => round2(rows.reduce((s, n) => s + (n.noteType === 'C' ? -1 : 1) * (n[key] ?? 0), 0));
   const tr = (cells: (string | number)[], bold = false) =>
     `<tr${bold ? ' class="b"' : ''}>${cells
       .map((c, i) => (i === 0 ? `<td>${esc(c)}</td>` : `<td class="n">${typeof c === 'number' ? inr(c) : esc(c)}</td>`))
@@ -680,7 +682,8 @@ export function buildSummaryHtml(rep: GstReport, periodTitle: string, filerName 
     ['B2B', g1.b2b.length, sum(g1.b2b, 'taxable'), sum(g1.b2b, 'igst'), sum(g1.b2b, 'cgst'), sum(g1.b2b, 'sgst')],
     ['B2CL', g1.b2cl.length, sum(g1.b2cl, 'taxable'), sum(g1.b2cl, 'igst'), sum(g1.b2cl, 'cgst'), sum(g1.b2cl, 'sgst')],
     ['B2CS (net)', g1.b2cs.length, sum(g1.b2cs, 'txval'), sum(g1.b2cs, 'igst'), sum(g1.b2cs, 'cgst'), sum(g1.b2cs, 'sgst')],
-    ['Credit notes (CDNR + CDNUR)', g1.cdnr.length + g1.cdnur.length, sum(g1.cdnr, 'taxable') + sum(g1.cdnur, 'taxable'), sum(g1.cdnr, 'igst') + sum(g1.cdnur, 'igst'), sum(g1.cdnr, 'cgst') + sum(g1.cdnur, 'cgst'), sum(g1.cdnr, 'sgst') + sum(g1.cdnur, 'sgst')],
+    // Notes are stored positive: a credit note reduces (−), a debit note adds (+), so the rows add up to the net total.
+    ['Credit / debit notes (CDNR + CDNUR, net; credit notes negative)', notes.length, signedSum(notes, 'taxable'), signedSum(notes, 'igst'), signedSum(notes, 'cgst'), signedSum(notes, 'sgst')],
     ['Exports', g1.exp.length, sum(g1.exp, 'taxable'), sum(g1.exp, 'igst'), 0, 0],
   ];
   const at = g1.at ?? [];
