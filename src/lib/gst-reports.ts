@@ -50,6 +50,7 @@ import type { EcoSection } from '../types/invoice';
 import type { AdvanceMovement } from './advance-tax';
 import type { PurchaseReturn } from '../types/purchases';
 import { itcAdjustmentsFromNotes } from './purchase-returns-gst';
+import { creditNoteReturnsGoods } from './credit-restock';
 import { lineFactor, uqcFor, type UnitMaster } from './units';
 import type { ItemIndex } from './inventory';
 
@@ -508,7 +509,7 @@ export interface BuildOptions {
   /** Fallback state code of the filer when an invoice has no sender snapshot. */
   filerStateCode?: string;
   /** `doc_links` rows: a note linked to its original invoice is classified by that invoice. */
-  links?: readonly { from_id: string; to_id: string; relation: string }[];
+  links?: readonly { from_id: string; to_id: string; relation: string; reason?: string }[];
   /** Preceding-FY aggregate turnover (₹, the JSON `gt`): picks the 4- or 6-digit HSN rule. 0 / absent = up to ₹5 crore. */
   turnover?: number;
   /** Advance movements (`advanceTaxEvents` in advance-tax.ts) for GSTR-1 Table 11 and 3B 3.1(a). */
@@ -663,15 +664,26 @@ export function asFiled(rec: InvoiceRecord): InvoiceRecord {
   return o ? ({ ...(o as InvoiceRecord), id: rec.id, amends: undefined } as InvoiceRecord) : rec;
 }
 
+/**
+ * Loop 10: the same unit words the e-Invoice / e-Way JSON map (`einvoice.ts` `UNIT_MAP`, kept equal by
+ * `tests/exports-loop10b.test.ts`), so Table 12 shows the UQC the IRP was sent instead of OTH.
+ */
 const UQC: Record<string, string> = {
-  NOS: 'NOS', PCS: 'PCS', KG: 'KGS', KGS: 'KGS', LTR: 'LTR', MTR: 'MTR', SQF: 'SQF', SET: 'SET', BOX: 'BOX',
-  HRS: 'OTH', DAY: 'OTH', MONTH: 'OTH', LOT: 'OTH',
+  NOS: 'NOS', NO: 'NOS', NUMBERS: 'NOS', PCS: 'PCS', PC: 'PCS', PIECE: 'PCS', PIECES: 'PCS',
+  KG: 'KGS', KGS: 'KGS', KILOGRAM: 'KGS', G: 'GMS', GM: 'GMS', GMS: 'GMS', GRAM: 'GMS',
+  LTR: 'LTR', L: 'LTR', LITRE: 'LTR', LITER: 'LTR', ML: 'MLT', MTR: 'MTR', M: 'MTR', METER: 'MTR',
+  MTS: 'MTS', SQF: 'SQF', SQFT: 'SQF', SQM: 'SQM', BOX: 'BOX', BAG: 'BAG', SET: 'SET',
+  SETS: 'SET', DOZ: 'DOZ', PAIR: 'PRS', PRS: 'PRS', PACK: 'PAC', PAC: 'PAC', ROLL: 'ROL',
+  TON: 'TON', TONNE: 'TON', QTL: 'QTL', UNT: 'UNT', UNIT: 'UNT', UNITS: 'UNT', CTN: 'CTN',
+  HRS: 'OTH', HR: 'OTH', DAY: 'OTH', DAYS: 'OTH', MONTH: 'OTH', LOT: 'OTH',
 };
+/** Portal UQC codes (as `einvoice.ts` `UQC_CODES`): a unit typed as one of them is that code. */
+const UQC_CODE_SET = new Set('BAG BAL BDL BKL BOU BOX BTL BUN CAN CBM CCM CMS CTN DOZ DRM GGK GMS GRS GYD KGS KLR KME LTR MLT MTR MTS NOS OTH PAC PCS PRS QTL ROL SET SQF SQM SQY TBS TGM THD TON TUB UGS UNT YDS'.split(' '));
 
 export function toUqc(unit: string | undefined, hsn: string): string {
   if (hsn.startsWith('99')) return 'NA'; // SAC — services carry no quantity
   const u = (unit ?? '').trim().toUpperCase();
-  return UQC[u] ?? (u ? 'OTH' : 'NOS');
+  return UQC[u] ?? (UQC_CODE_SET.has(u) ? u : u ? 'OTH' : 'NOS');
 }
 
 /**
@@ -839,6 +851,9 @@ function prepare(rec: InvoiceRecord, opts: BuildOptions, issues: ReconIssue[]): 
   }
   // Taxable freight / other charges: part of the principal supply's value, so no quantity of its own.
   if (calc.charges_line) lines.push({ ...toPLine(calc.charges_line), qty: 0 });
+  // Loop 10: a credit note that brings no goods back (discount, rate difference: `credit-restock.ts`) lowers the
+  // HSN value only; the quantity sold is unchanged. Verify with your CA.
+  if (rec.doc_type === 'CREDIT_NOTE' && !creditNoteReturnsGoods(rec, opts.links ?? [])) for (const l of lines) l.qty = 0;
 
   if (lines.some((l) => l.taxable > 0 && !l.hsn)) {
     push('warning', 'HSN_MISSING', 'one or more line items have no HSN/SAC code (mandatory in the HSN summary).');
@@ -1236,6 +1251,21 @@ export function buildGstr1(invoices: InvoiceRecord[], opts: BuildOptions, issues
     const items = rateRows(d.lines, d.zeroRated);
     const row = docRow(d, items);
     const label = d.number || d.rec.id;
+    // Loop 10: a note against a cancelled document reverses GST that was never reported (notes made before the
+    // cancel guard in `documents.ts`).
+    const adjusted = d.isNote ? originalOf(d) : undefined;
+    if (adjusted?.status === 'Cancelled') {
+      issues.push({
+        id: `NOTE_ON_CANCELLED:${d.rec.id}`,
+        severity: 'error',
+        code: 'NOTE_ON_CANCELLED',
+        message: `${label}: adjusts ${adjusted.invoice_number || 'a document'}, which is cancelled, so its GST is reversed twice. Cancel the note too, or reinstate the document.`,
+        invoiceId: d.rec.id,
+        invoiceNumber: d.number,
+        link: `/invoice/${d.rec.id}`,
+        linkLabel: 'Open document',
+      });
+    }
 
     // ── Section routing (taxable lines only; nil lines go to table 8) ──
     if (d.isExport) {

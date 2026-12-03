@@ -5,13 +5,16 @@
  *    in-month amendment differences), reverse-charge outward supplies left out (the recipient pays);
  *  - GSTR-3B tax: 3.1(a) + 3.1(b);
  *  - Books tax: output GST + cess as booked (`books.ts` `gstSummary`, passed in by the caller);
- *  - ITC: 3B 4C net vs the books' input credit.
+ *  - ITC: 3B 4C net vs the books' input credit. `gstSummary` ITC is gross of supplier credit notes / purchase
+ *    returns (GSTR-9C splits them out itself), while 3B 4C is net of them: the notes dated in the month
+ *    (`purchaseNotes`, ITC only where the bill claimed it) are taken off the books figure here.
  * Differences are expected for amendments of earlier months, advances and documents the books date differently;
  * the table only points at them. Working paper — verify with your CA.
  */
 
 import { buildGstReport, periodLabel, periodRange, type BuildOptions, type Gstr1Report, type Gstr3bReport, type ReportPeriod } from './gst-reports';
 import { round2 } from './invoice-calc';
+import { itcNoteSummary } from './purchase-returns-gst';
 import type { InvoiceRecord } from '../types/invoice';
 
 type T = { igst: number; cgst: number; sgst: number; cess?: number };
@@ -44,7 +47,7 @@ export function gstr3bItc(b: Gstr3bReport): number {
 export interface BooksMonth {
   /** Output GST + cess booked in the month (net of credit notes). */
   tax: number;
-  /** Input tax credit booked in the month. */
+  /** Input tax credit booked in the month, gross of supplier notes (as `gstSummary` has it); the recon nets them. */
   itc: number;
 }
 
@@ -88,7 +91,8 @@ export function reconMonthly(invoices: InvoiceRecord[], rawPurchases: unknown[],
     const diff13 = round2(g1 - g3b);
     const diff3Books = b ? round2(g3b - b.tax) : null;
     const itc3b = gstr3bItc(rep.gstr3b);
-    const itcBooks = b ? round2(b.itc) : null;
+    const noteItc = b ? itcNoteSummary(build.purchaseNotes ?? [], (d) => d >= from && d <= to).total : 0;
+    const itcBooks = b ? round2(b.itc - noteItc) : null;
     const ok = Math.abs(diff13) <= RECON_TOLERANCE
       && (diff3Books === null || Math.abs(diff3Books) <= RECON_TOLERANCE)
       && (itcBooks === null || Math.abs(itc3b - itcBooks) <= RECON_TOLERANCE);
