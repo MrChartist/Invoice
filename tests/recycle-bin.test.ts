@@ -126,6 +126,18 @@ test('loop10-data: an invoice restored without its receipts is not shown as paid
   assert.equal(settled.status, 'Paid');
 });
 
+test('loop10-data: a number reused in another spelling (INV/FY26-27/5 for INV/FY26-27/0005) is refused by the plan, not by a save error', () => {
+  installSettings();
+  const b = createViaStore({ date: '2026-05-11', lines: [{ qty: 1, rate: 200 }] });
+  localDb.invoices.remove(b.id);
+  const short = b.invoice_number.replace(/\/0+(\d+)$/, '/$1');
+  assert.notEqual(short, b.invoice_number);
+  setTable('invoices', [...getTable('invoices'), { id: 'other', invoice_number: short, doc_type: 'INVOICE', issue_date: '2026-05-11', status: 'Draft' }]);
+  const inv = entry('invoices');
+  assert.equal(planRestore(inv, (t) => peekTable(t), bin()).refusal, 'numberReused');
+  assert.throws(() => restoreEntry(inv.id), (e) => e instanceof RestoreError && e.refusal === 'numberReused');
+});
+
 test('loop10-data: a bill restored without its supplier payments owes again; the payments bring it back', async () => {
   const { paymentsDb } = await import('../src/lib/purchases.ts');
   const p = purchasesDb.save({ kind: 'PURCHASE', vendor_name: 'Sharma Supplies', bill_number: 'S-9', date: '2026-05-10', category: 'Goods', lines: [], taxable: 1000, cgst: 90, sgst: 90, igst: 0, itc_eligible: true, total: 1180, amount_paid: 0 });

@@ -26,6 +26,7 @@ import { assertUnlocked, getLockUntil, isDateLocked } from '../period-lock';
 import { DB_PREFIX, getJson, getTable, peekTable, setJson, setTable } from '../storage';
 import { releaseAttachments } from '../attachments';
 import { parseSeries } from '../series-counters';
+import { numberKey } from '../invoice-number';
 import { withTablesRollback } from '../table-txn';
 import { round2 } from '../invoice-calc';
 import { isIssued, localDb, syncPaymentState } from '../localDb';
@@ -565,8 +566,9 @@ export function planRestore(e: BinEntry, live: LiveReader, bin: readonly BinEntr
   if (rows.some((x) => str(x?.id) === e.row_id)) return { ok: false, refusal: 'exists', ...base };
   const num = numberOf(e.table, r);
   if (num) {
-    const k = num.trim().toUpperCase();
-    if (rows.some((x) => numberOf(e.table, x).trim().toUpperCase() === k)) return { ok: false, refusal: 'numberReused', number: num, ...base };
+    // The save path's key: INV/FY26-27/5 typed by hand reuses INV/FY26-27/0005.
+    const k = numberKey(num);
+    if (rows.some((x) => numberKey(numberOf(e.table, x)) === k)) return { ok: false, refusal: 'numberReused', number: num, ...base };
   }
   const parent = PARENTS[e.table];
   if (parent) {
