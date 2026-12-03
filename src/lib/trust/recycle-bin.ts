@@ -613,12 +613,14 @@ function putBack(e: BinEntry): void {
     saveInvoice(row as unknown as InvoiceRecord);
     // Its stored amount received counts the receipts deleted with it, which stay in the bin unless restored too
     // (each brings its amount back): without them it must not show as paid.
-    const gone = receiptsDeletedWith(e);
+    const gone = paidDeletedWith(e, 'transactions', 'invoice_id');
     if (gone > 0) syncPaymentState(e.row_id, -gone);
     return;
   }
   if (e.table === 'purchases') {
-    savePurchase(row as unknown as PurchaseRecord);
+    // Same for a bill and the supplier payments deleted with it (amount + TDS, as they were rolled in).
+    const gone = paidDeletedWith(e, 'purchase_payments', 'purchase_id');
+    savePurchase((gone > 0 ? { ...row, amount_paid: Math.max(round2((Number(row.amount_paid) || 0) - gone), 0) } : row) as unknown as PurchaseRecord);
     return;
   }
   requireTableWrite(e.table);
@@ -648,15 +650,15 @@ function putBack(e: BinEntry): void {
 }
 
 /**
- * Σ the receipts `localDb.invoices.remove` took to the bin with invoice entry `e`: those binned in the same delete
- * (within a second of it). A receipt deleted on its own before had already lowered the invoice's amount received.
+ * Σ the payments the document's delete took to the bin with entry `e` (rows of `table` naming it by `field`, binned in
+ * the same delete: within a second of it). A payment deleted on its own before had already lowered the amount paid.
  */
-function receiptsDeletedWith(e: BinEntry): number {
+function paidDeletedWith(e: BinEntry, table: string, field: string): number {
   const at = Date.parse(e.deleted_at);
   if (!Number.isFinite(at)) return 0;
   return round2(peekTable<BinEntry>(BIN_TABLE).reduce((s, b) => {
-    const r = b.table === 'transactions' && isObj(b.row) && str(b.row.invoice_id) === e.row_id ? b.row : null;
-    return r && Math.abs(Date.parse(b.deleted_at) - at) <= 1000 ? s + (Number(r.amount) || 0) : s;
+    const r = b.table === table && isObj(b.row) && str(b.row[field]) === e.row_id ? b.row : null;
+    return r && Math.abs(Date.parse(b.deleted_at) - at) <= 1000 ? s + (Number(r.amount) || 0) + Math.max(Number(r.tds_amount) || 0, 0) : s;
   }, 0));
 }
 

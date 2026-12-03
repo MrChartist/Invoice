@@ -126,6 +126,18 @@ test('loop10-data: an invoice restored without its receipts is not shown as paid
   assert.equal(settled.status, 'Paid');
 });
 
+test('loop10-data: a bill restored without its supplier payments owes again; the payments bring it back', async () => {
+  const { paymentsDb } = await import('../src/lib/purchases.ts');
+  const p = purchasesDb.save({ kind: 'PURCHASE', vendor_name: 'Sharma Supplies', bill_number: 'S-9', date: '2026-05-10', category: 'Goods', lines: [], taxable: 1000, cgst: 90, sgst: 90, igst: 0, itc_eligible: true, total: 1180, amount_paid: 0 });
+  paymentsDb.record(p.id, { amount: 1180, date: '2026-05-12', method: 'Cash' });
+  assert.equal(purchasesDb.get(p.id)?.amount_paid, 1180);
+  purchasesDb.remove(p.id);
+  restoreEntry(entry('purchases').id);
+  assert.equal(purchasesDb.get(p.id)?.amount_paid, 0, 'its payment is still in the bin');
+  restoreEntry(entry('purchase_payments').id);
+  assert.equal(purchasesDb.get(p.id)?.amount_paid, 1180);
+});
+
 test('restore into a locked period is refused by the save path (PIN override as usual)', () => {
   installSettings();
   const b = createViaStore({ date: '2026-05-11', lines: [{ qty: 1, rate: 200 }] });
