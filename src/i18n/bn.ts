@@ -42,7 +42,6 @@ export const bn: Catalogue = {
     'nav.payroll': 'বেতন',
     'nav.settings': 'সেটিংস',
     'nav.groupSales': 'বিক্রি',
-    'nav.groupPurchases': 'ক্রয় ও স্টক',
     'nav.groupAccounts': 'হিসাব ও GST',
     'shell.search': 'খুঁজুন',
     'shell.lock': 'অ্যাপ লক করুন',

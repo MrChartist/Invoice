@@ -104,7 +104,7 @@ export const salesT = defineArea(
     'tx.method': 'Method',
 
     // ── Clients ─────────────────────────────────────────────────────
-    'cl.title': 'Clients',
+    'cl.title': 'Customers',
     'cl.subtitle': '{n} saved · clients are also added automatically when you save an invoice',
     'cl.import': 'Import',
     'cl.add': 'Add client',

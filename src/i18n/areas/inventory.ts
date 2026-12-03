@@ -3,7 +3,7 @@ import { defineArea } from '../area';
 
 export const invT = defineArea(
   {
-    title: 'Inventory',
+    title: 'Items & stock',
     subtitle: 'Live stock from your invoices, purchases and adjustments: nothing is edited on your documents.',
     exportCsv: 'Export CSV',
     manufacturing: 'Manufacturing',
@@ -271,7 +271,7 @@ export const invT = defineArea(
     notesPh: 'Vehicle no., reason…',
   } as const,
   {
-    title: 'स्टॉक',
+    title: 'माल / स्टॉक',
     subtitle: 'आपके इनवॉइस, खरीद और एडजस्टमेंट से लाइव स्टॉक: आपके दस्तावेज़ों में कुछ नहीं बदला जाता।',
     exportCsv: 'CSV एक्सपोर्ट करें',
     manufacturing: 'निर्माण',

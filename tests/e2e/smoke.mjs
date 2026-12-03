@@ -782,7 +782,7 @@ try {
 
   await step('Gateway of Tally: V → F5 payment voucher, Ctrl+A saves, Day Book drills into it, Esc back', async () => {
     await page.goto(srv.origin + '/gateway');
-    await page.getByRole('heading', { name: 'Gateway of Tally' }).waitFor();
+    await page.getByRole('heading', { name: 'Tally screen' }).waitFor(); // UX-L1 rename (was Gateway of Tally)
     await page.getByTestId('gw-create').waitFor();
     await page.keyboard.press('v');
     await page.getByTestId('gw-v-payment').waitFor();
@@ -2847,7 +2847,7 @@ try {
     check(/General fund/.test(text ?? '') && /Donations received/.test(text ?? '') && /5,000\.00/.test(text ?? ''), 'the General fund statement shows the donation');
   });
 
-  await step('R6-B discoverability: Ctrl+K "3b" opens GSTR-3B; kirana "more features" opens Features; empty Books / Inventory say what to do', async () => {
+  await step('R6-B discoverability: Ctrl+K "3b" opens GSTR-3B; kirana "All tools" lists hidden pages; empty Books / Inventory say what to do', async () => {
     // B1: a tab found by its portal short form.
     await page.goto(srv.origin + '/');
     await page.getByRole('navigation', { name: /Primary/ }).getByRole('link', { name: 'Dashboard' }).waitFor();
@@ -2862,25 +2862,33 @@ try {
     await page.waitForURL(/\/gst-reports\?tab=gstr3b/);
     check(true, 'Ctrl+K "3b" → Enter opens GST reports → GSTR-3B');
 
-    // B2 / B5: kirana shop mode hides features; the sidebar says so and the link opens Settings → Features.
+    // B2 / B5 (UX-L1): kirana shop mode hides features; "All tools" lists every page (old names still find them),
+    // Settings → Features lists the switches.
     const nav = page.getByRole('navigation', { name: /Primary/ });
-    await nav.getByRole('link', { name: 'Distribution' }).waitFor();
+    await nav.getByRole('link', { name: 'Routes & delivery' }).waitFor();
     await nav.getByRole('link', { name: 'Manufacturing' }).waitFor();
-    check(true, 'the sidebar lists Distribution and Manufacturing');
+    check(true, 'the sidebar lists Routes & delivery and Manufacturing');
     await page.goto(srv.origin + '/settings?tab=defaults');
     await page.getByLabel('Business type').selectOption('kirana');
     await page.getByRole('button', { name: 'Save settings' }).click();
-    const more = nav.getByRole('link', { name: /more features: Show/ });
-    await more.waitFor();
-    await more.click();
-    await page.waitForURL(/\/settings\?tab=features/);
+    await nav.getByRole('link', { name: 'Payroll' }).waitFor({ state: 'detached' });
+    check((await nav.getByRole('link', { name: 'Routes & delivery' }).count()) === 0 && (await nav.getByRole('link', { name: 'Manufacturing' }).count()) === 0 && (await nav.getByRole('link', { name: 'Tables' }).count()) === 0,
+      'a kirana sees no Tables, Manufacturing or Routes & delivery');
+    await page.locator('[data-all-tools]').click();
+    const tools = page.getByRole('dialog', { name: 'Go To' });
+    await tools.getByRole('option', { name: /Books/ }).first().waitFor();
+    await tools.getByRole('combobox').fill('receivables');
+    await tools.getByRole('option', { name: /To collect/ }).first().waitFor();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/receivables/);
+    check(true, 'All tools lists hidden pages; the old name "receivables" finds To collect');
+    await page.goto(srv.origin + '/settings?tab=features');
     await page.locator('[data-features-panel]').waitFor();
     check((await page.locator('[data-feature="mod.payroll"]').count()) === 1 && (await page.locator('[data-feature="adv.batches"]').count()) === 1, 'Settings → Features lists modules and advanced options');
     await page.locator('[data-features-panel]').getByRole('button', { name: 'Show all features' }).click();
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await nav.getByRole('link', { name: 'Books' }).waitFor();
-    check((await nav.getByRole('link', { name: /more features/ }).count()) === 0, '"Show all features" from Features brings every module back; the hint goes');
-
+    await nav.getByRole('link', { name: 'Payroll' }).waitFor();
+    check(true, '"Show all features" from Features brings every module back');
     // B3: a fresh company's Books and Inventory say what fills them.
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
     try {

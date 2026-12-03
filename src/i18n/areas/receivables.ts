@@ -43,7 +43,7 @@ export const rcvT = defineArea(
     interestCol: 'Interest',
 
     // ── Page ────────────────────────────────────────────────────────
-    title: 'Receivables',
+    title: 'To collect',
     subtitle: 'Who owes you what, how old it is, and a statement to send them.',
     tabAging: 'Aging',
     tabStatements: 'Statements',
@@ -334,7 +334,7 @@ export const rcvT = defineArea(
     ageSlabsBad: 'स्लैब बढ़ते क्रम में हों, जैसे 15 / 45 / 90।',
     interestCol: 'ब्याज',
 
-    title: 'वसूली',
+    title: 'लेना बाकी',
     subtitle: 'किस पर आपका कितना बकाया है, कितना पुराना है, और उन्हें भेजने के लिए खाता विवरण।',
     tabAging: 'एजिंग',
     tabStatements: 'खाता विवरण',

@@ -42,7 +42,6 @@ export const te: Catalogue = {
     'nav.payroll': 'జీతాలు',
     'nav.settings': 'సెట్టింగ్‌లు',
     'nav.groupSales': 'అమ్మకాలు',
-    'nav.groupPurchases': 'కొనుగోళ్లు & స్టాక్',
     'nav.groupAccounts': 'ఖాతాలు & GST',
     'shell.search': 'వెతుకు',
     'shell.lock': 'యాప్ లాక్ చేయి',

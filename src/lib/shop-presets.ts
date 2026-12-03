@@ -66,6 +66,16 @@ export function applyBusinessType(type: BusinessType): ShopModeSettings {
 }
 
 
+/**
+ * UX-L1 "Tidy my menu": the settings patch that tailors a company created before shop mode (no `modules`) to its
+ * business type. A company with a GSTIN keeps its GST screens even when the preset has none (kirana, restaurant).
+ */
+export function tidyPatch(type: Exclude<BusinessType, 'full'>, registered: boolean): ShopModeSettings {
+  const modules = [...PRESETS[type]];
+  if (registered && !modules.includes('gst')) modules.push('gst');
+  return { business_type: type, modules };
+}
+
 /** Starting defaults per business type (8H wizard): due days, invoice design and the first screen after setup. */
 export interface BusinessDefaults {
   defaultDueDays: number;
