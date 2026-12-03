@@ -131,7 +131,7 @@ function assertNoLiveNotes(doc: InvoiceRecord | undefined, all: readonly Invoice
     .map((l) => [String(l.to_id), l.relation === 'debit_note' ? 'debit note' : 'credit note']));
   if (!notes.size) return;
   const live = all.find((i) => notes.has(i.id) && i.status !== 'Draft' && i.status !== 'Cancelled');
-  if (live) throw new Error(`Cancel ${notes.get(live.id)} ${live.invoice_number} first: it is linked to ${doc.invoice_number}, and deleting the bill would leave the note reversing GST and the party's balance on its own.`);
+  if (live) throw new Error(`Cancel ${notes.get(live.id)} ${live.invoice_number} first: it is linked to ${doc.invoice_number}.`);
 }
 
 /**
