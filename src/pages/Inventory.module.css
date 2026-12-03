@@ -113,7 +113,7 @@
   }
 }
 
-/* Touch targets: segmented controls reach 40px on phones / coarse pointers. */
-@media (pointer: coarse), (max-width: 37.4375em) {
-  .touchSeg > button { min-height: 40px; }
+/* UX-L3: the tab strip takes the toolbar's whole first line; search and filters wrap below it. */
+.tabStrip {
+  flex: 1 1 100%;
 }

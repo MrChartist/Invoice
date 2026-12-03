@@ -1,0 +1,83 @@
+/* TabStrip (UX-L3): the underline strip of styles/tabs.module.css, five primary tabs + "More". Tokens: ios.css. The row
+   never scrolls (the strip measures what fits and moves the rest into More), so the More popover is not clipped. */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.row {
+  overflow: visible;
+  mask-image: none;
+  animation: none;
+}
+
+.list {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.row > [data-tab-more] {
+  display: flex;
+  flex: none;
+}
+
+.row > [data-tab-more] > div {
+  display: flex;
+}
+
+.count {
+  color: var(--label-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The second level of a group slot (GST "GSTR-1" = B2B … E-commerce): one segmented row that scrolls inside itself. */
+.subRow {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.subRow::-webkit-scrollbar {
+  display: none;
+}
+
+.subRow > [role='tablist'] > [role='tab'] {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Inside page.module.css `.sideNav` a wide frame stands the strip up as a section list (iPad Settings). */
+@container page (min-width: 90em) {
+  .side .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-0-5);
+    border-bottom: 0;
+  }
+  .side .list {
+    flex-direction: column;
+    gap: var(--sp-0-5);
+  }
+  .side .list > [role='tab'],
+  .side .row > [data-tab-more] button {
+    justify-content: flex-start;
+    min-height: var(--row-h);
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-8);
+    text-align: start;
+  }
+  .side .list > [aria-selected='true'] {
+    background-color: var(--tint-soft);
+  }
+  .side .list > [aria-selected='true']::after {
+    display: none;
+  }
+}

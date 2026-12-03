@@ -21,8 +21,8 @@ import { StockReportsTab } from '../components/manufacturing/StockReportsTab';
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from '../components/manufacturing/manufacturing.module.css';
-import tabs from '../styles/tabs.module.css';
-import { MFG_PACK_TABS, MFG_TABS, type MfgPackTab, type MfgTab } from './page-tabs'; // R6-B1; R13 desks
+import { TabStrip } from '../components/ui/TabStrip';
+import { MFG_PACK_TABS, MFG_PRIMARY, MFG_TABS, type MfgPackTab, type MfgTab } from './page-tabs'; // R6-B1; R13 desks; UX-L3
 import { localDb } from '../lib/localDb';
 import { visibleTabs } from '../lib/industry-packs';
 
@@ -103,13 +103,15 @@ export function Manufacturing() {
     >
       <div className={surface.card}>
         <div className={surface.cardBody}>
-          <div className={cn(tabs.tabStrip, styles.tabs)} role="tablist" aria-label={mfgT('sections')}>
-            {[...MFG_TABS, ...visibleTabs(MFG_PACK_TABS, localDb.settings.get(), tab).map((t) => t.id)].map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} className={tabs.tabItem} onClick={() => setTab(k)} data-mfg-tab={k}>
-                {isDesk(k) ? deskT(k) : isR4a(k) ? r4aTabT(k) : mfgT(LABEL[k])}
-              </button>
-            ))}
-          </div>
+          {(() => {
+            const desks = visibleTabs(MFG_PACK_TABS, localDb.settings.get(), tab).map((t) => t.id);
+            const label = (k: Tab) => (isDesk(k) ? deskT(k) : isR4a(k) ? r4aTabT(k) : mfgT(LABEL[k]));
+            return (
+              <TabStrip className={styles.tabs} label={mfgT('sections')} value={tab} onChange={setTab}
+                items={[...desks, ...MFG_TABS].map((k) => ({ id: k, label: label(k), attrs: { 'data-mfg-tab': k } }))}
+                primary={[...desks, ...MFG_PRIMARY]} />
+            );
+          })()}
           {isDesk(tab) ? (
             <Suspense fallback={<p className={styles.muted}>{mfgT('loading')}</p>}>
               {(() => { const Desk = DESKS[tab]; return <Desk view={params.get('view') ?? undefined} ctx={ctx} />; })()}

@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Page } from '../components/ui/Page';
 import { useToast } from '../components/ui/useToast';
-import { CalendarRange, Download, FileJson, FileSpreadsheet, Files, Printer, ShieldAlert } from 'lucide-react';
+import { CalendarRange, ChevronDown, Download, FileJson, FileSpreadsheet, Files, Printer, ShieldAlert } from 'lucide-react';
 import { getTable, peekTable, readRaw, writeRaw } from '../lib/storage';
 import { localDb } from '../lib/localDb';
 import { formatDate, formatMoney } from '../lib/utils';
@@ -55,7 +55,9 @@ const CompositionView = lazy(() => import('../components/gst-reports/Composition
 const EcoView = lazy(() => import('../components/gst-reports/EcoView'));
 import { checkGstin } from '../lib/gstin';
 import { journalItcReversals } from '../lib/gst-reports'; // R5-C2
-import { GST_TABS, GST_TAB_GROUPS, PACK_GST_TABS, resolveGstTab, tabForKey, type GstTabGroupId, type GstTabId } from '../lib/gst-tabs';
+import { GST_PRIMARY, GST_TABS, GST_TAB_GROUPS, GST_TAB_ORDER, PACK_GST_TABS, groupOfTab, resolveGstTab, type GstTabGroupId, type GstTabId } from '../lib/gst-tabs';
+import { TabStrip } from '../components/ui/TabStrip';
+import { Menu } from '../components/ui/Menu';
 import { activePacks } from '../lib/industry-packs'; // R5-C
 import { defineArea } from '../i18n/area';
 import { buildPreflight, needsPreflight, preflightCount, type PreflightForm } from '../lib/gst-preflight';
@@ -347,20 +349,14 @@ export function GstReports() {
     if (needsPreflight(buildPreflight(preflightInput, form))) return setPending({ form, run });
     if (run()) downloaded(form);
   };
+  const warn = checkCount > 0 ? `${checkCount} ⚠` : undefined;
   const badge = checkCount > 0 ? <span className={filing.badge} title={fiT('badgeTitle', { n: checkCount })} data-json-badge>· {checkCount} ⚠</span> : null;
 
   // Arrow keys move between section tabs across the groups (Tab still walks every tab button).
   // R5-C: a pack tab is listed only with one of its packs on (or while it is the open tab).
   const packs = activePacks(localDb.settings.get());
   const listed = (id: GstTabId) => !PACK_GST_TABS[id] || id === tab || PACK_GST_TABS[id]!.some((p) => packs.includes(p));
-  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    let next = tabForKey(tab, e.key);
-    while (next && !listed(next)) next = tabForKey(next, e.key === 'Home' ? 'ArrowRight' : e.key === 'End' ? 'ArrowLeft' : e.key);
-    if (!next) return;
-    e.preventDefault();
-    setTab(next);
-    requestAnimationFrame(() => document.getElementById(`gst-tab-${next}`)?.focus());
-  };
+
 
   const counts: Partial<Record<TabId, number>> = {
     b2b: g1.b2b.length, b2cl: g1.b2cl.length, b2cs: g1.b2cs.length, cdnr: g1.cdnr.length,
@@ -740,35 +736,27 @@ export function GstReports() {
       title={gstT('title')}
       subtitle={gstT('subtitle')}
       actions={
-        <>
-        <button type="button" className={`${controls.btn} ${controls.btnPrimary}`} disabled={!hasData || !gstin} title={!gstin ? gstT('needGstin1') : undefined}
-          onClick={() => guarded('GSTR1', downloadGstr1)} data-gstr1-json>
-          <FileJson size={16} aria-hidden /> GSTR-1 JSON {badge}
-        </button>
-        {period.kind === 'month' && isIffMonth(period) && (
-          <button type="button" className={`${controls.btn} ${controls.btnOutline}`} disabled={!hasData || !gstin} title={o7T('iffTitle')} data-iff-json
-            onClick={() => guarded('IFF', downloadIff)}>
-            <FileJson size={16} aria-hidden /> IFF JSON {badge}
-          </button>
-        )}
-        <button type="button" className={`${controls.btn} ${controls.btnOutline}`} disabled={!hasData}
-          onClick={() => download(`GSTR3B_${gstin || 'all'}_${g1.fp}.csv`, 'text/csv', gstr3bCsv(g3))}>
-          <FileSpreadsheet size={16} aria-hidden /> GSTR-3B CSV
-        </button>
-        <button type="button" className={`${controls.btn} ${controls.btnOutline}`} disabled={!hasData || !gstin} title={!gstin ? gstT('needGstin3b') : gstT('json3bTitle')}
-          onClick={() => guarded('GSTR3B', downloadGstr3b)} data-gstr3b-json>
-          <FileJson size={16} aria-hidden /> GSTR-3B JSON {badge}
-        </button>
-        <button type="button" className={`${controls.btn} ${controls.btnOutline}`} disabled={!hasData} onClick={printSummary}>
-          <Printer size={16} aria-hidden /> {gstT('printSummary')}
-        </button>
-        <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setAnnualOpen('gstr9')} title={gstT('gstr9Title')}>
-          <CalendarRange size={16} aria-hidden /> GSTR-9
-        </button>
-        <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setAnnualOpen('bulk')} title={gstT('bulkTitle')}>
-          <Files size={16} aria-hidden /> {gstT('bulk')}
-        </button>
-        </>
+        // UX-L3: the seven exports in one "Download" menu (the filing strip below keeps its per-form buttons).
+        <Menu
+          label={gstT('download')}
+          triggerClassName={controls.btnPrimary}
+          trigger={<><Download size={16} aria-hidden /> {gstT('download')} {badge} <ChevronDown size={14} aria-hidden /></>}
+          items={[
+            { label: 'GSTR-1 JSON', icon: <FileJson size={16} />, hint: warn, disabled: !hasData || !gstin, title: !gstin ? gstT('needGstin1') : undefined,
+              onSelect: () => guarded('GSTR1', downloadGstr1), attrs: { 'data-gstr1-json': true } },
+            ...(period.kind === 'month' && isIffMonth(period)
+              ? [{ label: 'IFF JSON', icon: <FileJson size={16} />, hint: warn, disabled: !hasData || !gstin, title: o7T('iffTitle'),
+                  onSelect: () => guarded('IFF', downloadIff), attrs: { 'data-iff-json': true } }]
+              : []),
+            { label: 'GSTR-3B JSON', icon: <FileJson size={16} />, hint: warn, disabled: !hasData || !gstin, title: !gstin ? gstT('needGstin3b') : gstT('json3bTitle'),
+              onSelect: () => guarded('GSTR3B', downloadGstr3b), attrs: { 'data-gstr3b-json': true } },
+            { label: 'GSTR-3B CSV', icon: <FileSpreadsheet size={16} />, disabled: !hasData,
+              onSelect: () => download(`GSTR3B_${gstin || 'all'}_${g1.fp}.csv`, 'text/csv', gstr3bCsv(g3)) },
+            { label: gstT('printSummary'), icon: <Printer size={16} />, disabled: !hasData, onSelect: printSummary, separator: true },
+            { label: 'GSTR-9', icon: <CalendarRange size={16} />, title: gstT('gstr9Title'), onSelect: () => setAnnualOpen('gstr9') },
+            { label: gstT('bulk'), icon: <Files size={16} />, title: gstT('bulkTitle'), onSelect: () => setAnnualOpen('bulk') },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="gst" /></Suspense>}
     >
@@ -886,41 +874,10 @@ export function GstReports() {
       </div>
 
       <section className={surface.card} aria-label={gstT('sections')}>
-        <div className={filing.tabGroups}>
-          {GST_TAB_GROUPS.map((g) => (
-            <div key={g.id} className={filing.tabGroup} role="tablist" aria-label={fiT(GROUP_LABEL[g.id])} data-tab-group={g.id}>
-              <span className={filing.groupLabel} aria-hidden>{fiT(GROUP_LABEL[g.id])}</span>
-              {g.tabs.filter(listed).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  id={`gst-tab-${id}`}
-                  aria-selected={tab === id}
-                  aria-controls="gst-panel"
-                  className={tab === id ? local.tabActive : local.tab}
-                  onClick={() => setTab(id)}
-                  onKeyDown={onTabKey}
-                >
-                  {tabLabel(TABS.find((x) => x.id === id))}
-                  {counts[id] ? <span className={local.tabCount}>{counts[id]}</span> : null}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-        <label className={filing.tabSelect}>
-          <span className={controls.label}>{fiT('sectionSelect')}</span>
-          <SelectField className={controls.select} value={tab} onChange={(e) => setTab(resolveGstTab(e.target.value) ?? 'overview')} data-gst-tab-select>
-            {GST_TAB_GROUPS.map((g) => (
-              <optgroup key={g.id} label={fiT(GROUP_LABEL[g.id])}>
-                {g.tabs.filter(listed).map((id) => (
-                  <option key={id} value={id}>{tabLabel(TABS.find((x) => x.id === id))}{counts[id] ? ` (${counts[id]})` : ''}</option>
-                ))}
-              </optgroup>
-            ))}
-          </SelectField>
-        </label>
+        <TabStrip className={local.tabStrip} label={gstT('sections')} idPrefix="gst" panelId="gst-panel" value={tab} onChange={setTab}
+          items={GST_TAB_ORDER.filter(listed).map((id) => ({ id, label: tabLabel(TABS.find((x) => x.id === id)) ?? id, count: counts[id], group: groupOfTab(id) }))}
+          groups={GST_TAB_GROUPS.map((g) => ({ id: g.id, label: fiT(GROUP_LABEL[g.id]) }))}
+          primary={GST_PRIMARY.map((p) => (typeof p === 'string' ? p : { ...p, label: fiT(GROUP_LABEL[p.group]) }))} />
         <Suspense fallback={null}><AboutStrip /></Suspense>
         <div className={local.tabBody} role="tabpanel" id="gst-panel" aria-labelledby={`gst-tab-${tab}`}>
           <div className={local.toolbar}>

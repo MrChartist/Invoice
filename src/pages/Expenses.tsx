@@ -49,7 +49,8 @@ import controls from '../styles/controls.module.css';
 import surface from '../styles/surface.module.css';
 import styles from './Expenses.module.css';
 import { errText } from '../i18n/lib-msg';
-import { EXPENSES_TABS, type ExpensesTab } from './page-tabs'; // R6-B1
+import { EXPENSES_PRIMARY, EXPENSES_TABS, type ExpensesTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
@@ -255,25 +256,14 @@ export function Expenses() {
 
       <MsmeCard purchases={purchases} vendors={vendors} payments={payments} today={today} />
 
-      <div className={styles.tabs}>
-        <div className={`${controls.segment} ${styles.touchSeg}`} role="tablist" aria-label={purT('section')}>
-          <button type="button" role="tab" aria-selected={tab === 'bills'} className={tab === 'bills' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('bills')}>
-            {purT('tabBills')} <span className={styles.count}>{purchases.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'orders'} className={tab === 'orders' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('orders')}>
-            {purT('tabOrders')} <span className={styles.count}>{orders.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'vendors'} className={tab === 'vendors' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('vendors')}>
-            {purT('tabVendors')} <span className={styles.count}>{vendors.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'returns'} className={tab === 'returns' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('returns')}>
-            {purT('tabReturns')}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'inbox'} className={tab === 'inbox' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('inbox')} data-testid="tab-inbox">
-            {capT('tabInbox')} {inboxCount > 0 && <span className={styles.count}>{inboxCount}</span>}
-          </button>
-        </div>
-      </div>
+      <TabStrip label={purT('section')} value={tab} onChange={setTab} primary={EXPENSES_PRIMARY}
+        items={[
+          { id: 'bills', label: purT('tabBills'), count: purchases.length },
+          { id: 'orders', label: purT('tabOrders'), count: orders.length },
+          { id: 'vendors', label: purT('tabVendors'), count: vendors.length },
+          { id: 'returns', label: purT('tabReturns') },
+          { id: 'inbox', label: capT('tabInbox'), count: inboxCount, attrs: { 'data-testid': 'tab-inbox' } },
+        ]} />
 
       {tab === 'inbox' ? (
         <Suspense fallback={null}>

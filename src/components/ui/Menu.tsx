@@ -21,6 +21,10 @@ export interface MenuItem {
   destructive?: boolean;
   /** Starts a new group: a hairline above it. */
   separator?: boolean;
+  /** Starts a named group: a small heading above the item (TabStrip's "More" groups). */
+  heading?: ReactNode;
+  /** A choice: role menuitemradio, marked while true (TabStrip's current tab). */
+  checked?: boolean;
   /** data-* hooks on the item. */
   attrs?: Record<`data-${string}`, string | boolean | undefined>;
 }
@@ -75,8 +79,8 @@ export function Menu({ label, items, trigger, triggerClassName, align = 'end', a
     if (!open || sheet) return;
     const token = {};
     const unstack = pushModal(token);
-    const list = () => Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
-    list()[0]?.focus({ preventScroll: true });
+    const list = () => Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)') ?? []);
+    (listRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]:not(:disabled)') ?? list()[0])?.focus({ preventScroll: true });
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (!listRef.current?.contains(t) && !triggerRef.current?.contains(t)) closeRef.current(false);
@@ -115,11 +119,13 @@ export function Menu({ label, items, trigger, triggerClassName, align = 'end', a
 
   const rows = items.map((item, i) => (
     <div key={i} className={styles.slot}>
-      {item.separator && i > 0 && <div className={styles.sep} role="separator" />}
+      {(item.separator || item.heading) && i > 0 && <div className={styles.sep} role="separator" />}
+      {item.heading && <div className={styles.heading} role="presentation">{item.heading}</div>}
       <button
         type="button"
-        role="menuitem"
-        className={cn(styles.item, item.destructive && styles.destructive)}
+        role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+        aria-checked={item.checked}
+        className={cn(styles.item, item.destructive && styles.destructive, item.checked && styles.checked)}
         disabled={item.disabled}
         title={item.title}
         onClick={pick(item)}

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fyQuarterOf, loadChallans, loadManualDeductions, loadPayrollTdsChallans, loadReturnMarks, tdsDeductions, type TdsQuarter } from '../lib/tds-payables';
 import { tcsCollections } from '../lib/tds-returns';
@@ -31,6 +31,7 @@ import { helpT } from '../i18n/areas/help-r6';
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Books.module.css';
+import { TabStrip } from '../components/ui/TabStrip'; // UX-L3: first five tabs + More
 import { SelectField } from '../components/ui/SelectField';
 
 const TABS: readonly { id: string; key?: TdsKey; label?: () => string }[] = [
@@ -67,7 +68,6 @@ export function Tds() {
   const [data, setData] = useState<TdsData>(() => loadData());
   const { notify, toastNode } = useToast();
   const canEdit = useCan().can('books.edit');
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const refresh = useCallback(() => setData(loadData()), []);
 
   useEffect(() => {
@@ -89,7 +89,7 @@ export function Tds() {
 
   return (
     <Page title={tdsT('title')} subtitle={tdsT('subtitle')} notices={<Suspense fallback={null}><ScreenTip id="tds" /></Suspense>}>
-      <div className={`${styles.tabs} no-print`}>
+      <div className={`${styles.filters} no-print`}>
         <label className={controls.field}>
           <span className={controls.label}>{tdsT('fy')}</span>
           <SelectField className={controls.select} value={fy} onChange={(e) => setFy(Number(e.target.value))}>
@@ -105,33 +105,7 @@ export function Tds() {
           </label>
         )}
       </div>
-      <div className={`${styles.tabs} no-print`} role="tablist" aria-label={tdsT('title')}>
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            id={`tds-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`tds-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab}
-            onClick={() => select(t.id)}
-            onKeyDown={(e) => {
-              const n = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length : -1;
-              if (n < 0) return;
-              e.preventDefault();
-              select(TABS[n].id);
-              tabRefs.current[TABS[n].id]?.focus();
-            }}
-          >
-            {tabText(t)}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={tdsT('title')} idPrefix="tds" items={TABS.map((t) => ({ id: t.id, label: tabText(t) }))} value={tab} onChange={select} />
       <Suspense fallback={null}><AboutStrip /></Suspense>
       <div role="tabpanel" id={`tds-panel-${tab}`} aria-labelledby={`tds-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {!canEdit && tab !== 'overview' && <p className={controls.hint}>{tdsT('readOnly')}</p>}
