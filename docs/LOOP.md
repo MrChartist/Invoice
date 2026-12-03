@@ -138,12 +138,24 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     chased twice; delete refused while a live note is linked. `tests/loop10-money-2b.test.ts`. CA: XD4–XD5.
   - [x] `exports` (2 P1 + 3 P2): 3B-vs-books recon nets supplier-note ITC; GSTR-1A B2CS cess; Table 12 UQC aliases;
     value-only credit notes carry no HSN quantity; `NOTE_ON_CANCELLED` error. `tests/exports-loop10b.test.ts`. CA: XD6–XD11.
+  - [x] `stock` (5 P1 + 2 P2): unselected optional / alternative kit lines no longer issue components; tracking, expiry
+    and MRP gates skip unselected lines; free units on a bill count as billed against the GRN; bill serial checks
+    match by `item_id` and base unit; stock ageing after negative stock; shortfall warning. `tests/loop10-stock.test.ts`.
+  - [x] `packs` (7 P1): society funds / mutuality count bills only; fuel shift counts live sales net of that shift's
+    credit notes; agri set-offs refuse cancelled and net credited input bills; prof client money capped at the due
+    after credit notes; services lab / IPD / OPD / claims and repair jobs bill again after their bill is cancelled
+    (state derived from live documents, warranty parts issued once); logistics agent notes net credit notes.
+    `tests/packs-loop10.test.ts`. CA: XD12–XD13.
   - Carry-over to the next batch (P2): write-off row on a cancelled bill still credits the party in books; Books "Net
     GST payable" ignores supplier notes (needs a net figure beside the gross one 9C reads); GSTR-9 HSN keeps its own
     `toUqc`; interest / late fees count draft credit notes (`creditNotesFor`); interest runs on bills marked Paid with
     no payment rows; `collections.receiptsByParty` should use `movedNoCash`; realised rate settable on a write-off row;
     3B Table 5 NONGST row always 0; zero-tax RCM purchase in 3.1(d); e-Way doc type for a debit note; BulkCollectDialog
-    balance without credit notes (display); "Add client" label (regional packs key on the English text).
+    balance without credit notes (display); "Add client" label (regional packs key on the English text); stock:
+    trade `lotIssues` reads `goods_returned` only, GRN status assumes the bill line keeps the GRN unit; packs: Claims /
+    Workshop / Devices UI still gate on stored ids, manpower `billMonth` saves in a loop and `mp-tds-recv` counts drafts,
+    zero-margin travel booking shows unbilled, `lg-costing` counts drafts / quotes, works deduction on a cancelled RA
+    bill, marketplace "owed" ignores credit notes, solar due ignores TDS, `localDb.payments.record` on a cancelled bill.
 - [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
 - [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
   user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain
