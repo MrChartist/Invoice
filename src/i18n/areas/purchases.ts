@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const purT = defineArea(
   {
     // Page
-    title: 'Expenses & purchases',
+    title: 'Purchases & expenses',
     subtitle: 'Supplier bills, day-to-day spends, what you owe and the GST you can claim back.',
     exportCsv: 'Export CSV',
     quickExpense: 'Quick expense',
@@ -315,7 +315,7 @@ export const purT = defineArea(
     poSave: 'Save purchase order',
   } as const,
   {
-    title: 'खर्च और खरीद',
+    title: 'खरीद और खर्च',
     subtitle: 'सप्लायर के बिल, रोज़ के खर्च, आपको कितना देना है और कितना GST वापस क्लेम कर सकते हैं।',
     exportCsv: 'CSV एक्सपोर्ट करें',
     quickExpense: 'झटपट खर्च',

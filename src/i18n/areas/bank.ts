@@ -16,7 +16,7 @@ export const bankT = defineArea(
     importedDup: 'Imported {n} transactions ({dup} duplicates skipped)',
     confirmedOne: 'Confirmed {n} match',
     confirmedMany: 'Confirmed {n} matches',
-    title: 'Bank reconciliation',
+    title: 'Bank',
     subtitle: 'Match your bank statement to the receipts and payments in your books, then print the BRS.',
     importStatement: 'Import statement',
     bankAccount: 'Bank account',

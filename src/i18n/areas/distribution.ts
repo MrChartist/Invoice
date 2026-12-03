@@ -3,7 +3,7 @@ import { defineArea } from '../area';
 
 export const distT = defineArea(
   {
-    title: 'Distribution',
+    title: 'Routes & delivery',
     subtitle: 'Areas, beats and routes, salesman-wise reports, van sales and the offline order pad.',
     orderPad: 'Order pad',
     tab_masters: 'Masters',
@@ -130,7 +130,7 @@ export const distT = defineArea(
     tooBigForQr: 'Too many orders for one QR code: share or save the file instead.',
   } as const,
   {
-    title: 'वितरण',
+    title: 'रूट और डिलीवरी',
     subtitle: 'एरिया, बीट और रूट, सेल्समैन-वार रिपोर्ट, वैन बिक्री और ऑफ़लाइन ऑर्डर पैड।',
     orderPad: 'ऑर्डर पैड',
     tab_masters: 'मास्टर',

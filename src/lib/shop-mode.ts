@@ -107,11 +107,28 @@ export function impliedPacks(s: { business_type?: string; industry_packs?: unkno
   return p ? [p] : [];
 }
 
-export function isPathVisible(path: string, modules: ReadonlySet<ModuleId> | null, packs?: readonly string[]): boolean {
+/**
+ * UX-L1: screens only some kinds of business use, by business type or pack (types and pack ids in one list). A
+ * kirana's `pos` / `inventory` modules no longer bring Tables, Production or Routes & delivery into its sidebar.
+ */
+export const TYPE_ROUTES: Readonly<Record<string, readonly string[]>> = {
+  '/tables': ['restaurant', 'hotel'],
+  '/distribution': ['wholesale', 'transport', 'distributor', 'commodity', 'agency'],
+  '/manufacturing': ['manufacturer', 'shopfloor', 'fabrication', 'garments', 'plastics', 'press', 'foodmfg'],
+};
+
+/**
+ * Shown by shop mode? `type` (the business type) turns on the `TYPE_ROUTES` test; without it (or for `full`) a path
+ * is decided by its module and the packs alone, as before.
+ */
+export function isPathVisible(path: string, modules: ReadonlySet<ModuleId> | null, packs?: readonly string[], type?: string): boolean {
   if (!modules) return true;
+  const seg = '/' + (path.split(/[?#]/)[0].split('/')[1] ?? '');
+  const gate = TYPE_ROUTES[seg];
+  if (type && type !== 'full' && gate && !gate.some((x) => x === type || !!packs?.includes(x))) return false;
   const m = moduleOfPath(path);
   if (!m || modules.has(m)) return true;
-  const hosts = PACK_ROUTES['/' + (path.split(/[?#]/)[0].split('/')[1] ?? '')];
+  const hosts = PACK_ROUTES[seg];
   return !!packs && !!hosts && hosts.some((p) => packs.includes(p));
 }
 
@@ -121,3 +138,50 @@ export const countHidden = (paths: readonly string[], modules: ReadonlySet<Modul
 
 /** Fired (on window) after the shop mode changes so the shell re-reads it without a reload. */
 export const SHOP_MODE_EVENT = 'mrc:shop-mode';
+
+/* ── UX-L1: the sidebar's rows (DashboardLayout) ── */
+
+/** What the sidebar rule reads from the company settings (all optional). */
+export interface NavSettings extends ShopModeSettings {
+  industry_packs?: unknown;
+  profiles?: readonly { companyGstin?: string }[];
+}
+
+/** Tally-style and set-up rows: in the sidebar for a full (CA) company or while Tally keys are on. */
+const EXPERT_ROWS = ['/gateway', '/books?tab=coa&m=menu', '/design', '/practice'];
+/** A tailored company sees these only with a GSTIN (owner decision 3); they come back once one is saved. */
+const GSTIN_ROWS = ['/gst-reports', '/tds', '/exports'];
+/** Reached through Bank or All tools in a tailored sidebar. */
+const TAILOR_OFF = ['/cheques', '/loans'];
+
+/**
+ * Is this sidebar row shown (before the role check and the one-row "Your work" rule)? A company without `modules`
+ * (full) keeps every row it had; `tally` = Tally keys on; `many` = the practice desk's "full or several companies".
+ * Every hidden row stays one "All tools" click away (Ctrl+K, pages only).
+ */
+export function sidebarRow(path: string, s: NavSettings, tally: boolean, many: boolean): boolean {
+  const modules = enabledModules(s);
+  const type = s.business_type;
+  if (!isPathVisible(path, modules, impliedPacks(s), type)) return false;
+  if (EXPERT_ROWS.includes(path)) return (!modules || tally) && (many || path !== '/practice');
+  if (!modules) return true;
+  if (TAILOR_OFF.includes(path) || (!s.profiles?.some((p) => !!p.companyGstin?.trim()) && GSTIN_ROWS.includes(path))) return false;
+  // A shop, restaurant or hotel bills at the counter: New invoice moves to All tools while POS shows.
+  return !(path === '/invoice' && /^(kirana|restaurant|hotel)$/.test(type ?? '') && modules.has('pos'));
+}
+
+/**
+ * "Your work": the first active pack with a desk names the row. Each entry is `packs:tab` (comma-separated packs; a lone
+ * pack is its own tab id); the first three are billing desks on /recurring, the rest desks on /time.
+ */
+const WORK_DESKS = 'society fees leases solar,kusum:solar logistics,customs,courier,warehouse:shipments travel,events:trips manpower,security:deploy works clinic workshop fitness:members salon:appointments practice:matters'
+  .split(' ')
+  .map((d) => d.split(':'));
+
+/** The active pack's desk as [href, tab id] (its label is `nav.w.<tab>`), or undefined. */
+export function workDesk(packs: readonly string[]): [string, string] | undefined {
+  const i = WORK_DESKS.findIndex(([ps]) => ps.split(',').some((p) => packs.includes(p)));
+  if (i < 0) return undefined;
+  const tab = WORK_DESKS[i][1] ?? WORK_DESKS[i][0];
+  return [`/${i < 3 ? 'recurring' : 'time'}?tab=${tab}`, tab];
+}

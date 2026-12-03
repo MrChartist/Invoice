@@ -130,7 +130,7 @@ export const dkT = defineArea(
     'ev.verify': 'Working paper: verify with your CA.',
 
     // ── C6 practice desk ────────────────────────────────────────
-    'pr.title': 'Practice desk',
+    'pr.title': 'CA desk',
     'pr.subtitle': 'Every company on this device: returns due, books, checklist and DSC expiry.',
     'pr.board': 'All companies',
     'pr.caNote': 'Due dates as per the standard calendar; check notified extensions: verify with your CA.',
@@ -313,7 +313,7 @@ export const dkT = defineArea(
     'ev.differs': 'पोर्टल की तारीख़ {typed} अलग है: पोर्टल की तारीख़ मान्य है।',
     'ev.verify': 'वर्किंग पेपर: अपने CA से पुष्टि करें।',
 
-    'pr.title': 'प्रैक्टिस डेस्क',
+    'pr.title': 'CA डेस्क',
     'pr.subtitle': 'इस डिवाइस की हर कंपनी: बकाया रिटर्न, बहियाँ, चेकलिस्ट और DSC समाप्ति।',
     'pr.board': 'सभी कंपनियाँ',
     'pr.caNote': 'नियत तारीख़ें मानक कैलेंडर के अनुसार; अधिसूचित विस्तार जाँचें: अपने CA से पुष्टि करें।',

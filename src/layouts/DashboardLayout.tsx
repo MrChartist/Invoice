@@ -19,7 +19,6 @@ import {
   Landmark,
   Layers,
   Truck,
-  Eye,
   Building2,
   LayoutDashboard,
   Lock,
@@ -61,9 +60,9 @@ import type { AccessAction } from '../lib/access';
 import { useCan } from '../hooks/useCan';
 import type { DeniedState } from '../components/security/RequireAccess';
 import { useTheme } from '../hooks/useTheme';
-import { getLanguage, setLanguage, useT, type MessageKey } from '../i18n';
+import { useT, type MessageKey } from '../i18n';
 import { localDb } from '../lib/localDb';
-import { enabledModules, impliedPacks, isPathVisible, SHOP_MODE_EVENT } from '../lib/shop-mode';
+import { enabledModules, impliedPacks, isPathVisible, SHOP_MODE_EVENT, sidebarRow, workDesk } from '../lib/shop-mode';
 import { OPEN_HELP_EVENT } from '../lib/help-event';
 import { pushRoute } from '../lib/route-trail';
 import { realCompanies } from '../lib/companies';
@@ -92,6 +91,8 @@ const HelpModal = lazy(() => import('../components/layout/HelpModal').then((m) =
 const ShortcutsOverlay = lazy(() => import('../components/command/ShortcutsOverlay').then((m) => ({ default: m.ShortcutsOverlay })));
 const QuickCreateSheet = lazy(() => import('../components/layout/QuickCreateSheet').then((m) => ({ default: m.QuickCreateSheet })));
 const CommandPalette = lazy(() => import('../components/command/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+// UX-L1: the one-time "Tidy my menu" offer on the Dashboard (companies without `modules`).
+const TidyMenuCard = lazy(() => import('../components/layout/TidyMenuCard').then((m) => ({ default: m.TidyMenuCard })));
 // R20-A5: Key bar, F10 vouchers sheet and key chips — only while Tally keys are on, or on the Gateway.
 const KeysHost = lazy(() => loadKeyEngine().then((m) => m.loadKeysHost()));
 
@@ -107,6 +108,8 @@ interface NavEntry {
   need?: AccessAction;
 }
 
+// UX-L1: six groups (Home, Sell, Money, Stock, Your work, Accounts & tax). A tailored company (`modules` set) sees
+// only its rows; every page stays one "All tools" click away (Ctrl+K, pages only). No route changes.
 const NAV_GROUPS: { title?: MessageKey; items: NavEntry[] }[] = [
   { items: [{ label: 'nav.dashboard', path: '/', icon: LayoutDashboard, end: true }] },
   {
@@ -117,40 +120,46 @@ const NAV_GROUPS: { title?: MessageKey; items: NavEntry[] }[] = [
       { label: 'nav.tables', path: '/tables', icon: Store, need: 'doc.create' }, // R3-A
       { label: 'nav.invoices', path: '/transactions', icon: FileText, match: (p) => p.startsWith('/transactions') || /^\/invoice\/.+/.test(p) },
       { label: 'nav.clients', path: '/clients', icon: Users },
-      { label: 'nav.recurring', path: '/recurring', icon: Repeat, need: 'books.edit' },
-      { label: 'nav.time', path: '/time', icon: Timer, need: 'books.edit' },
+    ],
+  },
+  {
+    title: 'nav.groupMoney',
+    items: [
       { label: 'nav.receivables', path: '/receivables', icon: Scale },
+      { label: 'nav.expenses', path: '/expenses', icon: Receipt },
+      { label: 'nav.reconcile', path: '/reconcile', icon: Landmark, need: 'books.edit' },
+      { label: 'nav.cheques', path: '/cheques', icon: Banknote, need: 'books.edit' },
+      { label: 'nav.loans', path: '/loans', icon: HandCoins },
+    ],
+  },
+  {
+    title: 'nav.groupStock',
+    items: [
+      { label: 'nav.inventory', path: '/inventory', icon: Boxes },
+      { label: 'nav.manufacturing', path: '/manufacturing', icon: Layers }, // R6-B2
       { label: 'nav.distribution', path: '/distribution', icon: Truck }, // R6-B2
     ],
   },
   {
-    title: 'nav.groupPurchases',
+    // A tailored company gets one row here: its pack's desk (`workDesk`), else Time, else Recurring.
+    title: 'nav.groupWork',
     items: [
-      { label: 'nav.expenses', path: '/expenses', icon: Receipt },
-      { label: 'nav.inventory', path: '/inventory', icon: Boxes },
-      { label: 'nav.manufacturing', path: '/manufacturing', icon: Layers }, // R6-B2
+      { label: 'nav.time', path: '/time', icon: Timer, need: 'books.edit' },
+      { label: 'nav.recurring', path: '/recurring', icon: Repeat, need: 'books.edit' },
     ],
   },
   {
     title: 'nav.groupAccounts',
     items: [
+      { label: 'nav.books', path: '/books', icon: BookOpen, match: (p, s) => p.startsWith('/books') && !/[?&]m=/.test(s) },
+      { label: 'nav.reports', path: '/reports', icon: BarChart3 },
+      { label: 'nav.gstReports', path: '/gst-reports', icon: FileSpreadsheet },
+      { label: 'nav.tds', path: '/tds', icon: Percent },
+      { label: 'nav.payroll', path: '/payroll', icon: IdCard, need: 'payroll.view' },
+      { label: 'nav.exports', path: '/exports', icon: FileDown },
       { label: 'nav.gateway', path: '/gateway', icon: Keyboard },
       // WP-1 "Accounts Info" (masters menu inside Books → Chart of accounts).
       { label: 'nav.accountsInfo', path: '/books?tab=coa&m=menu', icon: FolderTree, match: (p, s) => p === '/books' && /[?&]m=/.test(s) },
-      { label: 'nav.books', path: '/books', icon: BookOpen, match: (p, s) => p.startsWith('/books') && !/[?&]m=/.test(s) },
-      { label: 'nav.reconcile', path: '/reconcile', icon: Landmark, need: 'books.edit' },
-      { label: 'nav.cheques', path: '/cheques', icon: Banknote, need: 'books.edit' },
-      { label: 'nav.tds', path: '/tds', icon: Percent },
-      { label: 'nav.loans', path: '/loans', icon: HandCoins },
-      { label: 'nav.payroll', path: '/payroll', icon: IdCard, need: 'payroll.view' },
-      { label: 'nav.reports', path: '/reports', icon: BarChart3 },
-      { label: 'nav.gstReports', path: '/gst-reports', icon: FileSpreadsheet },
-      { label: 'nav.exports', path: '/exports', icon: FileDown },
-    ],
-  },
-  {
-    title: 'nav.groupSetup',
-    items: [
       { label: 'nav.designStudio', path: '/design', icon: Palette, need: 'settings.manage' },
       { label: 'nav.practice', path: '/practice', icon: Building2, need: 'settings.manage' }, // R3-C6
     ],
@@ -182,25 +191,35 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
     // Once the rules are in, re-filter the sidebar (POS-only cashier, per-document rights).
     if (hasRights) void import('../lib/user-rights').then(() => setModeTick((n) => n + 1)).catch(() => undefined);
   }, [hasRights]);
-  const [navGroups, hidden] = useMemo(() => {
+  // R20-A1: Tally keys (the claim stub's mode flag); while on, the Tally-style rows join the sidebar.
+  const tallyOn = useSyncExternalStore(subscribeKeys, keysOn);
+  const [navGroups, tidy] = useMemo(() => {
     const s = localDb.settings.get();
     const modules = enabledModules(s);
     // R6-B2: a route hosting an active pack's tab stays; the practice desk (a CA tool) needs several companies or "full".
-    const packs = impliedPacks(s);
-    const practice = !s.business_type || s.business_type === 'full' || realCompanies().length > 1; // QA7 G7: the Demo company does not count
+    const practice = !modules || realCompanies().length > 1; // QA7 G7: the Demo company does not count
     const posOnly = !!current && current.role !== 'owner' && !!current.rights?.pos_only;
-    // R6-B2 "N more features": entries this role may use that shop mode hides.
-    let hidden = 0;
+    // UX-L1: a tailored company's "Your work" is one row: its pack's desk, else Time, else Recurring.
+    const desk = workDesk(impliedPacks(s));
+    let work = 0;
     const show = (i: NavEntry) => {
-      if (i.need && !can(i.need)) return false;
-      if (!isPathVisible(i.path, modules, packs)) return !++hidden;
-      return (practice || i.path !== '/practice') && (!posOnly || i.path === '/' || i.path === '/pos');
+      if ((i.need && !can(i.need)) || !sidebarRow(i.path, s, tallyOn, practice)) return false;
+      if (posOnly) return i.path === '/' || i.path === '/pos';
+      return !modules || (i.path !== '/time' && i.path !== '/recurring') || (!desk && !work++);
     };
-    // R7-A: a hotel's /tables row reads "Front desk"
-    const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(show).map((i) => (i.path === '/tables' && s.business_type === 'hotel' ? { ...i, label: 'nav.frontDesk' as const } : i)) })).filter((g) => g.items.length > 0);
-    return [groups, posOnly || role === 'viewer' ? 0 : hidden] as const;
+    const groups = NAV_GROUPS.map((g) => {
+      // R7-A: a hotel's /tables row reads "Front desk"
+      const items = g.items.filter(show).map((i) => (i.path === '/tables' && s.business_type === 'hotel' ? { ...i, label: 'nav.frontDesk' as const } : i));
+      if (desk && g.title === 'nav.groupWork' && !posOnly && can('books.edit')) {
+        const [to, tab] = desk;
+        items.unshift({ label: `nav.w.${tab}` as MessageKey, path: to, icon: to.startsWith('/r') ? Repeat : Timer, match: (p, q) => (p + q).startsWith(to) });
+      }
+      return { ...g, items };
+    }).filter((g) => g.items.length > 0);
+    // UX-L1: an onboarded company from before tailoring (no `modules`) is offered "Tidy my menu" once (lazy card).
+    return [groups, !modules && !!s.onboarded && s.business_type !== 'full' && !s.demo_company && can('settings.manage')] as const;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, modeTick]);
+  }, [role, modeTick, tallyOn, location.pathname]);
   // QA-3 F26: a kirana shop bills at the counter, so its phone tab bar offers POS in place of Invoices.
   const posTab = useMemo(() => {
     const s = localDb.settings.get();
@@ -221,10 +240,15 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
   const openHelp = () => { setLoaded((l) => ({ ...l, help: true })); setHelpOpen(true); };
   // R20-A6: the Ctrl+K actions of Tally keys (switch, layout, cheat sheet) load with the palette.
   const [keysActs, setKeysActs] = useState<Awaited<ReturnType<typeof loadKeyEngine>> | null>(null);
-  const openPalette = () => {
+  const [actMod, setActMod] = useState<typeof import('../components/layout/shell-actions') | null>(null);
+  // UX-L1 "All tools": the same palette, pages only (Go To mode), every page listed.
+  const [tools, setTools] = useState(false);
+  const openPalette = (pages = false) => {
     setLoaded((l) => ({ ...l, palette: true }));
+    setTools(pages);
     setPaletteOpen(true);
     if (!keysActs) void loadKeyEngine().then(setKeysActs, () => undefined);
+    if (!actMod) void import('../components/layout/shell-actions').then(setActMod, () => undefined);
   };
   const openShortcuts = () => { setLoaded((l) => ({ ...l, shortcuts: true })); setShortcutsOpen(true); };
 
@@ -273,43 +297,18 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
     return () => window.removeEventListener(OPEN_HELP_EVENT, on);
   }, []);
 
-  // Mobile drawer / expanded rail: focus trap, Esc to close, scroll lock, focus restore.
+  // Mobile drawer / expanded rail: focus trap, Esc to close, scroll lock, focus restore (lazy `drawer-trap.ts`).
   const drawerActive = (isMobile || smallTablet) && menuOpen;
   useEffect(() => {
     if (!drawerActive) return;
-    const aside = asideRef.current;
-    const opener = menuBtnRef.current;
-    const focusables = () =>
-      Array.from(aside?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []).filter((el) => el.offsetParent !== null);
-    focusables()[0]?.focus();
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setMenuOpen(false);
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      // The open drawer covers the opener, so the trap cycles through the drawer only.
-      const items = focusables();
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      if (e.shiftKey && (active === first || !items.includes(active as HTMLElement))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
+    let undo: (() => void) | undefined;
+    let live = true;
+    void import('../components/layout/drawer-trap').then((m) => {
+      if (live) undo = m.trapDrawer(asideRef.current, menuBtnRef.current, () => setMenuOpen(false));
+    }, () => undefined);
     return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-      opener?.focus();
+      live = false;
+      undo?.();
     };
   }, [drawerActive]);
 
@@ -362,49 +361,31 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
     // QA7 G3: F1 does nothing while a dialog is open (Help stacked over a form lost it on Escape).
     ...(/^\/pos(\/|$)/.test(location.pathname) ? {} : { f1: () => { if (!document.querySelector('[aria-modal]')) openHelp(); } }),
   });
-  // R20-A1: Tally keys — the claim stub (mode flag + claimed combos); the lazy engine runs them. Off by default on a
-  // fresh device (F5 reloads); always on /gateway.
-  const tallyOn = useSyncExternalStore(subscribeKeys, keysOn);
+  // R20-A1: Tally keys — the claim stub (mode flag + claimed combos, `tallyOn` above); the lazy engine runs them. Off by
+  // default on a fresh device (F5 reloads); always on /gateway.
   useEffect(() => installKeysStub((to, state) => navigate(to, state ? { state } : undefined)), [navigate]);
 
+  // UX-L1: the quick actions load with the palette (`shell-actions.ts`), so their code and strings stay off first paint.
   const actions = useMemo<PaletteAction[]>(
-    () => ([
-      { id: 'new-invoice', title: t('palette.newInvoice'), keywords: ['create', 'bill', 'sale'], run: () => navigate('/invoice'), need: 'doc.create' },
-      { id: 'new-quotation', title: t('palette.newQuotation'), keywords: ['estimate', 'quote'], run: () => navigate('/invoice?type=QUOTATION'), need: 'doc.create' },
-      { id: 'new-sales-order', title: t('palette.newSalesOrder'), keywords: ['order', 'so', 'booking'], run: () => navigate('/invoice?type=SALES_ORDER'), need: 'doc.create' },
-      { id: 'sales-orders', title: t('palette.salesOrders'), keywords: ['order', 'pending', 'backorder'], run: () => navigate('/transactions?type=SALES_ORDER') },
-      { id: 'purchase-orders', title: t('palette.purchaseOrders'), keywords: ['po', 'order', 'vendor', 'supplier'], run: () => navigate('/expenses?tab=orders') },
-      { id: 'add-client', title: t('palette.addClient'), keywords: ['customer', 'party'], run: () => navigate('/clients?new=1'), need: 'master.edit' },
-      { id: 'add-expense', title: t('palette.addExpense'), keywords: ['bill', 'vendor'], run: () => navigate('/expenses'), need: 'books.edit' },
-      { id: 'record-payment', title: t('palette.recordPayment'), keywords: ['receipt', 'received'], run: () => navigate('/transactions?filter=unpaid&pay=1'), need: 'payment.record' },
-      { id: 'gst', title: t('palette.gst'), keywords: ['gstr', 'return'], run: () => navigate('/gst-reports') },
-      { id: 'brs', title: t('palette.brs'), keywords: ['bank', 'brs', 'reconcile', 'statement'], run: () => navigate('/reconcile?tab=brs'), need: 'books.edit' },
-      { id: 'top-customers', title: t('palette.topCustomers'), keywords: ['sales', 'customers', 'concentration'], run: () => navigate('/reports?tab=top') },
-      { id: 'settings', title: t('palette.settings'), run: () => navigate('/settings') },
-      { id: 'language', title: t('palette.language'), keywords: ['language', 'hindi', 'english', 'भाषा', 'हिन्दी'], run: () => void setLanguage(getLanguage() === 'en' ? 'hi' : 'en').catch(() => undefined) },
-      { id: 'theme', title: theme === 'dark' ? t('shell.switchLight') : t('shell.switchDark'), keywords: ['dark', 'light', 'theme'], run: toggle },
-      {
-        id: 'backup',
-        title: t('palette.backup'),
-        keywords: ['export', 'save'],
-        need: 'data.backup',
-        run: async () => {
-          // Same path as Settings → Automatic backups, so a stored backup passphrase is honoured.
-          const { downloadBackupNow } = await import('../lib/auto-backup');
-          const r = await downloadBackupNow();
-          notify(r.ok ? t('shell.backupDownloaded') : r.message, r.ok ? 'success' : 'error');
-        },
-      },
-      { id: 'lock', title: t('shell.lock'), run: handleLock },
-      ...(keysActs?.paletteActions(openShortcuts, notify) ?? []),
-    ] as Array<PaletteAction & { need?: AccessAction }>)
-      // Local roles (6.21): the palette offers only what this role may do.
-      .filter((a) => !a.need || can(a.need))
-      .map(({ need: _need, ...a }) => a),
+    () => actMod
+      ? [
+          ...actMod.shellActions({
+            navigate,
+            can,
+            notify,
+            theme: { id: 'theme', title: theme === 'dark' ? t('shell.switchLight') : t('shell.switchDark'), keywords: ['dark', 'light', 'theme'], run: toggle },
+            lock: { id: 'lock', title: t('shell.lock'), run: handleLock },
+          }),
+          ...(keysActs?.paletteActions(openShortcuts, notify) ?? []),
+        ]
+      : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [navigate, theme, role, lang, keysActs],
+    [actMod, navigate, theme, role, lang, keysActs],
   );
 
+  // Ctrl+K "Pages" (and All tools): every sidebar entry this role may open; a renamed page keeps its old name as a
+  // keyword (`OLD_NAMES`, loaded with the palette).
+  const pages = NAV_ITEMS.filter((n) => !n.need || can(n.need)).map((n) => ({ label: t(n.label), to: n.path, icon: n.icon, keywords: actMod?.OLD_NAMES[n.path] }));
   const themeLabel = theme === 'dark' ? t('shell.switchLight') : t('shell.switchDark');
   // Private beta marker next to the logo (the visible word is short; the label says what it means).
   const beta = (
@@ -483,15 +464,14 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               ))}
             </div>
           ))}
-          {hidden > 0 && (
-            <Link to="/settings?tab=features" className={styles.navItem}>
-              <Eye className={styles.navIcon} size={18} />
-              <span>{t('nav.moreFeatures', { n: hidden })}</span>
-            </Link>
-          )}
         </nav>
 
         <div className={styles.bottom}>
+          {/* UX-L1: every page, the hidden ones too (replaces R6-B2's "N more features" link). */}
+          <button type="button" className={styles.navItem} title={rail ? t('nav.allTools') : undefined} onClick={() => { setMenuOpen(false); openPalette(true); }} data-all-tools>
+            <Search className={styles.navIcon} size={18} />
+            <span>{t('nav.allTools')}</span>
+          </button>
           <NavLink
             to={SETTINGS_ENTRY.path}
             title={rail ? t(SETTINGS_ENTRY.label) : undefined}
@@ -573,6 +553,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               <>
                 <CrossTabNotice onRefresh={() => setRefreshKey((k) => k + 1)} />
                 {can('data.backup') && <BackupNudge onResult={(r) => notify(r.ok ? t('shell.backupSaved', { file: r.filename }) : r.message, r.ok ? 'success' : 'error')} />}
+                {tidy && location.pathname === '/' && <Suspense fallback={null}><TidyMenuCard /></Suspense>}
               </>
             }
           >
@@ -634,9 +615,11 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}
-            navItems={NAV_ITEMS.filter((n) => !n.need || can(n.need)).map((n) => ({ label: t(n.label), to: n.path, icon: n.icon }))}
+            navItems={tools ? [] : pages}
             actions={actions}
             onNavigate={navigate}
+            mode={tools ? 'goto' : undefined}
+            gotoRows={tools ? pages.map((n) => ({ id: 'nav:' + n.to, title: n.label, icon: 'page', href: n.to, keywords: n.keywords })) : undefined}
           />
         )}
       </Suspense>

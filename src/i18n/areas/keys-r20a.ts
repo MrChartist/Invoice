@@ -9,7 +9,7 @@ export const keysT = defineArea(
     // rows — this app
     palette: 'Command palette', search: 'Search', keys: 'Keyboard cheat sheet', help: 'Help for this screen', back: 'Back / close',
     save: 'Save', print: 'Preview / print', pos: 'POS counter', repeat: "Repeat the party's last bill", undo: 'Undo',
-    goDash: 'Go to Dashboard', goNew: 'Go to New invoice', goInv: 'Go to Invoices', goCli: 'Go to Clients', goSet: 'Go to Settings',
+    goDash: 'Go to Dashboard', goNew: 'Go to New invoice', goInv: 'Go to Invoices', goCli: 'Go to Customers', goSet: 'Go to Settings',
     // going places
     goto: 'Go to any screen', switch: 'Switch to a screen', date: 'Change date', period: 'Change period', vouchers: 'List of vouchers',
     // vouchers

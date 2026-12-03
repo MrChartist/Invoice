@@ -6,7 +6,7 @@ import { defineArea } from '../area';
 
 export const expT = defineArea(
   {
-    title: 'Export center',
+    title: 'For your CA',
     subtitle: 'Tally Prime XML, Zoho / Vyapar / Busy-ready CSVs and a one-click bundle for your accountant.',
     downloaded: 'Downloaded {n} files for your accountant',
     downloadFailed: 'Download failed: your browser may have blocked multiple downloads.',
@@ -84,7 +84,7 @@ export const expT = defineArea(
     duplicates: 'Importing the same file twice creates duplicate vouchers: export a fresh period range each time. Spreadsheets: Zoho Books, Vyapar and Busy accept the CSVs through their Import menus; map columns by header name.',
   } as const,
   {
-    title: 'एक्सपोर्ट सेंटर',
+    title: 'CA के लिए फ़ाइलें',
     subtitle: 'Tally Prime XML, Zoho / Vyapar / Busy के लिए तैयार CSV और आपके अकाउंटेंट के लिए एक-क्लिक बंडल।',
     downloaded: 'आपके अकाउंटेंट के लिए {n} फ़ाइलें डाउनलोड हुईं',
     downloadFailed: 'डाउनलोड नहीं हुआ: शायद ब्राउज़र ने एक साथ कई डाउनलोड रोक दिए।',

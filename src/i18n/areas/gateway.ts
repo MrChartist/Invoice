@@ -6,7 +6,7 @@ import { defineArea } from '../area';
 
 export const gwT = defineArea(
   {
-    title: 'Gateway of Tally',
+    title: 'Tally screen',
     subtitle: 'Keyboard-first menu: press the highlighted letter, or use ↑ ↓ and Enter. Esc goes back.',
     goto: 'Go To',
     gotoPlaceholder: 'Type a menu or report name…',
@@ -236,7 +236,7 @@ export const gwT = defineArea(
     noDocument: 'This entry has no document page to open.',
   } as const,
   {
-    title: 'गेटवे ऑफ़ टैली',
+    title: 'टैली स्क्रीन',
     subtitle: 'कीबोर्ड मेन्यू: हाइलाइट अक्षर दबाएँ, या ↑ ↓ और Enter का उपयोग करें। Esc से पीछे जाएँ।',
     goto: 'जाएँ (Go To)',
     gotoPlaceholder: 'मेन्यू या रिपोर्ट का नाम लिखें…',
