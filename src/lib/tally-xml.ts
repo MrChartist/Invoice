@@ -46,6 +46,7 @@ import type { InvoiceItem, InvoiceRecord, Payment } from '../types/invoice';
 import { calcInputFromRecord, calculateInvoice, num, round2 } from './invoice-calc';
 import { fxNarration, inrTotals, inrValue } from './fx';
 import { receivableTotal } from './rcm';
+import { linkedCredits } from './amount-due';
 import { NO_CASH_LEDGER, RIDER_CASH_LEDGER, exchangeVoucherOf, advanceMovements, movedNoCash, noCashKind, type NoCashKind } from './advance-tax'; // no-cash.ts
 import { debitNoteVouchers } from './tally-debit-notes';
 import { tallyBankResolver } from './tally-bank';
@@ -478,7 +479,9 @@ export function buildTallyModel(source: ExportSource, options: TallyOptions): Ta
       ccLedgers.add(salesLedger);
     }
     taxLedgers(inv, absA, credit, entries);
-    push(entries, o.otherChargesLedger, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.charges)));
+    // Signed (relative to the document's sign): a negative net "other charges" (less: adjustment) is a debit on a sale.
+    const chargesPaise = (a.total < 0 ? -1 : 1) * toPaise(a.charges);
+    push(entries, o.otherChargesLedger, (credit ? chargesPaise >= 0 : chargesPaise < 0) ? 'Dr' : 'Cr', Math.abs(chargesPaise));
     // Cess and TCS get their own ledgers: left out they would be swallowed by Round Off.
     push(entries, o.outputCess, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.cess)));
     push(entries, o.tcsLedger, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.tcs)));
@@ -534,6 +537,8 @@ export function buildTallyModel(source: ExportSource, options: TallyOptions): Ta
     // TDS the customer withheld is settled on the receipt that clears the cash due (total - TDS):
     // Dr TDS Receivable / Cr Party, so the party ledger closes in Tally.
     const tdsOn = new Map<Payment, number>();
+    // Loop 10: live credit notes against the invoice lower the cash due, as in the ledger (`tdsSettlements`).
+    const credits = linkedCredits(source.books?.links, source.invoices);
     for (const p of allSorted) {
       const before = paidRows.get(p.invoice_id) ?? 0;
       const after = before + toPaise(p.amount);
@@ -541,7 +546,7 @@ export function buildTallyModel(source: ExportSource, options: TallyOptions): Ta
       const inv = byId.get(p.invoice_id)!;
       // Settlement is tracked in the document's currency; the TDS is posted in rupees.
       const tds = Math.min(Math.max(toPaise(inv.tds_amount ?? 0), 0), toPaise(receivableTotal(inv)));
-      const cashDue = toPaise(receivableTotal(inv)) - tds;
+      const cashDue = toPaise(receivableTotal(inv)) - tds - Math.max(toPaise(credits.get(inv.id) ?? 0), 0);
       if (tds > 0 && before < cashDue && after >= cashDue) tdsOn.set(p, toPaise(inrValue(tds / 100, inv)));
     }
 

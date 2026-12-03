@@ -8,6 +8,7 @@ import { loadBooksData, toIsoDate, type BooksData } from '../books';
 import { loadChallans } from '../tds-payables';
 import { loadOpeningBills } from '../opening-bills';
 import { getTable } from '../storage';
+import type { CreditLinkRow } from '../amount-due';
 import { loadUserAccounts } from './accounts';
 import { loadAssets } from './assets';
 import { loadBooksBegin, loadOpenings } from './openings';
@@ -34,6 +35,7 @@ export function loadLedgerInput(books: BooksData = loadBooksData(), today: strin
     payrollRuns: loadRuns(),
     payrollPayments: loadPayrollPayments(),
     branches: loadBranches(), // WP-9: lets the reports narrow to a branch (`branch-books.ts`)
+    links: getTable<CreditLinkRow>('doc_links'), // Loop 10: credit notes lower the cash due before the customer's TDS is booked
   };
 }
 

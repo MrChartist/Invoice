@@ -29,7 +29,7 @@ import { assertUnlocked } from './period-lock';
 import { buildReceivables, posRefunds, settlementRefunds, type ReceiptRow } from './receivables';
 import type { PosReturn } from './pos-returns';
 import type { Settlement } from '../types/marketplace-r5';
-import type { CreditLinkRow } from './amount-due';
+import { linkedCredits, type CreditLinkRow } from './amount-due';
 import { generateId, getTable, setTable } from './storage';
 import { withTablesRollback } from './table-txn';
 import { audit } from './audit';
@@ -167,14 +167,22 @@ export function syncVoucherReceipts(
  * R6-C2: stamp the bill's TDS on the voucher row (of `ids`) whose amount takes the bill's receipts past total − TDS —
  * the same receipt `postings.ts` `tdsSettlements` books TDS receivable on. Pure over `rows`.
  */
-export function stampVoucherTds(rows: VoucherReceipt[], ids: ReadonlySet<string>, invoiceOf: (id: string) => InvoiceRecord | undefined = (id) => localDb.invoices.getById(id)): VoucherReceipt[] {
+export function stampVoucherTds(
+  rows: VoucherReceipt[],
+  ids: ReadonlySet<string>,
+  invoiceOf: (id: string) => InvoiceRecord | undefined = (id) => localDb.invoices.getById(id),
+  credits: () => ReadonlyMap<string, number> = () => linkedCredits(getTable<CreditLinkRow>('doc_links'), localDb.invoices.getAll()),
+): VoucherReceipt[] {
   const targets = new Set(rows.filter((r) => ids.has(r.id) && r.invoice_id).map((r) => r.invoice_id));
   const stamp = new Map<string, number>();
+  let credited: ReadonlyMap<string, number> | undefined;
   for (const invoiceId of targets) {
     const inv = invoiceOf(invoiceId);
     const tds = round2(Math.max(Number(inv?.tds_amount) || 0, 0));
     if (!inv || !(tds > 0)) continue;
-    const cashDue = round2(Math.abs(receivableTotal(inv)) - tds);
+    // Loop 10: live credit notes against the bill lower the cash due, as in `tdsSettlements`.
+    credited ??= credits();
+    const cashDue = round2(Math.abs(receivableTotal(inv)) - tds - Math.max(credited.get(invoiceId) ?? 0, 0));
     let paid = 0;
     const mine = rows.filter((r) => r.invoice_id === invoiceId).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
     for (const r of mine) {
