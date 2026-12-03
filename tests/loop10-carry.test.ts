@@ -202,4 +202,17 @@ test('manpower billMonth writes the invoices table once (saveMany), never a loop
   assert.equal(tdsReceivable(drafts.map((i) => ({ ...i, status: 'Sent' }))).reduce((s, r) => s + r.bills, 0), 2);
 });
 
+test('logistics pnlRows: a draft bill or a quotation tagged to a job is not revenue (and does not mark it billed)', async () => {
+  const { pnlRows } = await import('../src/lib/logistics/lg-costing.ts');
+  const job = { id: 'j1', status: 'delivered', date: '2026-10-01' } as never;
+  const doc = (o: Partial<InvoiceRecord>) => bill({ lg: { job_id: 'j1' }, taxable_value: 1000, ...o } as Partial<InvoiceRecord>);
+  const f = { inr: (a: number) => a, recovery: () => 0 };
+  const [r] = pnlRows([job], [doc({ id: 'q', doc_type: 'QUOTATION' }), doc({ id: 'd', status: 'Draft' })], [], f);
+  assert.equal(r.revenue, 0);
+  assert.equal(r.docs, 0);
+  assert.equal(r.unbilled, true);
+  const [live] = pnlRows([job], [doc({ id: 'a' }), doc({ id: 'cn', doc_type: 'CREDIT_NOTE', taxable_value: 200 }), doc({ id: 'cd', doc_type: 'CREDIT_NOTE', status: 'Draft', taxable_value: 300 })], [], f);
+  assert.equal(live.revenue, 800);
+});
+
 // @end
