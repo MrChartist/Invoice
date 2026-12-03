@@ -99,14 +99,14 @@ export async function deleteCompany(id: string): Promise<boolean> {
 }
 
 /**
- * Forgot-PIN reset: delete every company's database except the open one (whose data the reset
- * itself wipes), so no other company's data stays behind once the registry is gone. Pass the
- * registry read before the reset (the reset clears it).
+ * Forgot-PIN reset: delete every company's database except this tab's open one (whose data the reset
+ * itself wipes; another tab may have switched the stored registry since), so no other company's data
+ * stays behind once the registry is gone. Pass the registry read before the reset (the reset clears it).
  */
 export async function eraseOtherCompanies(reg: CompanyRegistry = readRegistry()): Promise<void> {
   await Promise.all(
     reg.list
-      .filter((c) => c.id !== reg.active)
+      .filter((c) => c.id !== activeCompanyId())
       .map(
         (c) =>
           new Promise<void>((resolve) => {
