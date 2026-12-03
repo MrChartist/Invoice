@@ -591,11 +591,12 @@ export const localDb = {
       const target = peekTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === input.invoiceId);
       // QA-3 F3: money is received only against a revenue document type. A receipt on a quotation,
       // proforma or delivery challan would be missing from every total (an advance against a quote goes
-      // through Advances). Only the type is judged here: a receipt on a cancelled bill stays tracked and a
+      // through Advances). Only the type is judged here (a cancelled bill is refused below; rows recorded before it was cancelled stay tracked) and a
       // pending draft gets the approval message below. Opening bills have no invoice row.
       if (target && !isRevenueDoc({ doc_type: target.doc_type, status: 'Sent' })) {
         throw new Error('Payments are recorded against invoices only. For money received against this document, record an advance receipt for the customer.');
       }
+      if (target?.status === 'Cancelled') throw new Error('This invoice is cancelled.');
       // Realised rate (6.19): only on a foreign-currency invoice; amount stays in that currency.
       const realised = Number(input.realisedRate);
       if (realised > 0 && Number.isFinite(realised) && !payment.write_off && (target?.currency || 'INR').toUpperCase() !== 'INR') {

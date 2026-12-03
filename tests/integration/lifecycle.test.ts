@@ -183,10 +183,11 @@ test('REGRESSION: saving a stale editor copy does not erase payments recorded me
 test('REGRESSION: recording a payment on a cancelled document does not resurrect it', () => {
   const inv = createViaStore(REF);
   localDb.invoices.setStatus(inv.id, 'Cancelled');
-  localDb.payments.record({ invoiceId: inv.id, amount: 21328, method: 'Cash', date: '2026-04-10' });
+  // Loop 10 carry: a new receipt on a cancelled bill is refused (rows recorded before the cancel stay tracked).
+  assert.throws(() => localDb.payments.record({ invoiceId: inv.id, amount: 21328, method: 'Cash', date: '2026-04-10' }), /cancelled/i);
   const r = reload(inv.id);
   assert.equal(r.status, 'Cancelled');
-  assert.equal(r.amount_paid, 21328); // the money is still tracked
+  assert.equal(localDb.payments.listFor(inv.id).length, 0);
 });
 
 test('REGRESSION: the default payment date is the LOCAL calendar day, not a UTC timestamp', () => {

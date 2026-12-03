@@ -125,4 +125,14 @@ test('realised exchange rate on a write-off row: not stored, refused on edit, ig
   assert.ok(!led.vouchers.some((v) => v.lines.some((l) => l.account === A.fxGain)));
 });
 
+test('localDb.payments.record refuses a cancelled invoice (money would sit on a bill nobody owes)', async () => {
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { installSettings } = await import('./helpers/world.ts');
+  const { setTable, KEYS } = await import('../src/lib/storage.ts');
+  installSettings();
+  setTable(KEYS.invoices, [bill({ status: 'Cancelled' })]);
+  assert.throws(() => localDb.payments.record({ invoiceId: 'i1', amount: 100, method: 'UPI', date: '2026-11-01' }), /cancelled/i);
+  assert.equal(localDb.payments.getAll().length, 0);
+});
+
 // @end
