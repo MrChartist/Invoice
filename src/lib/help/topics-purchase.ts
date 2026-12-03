@@ -12,7 +12,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('expenses:vendors', 'Suppliers', 'सप्लायर', 'Your suppliers with GSTIN, PAN, TDS section and MSME status.', 'Add a supplier before the first bill.', { statutory: ca(['T20']) }),
   t('expenses:returns', 'Returns & notes', 'वापसी और नोट', 'Purchase returns, debit notes, GRNs and supplier credit notes.', 'When goods go back or a supplier reduces a bill.', { statutory: ca(['G37', 'T11']) }),
   t('expenses:inbox', 'Bill inbox', 'बिल इनबॉक्स', 'Bills captured from photos, PDFs or shared files, waiting to be entered.', 'After you scan or share a bill.'),
-  t('inventory', 'Inventory', 'इन्वेंटरी', 'Stock items, quantities by godown, batches, serials, margins and reports.', 'To check stock, add items or move stock between godowns.', {
+  t('inventory', 'Items & stock', 'माल / स्टॉक', 'Stock items (formerly Inventory), quantities by godown, batches, serials, margins and reports.', 'To check stock, add items or move stock between godowns.', {
     steps: ['Add stock items with unit, HSN and opening stock.', 'Groups and units keep a long list tidy.', 'Sales and bills move stock on their own.'],
     statutory: ca(['AC1']),
     related: rel(['Manufacturing', '/manufacturing'], ['Stock journal', '/manufacturing?tab=journal']),
@@ -33,7 +33,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('inventory:depth', 'Variants, kits & bins', 'वेरिएंट, किट और बिन', 'Item variants, kits sold as one item, and bin locations.', 'When items come in sizes / colours or kits.'),
   t('inventory:expiry', 'Breakage / expiry', 'टूट-फूट / एक्सपायरी', 'Write off broken or expired stock.', 'When stock is damaged or expires.', { statutory: ca(['G38']) }),
   t('manufacturing', 'Manufacturing', 'मैन्युफ़ैक्चरिंग', 'Bills of materials, production, job work, MRP, QC and stock reports.', 'If you make or assemble goods.', {
-    related: rel(['Inventory', '/inventory'], ['Production orders', '/manufacturing?tab=orders']),
+    related: rel(['Items & stock', '/inventory'], ['Production orders', '/manufacturing?tab=orders']),
   }),
   t('manufacturing:boms', 'Bills of materials', 'BOM', 'What goes into one unit of a finished item.', 'Once per product, before production.'),
   t('manufacturing:mfg', 'Manufacturing journal', 'मैन्युफ़ैक्चरिंग जर्नल', 'Consume materials and add finished goods in one voucher.', 'Each time you produce.'),
@@ -49,7 +49,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('manufacturing:landed', 'Landed cost', 'लैंडेड कॉस्ट', 'Freight, duty and charges added to the cost of received goods.', 'When an import or freight bill comes in later.', { statutory: ca(['AC10', 'X5', 'X6']) }),
   t('manufacturing:reorder', 'Reorder', 'रीऑर्डर', 'Items below their reorder level, with suggested quantities.', 'Before placing purchase orders.'),
   t('manufacturing:reports', 'Stock reports', 'स्टॉक रिपोर्ट', 'Stock registers and valuation reports.', 'Month end and for audit.', { statutory: ca(['AC1']) }),
-  t('distribution', 'Distribution', 'डिस्ट्रीब्यूशन', 'Areas, beats and routes, salesman reports, van sales, order pad and credit control.', 'If salesmen visit shops on fixed beats.'),
+  t('distribution', 'Routes & delivery', 'रूट और डिलीवरी', 'Formerly Distribution: areas, beats and routes, salesman reports, van sales, order pad and credit control.', 'If salesmen visit shops on fixed beats.'),
   t('distribution:masters', 'Masters', 'मास्टर', 'Areas, beats, salesmen and which party is on which beat.', 'Once, then when routes change.'),
   t('distribution:reports', 'Salesman reports', 'सेल्समैन रिपोर्ट', 'Sales, outstanding and collections by salesman, beat and area.', 'Weekly review.'),
   t('distribution:plan', 'Beat plan', 'बीट प्लान', "The day's beats with each party's outstanding.", 'Each morning.'),

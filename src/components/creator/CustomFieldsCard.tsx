@@ -10,7 +10,6 @@ import { useT } from '../../i18n';
 import { edT } from '../../i18n/areas/editor';
 import styles from './CustomFieldsCard.module.css';
 import { TypedInput } from '../ui/TypedInput';
-import { noNum } from './more-options';
 
 type Row = Pick<CustomFieldDef, 'id' | 'label' | 'type' | 'print'> & { scope?: 'party'; stored?: CustomFieldValue };
 
@@ -41,7 +40,7 @@ export function CustomFieldsCard({ refreshKey = 0 }: { refreshKey?: number }) {
   return (
     <section className={surface.card}>
       <div className={surface.cardHead}>
-        <span>{noNum(edT('cfTitle'))}</span>
+        <span>{edT('cfTitle')}</span>
         <Link to="/settings?tab=fields" className={styles.manage}>{edT('cfManage')}</Link>
       </div>
       <div className={surface.cardBody}>

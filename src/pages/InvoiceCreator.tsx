@@ -16,7 +16,7 @@ import { PartiesSection } from '../components/creator/PartiesSection';
 import { DesignRow } from '../components/creator/DesignRow';
 import { MoreOptions } from '../components/creator/MoreOptions';
 import { SaveSplit } from '../components/creator/SaveSplit';
-import { ecoAtTop, noNum } from '../components/creator/more-options';
+import { ecoAtTop } from '../components/creator/more-options';
 import { impliedPacks } from '../lib/shop-mode';
 import { CreatorHeader } from '../components/creator/CreatorHeader';
 import { DocumentMetaCard } from '../components/creator/DocumentMetaCard';
@@ -459,7 +459,7 @@ export function InvoiceCreator() {
             </MetaSummary>
 
             <section className={surface.card} data-r3c-section="party">
-              <div className={surface.cardHead}>{noNum(t('editor.parties'))}</div>
+              <div className={surface.cardHead}>{t('editor.parties')}</div>
               <div className={surface.cardBody}>
                 <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} />
               </div>
@@ -471,7 +471,7 @@ export function InvoiceCreator() {
 
             <section className={surface.card} data-r3c-section="items">
               <div className={surface.cardHead}>
-                <span>{noNum(t('editor.items'))}</span>
+                <span>{t('editor.items')}</span>
                 <span className={styles.muted}>
                   {(() => {
                     const n = s.items.filter((i) => i.name.trim() || i.rate > 0).length;

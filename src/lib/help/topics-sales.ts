@@ -4,22 +4,22 @@ import { ca, rel, t, type HelpTopic } from './types';
 export const TOPICS: readonly HelpTopic[] = [
   t('dashboard', 'Dashboard', 'डैशबोर्ड', "Today's position: sales, money due, quick actions and the setup checklist.", 'Start here each day; the tiles follow your business type.', {
     steps: ['Use the quick-action row for a new invoice, money received, POS or an expense.', 'Work through "Get set up": skip any step that does not apply.', 'Ctrl+K finds any screen, client or document.'],
-    related: rel(['New invoice', '/invoice'], ['Receivables', '/receivables'], ['Settings', '/settings']),
+    related: rel(['New invoice', '/invoice'], ['To collect', '/receivables'], ['Settings', '/settings']),
   }),
   t('invoice', 'Invoice editor', 'इनवॉइस एडिटर', 'Create or edit a sales document: invoice, quotation, order, challan, credit / debit note.', 'Whenever you bill a customer. A saved invoice keeps a snapshot of your business details, so old invoices never change.', {
     steps: ['Pick or type the client; GST type follows their state.', 'Add lines from the catalogue or type them.', 'Save (Ctrl+S); Alt+R repeats the last bill.', 'Preview (Ctrl+P) to print, download the PDF or share.'],
     statutory: ca(['G2', 'G5', 'G12'], 'Tax invoice / bill of supply (Rule 46 / 49)'),
-    related: rel(['All invoices', '/transactions'], ['Clients', '/clients']),
+    related: rel(['All invoices', '/transactions'], ['Customers', '/clients']),
   }),
   t('transactions', 'Invoices', 'इनवॉइस सूची', 'Every sales document with its status, amount due and quick actions (payment, remind, duplicate, convert).', 'To find a document, record a payment or follow up.', {
     steps: ['Search by name, number or amount (try "> 5000").', 'Filter by type, status or date.', 'Use ₹ on a row to record a payment.'],
-    related: rel(['Receivables', '/receivables'], ['New invoice', '/invoice']),
+    related: rel(['To collect', '/receivables'], ['New invoice', '/invoice']),
   }),
-  t('clients', 'Clients', 'ग्राहक', 'Your customers with GSTIN, state, contacts, default terms and their balance.', 'Add a client before billing them, or open one to see their ledger and send a statement.', {
+  t('clients', 'Customers', 'ग्राहक', 'Your customers (formerly Clients) with GSTIN, state, contacts, default terms and their balance.', 'Add a customer before billing them, or open one to see their ledger and send a statement.', {
     steps: ['Add a client with GSTIN; the state fills in from it.', '₹ Received records a payment; Remind sends a WhatsApp / e-mail reminder.'],
-    related: rel(['Receivables', '/receivables'], ['Statements', '/receivables?tab=statements']),
+    related: rel(['To collect', '/receivables'], ['Statements', '/receivables?tab=statements']),
   }),
-  t('receivables', 'Receivables', 'प्राप्य', 'Who owes you and since when: ageing, statements, follow-ups and collections.', 'Weekly, to chase overdue money.', { related: rel(['Ageing', '/receivables?tab=aging'], ['Follow-ups', '/receivables?tab=followups']) }),
+  t('receivables', 'To collect', 'लेना बाकी', 'Who owes you and since when (formerly Receivables): ageing, statements, follow-ups and collections.', 'Weekly, to chase overdue money.', { related: rel(['Ageing', '/receivables?tab=aging'], ['Follow-ups', '/receivables?tab=followups']) }),
   t('receivables:aging', 'Ageing', 'एजिंग', 'Outstanding by customer in 0–30 / 31–60 / 61–90 / 90+ day buckets. Netting (scales button) sets off a customer who is also your supplier.', 'To see which dues are getting old.'),
   t('receivables:statements', 'Statements', 'स्टेटमेंट', 'A statement of account per customer for a period, to print or share.', 'Month end, or when a customer asks for their balance.'),
   t('receivables:followups', 'Follow-ups', 'फ़ॉलो-अप', 'Reminders due today, promises to pay and notes per customer.', 'Daily, to work the collection list.'),
@@ -27,7 +27,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('receivables:advances', 'Advances', 'अग्रिम', 'Money received before the invoice, and how it is adjusted against later invoices.', 'When a customer pays in advance.', { statutory: ca(['G3', 'G4'], 'GSTR-1 Table 11A / 11B') }),
   t('receivables:tds', 'TDS by customers', 'ग्राहकों द्वारा TDS', 'TDS customers deducted from your receipts, to match with Form 26AS / AIS.', 'Quarterly, before your own income-tax working.', { statutory: ca(['T12'], '26AS / AIS') }),
   t('receivables:giftvouchers', 'Gift vouchers', 'गिफ़्ट वाउचर', 'Gift vouchers sold and redeemed, and what is still outstanding.', 'When you sell or redeem a voucher.', { statutory: ca(['G47', 'T23']) }),
-  t('recurring', 'Recurring', 'आवर्ती', 'Schedules that create invoices on their own (rent, retainers, AMC).', 'For any bill you raise on a fixed cycle.', {
+  t('recurring', 'Repeat bills', 'आवर्ती बिल', 'Schedules that create invoices on their own (rent, retainers, AMC); formerly Recurring.', 'For any bill you raise on a fixed cycle.', {
     steps: ['Create a schedule from a saved invoice.', 'Choose draft (numbered when issued) or auto-issue.'],
   }),
   t('recurring:schedules', 'Schedules', 'शेड्यूल', 'The list of recurring schedules with their next run date.', 'To pause, edit or run a schedule now.'),

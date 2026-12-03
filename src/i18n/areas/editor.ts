@@ -140,7 +140,7 @@ export const edT = defineArea(
     ltSplit: 'Split across batches (FEFO)',
 
     // Custom fields / template picker
-    cfTitle: '5 · More details',
+    cfTitle: 'More details',
     cfManage: 'Manage fields',
     cfPrinted: '(printed)',
     cfClient: 'client',
@@ -271,7 +271,7 @@ export const edT = defineArea(
     ltShort: 'बैच {batch} में केवल {n} बाकी।',
     ltSplit: 'बैचों में बाँटें (FEFO)',
 
-    cfTitle: '5 · और विवरण',
+    cfTitle: 'और विवरण',
     cfManage: 'फ़ील्ड प्रबंधित करें',
     cfPrinted: '(छपता है)',
     cfClient: 'ग्राहक',

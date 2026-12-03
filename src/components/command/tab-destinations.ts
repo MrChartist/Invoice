@@ -4,7 +4,7 @@
  */
 import { searchAll, type SearchResult, type StaticEntry } from '../../lib/search';
 import { localDb } from '../../lib/localDb';
-import { TAB_PAGES, buildTabIndex, tabAllowed, withSynonyms } from '../../lib/palette/tab-index';
+import { TAB_PAGES, buildTabIndex, offForBusiness, tabAllowed, withSynonyms } from '../../lib/palette/tab-index';
 import { can, type AccessAction } from '../../lib/access';
 import { FEATURE_ROWS } from '../../lib/features-catalog';
 import { featureText } from '../settings/feature-text';
@@ -15,6 +15,15 @@ export { withSynonyms };
 /** Every tab of every page this role may open (QA7 G8), marked "(hidden)" where shop mode hides its screen. */
 export function tabDestinations(allow: (a: AccessAction) => boolean = can): StaticEntry[] {
   return buildTabIndex(localDb.settings.get(), allow);
+}
+
+/**
+ * UX-L8: is this deep link offered for the company's kind of business? A page it never uses (a kirana's Tables or
+ * Production) is left out of the search rows; "All tools" (Go To) still lists the page itself.
+ */
+export function offeredHere(): (href: string) => boolean {
+  const s = localDb.settings.get();
+  return (href) => !offForBusiness(href, s);
 }
 
 /**
