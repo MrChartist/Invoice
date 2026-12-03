@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, CalendarRange, FileUp } from 'lucide-react';
 import {
   buildVouchers,
   loadBooksData,
@@ -33,6 +33,7 @@ import { localDb } from '../lib/localDb';
 import { BOOKS_PRIMARY, BOOKS_TABS, type BooksTab } from './page-tabs'; // R6-B1; UX-L3
 import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { LearnMore, booksEmpty } from '../components/discover';
 import { discoverT } from '../i18n/areas/discover-r6';
 
@@ -158,14 +159,13 @@ export function Books() {
       title={booksT('title')}
       subtitle={booksT('subtitle')}
       actions={
-        <>
-          {can('books.edit') && (
-            <button type="button" className={controls.btnOutline} onClick={() => setWizard('yearend')}>{wireT('startNewYear')}</button>
-          )}
-          {can('data.restore') && (
-            <button type="button" className={controls.btnGhost} onClick={() => setWizard('tally')}>{wireT('importTally')}</button>
-          )}
-        </>
+        // UX-L7: no everyday action here (vouchers are on their tab); the yearly ones sit in "More actions".
+        <HeaderActions
+          more={[
+            can('books.edit') && { label: wireT('startNewYear'), icon: <CalendarRange size={16} />, onSelect: () => setWizard('yearend') },
+            can('data.restore') && { label: wireT('importTally'), icon: <FileUp size={16} />, onSelect: () => setWizard('tally') },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="books" /></Suspense>}
     >

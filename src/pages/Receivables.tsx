@@ -29,6 +29,7 @@ import {
 } from '../lib/receivables';
 import { formatMoney, formatCurrency, formatDate, todayInput, toDateInput } from '../lib/utils';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { StatCard } from '../components/ui/StatCard';
 import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
@@ -244,10 +245,10 @@ export function Receivables() {
             title={t('list.rcvEmptyTitle')}
             text={t('list.rcvEmptyText')}
             action={
-              <>
-                {can('doc.create') && <Link to="/invoice" className={`${controls.btn} ${controls.btnPrimary}`}>{t('list.rcvCreate')}</Link>}{' '}
+              <EmptyActions help="receivables" importInvoices={can('doc.create')} data-rcv-empty>
+                {can('doc.create') && <Link to="/invoice" className={`${controls.btn} ${controls.btnPrimary}`}>{t('list.rcvCreate')}</Link>}
                 {can('payment.record') && <Link to="/receivables?tab=advances" className={`${controls.btn} ${controls.btnOutline}`}>{t('list.rcvAdvance')}</Link>}
-              </>
+              </EmptyActions>
             }
           />
         </div>
@@ -267,28 +268,22 @@ export function Receivables() {
               </SelectField>
             </label>
           )}
-          <button type="button" className={`${controls.btn} ${controls.btnOutline}`}
-            onClick={() => downloadTextFile(`Receivables_aging_${todayInput()}.csv`, agingCsv(report, Object.fromEntries(AGING_BUCKETS.map((b) => [b, bucketLabel(b, ageing)])), interest))}>
-            <Download size={16} /> {rcvT('exportCsv')}
-          </button>
-          <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setBulkOpen(true)} disabled={report.parties.length === 0}>
-            <FileStack size={16} /> {printT('bulkStatements')}
-          </button>
-          {currency === 'INR' && (
-            <>
-              <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setQueue('overdue')} disabled={report.totals.overdue <= 0}>
+          {/* UX-L7: one primary (Remind all overdue) + "More actions" for the rest. */}
+          <HeaderActions
+            primary={currency === 'INR' && (
+              <button type="button" className={`${controls.btn} ${controls.btnPrimary}`} onClick={() => setQueue('overdue')} disabled={report.totals.overdue <= 0}>
                 <BellRing size={16} /> {khataT('remindAll')}
               </button>
-              <button type="button" className={`${controls.btn} ${controls.btnGhost}`} onClick={() => setQueue('balance')} disabled={report.totals.net <= 0}>
-                <Send size={16} /> {khataT('sendBalances')}
-              </button>
-              {can('payment.record') && (
-                <button type="button" className={`${controls.btn} ${controls.btnGhost}`} onClick={() => setBulkAct(true)} disabled={report.totals.billCount === 0} data-receivables-bulk-open>
-                  <ListChecks size={16} /> {uxT('bkOpenBtn')}
-                </button>
-              )}
-            </>
-          )}
+            )}
+            more={[
+              currency === 'INR' && { label: khataT('sendBalances'), icon: <Send size={16} />, onSelect: () => setQueue('balance'), disabled: report.totals.net <= 0 },
+              currency === 'INR' && can('payment.record') && { label: uxT('bkOpenBtn'), icon: <ListChecks size={16} />, onSelect: () => setBulkAct(true),
+                disabled: report.totals.billCount === 0, attrs: { 'data-receivables-bulk-open': true } },
+              { label: printT('bulkStatements'), icon: <FileStack size={16} />, onSelect: () => setBulkOpen(true), disabled: report.parties.length === 0 },
+              { label: rcvT('exportCsv'), icon: <Download size={16} />, separator: true,
+                onSelect: () => downloadTextFile(`Receivables_aging_${todayInput()}.csv`, agingCsv(report, Object.fromEntries(AGING_BUCKETS.map((b) => [b, bucketLabel(b, ageing)])), interest)) },
+            ]}
+          />
         </Header>
       }
     >

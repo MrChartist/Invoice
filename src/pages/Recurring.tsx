@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, Pause, Plus, Repeat, TrendingUp } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
@@ -227,9 +228,11 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
             title={recT('emptyTitle')}
             text={recT('emptyText')}
             action={
-              <button type="button" className={controls.btnPrimary} onClick={openCreate}>
-                <Plus size={16} /> {recT('newSchedule')}
-              </button>
+              <EmptyActions help="recurring">
+                <button type="button" className={controls.btnPrimary} onClick={openCreate}>
+                  <Plus size={16} /> {recT('newSchedule')}
+                </button>
+              </EmptyActions>
             }
           />
         </div>

@@ -5,6 +5,7 @@ import { ImportWizard } from '../components/import/ImportWizard';
 import { Page } from '../components/ui/Page';
 import page from '../styles/page.module.css';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
@@ -166,19 +167,21 @@ export function Clients() {
       title={salesT('cl.title')}
       subtitle={salesT('cl.subtitle', { n: clients.length })}
       actions={
+        // UX-L7: one primary (Add customer) + "More actions" for import and the CSV list.
         edit ? (
-          <>
-            <button type="button" className={controls.btnOutline} onClick={() => setImportOpen(true)}>
-              <FileUp size={16} /> {salesT('cl.import')}
-            </button>
-            {/* R2-B4: client list with the first contact / address columns (the import reads them back). */}
-            <button type="button" className={controls.btnOutline} disabled={!clients.length} onClick={() => downloadText('clients.csv', clientsCsv(clients, { headers: DOC_DEFAULT_COLUMNS, cells: (c) => docDefaultsToCells(c.doc_defaults) }), 'text/csv')} data-clients-csv>
-              <Download size={16} /> {s2T('exportCsv')}
-            </button>
-            <button type="button" className={controls.btnPrimary} onClick={openAdd}>
-              <Plus size={16} /> {salesT('cl.add')}
-            </button>
-          </>
+          <HeaderActions
+            primary={
+              <button type="button" className={controls.btnPrimary} onClick={openAdd}>
+                <Plus size={16} /> {salesT('cl.add')}
+              </button>
+            }
+            more={[
+              { label: salesT('cl.import'), icon: <FileUp size={16} />, onSelect: () => setImportOpen(true) },
+              // R2-B4: client list with the first contact / address columns (the import reads them back).
+              { label: s2T('exportCsv'), icon: <Download size={16} />, disabled: !clients.length, attrs: { 'data-clients-csv': true },
+                onSelect: () => downloadText('clients.csv', clientsCsv(clients, { headers: DOC_DEFAULT_COLUMNS, cells: (c) => docDefaultsToCells(c.doc_defaults) }), 'text/csv') },
+            ]}
+          />
         ) : undefined
       }
       notices={<Suspense fallback={null}><ScreenTip id="clients" /></Suspense>}
@@ -250,11 +253,18 @@ export function Clients() {
             title={t('list.clientsEmptyTitle')}
             text={t('list.clientsEmptyText')}
             action={
-              edit ? (
-                <button type="button" className={controls.btnPrimary} onClick={openAdd}>
-                  <Plus size={16} /> {t('list.clientsAddFirst')}
-                </button>
-              ) : undefined
+              <EmptyActions help="clients" data-clients-empty>
+                {edit && (
+                  <button type="button" className={controls.btnPrimary} onClick={openAdd}>
+                    <Plus size={16} /> {t('list.clientsAddFirst')}
+                  </button>
+                )}
+                {edit && (
+                  <button type="button" className={controls.btnOutline} onClick={() => setImportOpen(true)}>
+                    <FileUp size={16} /> {salesT('cl.import')}
+                  </button>
+                )}
+              </EmptyActions>
             }
           />
         ) : filtered.length === 0 ? (

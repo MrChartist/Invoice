@@ -38,7 +38,7 @@ test('the groups, in order, with their priorities', () => {
   assert.deepEqual(names.slice(0, 4), ['vendor-react', 'vendor-ui', 'langChunkName', 'app-initial']);
   assert.deepEqual(groups.map((g) => g.priority), [30, 30, 25, 20, ...families.map(() => 12), 13, 9, 8, 7]);
   // UX-L3: the shared tab strip, its More menu and the tab styles travel together in one chunk.
-  assert.match(cfg, /name: 'ui-tabs', test: .*TabStrip\|tab-fit\|Menu.*priority: 13/);
+  assert.match(cfg, /name: 'ui-tabs', test: .*TabStrip\|tab-fit\|Menu\|HeaderActions.*priority: 13/, 'UX-L7: the header More menu joins it');
   assert.deepEqual(groups[3].tags, ['$initial']);
   assert.equal(groups[3].test, undefined, 'app-initial is selected by tag only');
   assert.equal(groups.at(-3)?.maxModuleSize, 3000);

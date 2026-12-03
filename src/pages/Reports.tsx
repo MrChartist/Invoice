@@ -48,6 +48,7 @@ import { REPORTS_PRIMARY, REPORTS_TABS, type ReportsTab } from './page-tabs'; //
 import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import { reportsEmpty } from '../components/discover';
+import { EmptyActions } from '../components/ui/HeaderActions';
 import { can } from '../lib/access';
 import { discoverT } from '../i18n/areas/discover-r6';
 import controls from '../styles/controls.module.css';
@@ -178,12 +179,12 @@ export function Reports() {
           title={discoverT('reportsTitle')}
           text={discoverT('reportsText')}
           action={
-            <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }} data-reports-empty>
+            <EmptyActions help="reports" data-reports-empty>
               <button type="button" className={controls.btnPrimary} onClick={() => periodRef.current?.querySelector<HTMLElement>('select, button, input')?.focus()}>
                 {discoverT('changePeriod')}
               </button>
               {can('doc.create') && <Link to="/invoice" className={controls.btnOutline}>{discoverT('reportsNew')}</Link>}
-            </div>
+            </EmptyActions>
           }
         />
       )}

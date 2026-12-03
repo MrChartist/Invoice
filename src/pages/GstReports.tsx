@@ -83,6 +83,7 @@ import { nodes } from '../i18n/areas/nodes';
 import { helpT } from '../i18n/areas/help-r6';
 import { Term } from '../components/help/Term';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions } from '../components/ui/HeaderActions';
 import type { GlossaryId } from '../lib/help/glossary';
 import { printWhenReady } from '../lib/print-fonts';
 import { SelectField } from '../components/ui/SelectField';
@@ -837,11 +838,11 @@ export function GstReports() {
             title={helpT('gstEmptyTitle', { period: label })}
             text={helpT('gstEmptyText')}
             action={
-              <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center' }}>
-                <button type="button" className={controls.btnOutline} onClick={() => document.querySelector<HTMLElement>('[data-gst-filters] select, [data-gst-filters] input')?.focus()}>{helpT('changePeriod')}</button>
+              <EmptyActions help="gst-reports">
+                <button type="button" className={controls.btnPrimary} onClick={() => document.querySelector<HTMLElement>('[data-gst-filters] select, [data-gst-filters] input')?.focus()}>{helpT('changePeriod')}</button>
                 <Link to="/invoice" className={controls.btnOutline}>{helpT('newInvoice')}</Link>
                 <Link to="/expenses?tab=bills" className={controls.btnOutline}>{helpT('addBill')}</Link>
-              </span>
+              </EmptyActions>
             }
           />
         </div>
@@ -873,7 +874,7 @@ export function GstReports() {
         ))}
       </div>
 
-      <section className={surface.card} aria-label={gstT('sections')}>
+      <section className={`${surface.card} ${styles.sections}`} aria-label={gstT('sections')}>
         <TabStrip className={local.tabStrip} label={gstT('sections')} idPrefix="gst" panelId="gst-panel" value={tab} onChange={setTab}
           items={GST_TAB_ORDER.filter(listed).map((id) => ({ id, label: tabLabel(TABS.find((x) => x.id === id)) ?? id, count: counts[id], group: groupOfTab(id) }))}
           groups={GST_TAB_GROUPS.map((g) => ({ id: g.id, label: fiT(GROUP_LABEL[g.id]) }))}

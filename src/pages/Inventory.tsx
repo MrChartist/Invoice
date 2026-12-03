@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, Edit3, FolderTree, PackagePlus, Plus, Ruler,
   Search, SlidersHorizontal, Trash2, TrendingDown, Warehouse,
@@ -15,6 +15,7 @@ import {
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LearnMore } from '../components/discover';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
 import { can } from '../lib/access';
 import { Page } from '../components/ui/Page';
@@ -113,6 +114,7 @@ export function Inventory() {
   const [version, setVersion] = useState(0);
   const [settings, setSettings] = useState<InventorySettings>(() => loadSettings());
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>(() => {
     const t = searchParams.get('tab') as Tab | null;
     return t && TABS.includes(t) ? t : 'summary';
@@ -267,18 +269,20 @@ export function Inventory() {
       title={invT('title')}
       subtitle={invT('subtitle')}
       actions={
-        <>
-          {/* Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock, Reorder Status, stock reports */}
-          <Link to="/manufacturing" className={controls.btnOutline}>{invT('manufacturing')}</Link>
-          {/* R6-C1 (line added by R6-B): landed cost vouchers live under Manufacturing. */}
-          <Link to="/manufacturing?tab=landed" className={controls.btnOutline} data-landed-link>{discoverT('invLanded')}</Link>
-          <button type="button" className={controls.btnOutline} onClick={() => download(`stock-summary-${todayInput()}.csv`, stockSummaryCsv(positions))} disabled={!hasItems}>
-            <Download size={16} aria-hidden="true" /> {invT('exportCsv')}
-          </button>
-          <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}>
-            <Plus size={16} aria-hidden="true" /> {invT('addItem')}
-          </button>
-        </>
+        // UX-L7: one primary (Add item) + "More actions". Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock,
+        // Reorder Status, stock reports; R6-C1 (line added by R6-B): landed cost vouchers live under Manufacturing.
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}>
+              <Plus size={16} aria-hidden="true" /> {invT('addItem')}
+            </button>
+          }
+          more={[
+            { label: invT('manufacturing'), icon: <Boxes size={16} />, onSelect: () => navigate('/manufacturing') },
+            { label: discoverT('invLanded'), icon: <Warehouse size={16} />, onSelect: () => navigate('/manufacturing?tab=landed'), attrs: { 'data-landed-link': true } },
+            { label: invT('exportCsv'), icon: <Download size={16} />, onSelect: () => download(`stock-summary-${todayInput()}.csv`, stockSummaryCsv(positions)), disabled: !hasItems, separator: true },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="inventory" /></Suspense>}
     >

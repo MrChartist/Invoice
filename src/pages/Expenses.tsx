@@ -5,6 +5,7 @@ import { Download, FilePlus2, Landmark, PiggyBank, Receipt, ScanLine, Search, Ta
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
@@ -199,25 +200,20 @@ export function Expenses() {
       title={purT('title')}
       subtitle={purT('subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} onClick={exportCsv} disabled={tab !== 'bills' || rows.length === 0}>
-            <Download size={16} /> {purT('exportCsv')}
-          </button>
-          {/* Local roles (6.21): a viewer cannot record bills; the data layer refuses it too. */}
-          {can('books.edit') && (
-            <>
-              <button type="button" className={controls.btnOutline} onClick={() => setExpenseOpen(true)}>
-                <Zap size={16} /> {purT('quickExpense')}
-              </button>
-              <button type="button" className={controls.btnOutline} onClick={() => setScanOpen(true)} data-testid="scan-bill">
-                <ScanLine size={16} aria-hidden /> {bsT('scanBill')}
-              </button>
-              <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
-                <FilePlus2 size={16} /> {purT('addBill')}
-              </button>
-            </>
+        // UX-L7: one primary (Add bill) + "More actions": quick expense, scan bill, CSV.
+        // Local roles (6.21): a viewer cannot record bills; the data layer refuses it too.
+        <HeaderActions
+          primary={can('books.edit') && (
+            <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
+              <FilePlus2 size={16} /> {purT('addBill')}
+            </button>
           )}
-        </>
+          more={[
+            can('books.edit') && { label: purT('quickExpense'), icon: <Zap size={16} />, onSelect: () => setExpenseOpen(true) },
+            can('books.edit') && { label: bsT('scanBill'), icon: <ScanLine size={16} />, onSelect: () => setScanOpen(true), attrs: { 'data-testid': 'scan-bill' } },
+            { label: purT('exportCsv'), icon: <Download size={16} />, onSelect: exportCsv, disabled: tab !== 'bills' || rows.length === 0 },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="expenses" /></Suspense>}
     >
@@ -389,9 +385,19 @@ export function Expenses() {
               title={t('list.expEmptyTitle')}
               text={t('list.expEmptyText')}
               action={
-                <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
-                  <FilePlus2 size={16} /> {t('list.expAddFirst')}
-                </button>
+                <EmptyActions help="expenses" data-exp-empty>
+                  {can('books.edit') && (
+                    <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
+                      <FilePlus2 size={16} /> {t('list.expAddFirst')}
+                    </button>
+                  )}
+                  {/* UX-L7: the importer of bills is Scan bill (a photo or PDF into a draft). */}
+                  {can('books.edit') && (
+                    <button type="button" className={controls.btnOutline} onClick={() => setScanOpen(true)}>
+                      <ScanLine size={16} aria-hidden /> {bsT('scanBill')}
+                    </button>
+                  )}
+                </EmptyActions>
               }
             />
           ) : rows.length === 0 ? (

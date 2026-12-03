@@ -33,6 +33,7 @@ import { cn, formatCurrency, formatDate, todayInput } from '../lib/utils';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { can } from '../lib/access';
@@ -272,10 +273,11 @@ export function Time() {
       title={timeT('title')}
       subtitle={timeT('subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} onClick={() => setEditTrip(null)}><Car size={16} /> {timeT('logTrip')}</button>
-          <button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>
-        </>
+        // UX-L7: one primary (Add time) + "More actions" (Log trip).
+        <HeaderActions
+          primary={<button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>}
+          more={[{ label: timeT('logTrip'), icon: <Car size={16} />, onSelect: () => setEditTrip(null) }]}
+        />
       }
     >
 
@@ -406,7 +408,12 @@ export function Time() {
               </table>
             </div>
           ) : (
-            <EmptyState icon={Car} title={timeT('noTrips')} text={timeT('noTripsText')} />
+            <EmptyState icon={Car} title={timeT('noTrips')} text={timeT('noTripsText')}
+              action={
+                <EmptyActions help="time">
+                  <button type="button" className={controls.btnPrimary} onClick={() => setEditTrip(null)}><Car size={16} /> {timeT('logTrip')}</button>
+                </EmptyActions>
+              } />
           )}
         </section>
       )}
@@ -438,7 +445,12 @@ export function Time() {
               </table>
             </div>
           ) : (
-            <EmptyState icon={ReceiptText} title={timeT('nothing')} text={timeT('nothingText')} />
+            <EmptyState icon={ReceiptText} title={timeT('nothing')} text={timeT('nothingText')}
+              action={
+                <EmptyActions help="time">
+                  <button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>
+                </EmptyActions>
+              } />
           )}
         </section>
       )}
