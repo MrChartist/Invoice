@@ -8,10 +8,17 @@ const stack: object[] = [];
 /** Register an open dialog; the returned function removes it (wherever it sits in the stack). */
 export function pushModal(token: object): () => void {
   stack.push(token);
+  mark();
   return () => {
     const i = stack.lastIndexOf(token);
     if (i >= 0) stack.splice(i, 1);
+    mark();
   };
+}
+
+/** UX-L2: `<html data-modal>` while a dialog is open, so floating banners (Pwa `.dock`) stay under sheets. */
+function mark(): void {
+  if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-modal', stack.length > 0);
 }
 
 export const isTopModal = (token: object): boolean => stack[stack.length - 1] === token;

@@ -11,6 +11,11 @@
   pointer-events: none;
 }
 
+/* A banner never covers an open dialog or sheet (the More sheet, "+"); it comes back when the dialog closes. */
+[data-modal] .dock {
+  display: none;
+}
+
 .banner {
   pointer-events: auto;
   display: flex;
