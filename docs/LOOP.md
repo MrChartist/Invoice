@@ -129,4 +129,8 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
 - [ ] Batch 2a: `perf` alone (core reclaim ≥ 15 kB, `lazy-leaves-ui` ≥ 2 kB, no behaviour change), merge, measure.
 - [ ] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
 - [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
+- [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
+  user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain
+  names, first run and next steps, empty states, editor default vs advanced fields; becomes its own lanes (own files,
+  old URLs redirect, help topics kept, nav shell must not grow) ahead of batch 3, whose `ui` lane it absorbs.
 - [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
