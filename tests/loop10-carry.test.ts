@@ -242,5 +242,3 @@ test('travel tripLines: a zero-margin booking billed with pass-through lines get
   assert.equal(refs.get('pa'), items[0].id);
   assert.equal(refs.get('h'), items[0].id, 'the zero-margin booking is billed on that invoice too');
 });
-
-// @end
