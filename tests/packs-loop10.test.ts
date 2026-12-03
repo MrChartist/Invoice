@@ -4,7 +4,10 @@
  *    split counted the bill's sinking / repair heads a second time; only bills count (HS39).
  *  - R21 fuel: a credit note made during a shift copies the POS bill's `fu.lines`, and it was ADDED to the litres
  *    already billed, so the counter bill came out short; drafts and quotations were counted too.
+ *  - R12 agri: closing a farmer cycle set a feed / input deduction off against a feed invoice cancelled (or credited)
+ *    since the draft, so the farmer was paid less for goods he no longer owed.
  */
+import './helpers/shim.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fundBilled } from '../src/lib/society/hs-funds.ts';
@@ -39,4 +42,39 @@ test('R21: a credit note in the shift takes its bill back off the POS-billed lit
   // a credit note in this shift against a bill of an earlier shift: that bill was never in this shift's POS litres
   const old = pos('b0', 5, 6, 600);
   assert.deepEqual(billedInShift(S, [old, sale, pos('c11', 11, 6, 600, { doc_type: 'CREDIT_NOTE', status: 'Sent', po_number: 'B0' })]).pos.get('n1'), { litres: 10, amount: 1000 });
+});
+
+test('R12: a feed invoice cancelled or credited since the cycle draft is never set off against the farmer\'s money', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { clientMH, createViaStore, installSettings } = await import('./helpers/world.ts');
+  const { getTable } = await import('../src/lib/storage.ts');
+  const { saveFarmer } = await import('../src/lib/agri/ag-farmers.ts');
+  const { inputDeductions } = await import('../src/lib/agri/ag-cycles.ts');
+  const { closeCycle, loadCycles, saveCycleDraft } = await import('../src/lib/agri/ag-cycle-post.ts');
+  const { cancelDocument, createCreditNote } = await import('../src/lib/documents.ts');
+  resetStorage();
+  installSettings();
+  const ram = saveFarmer({ name: 'Ram', ag: { code: 'F-0001' } });
+  const client = { ...clientMH, id: 'c-ram', name: 'Ram', ag: { code: 'F-0001' } };
+  const feed = createViaStore({ client, date: '2026-10-05', lines: [{ name: 'Cattle feed', qty: 1, rate: 400, tax: 0, hsn: '2309' }] });
+  const line = (deductions: ReturnType<typeof inputDeductions>) => ({ farmer_id: ram.id, name: 'Ram', qty: 50, unit: 'KG', amount: 2500, deductions, net: 0, mode: 'cash' as const });
+  const a = saveCycleDraft({ period_from: '2026-10-11', period_to: '2026-10-20', source: 'produce', lines: [line(inputDeductions('F-0001', [client], getTable('invoices'), getTable('transactions'), 5000))] });
+  cancelDocument(feed, 'Wrong customer');
+  assert.throws(() => closeCycle(a.id), /cancelled/);
+  assert.equal(loadCycles().find((c) => c.id === a.id)?.status, 'draft', 'rolled back');
+  assert.equal(getTable<{ invoice_id: string }>('transactions').filter((p) => p.invoice_id === feed.id).length, 0, 'no receipt on the cancelled bill');
+
+  // credited ₹150 since the draft: only ₹250 is left to set off
+  const feed2 = createViaStore({ client, date: '2026-10-06', lines: [{ name: 'Cattle feed', qty: 1, rate: 400, tax: 0, hsn: '2309' }] });
+  const b = saveCycleDraft({ period_from: '2026-10-21', period_to: '2026-10-31', source: 'produce', lines: [line(inputDeductions('F-0001', [client], getTable('invoices'), getTable('transactions'), 5000))] });
+  createCreditNote(feed2, { reason: 'Damaged bags', lines: [{ itemId: feed2.items[0].id, quantity: 0, amount: 150 }], date: '2026-10-25' } as never);
+  assert.throws(() => closeCycle(b.id), /only 250\.00 left/);
+  // made again, the draft pulls what is left (₹250), and it closes
+  const again = inputDeductions('F-0001', [client], getTable('invoices'), getTable('transactions'), 5000);
+  assert.deepEqual(again.map((d) => [d.ref_id, d.amount]), [[feed2.id, 250]]);
+  const { linkedCredits } = await import('../src/lib/amount-due.ts');
+  assert.deepEqual(inputDeductions('F-0001', [client], getTable('invoices'), getTable('transactions'), 5000, linkedCredits(getTable('doc_links'), getTable('invoices'))).map((d) => d.amount), [250]);
+  const c = saveCycleDraft({ id: b.id, period_from: '2026-10-21', period_to: '2026-10-31', source: 'produce', lines: [line(again)] });
+  closeCycle(c.id);
+  assert.equal(loadCycles().find((x) => x.id === b.id)?.status, 'closed');
 });
