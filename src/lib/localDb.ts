@@ -809,8 +809,8 @@ export function resettleCreditedInvoices(noteId: string | undefined): void {
   }
 }
 
-/** Apply a delta to an invoice's paid amount and re-derive its money status. */
-function syncPaymentState(invoiceId: string, delta: number): void {
+/** Apply a delta to an invoice's paid amount and re-derive its money status (also the recycle bin's restore). */
+export function syncPaymentState(invoiceId: string, delta: number): void {
   // Perf: the shared parsed table (usually already read by the caller) with ONE row replaced by a
   // copy; the shared rows themselves are never mutated.
   const shared = peekTable<InvoiceRecord>(KEYS.invoices);

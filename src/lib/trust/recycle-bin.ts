@@ -28,7 +28,7 @@ import { releaseAttachments } from '../attachments';
 import { parseSeries } from '../series-counters';
 import { withTablesRollback } from '../table-txn';
 import { round2 } from '../invoice-calc';
-import { isIssued, localDb } from '../localDb';
+import { isIssued, localDb, syncPaymentState } from '../localDb';
 import { purchasesDb, returnedQtyIssue } from '../purchases';
 import { BIN_RETENTION } from '../trade/trade-rules';
 import { PAYROLL_TABLES } from './payroll-tables';
@@ -611,6 +611,10 @@ function putBack(e: BinEntry): void {
   if (e.table === 'invoices') {
     // localDb's save runs roles, rights, the period lock, the number check and the audit row.
     saveInvoice(row as unknown as InvoiceRecord);
+    // Its stored amount received counts the receipts deleted with it, which stay in the bin unless restored too
+    // (each brings its amount back): without them it must not show as paid.
+    const gone = receiptsDeletedWith(e);
+    if (gone > 0) syncPaymentState(e.row_id, -gone);
     return;
   }
   if (e.table === 'purchases') {
@@ -641,6 +645,19 @@ function putBack(e: BinEntry): void {
       if (paid > Number(bill.amount_paid || 0) + 0.004) savePurchase({ ...bill, amount_paid: paid });
     }
   }
+}
+
+/**
+ * Σ the receipts `localDb.invoices.remove` took to the bin with invoice entry `e`: those binned in the same delete
+ * (within a second of it). A receipt deleted on its own before had already lowered the invoice's amount received.
+ */
+function receiptsDeletedWith(e: BinEntry): number {
+  const at = Date.parse(e.deleted_at);
+  if (!Number.isFinite(at)) return 0;
+  return round2(peekTable<BinEntry>(BIN_TABLE).reduce((s, b) => {
+    const r = b.table === 'transactions' && isObj(b.row) && str(b.row.invoice_id) === e.row_id ? b.row : null;
+    return r && Math.abs(Date.parse(b.deleted_at) - at) <= 1000 ? s + (Number(r.amount) || 0) : s;
+  }, 0));
 }
 
 const saveInvoice = (inv: InvoiceRecord) => void localDb.invoices.save(inv);

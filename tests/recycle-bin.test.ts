@@ -99,6 +99,33 @@ test('restore: the invoice brings back the receipts deleted with it; a live row 
   assert.throws(() => restoreEntry(inv.id), /no longer in the bin/);
 });
 
+test('loop10-data: an invoice restored without its receipts is not shown as paid; they settle it again when restored', () => {
+  installSettings();
+  const b = createViaStore({ date: '2026-05-11', lines: [{ qty: 1, rate: 200 }] });
+  localDb.payments.record({ invoiceId: b.id, amount: 80, method: 'UPI', date: '2026-05-12' });
+  localDb.payments.record({ invoiceId: b.id, amount: b.total - 80, method: 'Cash', date: '2026-05-13' });
+  // A receipt deleted on its own earlier already lowered what the invoice has received.
+  const early = localDb.payments.listFor(b.id).find((p) => p.amount === 80)!;
+  localDb.payments.remove(early.id);
+  localDb.payments.record({ invoiceId: b.id, amount: 80, method: 'UPI', date: '2026-05-14' });
+  assert.equal(localDb.invoices.getById(b.id)?.status, 'Paid');
+  // Deleting the invoice moves its two live receipts to the bin too; the earlier one stays apart.
+  const t0 = Date.now();
+  setTable(BIN_TABLE, bin().map((e) => (e.row_id === early.id ? { ...e, deleted_at: new Date(t0 - 60_000).toISOString() } : e)));
+  localDb.invoices.remove(b.id);
+  restoreEntry(entry('invoices').id);
+  const back = localDb.invoices.getById(b.id)!;
+  assert.equal(localDb.payments.listFor(b.id).length, 0);
+  assert.equal(back.amount_paid, 0, 'no receipt is live, so nothing is received');
+  assert.equal(back.status, 'Sent');
+  assert.equal(back.balance_due, b.total);
+  // Bringing the receipts back settles it again.
+  for (const e of bin().filter((x) => x.table === 'transactions' && x.row_id !== early.id)) restoreEntry(e.id);
+  const settled = localDb.invoices.getById(b.id)!;
+  assert.equal(settled.amount_paid, b.total);
+  assert.equal(settled.status, 'Paid');
+});
+
 test('restore into a locked period is refused by the save path (PIN override as usual)', () => {
   installSettings();
   const b = createViaStore({ date: '2026-05-11', lines: [{ qty: 1, rate: 200 }] });
