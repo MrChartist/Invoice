@@ -105,13 +105,14 @@ export function stuckFor(job: SolarJob, today: string, days: Partial<Record<SoSt
 }
 
 /** What a document needs for the derived money state of a job. */
-export type SoDoc = { so?: { job_id?: string }; doc_type?: string; status?: string; total?: number; amount_paid?: number };
+export type SoDoc = { so?: { job_id?: string }; doc_type?: string; status?: string; total?: number; amount_paid?: number; tds_amount?: number };
 const REVENUE = new Set(['INVOICE', 'TAX_INVOICE', 'DEBIT_NOTE', 'BILL_OF_SUPPLY']);
 const isLive = (d: SoDoc) => d.status !== 'Draft' && d.status !== 'Cancelled';
 
 /** Billed (revenue documents less credit notes), received and due of each job, from live documents with `so.job_id`. */
 export function jobMoney(docs: readonly SoDoc[]): Map<string, { billed: number; paid: number; due: number }> {
   const out = new Map<string, { billed: number; paid: number; due: number }>();
+  const tds = new Map<string, number>();
   for (const d of docs) {
     const id = d.so?.job_id;
     if (!id || !isLive(d)) continue;
@@ -121,7 +122,9 @@ export function jobMoney(docs: readonly SoDoc[]): Map<string, { billed: number; 
     const m = out.get(id) ?? { billed: 0, paid: 0, due: 0 };
     m.billed = r2(m.billed + sign * (Number(d.total) || 0));
     if (sign > 0) m.paid = r2(m.paid + (Number(d.amount_paid) || 0));
-    m.due = r2(m.billed - m.paid);
+    // TDS the customer withholds settles that part of the bill (never paid to us), as Receivables has it.
+    if (sign > 0) tds.set(id, r2((tds.get(id) ?? 0) + Math.max(Number(d.tds_amount) || 0, 0)));
+    m.due = r2(m.billed - m.paid - (tds.get(id) ?? 0));
     out.set(id, m);
   }
   return out;

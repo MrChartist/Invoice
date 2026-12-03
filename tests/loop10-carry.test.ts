@@ -226,4 +226,11 @@ test('works recordDeductionRow refuses a cancelled RA bill before any journal is
   assert.equal(getTable('vouchers').length, 0);
 });
 
+test('solar jobMoney: the due nets the TDS the customer deducted (it is never paid to us)', async () => {
+  const { jobMoney } = await import('../src/lib/solar/so-job.ts');
+  const m = jobMoney([{ so: { job_id: 'j' }, doc_type: 'TAX_INVOICE', status: 'Partially Paid', total: 11800, tds_amount: 200, amount_paid: 5000 } as never]).get('j')!;
+  assert.equal(m.billed, 11800);
+  assert.equal(m.due, 6600);
+});
+
 // @end
