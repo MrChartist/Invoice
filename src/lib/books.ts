@@ -31,7 +31,7 @@ import { isVoidStatus, readPurchase, selfAssessedCessOf, selfAssessedTaxOf, spli
 import type { InvoiceRecord, Payment } from '../types/invoice';
 import type { AdvanceRecord } from '../types/advances';
 import type { PurchaseReturn, VendorPayment } from '../types/purchases';
-import { booksReturnEffects } from './purchase-returns-gst';
+import { booksReturnEffects, isLiveNote, noteItc, noteTax } from './purchase-returns-gst';
 import { ADVANCES_TABLE, advanceMovements, isAdvanceAdjustment, movedNoCash } from './advance-tax'; // movedNoCash: no-cash.ts
 import { payrollBooksVouchers, payrollPnlEvents } from './payroll/books-link';
 import { DEPRECIATION_BLOCK_LABELS } from './tax-rules';
@@ -1175,6 +1175,14 @@ export interface GstSummary {
   itcCess?: number;
   rcmCess?: number;
   netCessPayable?: number;
+  /**
+   * Additive (loop 10 carry): GST (cess excluded) given back by supplier credit notes / purchase returns dated in the
+   * period: ITC reversed (`noteItc`) and reverse-charge tax reversed (`noteRcm`). `netPayable` stays gross of them
+   * (GSTR-9C reads it); `netPayableNet` = netPayable − noteRcm + noteItc is what screens show as "payable".
+   */
+  noteItc?: number;
+  noteRcm?: number;
+  netPayableNet?: number;
 }
 
 /** ITC including cess credit — the figure GSTR-3B 4C / GSTR-9 Table 6 / 9C Table 12 compare with. */
@@ -1214,6 +1222,15 @@ export function gstSummary(data: BooksData, period: Period): GstSummary {
     if (p.selfTax && !isCustomsIgst(raw)) rcm = round2(rcm + p.selfTax);
     if (p.selfCess && !isCustomsIgst(raw)) rcmCess = round2(rcmCess + p.selfCess);
   }
+  // Supplier notes in the period give ITC back (and reverse self-assessed tax), as the 3B tab nets them.
+  let noteItcGst = 0;
+  let noteRcm = 0;
+  for (const n of data.purchaseReturns ?? []) {
+    if (!isLiveNote(n) || !inPeriod(n.date, period)) continue;
+    const it = noteItc(n);
+    noteItcGst = round2(noteItcGst + it.total - it.cess);
+    if (n.reverse_charge || n.import_type === 'SERVICES') noteRcm = round2(noteRcm + noteTax(n));
+  }
   const outputTotal = round2(cgst + sgst + igst);
   return {
     outputCgst: cgst,
@@ -1228,6 +1245,9 @@ export function gstSummary(data: BooksData, period: Period): GstSummary {
     itcCess,
     rcmCess,
     netCessPayable: round2(cess + rcmCess - itcCess),
+    noteItc: noteItcGst,
+    noteRcm,
+    netPayableNet: round2(outputTotal + rcm - noteRcm - itc + noteItcGst),
   };
 }
 
