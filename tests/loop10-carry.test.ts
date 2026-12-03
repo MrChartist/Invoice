@@ -215,4 +215,15 @@ test('logistics pnlRows: a draft bill or a quotation tagged to a job is not reve
   assert.equal(live.revenue, 800);
 });
 
+test('works recordDeductionRow refuses a cancelled RA bill before any journal is made', async () => {
+  const { recordDeductionRow } = await import('../src/lib/works/ra-receivable.ts');
+  const { installSettings } = await import('./helpers/world.ts');
+  const { setTable, getTable, KEYS } = await import('../src/lib/storage.ts');
+  installSettings();
+  setTable(KEYS.invoices, [bill({ status: 'Cancelled', ra_deductions: [{ kind: 'gst_tds', label: 'GST TDS', amount: 20 }] } as Partial<InvoiceRecord>)]);
+  assert.throws(() => recordDeductionRow('i1', 'gst_tds', { date: '2026-11-01' }), /RA bill is cancelled/);
+  assert.equal(getTable('transactions').length, 0);
+  assert.equal(getTable('vouchers').length, 0);
+});
+
 // @end
