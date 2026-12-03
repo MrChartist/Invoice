@@ -478,7 +478,9 @@ export function buildTallyModel(source: ExportSource, options: TallyOptions): Ta
       ccLedgers.add(salesLedger);
     }
     taxLedgers(inv, absA, credit, entries);
-    push(entries, o.otherChargesLedger, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.charges)));
+    // Signed (relative to the document's sign): a negative net "other charges" (less: adjustment) is a debit on a sale.
+    const chargesPaise = (a.total < 0 ? -1 : 1) * toPaise(a.charges);
+    push(entries, o.otherChargesLedger, (credit ? chargesPaise >= 0 : chargesPaise < 0) ? 'Dr' : 'Cr', Math.abs(chargesPaise));
     // Cess and TCS get their own ledgers: left out they would be swallowed by Round Off.
     push(entries, o.outputCess, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.cess)));
     push(entries, o.tcsLedger, credit ? 'Dr' : 'Cr', Math.abs(toPaise(a.tcs)));
