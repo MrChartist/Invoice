@@ -3,7 +3,7 @@
  * packs (R5) and the advanced options spread over other screens (batches, godowns, branches, approvals, vault …).
  *
  * Nothing moves: every row reads the setting where it already lives (`isOn`) and its `href` opens the screen where it
- * is set. Modules and packs are switched in the panel itself through the existing setters (`ShopModePanel`); the
+ * is set. Modules and packs are switched in the panel itself through the existing setters (`FeaturesPanel`); the
  * pharma pack is the one advanced row that is a plain flag, so it toggles in place. Ctrl+K lists every row under
  * "Features". Lazy (Settings → Features and the palette only).
  */
@@ -85,7 +85,7 @@ const ADVANCED: readonly { id: AdvancedId; href: string; isOn: FeatureRow['isOn'
   { id: 'offers', href: '/', isOn: () => rows('schemes').length > 0 },
   { id: 'priceLevels', href: '/settings?tab=items', isOn: () => rows('price_levels').length > 0 },
   { id: 'costCentres', href: '/books?tab=proj', isOn: () => rows('cost_centres').length > 0 },
-  { id: 'currency', href: '/settings?tab=defaults', isOn: () => rows('currency_rates').length > 0 },
+  { id: 'currency', href: '/settings?tab=advanced', isOn: () => rows('currency_rates').length > 0 },
   { id: 'einvoice', href: '/settings?tab=business', isOn: (s) => Number(activeProfile(s)?.einvoice_aato) > 0 },
   { id: 'composition', href: '/settings?tab=business', isOn: (s) => activeProfile(s)?.gst_scheme === 'composition' },
   { id: 'vault', href: '/settings?tab=security', isOn: () => vaultEnabled() },

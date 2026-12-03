@@ -167,15 +167,28 @@ export const RECONCILE_TABS = [
 ] as const;
 export type ReconcileTab = (typeof RECONCILE_TABS)[number]['id'];
 /* ── Settings ── */
-export type SettingsTab = 'business' | 'items' | 'fields' | 'defaults' | 'features' | 'data' | 'activity' | 'security';
-/** `need`: local roles (6.21) — a clerk or viewer sees only the tabs their role may use. */
+export type SettingsTab = 'business' | 'defaults' | 'items' | 'features' | 'display' | 'data' | 'security' | 'advanced' | 'fields' | 'activity';
+/**
+ * `need`: local roles (6.21) — a clerk or viewer sees only the tabs their role may use. UX-L4: eight sections (My business,
+ * Invoice defaults, Items & prices, What I use, Display & language, Backup & companies, Users & security, Advanced); a row
+ * with `in` is an older id whose content now sits inside that section: `?tab=<id>` opens the section at that part, and
+ * Ctrl+K keeps finding it by its own name. Ids are never removed (deep links, help topics).
+ */
 export const SETTINGS_TABS = [
   { id: 'business', label: 'tabBusiness', need: 'settings.manage' },
-  { id: 'items', label: 'tabItems', need: 'master.edit' },
-  { id: 'fields', label: 'tabFields', need: 'settings.manage' },
   { id: 'defaults', label: 'tabDefaults', need: 'settings.manage' },
-  { id: 'features', label: 'tabFeatures', need: 'view' }, // R6-B5: owner switches; others read it
+  { id: 'items', label: 'tabItems', need: 'master.edit' },
+  { id: 'features', label: 'tabUse', need: 'view' }, // R6-B5: owner switches; others read it
+  { id: 'display', label: 'tabDisplay', need: 'view' },
   { id: 'data', label: 'tabData', need: 'data.restore' },
-  { id: 'activity', label: 'tabActivity', need: 'view' },
   { id: 'security', label: 'tabSecurity', need: 'view' },
-] as const satisfies readonly { id: SettingsTab; label: string; need: AccessAction }[];
+  { id: 'advanced', label: 'tabAdvanced', need: 'view' },
+  { id: 'fields', label: 'tabFields', need: 'settings.manage', in: 'advanced' },
+  { id: 'activity', label: 'tabActivity', need: 'view', in: 'advanced' },
+] as const satisfies readonly { id: SettingsTab; label: string; need: AccessAction; in?: SettingsTab }[];
+/** UX-L4: where `?tab=<id>` lands — its section, and the part (`fold`) to open and scroll to; null for an unknown id. */
+export function settingsSection(id: string | null | undefined): { tab: SettingsTab; fold?: string } | null {
+  const row = SETTINGS_TABS.find((t) => t.id === id);
+  if (!row) return null;
+  return 'in' in row ? { tab: row.in, fold: row.id } : { tab: row.id };
+}

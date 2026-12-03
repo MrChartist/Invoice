@@ -417,3 +417,60 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* UX-L4: a collapsible part of a section: a grouped row with a chevron (down folded, up open), the cards below it. */
+.foldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-12);
+  background-color: var(--bg-grouped-2);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.foldHead::after {
+  content: '';
+  width: 0.625rem;
+  height: 0.375rem;
+  background: var(--label-2);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.fold[open] > .foldHead::after {
+  rotate: 180deg;
+}
+
+/* Inside a card: no fill, a hairline above. */
+.foldFlat > .foldHead {
+  padding-inline: 0;
+  border-radius: 0;
+  border-top: var(--hairline) solid var(--sep);
+  background: none;
+  font-size: var(--text-md);
+}
+
+/* The summary names the part: a card head that only repeats it (no controls) and a group's legend are not shown twice
+   (the legend stays for screen readers). */
+.foldDedupe > .foldBody > section:first-child > [class*='cardHead']:not(:has(button, a, select, input)) {
+  display: none;
+}
+
+.foldFlat > .foldBody > fieldset:first-child > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.foldBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  margin-top: var(--sp-3);
+}

@@ -18,7 +18,6 @@ interface Props {
 
 export function DefaultsPanel({ settings, onChange }: Props) {
   useT(); // re-render on a language switch (5.4)
-  const { theme, setTheme } = useTheme();
 
   return (
     <div className={styles.editor}>
@@ -71,7 +70,15 @@ export function DefaultsPanel({ settings, onChange }: Props) {
       </section>
 
       <LockBooksCard settings={settings} onChange={onChange} />
+    </div>
+  );
+}
 
+/** Light / dark (device-local). UX-L4: moved from Invoice defaults to Display & language. */
+export function AppearanceCard() {
+  useT();
+  const { theme, setTheme } = useTheme();
+  return (
       <section className={surface.card}>
         <div className={surface.cardHead}>{setT('appearance')}</div>
         <div className={surface.cardBody}>
@@ -85,6 +92,5 @@ export function DefaultsPanel({ settings, onChange }: Props) {
           <p className={surface.sectionNote}>{setT('themeNote')}</p>
         </div>
       </section>
-    </div>
   );
 }

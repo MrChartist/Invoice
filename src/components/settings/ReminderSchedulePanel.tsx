@@ -18,6 +18,7 @@ import surface from '../../styles/surface.module.css';
 import styles from '../collections/collections.module.css';
 import { errText } from '../../i18n/lib-msg';
 import { SelectField } from '../ui/SelectField';
+import { Fold } from './Fold';
 
 const LANGS: ReminderLanguage[] = ['en', 'hinglish'];
 
@@ -38,7 +39,7 @@ function sampleInvoice(): InvoiceRecord {
  * Settings → Defaults → Reminder schedule (R2-A5): when each stage starts, the wait between reminders, and
  * the wording per stage and language (blank = built-in text; unknown placeholders are flagged and fall back).
  */
-export function ReminderSchedulePanel({ notify }: { notify: (m: string, tone?: 'success' | 'error' | 'info') => void }) {
+export function ReminderSchedulePanel({ notify}: { notify: (m: string, tone?: 'success' | 'error' | 'info') => void }) {
   useT();
   const [s, setS] = useState<ReminderSchedule>(loadReminderSchedule);
   const [stage, setStage] = useState<ScheduledStage>('overdue_polite');
@@ -75,6 +76,7 @@ export function ReminderSchedulePanel({ notify }: { notify: (m: string, tone?: '
   };
 
   return (
+    <Fold id="reminders" title={colT('rsTitle')} dedupe>
     <section className={surface.card} data-reminder-schedule>
       <div className={surface.cardHead}><span className={surface.cardHeadIcon}><BellRing size={16} /> {colT('rsTitle')}</span></div>
       <div className={`${surface.cardBody} ${styles.stack}`}>
@@ -145,6 +147,7 @@ export function ReminderSchedulePanel({ notify }: { notify: (m: string, tone?: '
         )}
       </div>
     </section>
+    </Fold>
   );
 }
 
