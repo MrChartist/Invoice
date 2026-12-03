@@ -162,4 +162,15 @@ test('e-Way: a debit note is document type OTH under sub-supply "Others" (the sc
   assert.equal(ewayDocType('TAX_INVOICE'), 'INV');
 });
 
+test('trade lotIssues: a credit note whose link reason is a discount returns no goods to the lot', async () => {
+  const { lotIssues } = await import('../src/lib/trade/lot-gate.ts');
+  const arrivals = [{ id: 'a1', number: 'ARR/1', lot_no: 'L1', qty: 10, unit: 'BAG', status: 'open' }] as never;
+  const sale = { id: 's1', doc_type: 'INVOICE', status: 'Sent', items: [{ id: 'x', arrival_id: 'a1', quantity: 10 }] } as never;
+  const cn = { id: 'cn1', doc_type: 'CREDIT_NOTE', status: 'Sent', items: [{ id: 'y', arrival_id: 'a1', quantity: 4 }] } as never;
+  const links = [{ from_id: 's1', to_id: 'cn1', relation: 'credit_note', reason: 'Discount' }];
+  const next = { id: 'n', doc_type: 'INVOICE', items: [{ id: 'z', arrival_id: 'a1', quantity: 4 }] } as never;
+  assert.equal(lotIssues(next, [sale, cn], arrivals, links).length, 1, 'a discount note puts nothing back');
+  assert.deepEqual(lotIssues(next, [sale, cn], arrivals, [{ ...links[0], reason: 'Sales return' }]), []);
+});
+
 // @end

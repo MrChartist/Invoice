@@ -7,16 +7,20 @@
  */
 import type { InvoiceRecord } from '../../types/invoice';
 import type { Arrival } from '../../types/trade-r8';
+import { creditNoteReturnsGoods, type RestockLink } from '../credit-restock';
 
 const SOLD = new Set(['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY']);
 const q3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000 || 0;
 const qty = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 type Doc = Pick<InvoiceRecord, 'doc_type' | 'items'> & Partial<Pick<InvoiceRecord, 'id'>>;
-type Other = Pick<InvoiceRecord, 'id' | 'doc_type' | 'status' | 'items'> & Partial<Pick<InvoiceRecord, 'goods_returned'>>;
+type Other = Pick<InvoiceRecord, 'id' | 'doc_type' | 'status' | 'items'> & Partial<Pick<InvoiceRecord, 'goods_returned' | 'notes'>>;
 
-/** Lot problems of `doc` ('' free list when fine). `invoices` = every stored document (the doc's own copy is skipped). */
-export function lotIssues(doc: Doc, invoices: readonly Other[], arrivals: readonly Pick<Arrival, 'id' | 'number' | 'lot_no' | 'qty' | 'unit' | 'status'>[]): string[] {
+/**
+ * Lot problems of `doc` ('' free list when fine). `invoices` = every stored document (the doc's own copy is skipped);
+ * `links` = `doc_links`, so a credit note's link reason decides whether goods came back (`creditNoteReturnsGoods`).
+ */
+export function lotIssues(doc: Doc, invoices: readonly Other[], arrivals: readonly Pick<Arrival, 'id' | 'number' | 'lot_no' | 'qty' | 'unit' | 'status'>[], links: readonly RestockLink[] = []): string[] {
   if (!SOLD.has(doc.doc_type ?? 'INVOICE')) return [];
   const need = new Map<string, number>();
   for (const l of doc.items ?? []) if (l?.arrival_id && qty(l.quantity) > 0) need.set(l.arrival_id, (need.get(l.arrival_id) ?? 0) + qty(l.quantity));
@@ -25,7 +29,7 @@ export function lotIssues(doc: Doc, invoices: readonly Other[], arrivals: readon
   for (const inv of invoices) {
     if (!inv || inv.id === doc.id || inv.status === 'Draft' || inv.status === 'Cancelled') continue;
     const t = inv.doc_type ?? 'INVOICE';
-    const sign = SOLD.has(t) ? 1 : t === 'CREDIT_NOTE' && inv.goods_returned !== false ? -1 : 0;
+    const sign = SOLD.has(t) ? 1 : creditNoteReturnsGoods(inv, links) ? -1 : 0;
     if (sign) for (const l of inv.items ?? []) if (l?.arrival_id && need.has(l.arrival_id)) sold.set(l.arrival_id, (sold.get(l.arrival_id) ?? 0) + sign * qty(l.quantity));
   }
   const out: string[] = [];
