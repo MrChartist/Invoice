@@ -101,3 +101,58 @@ test('R14: client money moves to fees only up to what live credit notes leave du
   const tf = recordClientMoney({ ...base, kind: 'to_fees', date: '2026-10-12', amount: 15000, invoice_id: inv.id, authority: auth } as never);
   assert.equal(tf.amount, 15000);
 });
+
+test('R10: a deleted reference-lab bill frees its orders to be booked again (it was refused for good)', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { installSettings } = await import('./helpers/world.ts');
+  const { purchasesDb } = await import('../src/lib/purchases.ts');
+  const { bookOutsourcedBill, loadOrders, outsourcedDue, saveOrder, saveTest } = await import('../src/lib/services/sv-lab.ts');
+  resetStorage();
+  installSettings();
+  const lip = saveTest({ code: 'LIP', name: 'Lipid profile', price: 700, params: [], outsourced: { vendor_name: 'Ref Lab', cost: 350 } } as never);
+  saveOrder({ date: '2026-10-05', patient_name: 'A', test_ids: [lip.id] } as never);
+  const bill = bookOutsourcedBill('Ref Lab', '2026-10-01', '2026-10-31', 'RL/77');
+  assert.deepEqual(outsourcedDue(loadOrders(), '2026-10-01', '2026-10-31'), []);
+  purchasesDb.remove(bill.id);
+  assert.deepEqual(outsourcedDue(loadOrders(), '2026-10-01', '2026-10-31').map((d) => [d.vendor, d.cost]), [['Ref Lab', 350]]);
+  assert.equal(bookOutsourcedBill('Ref Lab', '2026-10-01', '2026-10-31', 'RL/78').total, 350);
+  assert.deepEqual(outsourcedDue(loadOrders(), '2026-10-01', '2026-10-31'), []);
+});
+
+test('R10: a cancelled IPD bill (with a payer claim) or OPD bill frees the admission / visit to be corrected and billed again', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { BUYER_MH, installSettings } = await import('./helpers/world.ts');
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { cancelDocument } = await import('../src/lib/documents.ts');
+  const { savePatient } = await import('../src/lib/services/sv-patients.ts');
+  const { addCharge, discharge, finalBill, loadAdmissions, saveAdmission } = await import('../src/lib/services/sv-ipd.ts');
+  const { loadClaims, saveClaim } = await import('../src/lib/services/sv-claims.ts');
+  const { billVisit, loadVisits, saveVisit } = await import('../src/lib/services/sv-opd.ts');
+  resetStorage();
+  installSettings();
+  const insurer = localDb.clients.upsert({ name: 'Star TPA', gstin: BUYER_MH, state_code: '27' });
+  const p = savePatient({ name: 'Mrs Das', patient: {} }, '2026-10-05');
+  const c = saveClaim({ date: '2026-10-05', kind: 'health_tpa', payer_id: insurer, payer_name: 'Star TPA', beneficiary_id: p.id, beneficiary_name: p.name, estimate: 20000, approved: 8000 } as never);
+  const a = saveAdmission({ admit_date: '2026-10-05', patient_id: p.id, patient_name: p.name, room: { id: 'r1', name: 'general room', kind: 'general', rate: 2000 }, claim_id: c.id } as never);
+  addCharge(a.id, { date: '2026-10-05', name: 'Surgery', qty: 1, rate: 8000 });
+  discharge(a.id, '2026-10-06');
+  const r = finalBill(a.id, '2026-10-06');
+  // the surgery was keyed twice: cancel both bills, fix the charges, bill again
+  for (const id of [r.bill.id, r.payer!.id]) cancelDocument(localDb.invoices.getById(id)!, 'Wrong charges');
+  assert.equal(loadAdmissions()[0].status, 'discharged', 'its bill cancelled, the admission is no longer billed');
+  addCharge(a.id, { date: '2026-10-06', name: 'Dressing', qty: 1, rate: 500 });
+  const again = finalBill(a.id, '2026-10-06');
+  assert.ok(again.payer && again.payer.id !== r.payer!.id, 'the claim is billed again');
+  assert.equal(loadClaims()[0].payer_invoice_id, again.payer!.id);
+  assert.equal(loadAdmissions()[0].status, 'billed');
+  // a live payer bill still blocks a second claim bill
+  cancelDocument(localDb.invoices.getById(again.bill.id)!, 'Wrong patient part');
+  assert.throws(() => finalBill(a.id, '2026-10-06'), /already billed/);
+
+  const v = saveVisit({ date: '2026-10-05', patient_name: 'Walk-in' } as never);
+  const extra = () => [{ id: `x${Math.random()}`, name: 'Dressing', type: 'Service', quantity: 1, rate: 200, amount: 200, tax_rate: 0, discount_percent: 0 }] as never;
+  const inv = billVisit(v.id, extra(), '2026-10-05');
+  cancelDocument(localDb.invoices.getById(inv.id)!, 'Wrong doctor');
+  assert.equal(loadVisits().find((x) => x.id === v.id)?.status, 'done');
+  assert.notEqual(billVisit(v.id, extra(), '2026-10-05').id, inv.id);
+});

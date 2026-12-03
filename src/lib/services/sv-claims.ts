@@ -23,6 +23,7 @@ import { cancelDocument } from '../documents';
 import { writeOffBill } from '../write-off';
 import { todayInput } from '../utils';
 import { SV_SERIES, SV_TABLES } from './sv-shared';
+import { liveInvoiceIds } from './sv-patients';
 
 export const CLM = SV_SERIES.claims;
 export const loadClaims = (): PayerClaim[] => getTable<PayerClaim>(SV_TABLES.claims).filter((c) => !!c && typeof c.id === 'string');
@@ -122,7 +123,9 @@ export function billClaim(claimId: string, lines: readonly InvoiceItem[], a: Spl
   requireAccess('doc.create');
   const claim = loadClaims().find((c) => c.id === claimId);
   if (!claim) throw new Error('Claim not found.');
-  if (claim.payer_invoice_id || claim.beneficiary_invoice_id) throw new Error(`Claim ${claim.number} is already billed.`);
+  // Loop 10: billed while either of its bills still stands; both cancelled (or deleted), the claim is billed again.
+  const live = liveInvoiceIds();
+  if ((claim.payer_invoice_id && live.has(claim.payer_invoice_id)) || (claim.beneficiary_invoice_id && live.has(claim.beneficiary_invoice_id))) throw new Error(`Claim ${claim.number} is already billed.`);
   const split = splitForPayer(lines, a);
   if (!split.payer.length && !split.beneficiary.length) throw new Error('Nothing to bill.');
   assertUnlocked({ issue_date: date, invoice_number: claim.number }, 'create');
