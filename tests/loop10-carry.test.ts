@@ -173,4 +173,33 @@ test('trade lotIssues: a credit note whose link reason is a discount returns no 
   assert.deepEqual(lotIssues(next, [sale, cn], arrivals, [{ ...links[0], reason: 'Sales return' }]), []);
 });
 
+test('manpower billMonth writes the invoices table once (saveMany), never a loop of save; mp-tds-recv leaves drafts out', async () => {
+  const { installSettings } = await import('./helpers/world.ts');
+  const { world, OCT_ROWS, info } = await import('./helpers/mp-world.ts');
+  const { billMonth } = await import('../src/lib/manpower/mp-draft-io.ts');
+  const { saveSite } = await import('../src/lib/manpower/mp-sites-io.ts');
+  const { saveMuster, setMusterLock } = await import('../src/lib/manpower/mp-muster-save.ts');
+  const { tdsReceivable } = await import('../src/lib/manpower/mp-tds-recv.ts');
+  const { localDb } = await import('../src/lib/localDb.ts');
+  installSettings();
+  const { sunrise } = world();
+  const other = saveSite({ name: 'Tower B', client_id: sunrise.client_id, mp: info({ code: 'S-009' }) });
+  setMusterLock(saveMuster(sunrise, '2026-09', OCT_ROWS).id, true);
+  setMusterLock(saveMuster(other, '2026-09', [{ employee_id: 'e6', post_id: 'g', duties: 10 }]).id, true);
+  const save = localDb.invoices.save;
+  let saves = 0;
+  localDb.invoices.save = ((x: InvoiceRecord) => { saves++; return save(x); }) as typeof save;
+  try {
+    const r = billMonth('2026-09');
+    assert.equal(r.invoices.length, 2);
+    assert.equal(saves, 0, 'one saveMany for the month');
+  } finally {
+    localDb.invoices.save = save;
+  }
+  const drafts = localDb.invoices.getAll();
+  assert.ok(drafts.every((i) => i.status === 'Draft'));
+  assert.deepEqual(tdsReceivable(drafts), [], 'a draft is not a bill yet');
+  assert.equal(tdsReceivable(drafts.map((i) => ({ ...i, status: 'Sent' }))).reduce((s, r) => s + r.bills, 0), 2);
+});
+
 // @end
