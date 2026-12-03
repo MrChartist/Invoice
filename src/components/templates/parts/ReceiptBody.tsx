@@ -1,4 +1,5 @@
 import { QRCodeCanvas } from 'qrcode.react';
+import { lutLine } from './lut-line';
 import { cn, formatQuantity } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
 import type { CalcTotals } from '../../../lib/invoice-calc';
@@ -120,6 +121,7 @@ export function ReceiptBody({ invoice, sender, totals }: Props) {
         <span>{currency(totals.total, cur)}</span>
       </div>
       {show.words && <div className={cn(styles.rcSmall, styles.rcWords)}>{amountInWords(totals.total, cur)}</div>}
+      {lutLine(invoice, date) && <div className={styles.rcSmall} data-lut-line>{lutLine(invoice, date)}</div>}
       {totals.tds_amount > 0 && <Row label="Less: TDS" value={`-${money(totals.tds_amount, cur)}`} />}
       {(totals.amount_paid > 0 || totals.tds_amount > 0) && (
         <>

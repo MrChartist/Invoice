@@ -1,4 +1,5 @@
 import { QRCodeCanvas } from 'qrcode.react';
+import { lutLine } from './lut-line';
 import { cn } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
 import { amountInWordsHi } from '../../../lib/amount-in-words-hi';
@@ -143,7 +144,7 @@ export function TaxSummary({ invoice, totals }: Omit<BlockProps, 'sender'>) {
 
 /** Totals ledger, grand total, amount in words, balance due and signature. */
 export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
-  const { t, currency: money, show, bilingual } = usePaper();
+  const { t, currency: money, show, bilingual, date } = usePaper();
   // Reverse charge: the tax goes in the note under the paper (rcmTaxNote), not into these rows.
   const rcm = isRcmTotals(totals);
   const taxed = isTaxed(invoice, totals) && !rcm;
@@ -240,13 +241,7 @@ export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
         </div>
       )}
 
-      {(invoice.supply_type === 'EXPORT_LUT' || invoice.supply_type === 'SEZ_WITHOUT_PAYMENT') && (
-        <div className={styles.words}>
-          Supply meant for export/SEZ under LUT/bond without payment of IGST
-          {invoice.lut_number ? `: LUT No. ${invoice.lut_number}` : ''}
-          {invoice.lut_date ? ` dated ${invoice.lut_date}` : ''}.
-        </div>
-      )}
+      {lutLine(invoice, date) && <div className={styles.words}>{lutLine(invoice, date)}</div>}
       {totals.tds_amount > 0 && !invoice.ra_deductions?.length && ( // R11: a works bill prints IT TDS once, in its deductions block
         <div className={styles.totalRow}>
           <span>Less: TDS{invoice.tds_section && invoice.tds_section !== 'CUSTOM' ? ` (${sectionText(invoice.tds_section, invoice.issue_date, ACT_WORDS_PRINT)})` : ''}</span>

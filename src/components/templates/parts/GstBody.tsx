@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { lutLine } from './lut-line';
 import { QRCodeCanvas } from 'qrcode.react';
 import { cn, currencySymbol, formatQuantity } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
@@ -108,9 +109,9 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
           </div>
         </div>
         <div className={styles.gMeta}>
-          <Cell label={isQuote ? 'Quotation No.' : invoice.doc_type === 'SALES_ORDER' ? 'Order No.' : 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
+          <Cell label={isQuote ? 'Quotation No.' : invoice.doc_type === 'SALES_ORDER' ? 'Order No.' : invoice.doc_type === 'CREDIT_NOTE' ? 'Credit Note No.' : invoice.doc_type === 'DEBIT_NOTE' ? 'Debit Note No.' : 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
           <Cell label="Dated">{date(invoice.issue_date)}</Cell>
-          <Cell label={isQuote ? 'Valid until' : invoice.doc_type === 'SALES_ORDER' ? 'Delivery by' : 'Due date'}>{date(invoice.due_date) || '-'}</Cell>
+          {invoice.doc_type !== 'CREDIT_NOTE' && <Cell label={isQuote ? 'Valid until' : invoice.doc_type === 'SALES_ORDER' ? 'Delivery by' : 'Due date'}>{date(invoice.due_date) || '-'}</Cell>}
           <Cell label="Buyer's Ref / PO">{invoice.po_number || '-'}</Cell>
           {show.place && <Cell label="Place of supply">{place || '-'}</Cell>}
           <Cell label="Reverse charge">{invoice.reverse_charge ? 'Yes' : 'No'}</Cell>
@@ -274,6 +275,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
           <b>{amountInWords(totals.total, cur)}</b>
         </div>
       )}
+      {lutLine(invoice, date) && <div className={styles.gWords} data-lut-line>{lutLine(invoice, date)}</div>}
 
       {taxed && hsnRows.length > 0 && (
         <table className={styles.gHsn}>

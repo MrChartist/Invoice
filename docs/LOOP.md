@@ -84,6 +84,12 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       contrast < 4.5 sampled through a canvas so `color-mix()` resolves) on 14 screens × 390 / 1440 × light / dark /
       high contrast (84 views) + Login (4): no errors, no sideways scroll, no low contrast. One fix: Dashboard top-items
       count `× n` was 11.7 px (`small`), now `--text-xs`.
-- [ ] Invoice output check: every one of the 26 templates renders a GST invoice, an export invoice and a credit note
+- [x] Invoice output check: every one of the 26 templates renders a GST invoice, an export invoice and a credit note
       to PDF without clipping; amount in words and totals match. Fix what is found.
+  Done: `npm run check:templates` (`scripts/template-walk.mjs`, against dist/) renders 78 papers (26 templates × GST
+  invoice, LUT export in USD, credit note) in the preview and downloads one PDF each: no text outside the paper, no
+  clipped text, no page errors, amount in words = total everywhere. Fixed: credit notes printed the bank block, a
+  "Scan to pay" UPI QR and a due date (all layouts); the GST Tax Invoice and Compact Receipt layouts had no Rule 46
+  LUT endorsement (shared `parts/lut-line.ts`); the LUT date printed as raw ISO; the GST layout labelled a credit /
+  debit note number "Invoice No.". Guard: `tests/template-output.test.ts`.
 - [ ] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.

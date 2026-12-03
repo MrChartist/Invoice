@@ -110,7 +110,12 @@ const SKIN: Partial<Record<TemplateLayout, string | undefined>> = {
 export function TemplateEngine({ invoice, sender, totals, templateId, design, pageRule, einvoiceMeta, copyLabel }: TemplateEngineProps) {
   const meta = templateById(templateId);
   const layout: TemplateLayout = design?.paper === 'thermal80' ? 'receipt' : meta.layout;
-  const cfg = useMemo(() => buildPaperConfig(design, layout, layout === 'bilingual'), [design, layout]);
+  // LOOP output check: a credit note is not paid by the customer, so it never prints the bank block or a "Scan to pay" QR.
+  const noPay = invoice.doc_type === 'CREDIT_NOTE';
+  const cfg = useMemo(() => {
+    const c = buildPaperConfig(design, layout, layout === 'bilingual');
+    return noPay ? { ...c, show: { ...c.show, qr: false, bank: false } } : c;
+  }, [design, layout, noPay]);
   const effMeta = layout === meta.layout ? meta : { ...meta, layout };
 
   const accent = design?.accent ?? meta.accent;

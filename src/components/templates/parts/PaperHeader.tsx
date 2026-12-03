@@ -125,10 +125,12 @@ export function StatementStrip({ invoice, due }: { invoice: InvoiceRecord; due: 
         <div className={styles.eyebrowMuted}>{isQuote ? t('quoteDate') : t('issueDate')}</div>
         <div className={styles.statementVal}>{date(invoice.issue_date)}</div>
       </div>
-      <div>
-        <div className={styles.eyebrowMuted}>{isQuote ? t('validUntil') : invoice.doc_type === 'SALES_ORDER' ? t('deliveryBy') : t('dueDate')}</div>
-        <div className={styles.statementVal}>{date(invoice.due_date) || '-'}</div>
-      </div>
+      {invoice.doc_type !== 'CREDIT_NOTE' && (
+        <div>
+          <div className={styles.eyebrowMuted}>{isQuote ? t('validUntil') : invoice.doc_type === 'SALES_ORDER' ? t('deliveryBy') : t('dueDate')}</div>
+          <div className={styles.statementVal}>{date(invoice.due_date) || '-'}</div>
+        </div>
+      )}
       <div>
         <div className={styles.eyebrowMuted}>{t('balanceDue')}</div>
         <div className={cn(styles.statementVal, styles.statementDue)}>{due || currency(invoice.balance_due ?? 0, invoice.currency)}</div>
