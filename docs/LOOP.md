@@ -107,4 +107,26 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
 · `books` (accounts consistency) · `data` (backup / import / recycle bin) · `a11y` (keyboard, labels, dialogs) ·
 `mobile` (375 px on every route) · `money` (receivables, payments, credit notes) · `perf` (core reclaim for Round 23).
 
-- [ ] Batch 1 (all 10 lanes)
+- [x] Batch 1 (10 lanes, stopped early). Merged 8 lanes, 44 fixes: calc 5, gstr 5, einv 7, paper 7 (walk now covers
+  debit note, quote, proforma, challan, bill of supply, 40 lines, Hindi, 80 mm), books 4, data 6, a11y 5, money 5;
+  2 older tests aligned with intended changes. Stopped `mobile` and `perf`: every worktree had been cut from `602da61`
+  (master), not this branch, so no lane saw Round 22 and `perf` measured the wrong baseline. Gate green (4,438 tests,
+  e2e). Core 3,292.6 kB.
+
+### Arrangement from batch 2 on (Fable review, 3 Dec 2026)
+
+- Worktrees start from this branch's HEAD; every agent's first step is `git merge-base --is-ancestor <HEAD> HEAD`
+  or abort. At most 3 agents at once (4 CPUs). Node-only lanes run their own tests + typecheck, never a build.
+- Lane = empty when it has no P0 / P1 fix (wrong money / tax, data loss, blocked task); two empty batches retire it.
+  "Not fixed" items are triaged each batch into: next batch, PENDING §3 (owner), `CA_REVIEW.md`, or dropped.
+- Budget: the loop's own ceiling is core 3,285 kB (room kept for Round 23); first-paint files frozen unless net-zero;
+  no new lucide icons; new helpers go in existing lazy modules (`lazy-leaves-ui` is full). `check:size` after each merge.
+- File owners (others report, not edit): `crossdoc` books.ts / invoice-calc.ts · `exports` gst-reports / einvoice /
+  eway / gstr-json · `money` localDb / receivables / advances · `perf` vite.config / scripts/vite-* · `ui` Modal / CSS.
+- Retired after batch 1: `calc` (rest needs CA / owner). Merged: `gstr` + `einv` → `exports`; `a11y` + `mobile` →
+  `ui`; `books` → `crossdoc`. New: `stock`, `packs`, `flows`.
+
+- [ ] Batch 2a: `perf` alone (core reclaim ≥ 15 kB, `lazy-leaves-ui` ≥ 2 kB, no behaviour change), merge, measure.
+- [ ] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
+- [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
+- [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
