@@ -74,11 +74,17 @@ export function carriedIn(cycles: readonly FarmerCycle[], centreId: string | und
  * Feed / input deductions of a farmer: his unpaid invoices (to the client with the same `ag.code`), up to `cap` (the
  * money due to him this cycle) — oldest first. Lines of cattle feed make it `feed`, else `input`.
  */
-export function inputDeductions(code: string, clients: readonly Client[], invoices: readonly InvoiceRecord[], payments: readonly Payment[], cap: number): AgDeduction[] {
+export function inputDeductions(code: string, clients: readonly Client[], invoices: readonly InvoiceRecord[], payments: readonly Payment[], cap: number, credits?: ReadonlyMap<string, number>): AgDeduction[] {
   const ids = new Set(clients.filter((c) => c.id && c.ag?.code?.toUpperCase() === code.toUpperCase()).map((c) => c.id!));
   if (!ids.size) return [];
   const paid = new Map<string, number>();
   for (const p of payments) paid.set(p.invoice_id, round2((paid.get(p.invoice_id) ?? 0) + num(p.amount)));
+  // Loop 10: live credit notes leave less to set off (`credits` from `doc_links`; else a note names its bill in `po_number`).
+  if (!credits) {
+    const noteOf = new Map<string, number>();
+    for (const n of invoices) if (n.doc_type === 'CREDIT_NOTE' && n.status !== 'Draft' && n.status !== 'Cancelled' && n.po_number && ids.has(n.client?.id ?? '')) noteOf.set(n.po_number, round2((noteOf.get(n.po_number) ?? 0) + num(n.total)));
+    for (const i of invoices) if (i.doc_type !== 'CREDIT_NOTE' && noteOf.has(i.invoice_number)) paid.set(i.id, round2((paid.get(i.id) ?? 0) + noteOf.get(i.invoice_number)!));
+  } else for (const [id, v] of credits) paid.set(id, round2((paid.get(id) ?? 0) + num(v)));
   const out: AgDeduction[] = [];
   let left = round2(Math.max(num(cap), 0));
   for (const inv of [...invoices].filter((i) => ids.has(i.client?.id ?? '') && i.status !== 'Cancelled' && i.status !== 'Draft' && (i.doc_type === 'INVOICE' || i.doc_type === 'TAX_INVOICE' || i.doc_type === 'BILL_OF_SUPPLY')).sort((a, b) => a.issue_date.localeCompare(b.issue_date))) {

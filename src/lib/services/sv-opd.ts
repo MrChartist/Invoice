@@ -19,12 +19,17 @@ import { HEALTH_CLASS_RULES } from '../service-rules';
 import { ruleAt } from '../tax-rules';
 import { doctorsDb } from '../retail/rt-pharmacy-rx';
 import { loadStaff } from './sv-staff';
-import { clinicDraft, clinicLine, dayDiff, liveInvoice, patientClient, uhidOf } from './sv-patients';
+import { clinicDraft, clinicLine, dayDiff, liveInvoice, liveInvoiceIds, patientClient, uhidOf } from './sv-patients';
 import { SV_SERIES, SV_TABLES } from './sv-shared';
 
 export const OPD = SV_SERIES.visits;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export const loadVisits = (): ClinicVisit[] => getTable<ClinicVisit>(SV_TABLES.visits).filter((v) => !!v && typeof v.id === 'string');
+/** Loop 10: a visit whose bill was cancelled (or deleted) is done again, so it can be billed again. */
+export const loadVisits = (): ClinicVisit[] => {
+  const rows = getTable<ClinicVisit>(SV_TABLES.visits).filter((v) => !!v && typeof v.id === 'string');
+  const live = rows.some((v) => v.status === 'billed') ? liveInvoiceIds() : undefined;
+  return rows.map((v) => (v.status === 'billed' && !live!.has(v.invoice_id ?? '') ? { ...v, status: 'done' as const } : v));
+};
 
 /** Next token of the day for a doctor (tokens restart daily, per doctor). */
 export const nextOpdToken = (all: readonly ClinicVisit[], date: string, doctorId?: string): number =>

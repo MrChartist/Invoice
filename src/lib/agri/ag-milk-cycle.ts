@@ -13,6 +13,7 @@ import type { PurchaseRecord, Vendor } from '../../types/purchases';
 import { getTable, setTable } from '../storage';
 import { num, round2 } from '../invoice-calc';
 import { withTablesRollback } from '../table-txn';
+import { linkedCredits, type CreditLinkRow } from '../amount-due';
 import { esc } from '../voucher-print';
 import { AG_TABLES } from './ag-shared';
 import { carriedIn, inputDeductions, cycleTotals } from './ag-cycles';
@@ -27,7 +28,7 @@ export interface MilkCycleDraft { lines: FarmerCycleLine[]; unclosed: MilkShift[
 /** Pure: the farmer lines of a centre's period from its shifts (closed ones only; unclosed are listed). */
 export function buildMilkCycle(
   centreId: string, from: string, to: string,
-  d: { shifts: readonly MilkShift[]; vendors: readonly Vendor[]; cycles?: readonly FarmerCycle[]; clients?: readonly Client[]; invoices?: readonly InvoiceRecord[]; payments?: readonly Payment[]; selfId?: string },
+  d: { shifts: readonly MilkShift[]; vendors: readonly Vendor[]; cycles?: readonly FarmerCycle[]; clients?: readonly Client[]; invoices?: readonly InvoiceRecord[]; payments?: readonly Payment[]; credits?: ReadonlyMap<string, number>; selfId?: string },
 ): MilkCycleDraft {
   const live = new Set((d.cycles ?? []).filter((c) => c.id !== d.selfId).map((c) => c.id));
   const inRange = d.shifts.filter((s) => s.centre_id === centreId && s.date >= from && s.date <= to && !(s.cycle_id && live.has(s.cycle_id)));
@@ -54,7 +55,7 @@ export function buildMilkCycle(
     const carried = carry.get(l.farmer_id);
     const code = d.vendors.find((v) => v.id === l.farmer_id)?.ag?.code;
     const cap = round2(l.amount + num(carried));
-    const deductions = code && d.clients && d.invoices ? inputDeductions(code, d.clients, d.invoices, d.payments ?? [], cap) : [];
+    const deductions = code && d.clients && d.invoices ? inputDeductions(code, d.clients, d.invoices, d.payments ?? [], cap, d.credits) : [];
     return { ...l, ...(carried ? { carried } : {}), deductions, net: Math.max(round2(cap - deductions.reduce((s, x) => s + x.amount, 0)), 0) };
   });
   return { lines: lines.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')), unclosed, shiftIds: closed.map((s) => s.id) };
@@ -63,6 +64,7 @@ export function buildMilkCycle(
 const live = () => ({
   shifts: loadShifts(), vendors: getTable<Vendor>('vendors'), cycles: loadCycles(), clients: getTable<Client>('clients'),
   invoices: getTable<InvoiceRecord>('invoices'), payments: getTable<Payment>('transactions'),
+  credits: linkedCredits(getTable<CreditLinkRow>('doc_links'), getTable<InvoiceRecord>('invoices')),
 });
 
 /** Make (or remake) the draft milk cycle of a centre's period and tag its shifts. Blocked by an unclosed shift. */

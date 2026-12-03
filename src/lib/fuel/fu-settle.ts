@@ -18,6 +18,7 @@ export const MODES = ['cash', 'upi', 'card', 'fleet', 'loyalty', 'credit'] as co
 export type FuMode = FuCollection['mode'];
 type Billed = Map<string, { litres: number; amount: number }>;
 
+const SALES: ReadonlySet<string> = new Set(['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY', 'CREDIT_NOTE']);
 const add = (m: Billed, id: string | undefined, litres: number, amount: number) => {
   if (!id) return;
   const b = m.get(id) ?? { litres: 0, amount: 0 };
@@ -29,11 +30,18 @@ export function billedInShift(s: FuelShift, invoices: readonly InvoiceRecord[], 
   const pos: Billed = new Map();
   const sl: Billed = new Map();
   const to = s.closed_at ?? '9999';
-  for (const inv of invoices) {
-    if (inv.status === 'Cancelled' || inv.fu?.shift_id || !inv.fu?.lines || inv.fu.slip_ids?.length) continue;
+  // Loop 10: only sales count (a draft / quotation sells nothing); a credit note copies its bill's `fu.lines` and takes
+  // them back off only when that bill is one of this shift's (an older shift's bill never was in these litres).
+  const mine = invoices.filter((inv) => {
+    if (inv.status === 'Cancelled' || inv.status === 'Draft' || inv.fu?.shift_id || !inv.fu?.lines || inv.fu.slip_ids?.length || !SALES.has(inv.doc_type ?? 'INVOICE')) return false;
     const at = inv.created_at ? momentOf(new Date(inv.created_at)) : `${inv.issue_date} 00:00`;
-    if (at < s.opened_at || at >= to) continue;
-    for (const it of inv.items) { const l = inv.fu.lines[it.id]; if (l) add(pos, l.nozzle_id, l.litres, Number(it.amount) || 0); }
+    return at >= s.opened_at && at < to;
+  });
+  const sold = new Set(mine.filter((inv) => inv.doc_type !== 'CREDIT_NOTE').map((inv) => inv.invoice_number).filter(Boolean));
+  for (const inv of mine) {
+    const sign = inv.doc_type === 'CREDIT_NOTE' ? -1 : 1;
+    if (sign < 0 && !sold.has(inv.po_number ?? '')) continue;
+    for (const it of inv.items) { const l = inv.fu!.lines![it.id]; if (l) add(pos, l.nozzle_id, sign * l.litres, sign * (Number(it.amount) || 0)); }
   }
   for (const x of slips) if (x.shift_id === s.id) add(sl, x.nozzle_id, x.litres, x.amount);
   return { pos, slips: sl };

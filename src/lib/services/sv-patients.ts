@@ -143,6 +143,9 @@ export function clinicDraft(client: Client, items: InvoiceItem[], date: string, 
 /** The client of a patient id (else a walk-in client with the name). */
 export const patientClient = (id: string | undefined, name: string): Client => (id ? localDb.clients.getById(id) : undefined) ?? { ...blankClient(), name };
 
+/** Loop 10: ids of the invoices that still stand (not cancelled, not deleted): a source's "billed" is derived from them. */
+export const liveInvoiceIds = (invoices: readonly InvoiceRecord[] = getTable<InvoiceRecord>('invoices')): Set<string> => new Set(invoices.filter((i) => i?.id && i.status !== 'Cancelled').map((i) => i.id));
+
 /** Live (issued, not cancelled) invoice by id — "billed" is derived from it. */
 export const liveInvoice = (id: string | undefined, invoices: readonly InvoiceRecord[] = getTable<InvoiceRecord>('invoices')): InvoiceRecord | undefined => {
   const inv = id ? invoices.find((i) => i.id === id) : undefined;

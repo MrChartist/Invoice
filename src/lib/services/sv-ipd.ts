@@ -28,13 +28,18 @@ import { fefoBatch, loadTracking } from '../stock-tracking';
 import { doctorsDb } from '../retail/rt-pharmacy-rx';
 import { billClaim, loadClaims } from './sv-claims';
 import { doctorStaff } from './sv-opd';
-import { clinicDraft, clinicLine, dayDiff, liveInvoice, patientClient, uhidOf } from './sv-patients';
+import { clinicDraft, clinicLine, dayDiff, liveInvoice, liveInvoiceIds, patientClient, uhidOf } from './sv-patients';
 import { SV_SERIES, SV_TABLES } from './sv-shared';
 import { PRINT_FONT, PRINT_FONT_FACE } from '../print-fonts';
 
 export const IPD = SV_SERIES.admissions;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export const loadAdmissions = (): Admission[] => getTable<Admission>(SV_TABLES.admissions).filter((a) => !!a && typeof a.id === 'string');
+/** Loop 10: an admission whose bill was cancelled (or deleted) is discharged again, so it can be corrected and billed. */
+export const loadAdmissions = (): Admission[] => {
+  const rows = getTable<Admission>(SV_TABLES.admissions).filter((a) => !!a && typeof a.id === 'string');
+  const live = rows.some((a) => a.status === 'billed') ? liveInvoiceIds() : undefined;
+  return rows.map((a) => (a.status === 'billed' && !live!.has(a.invoice_id ?? '') ? { ...a, status: 'discharged' as const } : a));
+};
 
 /** Room-days: midnights crossed (midnight census) or started 24 h periods; a same-day stay is one day. */
 export function roomDays(admit: string, admitTime: string | undefined, discharge: string, dischargeTime: string | undefined, mode: 'midnight' | '24h' = 'midnight'): number {
