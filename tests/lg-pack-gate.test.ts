@@ -32,7 +32,9 @@ test('hosts load Round 19 code lazily; the paper reads only the snapshot', () =>
 });
 
 test('the profile pickers carry only an explicit pack list (the transport type\'s implied pack is not switched on)', () => {
-  assert.match(src('components/onboarding/SetupWizard.tsx'), /applyLogisticsKind\(lgk, \{ registered: a\.gstRegistered, ownLorries: lgPick\.lorries, extra: lgPick\.extra, currentPacks: Array\.isArray\(localDb\.settings\.get\(\)\.industry_packs\)/);
+  // UX-L5: the wizard's finish moved to lib/onboarding-kinds.ts (`base` = the stored settings before the save).
+  assert.match(src('lib/onboarding-kinds.ts'), /const explicitPacks = Array\.isArray\(base\.industry_packs\) \? activePacks\(base\) : \[\];/);
+  assert.match(src('lib/onboarding-kinds.ts'), /applyLogisticsKind\(lgk, \{ registered: a\.gstRegistered, ownLorries: s\.lgPick\.lorries, extra: s\.lgPick\.extra, currentPacks: explicitPacks \}\)/);
   assert.match(src('components/settings/FeaturesPanel.tsx'), /\(Array\.isArray\(settings\.industry_packs\) \? packsOn : \[\]\)\.filter/);
 });
 

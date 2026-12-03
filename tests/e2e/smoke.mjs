@@ -162,11 +162,18 @@ try {
   });
 
   await step('first-run setup wizard', async () => {
-    // 8H step 0: language + "What do you do?" (CA / full accounting keeps every module for the journey).
+    // 8H step 0: language + "What do you do?". UX-L5: six group cards + a search that jumps to a kind; the accountant
+    // link (CA / full accounting) keeps every module for the journey.
     const start = page.getByRole('dialog', { name: 'What do you do?' });
     await start.waitFor();
-    await start.getByRole('radio', { name: /CA \/ full accounting/ }).click();
-    await page.getByRole('button', { name: /Next/ }).click();
+    check(await start.locator('[data-wizard-group]').count() === 6, 'step 1 shows six group cards');
+    await start.getByLabel('Find your business').fill('pharmacy');
+    await start.locator('[data-wizard-hit="kirana.pharmacy"]').click();
+    const kinds = page.getByRole('dialog', { name: 'Which one fits best?' });
+    await kinds.waitFor();
+    check(await kinds.locator('[data-retail-kind-card="pharmacy"]').getAttribute('aria-checked') === 'true', 'the search jumps to the kinds screen with the pharmacy chosen');
+    await page.getByRole('button', { name: /Back/ }).click();
+    await start.getByRole('button', { name: 'I am an accountant, show everything' }).click();
     const wizard = page.getByRole('dialog', { name: 'Your business' });
     await wizard.waitFor();
     await page.getByRole('button', { name: /Next/ }).click();
@@ -2662,8 +2669,7 @@ try {
     };
     // F4: the wizard's demo choice, from its last step.
     const a = await fresh();
-    await a.p.getByRole('radio', { name: /CA \/ full accounting/ }).click();
-    await a.p.getByRole('button', { name: /Next/ }).click();
+    await a.p.getByRole('button', { name: 'I am an accountant, show everything' }).click(); // UX-L5: the accountant link
     await a.p.getByLabel('Name on invoices *').fill('E2E Demo Traders');
     await a.p.getByRole('button', { name: /Next/ }).click();
     await a.p.getByRole('radio', { name: 'I have a GSTIN' }).click();
@@ -2689,14 +2695,14 @@ try {
     watch(other, errors);
     other.setDefaultTimeout(Number(process.env.E2E_TIMEOUT) || 10000);
     await other.goto(srv.origin + '/');
-    await other.locator('#login-pin, [data-testid="demo-notice"], button:has-text("Open a separate Demo company")').first().waitFor({ timeout: 15000 });
+    await other.locator('#login-pin, [data-testid="demo-notice"], button:has-text("Try the demo")').first().waitFor({ timeout: 15000 });
     if (await other.locator('#login-pin').count()) {
       await other.locator('#login-pin').fill('482916');
       await other.keyboard.press('Enter');
     }
-    await other.getByRole('button', { name: 'Open a separate Demo company (recommended)' }).waitFor({ timeout: 15000 });
+    await other.getByRole('button', { name: 'Try the demo' }).waitFor({ timeout: 15000 });
     await b.p.bringToFront();
-    const cta = b.p.getByRole('button', { name: 'Open a separate Demo company (recommended)' });
+    const cta = b.p.getByRole('button', { name: 'Try the demo' });
     await cta.waitFor({ timeout: 15000 });
     const bLoads = loads.get(b.p) ?? 0;
     await cta.click();
