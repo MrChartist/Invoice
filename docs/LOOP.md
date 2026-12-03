@@ -95,3 +95,16 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
 - [x] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.
   Done: PENDING §1 / bundle line / row 1 and a PROGRESS row for this branch match the queue (Round 22 A + B shipped,
   C / D in Round 23, bundle on `337d3fb`). No PR opened: waiting for the owner.
+
+## 6. Ten-lane batches (owner, 3 Dec 2026: "appoint a 10-agent and keep working in a loop")
+
+Each batch runs 10 agents in parallel, one lane each, in isolated worktrees on local branches `loop10-<lane>`. The
+coordinator merges every branch into `claude/beautiful-keller-ynjsfx`, runs the full gate (typecheck, lint, test,
+build, check:size, e2e, check:templates), pushes, and starts the next batch with the lanes that still find defects.
+A lane that comes back with nothing twice in a row is retired. Stop when every lane is retired.
+
+Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-Way JSON) · `paper` (printed documents)
+· `books` (accounts consistency) · `data` (backup / import / recycle bin) · `a11y` (keyboard, labels, dialogs) ·
+`mobile` (375 px on every route) · `money` (receivables, payments, credit notes) · `perf` (core reclaim for Round 23).
+
+- [ ] Batch 1 (all 10 lanes)
