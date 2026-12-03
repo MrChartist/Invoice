@@ -25,14 +25,14 @@ import { RECURRING_RAN_EVENT, RECURRING_RUN_EVENT } from '../hooks/useRecurringR
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Recurring.module.css';
-import tabs from '../styles/tabs.module.css';
+import { TabStrip } from '../components/ui/TabStrip';
 import { useT } from '../i18n';
 import { recT } from '../i18n/areas/recurring';
 import { s2T } from '../i18n/areas/sales-r2';
 import { defineArea } from '../i18n/area';
 import { visibleTabs, type PackId } from '../lib/industry-packs'; // R5-C
 import { localDb } from '../lib/localDb';
-import { RECURRING_TABS, type RecurringTab } from './page-tabs'; // R6-B1
+import { RECURRING_PRIMARY, RECURRING_TABS, type RecurringTab } from './page-tabs'; // R6-B1; UX-L3
 
 // R2-B1: batch invoices (one template, many parties), loaded on demand.
 const BatchTab = lazy(() => import('../components/recurring/BatchTab').then((m) => ({ default: m.BatchTab })));
@@ -203,14 +203,9 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
     >
 
       {/* R2-B1: Schedules | Batch invoices */}
-      <div className={tabs.tabStrip} role="tablist" aria-label={recT('title')}>
-        {visibleTabs(REC_TABS, localDb.settings.get(), tab).map(({ id: k, label }) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tabs.tabItem}
-            onClick={() => { const next = new URLSearchParams(params); next.delete('view'); if (k !== 'schedules') next.set('tab', k); else next.delete('tab'); setParams(next, { replace: true }); }}>
-            {label()}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={recT('title')} items={visibleTabs(REC_TABS, localDb.settings.get(), tab).map(({ id, label }) => ({ id, label: label() }))}
+        primary={RECURRING_PRIMARY} value={tab}
+        onChange={(k) => { const next = new URLSearchParams(params); next.delete('view'); if (k !== 'schedules') next.set('tab', k); else next.delete('tab'); setParams(next, { replace: true }); }} />
 
       {tab === 'batch' || tab === 'fees' || tab === 'leases' || tab === 'society' ? (
         <Suspense fallback={null}>

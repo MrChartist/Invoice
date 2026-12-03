@@ -135,7 +135,7 @@
     grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
     align-items: start;
   }
-  .sideNav > [role='tablist'] {
+  .sideNav > :is([role='tablist'], [data-tabstrip]) {
     grid-row: 1 / span 9;
     position: sticky;
     top: calc(var(--bar-h) + var(--sp-4));
@@ -147,7 +147,7 @@
     justify-content: flex-start;
     text-align: start;
   }
-  .sideNav > :not([role='tablist']) {
+  .sideNav > :not([role='tablist'], [data-tabstrip]) {
     grid-column: 2;
     min-width: 0;
   }

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCheck, Landmark, ListChecks, Scale, Upload } from 'lucide-react';
 import {
@@ -54,7 +54,8 @@ import type { BankDoc } from '../components/bank/docs/BankingDocs';
 import type { RulePrompt } from '../components/bank/rules/RuleSuggestions';
 import { capT } from '../i18n/areas/capture';
 import { paymentsDb, purchasesDb } from '../lib/purchases';
-import { RECONCILE_TABS, type ReconcileTab } from './page-tabs'; // R6-B1
+import { RECONCILE_PRIMARY, RECONCILE_TABS, type ReconcileTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { discoverT } from '../i18n/areas/discover-r6';
 import { SelectField } from '../components/ui/SelectField';
 
@@ -96,7 +97,6 @@ export function Reconcile() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [rulePrompt, setRulePrompt] = useState<RulePrompt | null>(null);
   const { notify, toastNode } = useToast();
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const requested = params.get('tab');
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : statements.length === 0 ? 'import' : 'reconcile';
@@ -114,19 +114,7 @@ export function Reconcile() {
     next.set('tab', id);
     setParams(next, { replace: true });
   };
-  const onTabKey = (e: React.KeyboardEvent, index: number) => {
-    const target: Record<string, number> = {
-      ArrowRight: (index + 1) % TABS.length,
-      ArrowLeft: (index - 1 + TABS.length) % TABS.length,
-      Home: 0,
-      End: TABS.length - 1,
-    };
-    const n = target[e.key];
-    if (n === undefined) return;
-    e.preventDefault();
-    selectTab(TABS[n].id);
-    tabRefs.current[TABS[n].id]?.focus();
-  };
+
 
   const persist = useCallback(
     (next: BankStatement[]) => {
@@ -348,27 +336,8 @@ export function Reconcile() {
         />
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label={bankT('views')}>
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            id={`rec-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`rec-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab}
-            onClick={() => selectTab(t.id)}
-            onKeyDown={(e) => onTabKey(e, i)}
-          >
-            {t.id === 'documents' ? bnkT('tabDocuments') : t.id === 'rules' ? capT('tabRules') : bankT(t.label as Exclude<typeof t.label, 'tabDocuments' | 'tabRules'>)}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={bankT('views')} idPrefix="rec" value={tab} onChange={selectTab} primary={RECONCILE_PRIMARY}
+        items={TABS.map((t) => ({ id: t.id, label: t.id === 'documents' ? bnkT('tabDocuments') : t.id === 'rules' ? capT('tabRules') : bankT(t.label as Exclude<typeof t.label, 'tabDocuments' | 'tabRules'>) }))} />
 
       <div role="tabpanel" id={`rec-panel-${tab}`} aria-labelledby={`rec-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {tab !== 'documents' && accountPicker}

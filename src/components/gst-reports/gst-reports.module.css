@@ -14,27 +14,8 @@
   min-width: 0;
 }
 
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  padding: 0.25rem;
-  border-bottom: var(--hairline) solid var(--sep);
-  scrollbar-width: thin;
-}
-
-.tab { composes: seg-item from global; flex: none; }
-
-.tabActive { composes: seg-item on from global; flex: none; }
-
-.tabCount {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  padding: 0.05rem 0.4rem;
-  border-radius: var(--r-full);
-  background: var(--muted);
-  color: var(--label-2);
-}
+/* UX-L3: the shared TabStrip opens the sections card. */
+.tabStrip { padding: 0.25rem 1.25rem 0; }
 
 .tabBody { padding: 1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 0.875rem; }
 
@@ -169,6 +150,7 @@
 
 @media (max-width: 37.4375em) {
   .tabBody { padding: 0.875rem 0.75rem 1rem; }
+  .tabStrip { padding-inline: 0.75rem; }
   .recon { padding: 0.875rem 0.75rem; }
   .issue { flex-wrap: wrap; }
 }

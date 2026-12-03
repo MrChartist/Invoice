@@ -44,7 +44,8 @@ import styles from './Reports.module.css';
 import { useT } from '../i18n';
 import { repT } from '../i18n/areas/reports';
 import { plural } from '../i18n/areas/plural';
-import { REPORTS_TABS, type ReportsTab } from './page-tabs'; // R6-B1
+import { REPORTS_PRIMARY, REPORTS_TABS, type ReportsTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import { reportsEmpty } from '../components/discover';
 import { can } from '../lib/access';
@@ -71,7 +72,6 @@ export function Reports() {
   const [preset, setPreset] = useState<PeriodPreset>('this_fy');
   const [period, setPeriod] = useState<Period>(() => periodForPreset('this_fy'));
   const [version, setVersion] = useState(0);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const periodRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -136,19 +136,6 @@ export function Reports() {
     const next = new URLSearchParams(params);
     next.set('tab', id);
     setParams(next, { replace: true });
-  };
-  const onTabKey = (e: React.KeyboardEvent, index: number) => {
-    const target: Record<string, number> = {
-      ArrowRight: (index + 1) % TABS.length,
-      ArrowLeft: (index - 1 + TABS.length) % TABS.length,
-      Home: 0,
-      End: TABS.length - 1,
-    };
-    const n = target[e.key];
-    if (n === undefined) return;
-    e.preventDefault();
-    selectTab(TABS[n].id);
-    tabRefs.current[TABS[n].id]?.focus();
   };
 
   const t = customers.totals;
@@ -222,27 +209,8 @@ export function Reports() {
       )}
 
       <div className={page.sideNav}>
-      <div className={styles.tabs} role="tablist" aria-label={repT('tablist')}>
-        {TABS.map((x, i) => (
-          <button
-            key={x.id}
-            ref={(el) => {
-              tabRefs.current[x.id] = el;
-            }}
-            id={`rep-tab-${x.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === x.id}
-            aria-controls={`rep-panel-${x.id}`}
-            tabIndex={tab === x.id ? 0 : -1}
-            className={tab === x.id ? styles.tabActive : styles.tab}
-            onClick={() => selectTab(x.id)}
-            onKeyDown={(e) => onTabKey(e, i)}
-          >
-            {repT(x.label)}
-          </button>
-        ))}
-      </div>
+      <TabStrip side label={repT('tablist')} idPrefix="rep" items={TABS.map((x) => ({ id: x.id, label: repT(x.label) }))}
+        primary={REPORTS_PRIMARY} value={tab} onChange={selectTab} />
 
       <div role="tabpanel" id={`rep-panel-${tab}`} aria-labelledby={`rep-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {tab === 'customers' && <CustomersTab report={customers} period={period} />}

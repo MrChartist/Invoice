@@ -46,7 +46,8 @@ import controls from '../styles/controls.module.css';
 import styles from './Receivables.module.css';
 import { defineArea } from '../i18n/area';
 import { visibleTabs, type PackId } from '../lib/industry-packs'; // R5-A
-import { RECEIVABLES_TABS, type ReceivablesTab } from './page-tabs'; // R6-B1
+import { RECEIVABLES_PRIMARY, RECEIVABLES_TABS, type ReceivablesTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
 
@@ -324,23 +325,8 @@ export function Receivables() {
           hint={rcvT('efficiencyHint')} />
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label={rcvT('tabsAria')}>
-        {shownTabs.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`rcv-tab-${t.id}`} aria-selected={tab === t.id}
-            aria-controls={`rcv-panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab} onClick={() => setTab(t.id)}
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              e.preventDefault();
-              const i = shownTabs.findIndex((x) => x.id === t.id);
-              const next = shownTabs[(i + (e.key === 'ArrowRight' ? 1 : shownTabs.length - 1)) % shownTabs.length];
-              setTab(next.id);
-              requestAnimationFrame(() => document.getElementById(`rcv-tab-${next.id}`)?.focus());
-            }}>
-            {t.label()}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={rcvT('tabsAria')} idPrefix="rcv" items={shownTabs.map((t) => ({ id: t.id, label: t.label() }))}
+        primary={[...RECEIVABLES_PRIMARY, ...shownTabs.filter((t) => t.pack).map((t) => t.id)]} value={tab} onChange={setTab} />
 
       {params.get('netting') && (
         <Suspense fallback={null}>

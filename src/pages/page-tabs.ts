@@ -6,6 +6,15 @@
  */
 import type { AccessAction } from '../lib/access';
 
+/**
+ * UX-L3 (tab rule: 5 + More): the pack desks of `listed` (rows with a `pack`) first, then `primary`, no repeats. TabStrip
+ * shows the first five; the rest stay one click away under "More".
+ */
+export function packFirst<T extends string>(listed: readonly { id: T; pack?: string }[], primary: readonly T[]): T[] {
+  const ids = listed.map((t) => t.id);
+  return [...new Set([...listed.filter((t) => t.pack).map((t) => t.id), ...primary.filter((t) => ids.includes(t))])];
+}
+
 /* ── Books ── */
 export const BOOKS_TABS = [
   { id: 'day', label: 'tabDay' },
@@ -29,6 +38,8 @@ export const BOOKS_TABS = [
   { id: 'funds', label: 'tabFunds', pack: 'nonprofit', alsoPacks: ['society'] }, // R5-C4 (label in Books.tsx); R18-A: + society
 ] as const;
 export type BooksTab = (typeof BOOKS_TABS)[number]['id'];
+/** UX-L3: the five primary tabs (TabStrip); the rest sit under "More" with the same ids and `?tab=` links. */
+export const BOOKS_PRIMARY: readonly BooksTab[] = ['day', 'cash', 'ledger', 'pnl', 'bs'];
 /* ── Manufacturing ── */
 export type MfgTab = 'boms' | 'mfg' | 'journal' | 'physical' | 'jobwork' | 'rejections' | 'plan' | 'reorder' | 'reports' | 'orders' | 'costing' | 'trace' | 'qc' | 'landed';
 export const MFG_TABS: readonly MfgTab[] = ['boms', 'mfg', 'orders', 'journal', 'physical', 'jobwork', 'rejections', 'plan', 'costing', 'trace', 'qc', 'landed', 'reorder', 'reports'];
@@ -43,12 +54,16 @@ export const MFG_PACK_TABS = [
   { id: 'statutory', pack: 'shopfloor' }, // MF-D: views msme / incentives / authorisations / inventories
 ] as const;
 export type MfgPackTab = (typeof MFG_PACK_TABS)[number]['id'];
+/** UX-L3: pack desks first (`packFirst`), then these; at most five show, the rest under "More". */
+export const MFG_PRIMARY: readonly MfgTab[] = ['mfg', 'boms', 'orders', 'journal', 'physical'];
 /* ── Payroll ── */
 export const PAYROLL_TABS = ['employees', 'heads', 'structures', 'attendance', 'leave', 'run', 'arrears', 'extras', 'loans', 'payments', 'fnf', 'reports', 'more'] as const;
 export type PayrollTab = (typeof PAYROLL_TABS)[number];
+export const PAYROLL_PRIMARY: readonly PayrollTab[] = ['employees', 'attendance', 'run', 'payments']; // UX-L3
 /* ── Expenses ── */
 export const EXPENSES_TABS = ['bills', 'orders', 'vendors', 'returns', 'inbox'] as const;
 export type ExpensesTab = (typeof EXPENSES_TABS)[number];
+export const EXPENSES_PRIMARY: readonly ExpensesTab[] = EXPENSES_TABS; // UX-L3: all five
 /* ── Receivables ── */
 export const RECEIVABLES_TABS = [
   { id: 'aging' },
@@ -65,6 +80,8 @@ export const RECEIVABLES_TABS = [
   { id: 'realty', pack: 'realty' }, // R11 (CN-A1): builders' desk (screens in CN-C)
 ] as const;
 export type ReceivablesTab = (typeof RECEIVABLES_TABS)[number]['id'];
+/** UX-L3: Who owes · Statements · Follow-ups · Advances, then the first pack desk (`packFirst` order). */
+export const RECEIVABLES_PRIMARY: readonly ReceivablesTab[] = ['aging', 'statements', 'followups', 'advances'];
 /* ── Reports ── */
 export const REPORTS_TABS = [
   { id: 'customers', label: 'tabCustomers' },
@@ -79,6 +96,7 @@ export const REPORTS_TABS = [
   { id: 'stockstatement', label: 'tabStockStatement' }, // R8-C (TR-C4, lazy tab)
 ] as const;
 export type ReportsTab = (typeof REPORTS_TABS)[number]['id'];
+export const REPORTS_PRIMARY: readonly ReportsTab[] = ['customers', 'items', 'monthly', 'profit']; // UX-L3
 /* ── Inventory ── */
 export type InventoryTab = 'summary' | 'movement' | 'dead' | 'margin' | 'batches' | 'godowns' | 'transfers' | 'serials' | 'query' | 'orders' | 'analysis' | 'depth' | 'expiry' | 'hsn' | 'shortbook';
 export const INVENTORY_TABS: readonly InventoryTab[] = ['summary', 'movement', 'dead', 'margin', 'batches', 'godowns', 'transfers', 'serials', 'query', 'orders', 'analysis', 'depth', 'expiry', 'hsn', 'shortbook']; // 'hsn': R8-C (TR-C4); 'shortbook': R9 (RT-A4)
@@ -98,6 +116,8 @@ export const INVENTORY_PACK_TABS = [
   { id: 'fuel', pack: 'fuel', alsoPacks: ['lpg'] }, // R21: views tanks / prices (A), shift / dsr (B), dips / stock (C), credit / omc / lpg (D)
 ] as const;
 export type InventoryPackTab = (typeof INVENTORY_PACK_TABS)[number]['id'];
+/** UX-L3: Stock · Movement · Dead stock, then the pack desks (Inventory puts them after these three). */
+export const INVENTORY_PRIMARY: readonly InventoryTab[] = ['summary', 'movement', 'dead'];
 /* ── Distribution ── */
 export const DISTRIBUTION_TABS = [
   { id: 'masters' },
@@ -115,6 +135,7 @@ export const DISTRIBUTION_TABS = [
   { id: 'agency', pack: 'agency' }, // R8-C (views arrivals / pattis / indents)
 ] as const;
 export type DistributionTab = (typeof DISTRIBUTION_TABS)[number]['id'];
+export const DISTRIBUTION_PRIMARY: readonly DistributionTab[] = ['masters', 'orders', 'van', 'plan', 'reports']; // UX-L3 (pack tabs first)
 /* ── Time ── */
 export const TIME_TABS = [
   { id: 'timesheet' },
@@ -147,6 +168,7 @@ export const TIME_TABS = [
   { id: 'solar', pack: 'solar', alsoPacks: ['kusum'] },
 ] as const;
 export type TimeTab = (typeof TIME_TABS)[number]['id'];
+export const TIME_PRIMARY: readonly TimeTab[] = ['timesheet', 'billing', 'projects', 'retainers', 'mileage']; // UX-L3 (pack desks first)
 /* ── Recurring ── */
 export const RECURRING_TABS = [
   { id: 'schedules' },
@@ -156,6 +178,7 @@ export const RECURRING_TABS = [
   { id: 'society', pack: 'society' }, // R18-A: the Society desk (views in `&view=`; packages add views, never tabs)
 ] as const;
 export type RecurringTab = (typeof RECURRING_TABS)[number]['id'];
+export const RECURRING_PRIMARY: readonly RecurringTab[] = ['schedules', 'batch', 'fees', 'leases', 'society']; // UX-L3: all
 /* ── Reconcile ── */
 export const RECONCILE_TABS = [
   { id: 'reconcile', label: 'tabReconcile' },
@@ -166,6 +189,7 @@ export const RECONCILE_TABS = [
   { id: 'rules', label: 'tabRules' },
 ] as const;
 export type ReconcileTab = (typeof RECONCILE_TABS)[number]['id'];
+export const RECONCILE_PRIMARY: readonly ReconcileTab[] = ['reconcile', 'brs', 'statements', 'import', 'documents']; // UX-L3
 /* ── Settings ── */
 export type SettingsTab = 'business' | 'items' | 'fields' | 'defaults' | 'features' | 'data' | 'activity' | 'security';
 /** `need`: local roles (6.21) — a clerk or viewer sees only the tabs their role may use. */

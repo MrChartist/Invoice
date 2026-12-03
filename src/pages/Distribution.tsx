@@ -6,13 +6,13 @@ import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
 import { distT } from '../i18n/areas/distribution';
 import surface from '../styles/surface.module.css';
-import tabs from '../styles/tabs.module.css';
+import { TabStrip } from '../components/ui/TabStrip';
 import controls from '../styles/controls.module.css';
 import own from '../components/distribution/dist.module.css';
 import { visiblePackTabs } from '../lib/industry-packs'; // R5-B, R8-C (alsoPacks)
 import { localDb } from '../lib/localDb';
 import { defineArea } from '../i18n/area';
-import { DISTRIBUTION_TABS, type DistributionTab } from './page-tabs'; // R6-B1
+import { DISTRIBUTION_PRIMARY, DISTRIBUTION_TABS, packFirst, type DistributionTab } from './page-tabs'; // R6-B1; UX-L3
 import { EmptyState } from '../components/ui/EmptyState';
 import { LearnMore, distributionEmpty } from '../components/discover';
 import { getTable } from '../lib/storage';
@@ -62,13 +62,8 @@ export function Distribution() {
       data-distribution
     >
       <div className={own.stack}>
-        <div className={tabs.tabStrip} role="tablist" aria-label={distT('title')}>
-          {shown.map(({ id: t }) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} className={tabs.tabItem} onClick={() => setTab(t)}>
-              {t === 'transport' ? trT('tab') : R8_TABS.has(t) ? r8T(`tab.${t}` as 'tab.agency') : distT(`tab_${t as 'masters'}`)}
-            </button>
-          ))}
-        </div>
+        <TabStrip label={distT('title')} value={tab} onChange={setTab} primary={packFirst(shown, DISTRIBUTION_PRIMARY)}
+          items={shown.map(({ id: t }) => ({ id: t, label: t === 'transport' ? trT('tab') : R8_TABS.has(t) ? r8T(`tab.${t}` as 'tab.agency') : distT(`tab_${t as 'masters'}`) }))} />
         {/* R6-B3: no area / beat / route yet — what beats are for, and where to start. */}
         {tab === 'masters' && distributionEmpty(getTable('dist_areas').length, getTable('dist_beats').length, getTable('dist_routes').length) && (
           <EmptyState

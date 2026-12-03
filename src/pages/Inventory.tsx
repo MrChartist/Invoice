@@ -50,7 +50,8 @@ const OrdersOutstandingTab = lazy(() => import('../components/inventory/OrdersOu
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Inventory.module.css';
-import { INVENTORY_PACK_TABS, INVENTORY_TABS, type InventoryPackTab, type InventoryTab } from './page-tabs'; // R6-B1; R9 pack desks
+import { INVENTORY_PACK_TABS, INVENTORY_PRIMARY, INVENTORY_TABS, type InventoryPackTab, type InventoryTab } from './page-tabs'; // R6-B1; R9 pack desks; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { visiblePackTabs } from '../lib/industry-packs';
 import { defineArea } from '../i18n/area';
 import { getJson, peekTable, DB_PREFIX } from '../lib/storage';
@@ -346,13 +347,8 @@ export function Inventory() {
         </div>
 
         <div className={styles.toolbar}>
-          <div className={`${controls.segment} ${styles.touchSeg}`} role="tablist" aria-label={invT('reports')}>
-            {tabs.map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={activeTab === k} className={activeTab === k ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <TabStrip className={styles.tabStrip} label={invT('reports')} value={activeTab} onChange={setTab} items={tabs.map(([id, label]) => ({ id, label }))}
+            primary={[...INVENTORY_PRIMARY, ...tabs.filter(([k]) => INVENTORY_PACK_TABS.some((t) => t.id === k)).map(([k]) => k)]} />
           {activeTab === 'summary' && (
             <>
               <div className={styles.search}>

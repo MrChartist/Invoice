@@ -141,6 +141,17 @@ const step = async (name, fn) => {
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const browser = await chromium.launch();
+/**
+ * UX-L3: a page tab may sit under the strip's "More" menu (TabStrip: five primary tabs + More). Click it in the strip
+ * when shown, else pick it from More (the menu row is a menuitemradio with the same name).
+ */
+async function openTab(page, name) {
+  const tab = page.locator('main').getByRole('tab', { name, exact: true });
+  if (await tab.count()) return tab.first().click();
+  await page.locator('main [data-tab-more] button').first().click();
+  await page.getByRole('menuitemradio', { name, exact: true }).click();
+}
+
 const context = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true, viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();
 const errors = [];
@@ -647,7 +658,13 @@ try {
     await page.locator('[data-filing-strip]').waitFor();
     const setoff = page.getByRole('tab', { name: /Set-off/ });
     check((await setoff.getAttribute('aria-selected')) === 'true', '?tab=setoff still opens Set-off & payment');
-    check(await page.locator('[data-tab-group]').count() === 4, 'tabs grouped into GSTR-1 / GSTR-3B / Reconcile / Tools');
+    // UX-L3: Overview · GSTR-1 · GSTR-3B · 2B match | More; the four groups head the More menu, GSTR-3B's sections are a second row.
+    check((await page.locator('main [data-tabstrip] [role="tab"][data-slot="g:gstr3b"]').getAttribute('aria-selected')) === 'true', 'the GSTR-3B slot is selected for Set-off');
+    await page.locator('main [data-tab-more] button').first().click();
+    const headings = (await page.locator('[role="menu"] [role="presentation"]').allInnerTexts()).map((x) => x.trim());
+    check(['GSTR-1', 'GSTR-3B', 'Reconcile', 'Tools'].every((g) => headings.includes(g)), `More groups the tabs into GSTR-1 / GSTR-3B / Reconcile / Tools (${headings})`);
+    await page.keyboard.press('Escape');
+    await page.locator('[role="menu"]').waitFor({ state: 'detached' });
     await setoff.focus();
     await page.keyboard.press('ArrowRight');
     check((await page.getByRole('tab', { name: /Cash ledger/ }).getAttribute('aria-selected')) === 'true', 'arrow key moves to the next tab');
@@ -657,14 +674,20 @@ try {
     check(await pf.getByText(/verify with your CA/).count() > 0, 'the check keeps the "verify with your CA" wording');
     await page.keyboard.press('Escape');
     await pf.waitFor({ state: 'detached' });
+    // UX-L3: the exports sit in one "Download" menu; the badge rides on the menu button.
+    const hasBadge = (await page.locator('main [data-json-badge]').count()) > 0;
+    await page.getByRole('button', { name: /^Download/ }).first().click();
     const json = page.locator('[data-gstr1-json]');
-    if ((await page.locator('[data-gstr1-json] [data-json-badge]').count()) > 0 && await json.isEnabled()) {
+    await json.waitFor();
+    if (hasBadge && await json.isEnabled()) {
       await json.click();
       const dl = page.getByRole('dialog', { name: 'Check before you download GSTR-1 JSON' });
       await dl.waitFor();
       check(await dl.getByRole('button', { name: 'Download anyway' }).isVisible(), 'GSTR-1 JSON with problems stops at the check first');
       await page.keyboard.press('Escape');
       await dl.waitFor({ state: 'detached' });
+    } else {
+      await page.keyboard.press('Escape');
     }
   });
 
@@ -715,16 +738,16 @@ try {
     const vouchers = await readJson(page, 'vouchers', [], (v) => v.length === 1);
     check(vouchers.length === 1 && /^JV\/FY\d{2}-\d{2}\/0001$/.test(vouchers[0].number) && vouchers[0].lines[0].dr === 5000000,
       `journal voucher stored in paise with an FY number (${vouchers[0]?.number})`);
-    await page.getByRole('tab', { name: 'Trial balance' }).click();
+    await openTab(page, 'Trial balance');
     await page.getByText('Debits = credits').waitFor();
     check(true, 'trial balance agrees');
-    await page.getByRole('tab', { name: 'Balance sheet' }).click();
+    await openTab(page, 'Balance sheet');
     await page.getByText('Assets = liabilities + equity').waitFor();
     check(true, 'Schedule III balance sheet ties');
-    await page.getByRole('tab', { name: 'Cash flow' }).click();
+    await openTab(page, 'Cash flow');
     await page.getByText('Reconciles to cash & bank').waitFor();
     check(true, 'cash-flow statement reconciles');
-    await page.getByRole('tab', { name: 'Trial balance' }).click();
+    await openTab(page, 'Trial balance');
     // The group row and the ledger row are both called "Capital account": the ledger is the second.
     await page.getByRole('button', { name: 'Capital account', exact: true }).last().click();
     await page.getByText('Ledger Monthly Summary: Capital account').first().waitFor();
@@ -744,10 +767,10 @@ try {
     await dlg.getByRole('button', { name: 'Save voucher' }).click();
     await dlg.waitFor({ state: 'detached' });
     const jv2 = /JV\/FY\d{2}-\d{2}\/0002/;
-    await page.getByRole('tab', { name: 'Day book' }).click();
+    await openTab(page, 'Day book');
     await page.getByRole('button', { name: jv2 }).first().waitFor();
     check(true, 'the manual journal is in the ledger Day Book');
-    await page.getByRole('tab', { name: 'Profit & loss' }).click();
+    await openTab(page, 'Profit & loss');
     await page.getByRole('button', { name: 'Other (indirect) expenses' }).first().click();
     await page.getByText('Group Summary: Other (indirect) expenses').first().waitFor();
     await page.getByRole('button', { name: 'Rent', exact: true }).first().waitFor();
@@ -755,11 +778,11 @@ try {
     await page.keyboard.press('Escape');
     await page.getByText('Trading account').first().waitFor();
     check(true, 'Esc goes back to the Trading / P&L account');
-    await page.getByRole('tab', { name: 'Trial balance' }).click();
+    await openTab(page, 'Trial balance');
     await page.getByText('Debits = credits').waitFor();
     await page.getByRole('button', { name: 'Rent', exact: true }).first().waitFor();
     check(true, 'the journal is in the trial balance');
-    await page.getByRole('tab', { name: 'Balance sheet' }).click();
+    await openTab(page, 'Balance sheet');
     await page.getByText('Assets = liabilities + equity').waitFor();
     await page.getByRole('button', { name: 'Cash & cash equivalents' }).click();
     await page.getByText('Group Summary: Cash & bank').first().waitFor();
@@ -834,7 +857,7 @@ try {
     await dlg.waitFor({ state: 'detached' });
     const tagged = await readJson(page, 'vouchers', [], (v) => v.some((x) => x.branch_id === 'br-e2e'));
     check(tagged.some((x) => x.branch_id === 'br-e2e' && x.lines[0].dr === 77700), 'the voucher is saved with its branch');
-    await page.getByRole('tab', { name: 'Trial balance' }).click();
+    await openTab(page, 'Trial balance');
     await page.getByText('Debits = credits').waitFor();
     await page.getByTestId('books-branch').selectOption('br-e2e');
     await page.getByText('Branch view:', { exact: false }).first().waitFor();
@@ -1116,7 +1139,7 @@ try {
     const godowns = await readJson(page, 'godowns', [], (v) => v.some((g) => g.job_worker));
     check(outs[0]?.job_worker_godown === godowns.find((g) => g.job_worker)?.id, "the challan sends the goods to the job worker's own godown");
 
-    await page.getByRole('tab', { name: 'Material in' }).click();
+    await openTab(page, 'Material in');
     await page.getByRole('button', { name: 'New Material In' }).click();
     await page.getByLabel('Goods received back line 1 item').selectOption({ label: 'E2E Shaft (NOS)' });
     await page.getByLabel('Goods received back line 1 quantity').fill('10');
@@ -1769,7 +1792,7 @@ try {
     await writeJson(page, 'settings', { ...settings, industry_packs: ['marketplace'], lock_until: undefined });
     await writeJson(page, 'items_catalog', [...(prev.items_catalog ?? []), { id: 'e2e-mug', name: 'E2E Red Mug', sku: 'MUG-RED', hsn: '6912', unit: 'NOS', tax_rate: 18, rate: 500, type: 'Product', quantity: 1, amount: 0 }]);
     await page.goto(srv.origin + '/receivables');
-    await page.getByRole('tab', { name: 'Marketplace' }).click();
+    await openTab(page, 'Marketplace');
     await page.locator('[data-mkt-view="channels"]').click();
     await page.locator('[data-mkt-ch-name]').fill('E2E Amazon');
     await page.locator('[data-mkt-ch-gstins]').fill('27AAICA3918J1CT');
@@ -1822,7 +1845,7 @@ try {
     };
     await writeJson(page, 'invoices', [...(prev.invoices ?? []), boq]);
     await page.goto(srv.origin + '/time');
-    await page.getByRole('tab', { name: 'Works' }).click();
+    await openTab(page, 'Works');
     await page.locator('[data-works-boq]').selectOption('e2e-boq');
     await page.locator('[data-ded-on="retention"]').check();
     await page.locator('[data-ded-rate="retention"]').fill('5');
@@ -1967,7 +1990,7 @@ try {
     await page.getByRole('button', { name: 'Add entry' }).click();
     await page.getByText('Strategy call').first().waitFor();
 
-    await page.getByRole('tab', { name: 'Unbilled' }).click();
+    await openTab(page, 'Unbilled');
     await page.getByRole('button', { name: /^Bill$/ }).first().click();
     await page.getByRole('button', { name: 'Create draft invoice' }).click();
     await page.waitForURL(/\/invoice\/.+/);
@@ -2022,7 +2045,7 @@ try {
     const net = await table.getByRole('row', { name: /^Net profit/ }).first().textContent();
     check(/^Net profit \/ \(loss\)7,500\.00/.test(net ?? ''), `project net = 10,000 − 2,500 (${net})`);
 
-    await page.getByRole('tab', { name: 'Budgets' }).click();
+    await openTab(page, 'Budgets');
     await page.getByRole('button', { name: 'Add budget line' }).click();
     const bud = page.getByRole('dialog', { name: 'New budget line' });
     await bud.locator('#bud-acct').selectOption('sales');
@@ -2181,13 +2204,13 @@ try {
     await dlg.getByLabel('Name *').fill('Payroll Tester');
     await dlg.getByRole('button', { name: 'Save employee' }).click();
     await dlg.waitFor({ state: 'detached' });
-    await page.getByRole('tab', { name: 'Salary structures' }).click();
+    await openTab(page, 'Salary structures');
     await page.getByRole('button', { name: 'Create structure' }).click();
     await page.getByLabel('Monthly amount for Basic').fill('20000');
     await page.getByLabel('Monthly amount for Basic').press('Enter');
     await page.getByRole('button', { name: 'Save structure' }).click();
     await page.getByText('Salary structure saved').waitFor();
-    await page.getByRole('tab', { name: 'Payroll run' }).click();
+    await openTab(page, 'Payroll run');
     await page.getByRole('button', { name: 'Auto fill' }).click();
     await page.getByRole('button', { name: 'Payslip for Payroll Tester' }).click();
     const slip = page.getByRole('dialog', { name: /Payslip · Payroll Tester/ });
@@ -2456,9 +2479,9 @@ try {
     await page.getByRole('button', { name: 'Add beat' }).click();
     const beats = await readJson(page, 'dist_beats', [], (v) => v.some((b) => b.name === 'E2E Market Rd'));
     check(beats.find((b) => b.name === 'E2E Market Rd')?.days?.includes(1), 'beat saved with its visiting weekday');
-    await page.getByRole('tab', { name: 'Reports' }).click();
+    await openTab(page, 'Reports');
     await page.locator('[data-dist-reports]').waitFor({ timeout: 15000 });
-    await page.getByRole('tab', { name: 'Beat plan' }).click();
+    await openTab(page, 'Beat plan');
     await page.locator('[data-beat-plan]').waitFor({ timeout: 15000 });
     const prevStock = await readJson(page, 'stock_items', []);
     await writeJson(page, 'stock_items', [...prevStock, { id: 'e2e-8f', name: 'E2E Soap', unit: 'NOS', track_stock: true, opening_qty: 5, opening_rate: 10, reorder_level: 0 }]);
