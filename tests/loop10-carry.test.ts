@@ -52,3 +52,25 @@ test('Books GST: a net-of-supplier-notes payable beside the gross one; the dashb
   const tiles = computeTiles({ books: data, branches: [] } as never, '2026-10-25');
   assert.equal(tiles.gstDue.payable, 198);
 });
+
+test('GSTR-9 Table 18: units master UQC (shared hsnLineQty); supplier notes net it, a value-only note carries no quantity', async () => {
+  const { buildGstr9 } = await import('../src/lib/gstr9.ts');
+  const bill1 = {
+    id: 'b1', date: '2026-06-10', vendor_name: 'Supp', vendor_gstin: '', bill_number: 'S1', taxable: 1000, cgst: 90, sgst: 90, igst: 0, total: 1180,
+    itc_eligible: true, status: 'Unpaid', lines: [{ id: 'bl1', name: 'Rope', hsn: '5607', unit: 'Coil', quantity: 10, rate: 100, tax_rate: 18 }],
+  };
+  const value = { id: 'n1', kind: 'SUPPLIER_CN', note_number: 'DN/FY26-27/0001', date: '2026-07-01', purchase_id: 'b1', vendor_name: 'Supp', supplier_note_number: 'C1', reason: 'DISCOUNT', goods_returned: false,
+    lines: [{ id: 'x', bill_line_id: 'bl1', name: 'Rope', hsn: '5607', unit: 'Coil', quantity: 1, rate: 100, tax_rate: 18 }], taxable: 100, cgst: 9, sgst: 9, igst: 0, total: 118, itc_eligible: true };
+  const goods = { ...value, id: 'n2', note_number: 'DN/FY26-27/0002', goods_returned: true, kind: 'DEBIT_NOTE',
+    lines: [{ id: 'y', bill_line_id: 'bl1', name: 'Rope', hsn: '5607', unit: 'Coil', quantity: 2, rate: 100, tax_rate: 18 }], taxable: 200, cgst: 18, sgst: 18, total: 236 };
+  const units = [{ id: 'u1', symbol: 'Coil', uqc: 'ROL' }];
+  const g = buildGstr9([], [bill1], { fyStart: 2026, gstin: '', units, purchaseNotes: [value, goods] } as never);
+  const row = g.table18.find((h) => h.hsn === '5607');
+  assert.ok(row, 'row missing');
+  assert.equal(row!.uqc, 'ROL');
+  assert.equal(row!.qty, 8);
+  assert.equal(row!.taxable, 700);
+  assert.equal(row!.cgst, 63);
+});
+
+// @end
