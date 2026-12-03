@@ -20,15 +20,16 @@ import { PRINT_FONT, PRINT_FONT_FACE } from './print-fonts';
 
 export function receiptNumber(
   payment: Pick<Payment, 'id' | 'date'> & Partial<Pick<Payment, 'receipt_number'>>,
-  all: readonly (Pick<Payment, 'id' | 'date' | 'advance_id'> & Partial<Pick<Payment, 'receipt_number'>>)[],
+  all: readonly (Pick<Payment, 'id' | 'date' | 'advance_id'> & Partial<Pick<Payment, 'receipt_number' | 'write_off'>>)[],
 ): string {
   const stamped = payment.receipt_number || all.find((p) => p.id === payment.id)?.receipt_number;
   if (stamped) return stamped;
   const fy = getIndianFY(payment.date);
   // An advance adjusted against an invoice (5.3) is not new money: it already has its own
-  // receipt voucher (ADV/…), so it takes no RCPT number. Stamped rows are numbered already.
+  // receipt voucher (ADV/…), so it takes no RCPT number; nor does a bad-debt write-off (no money).
+  // Stamped rows are numbered already.
   const sameYear = all
-    .filter((p) => !p.advance_id && !p.receipt_number && getIndianFY(p.date).label === fy.label)
+    .filter((p) => !p.advance_id && !p.write_off && !p.receipt_number && getIndianFY(p.date).label === fy.label)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
   const seq = Math.max(1, sameYear.findIndex((p) => p.id === payment.id) + 1);
   return `RCPT/FY${fy.label}/${String(seq).padStart(4, '0')}`;

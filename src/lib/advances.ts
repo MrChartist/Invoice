@@ -28,7 +28,8 @@ import { formatPlaceOfSupply, stateByCode } from './india-states';
 import { checkGstin } from './gstin';
 import { localDb } from './localDb';
 import { assertUnlocked } from './period-lock';
-import { generateId, getTable, setTable } from './storage';
+import { generateId, getTable, peekTable, setTable } from './storage';
+import { linkedCredits, type CreditLinkRow } from './amount-due';
 import { todayIso } from './tax-rules';
 import { formatCurrency, formatDate } from './utils';
 import { ADVANCES_TABLE, advanceBalance, computeAdvanceTax, liveAdjustments, taxTotal, type AdvanceBalance } from './advance-tax';
@@ -286,10 +287,20 @@ export function openAdvancesFor(
 
 /* ── Apply against an invoice ───────────────────────────────── */
 
-/** What is still owed on the invoice (net of TDS), as the payment dialog computes it. */
-export function invoiceOpen(inv: InvoiceRecord): number {
+/** Live credit notes linked to the bill (`doc_links`, `amount-due.ts`). */
+function creditedOn(invoiceId: string): number {
+  const links = peekTable<CreditLinkRow>('doc_links').filter((l) => l.from_id === invoiceId);
+  return links.length ? linkedCredits(links, peekTable<InvoiceRecord>('invoices')).get(invoiceId) ?? 0 : 0;
+}
+
+/**
+ * What is still owed on the invoice (net of TDS, receipts and live linked credit notes), as the payment dialog
+ * computes it (`amountDue`): a bill a credit note settled (status Paid) takes no advance.
+ */
+export function invoiceOpen(inv: InvoiceRecord, credited: number = creditedOn(inv.id)): number {
+  if (inv.status === 'Paid' || inv.status === 'Cancelled') return 0;
   const total = Math.max(receivableTotal(inv) - num(inv.tds_amount), 0);
-  return round2(Math.max(total - num(inv.amount_paid), 0));
+  return round2(Math.max(total - num(inv.amount_paid) - num(credited), 0));
 }
 
 export function canApplyTo(inv: InvoiceRecord | undefined): string {

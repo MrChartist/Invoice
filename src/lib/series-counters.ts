@@ -73,7 +73,7 @@ export function numberFitsFy(number: string | undefined, date: string | undefine
 
 export const RECEIPT_PREFIX = 'RCPT';
 
-type ReceiptRow = { date: string; advance_id?: string; receipt_number?: string };
+type ReceiptRow = { date: string; advance_id?: string; write_off?: boolean; receipt_number?: string };
 
 /**
  * Number to stamp on a payment recorded on `date`: one above the highest stamped receipt of that FY,
@@ -85,7 +85,8 @@ export function nextReceiptNumber(date: string, rows: readonly ReceiptRow[]): st
   let stamped = 0;
   let legacy = 0;
   for (const r of rows) {
-    if (r.advance_id || getIndianFY(r.date).label !== fy) continue;
+    // Advance adjustments and bad-debt write-offs take no receipt number, so they never push the next one up.
+    if (r.advance_id || r.write_off || getIndianFY(r.date).label !== fy) continue;
     const p = parseSeries(r.receipt_number);
     if (p && p.prefix === RECEIPT_PREFIX && p.fy === fy) stamped = Math.max(stamped, p.seq);
     else if (!r.receipt_number) legacy++;

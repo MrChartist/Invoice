@@ -859,10 +859,12 @@ export function buildStatementText(input: StatementTextInput): string {
   lines.push(`Received / credited: ${m(ledger.totalCredit)}`);
   lines.push(`*Closing balance: ${m(ledger.closing)}${dir(ledger.closing)}*`);
 
-  if (ledger.entries.length) {
+  // An advance adjustment moves nothing (debit = credit = 0): it is not a line of money.
+  const moved = ledger.entries.filter((x) => x.debit > 0 || x.credit > 0);
+  if (moved.length) {
     lines.push('');
     lines.push('Recent entries:');
-    for (const e of ledger.entries.slice(-max)) {
+    for (const e of moved.slice(-max)) {
       const amt = e.debit > 0 ? `+${m(e.debit)}` : `-${m(e.credit)}`;
       lines.push(`• ${formatDate(e.date)} ${e.ref} ${amt}`);
     }
