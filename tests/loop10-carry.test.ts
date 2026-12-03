@@ -233,4 +233,14 @@ test('solar jobMoney: the due nets the TDS the customer deducted (it is never pa
   assert.equal(m.due, 6600);
 });
 
+test('travel tripLines: a zero-margin booking billed with pass-through lines gets a line_ref (it never shows unbilled)', async () => {
+  const { tripLines } = await import('../src/lib/travel/tv-bill.ts');
+  const b = (o: Record<string, unknown>) => ({ trip_id: 't', component: 'hotel', start: '2026-10-01', cost: 0, sell: 0, status: 'confirmed', ...o }) as never;
+  const open = [b({ id: 'pa', component: 'air', cost: 10000, sell: 10000, pure_agent: true }), b({ id: 'h', cost: 0, sell: 0 })];
+  const { items, refs } = tripLines('Goa (T1)', 'agent', '2026-10-05', open);
+  assert.equal(items.length, 1);
+  assert.equal(refs.get('pa'), items[0].id);
+  assert.equal(refs.get('h'), items[0].id, 'the zero-margin booking is billed on that invoice too');
+});
+
 // @end
