@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { NumberInput } from '../ui/NumberInput';
 import { DB_PREFIX, getJson, getTable } from '../../lib/storage';
 import { useInvoiceStore } from '../../store/useInvoiceStore';
@@ -58,7 +58,14 @@ export function SummaryPanel() {
   );
   const t = s.totals;
   const cur = s.currency;
-  const sym = currencySymbol(cur);
+  // UX-L6: "Amount received" opens on demand; a document that already records a receipt shows it open.
+  const docId = useInvoiceStore((st) => st.id);
+  const paid = s.amount_paid > 0;
+  // Per document; a receipt typed in keeps it open while the amount is cleared and retyped (state adjusted in render).
+  const [pay, setPay] = useState({ doc: docId, open: paid });
+  if (pay.doc !== docId) setPay({ doc: docId, open: paid });
+  else if (paid && !pay.open) setPay({ doc: docId, open: true });
+  const payShown = pay.open || paid;
   const money = (n: number) => formatCurrency(n, cur);
   const challan = s.doc_type === 'DELIVERY_CHALLAN';
   // Cheap check of the stored programme flag; the loyalty module itself loads only when it is on.
@@ -83,20 +90,6 @@ export function SummaryPanel() {
         </Row>
       )}
 
-      <div className={styles.inputRow}>
-        <span>{tr('summary.extraDiscount')}</span>
-        <div className={styles.inline}>
-          <div className={controls.segment}>
-            <button type="button" className={s.discount_type === 'PERCENT' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => s.setDiscount('PERCENT', s.discount_rate)} aria-pressed={s.discount_type === 'PERCENT'}>
-              %
-            </button>
-            <button type="button" className={s.discount_type === 'AMOUNT' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => s.setDiscount('AMOUNT', s.discount_rate)} aria-pressed={s.discount_type === 'AMOUNT'}>
-              {sym || '₹'}
-            </button>
-          </div>
-          <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.discount_rate} onChange={(n) => s.setDiscount(s.discount_type, n)} placeholder="0" aria-label={tr('summary.extraDiscount')} />
-        </div>
-      </div>
       {loyaltyOn && LOYALTY_DOCS.has(s.doc_type) && (
         <Suspense fallback={null}>
           <EditorLoyalty />
@@ -120,18 +113,6 @@ export function SummaryPanel() {
       </Row>
 
       {s.doc_type === 'BILL_OF_SUPPLY' && <Row label={tr('summary.gst')} tone="muted">{tr('summary.notCharged')}</Row>}
-      {!challan && s.doc_type !== 'BILL_OF_SUPPLY' && (
-        <div className={styles.inputRow}>
-          <span>{tr('summary.gstTreatment')}</span>
-          <SelectField className={cn(controls.select, styles.gstSelect)} value={s.gst_mode} onChange={(e) => s.setGstMode(e.target.value as GstMode)} aria-label={tr('summary.gstTreatment')}>
-            {GST_MODES.map((m) => (
-              <option key={m.id} value={m.id}>
-                {tr(m.label)}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      )}
 
       {s.gst_mode === 'CGST_SGST' && (
         <>
@@ -150,27 +131,10 @@ export function SummaryPanel() {
       )}
       {t.tcs_amount > 0 && <Row label={s.tcs_label || 'TCS'}>{money(t.tcs_amount)}</Row>}
 
-      <div className={styles.inputRow}>
-        <span>{tr('summary.shipping')}</span>
-        <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.shipping} onChange={s.setShipping} placeholder="0.00" aria-label={tr('summary.shipping')} />
-      </div>
-      <div className={styles.inputRow}>
-        <span>{tr('summary.otherCharges')}</span>
-        <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.other_charges} onChange={s.setOtherCharges} placeholder="0.00" aria-label={tr('summary.otherCharges')} />
-      </div>
-      {!challan && (s.shipping !== 0 || s.other_charges !== 0 || s.charges_taxable) && (
-        <label className={cn(controls.check, styles.checkRow)} title={tr('summary.chargesTitle')}>
-          <input type="checkbox" checked={Boolean(s.charges_taxable)} onChange={(e) => s.patch({ charges_taxable: e.target.checked || undefined })} />
-          {tr('summary.chargesGst')}
-          {t.charges_line && <span className={styles.roundVal}>@ {t.charges_line.tax_rate}%</span>}
-        </label>
-      )}
-
-      <label className={cn(controls.check, styles.checkRow)}>
-        <input type="checkbox" checked={s.round_off_enabled} onChange={(e) => s.setRoundOff(e.target.checked)} />
-        {tr('summary.roundOff')}
-        {t.round_off !== 0 && <span className={styles.roundVal}>{t.round_off > 0 ? '+' : '−'}{Math.abs(t.round_off).toFixed(2)}</span>}
-      </label>
+      {/* UX-L6: the charge, discount, GST-treatment and rounding controls sit under "More options"; their sums show here. */}
+      {s.shipping !== 0 && <Row label={tr('summary.shipping')}>{money(s.shipping)}</Row>}
+      {s.other_charges !== 0 && <Row label={tr('summary.otherCharges')}>{money(s.other_charges)}</Row>}
+      {t.round_off !== 0 && <Row label={tr('summary.roundOff')} tone="muted">{t.round_off > 0 ? '+' : '−'}{Math.abs(t.round_off).toFixed(2)}</Row>}
 
       {!challan && (
         <>
@@ -191,13 +155,21 @@ export function SummaryPanel() {
             </>
           )}
 
-          <div className={styles.inputRow}>
-            <span>{tr('summary.amountReceived')}</span>
-            <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.amount_paid} onChange={s.setAmountPaid} placeholder="0.00" aria-label={tr('summary.amountReceived')} />
-          </div>
-          <Suspense fallback={null}>
-            <PayModeChips />
-          </Suspense>
+          {payShown ? (
+            <>
+              <div className={styles.inputRow}>
+                <span>{tr('summary.amountReceived')}</span>
+                <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.amount_paid} onChange={s.setAmountPaid} placeholder="0.00" aria-label={tr('summary.amountReceived')} />
+              </div>
+              <Suspense fallback={null}>
+                <PayModeChips />
+              </Suspense>
+            </>
+          ) : (
+            <button type="button" className={cn('lk', styles.payToggle)} onClick={() => setPay({ doc: docId, open: true })} data-pay-open>
+              + {tr('summary.amountReceived')}
+            </button>
+          )}
           {t.tds_amount > 0 && (
             <Row label={tr('summary.lessTds', { section: s.tds_section && s.tds_section !== 'CUSTOM' ? ` (${sectionText(s.tds_section, s.issue_date, ita25Words())})` : '' })} tone="good">
               −{money(t.tds_amount)}
@@ -210,6 +182,68 @@ export function SummaryPanel() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** UX-L6 "More options" → Charges & discount: extra discount on the bill, shipping, other charges and their GST. */
+export function ChargesFields() {
+  const { t: tr } = useT();
+  const s = useInvoiceStore(
+    useShallow((st) => pick(st, ['charges_taxable', 'currency', 'discount_rate', 'discount_type', 'doc_type', 'other_charges', 'patch', 'setDiscount', 'setOtherCharges', 'setShipping', 'shipping', 'totals'])),
+  );
+  const sym = currencySymbol(s.currency);
+  const line = s.totals.charges_line;
+  return (
+    <div className={styles.panel}>
+      <div className={styles.inputRow}>
+        <span>{tr('summary.extraDiscount')}</span>
+        <div className={styles.inline}>
+          <div className={controls.segment}>
+            <button type="button" className={s.discount_type === 'PERCENT' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => s.setDiscount('PERCENT', s.discount_rate)} aria-pressed={s.discount_type === 'PERCENT'}>
+              %
+            </button>
+            <button type="button" className={s.discount_type === 'AMOUNT' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => s.setDiscount('AMOUNT', s.discount_rate)} aria-pressed={s.discount_type === 'AMOUNT'}>
+              {sym || '₹'}
+            </button>
+          </div>
+          <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.discount_rate} onChange={(n) => s.setDiscount(s.discount_type, n)} placeholder="0" aria-label={tr('summary.extraDiscount')} />
+        </div>
+      </div>
+      <div className={styles.inputRow}>
+        <span>{tr('summary.shipping')}</span>
+        <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.shipping} onChange={s.setShipping} placeholder="0.00" aria-label={tr('summary.shipping')} />
+      </div>
+      <div className={styles.inputRow}>
+        <span>{tr('summary.otherCharges')}</span>
+        <NumberInput className={cn(controls.input, controls.inputNumeric, styles.small)} value={s.other_charges} onChange={s.setOtherCharges} placeholder="0.00" aria-label={tr('summary.otherCharges')} />
+      </div>
+      {s.doc_type !== 'DELIVERY_CHALLAN' && (s.shipping !== 0 || s.other_charges !== 0 || s.charges_taxable) && (
+        <label className={cn(controls.check, styles.checkRow)} title={tr('summary.chargesTitle')}>
+          <input type="checkbox" checked={Boolean(s.charges_taxable)} onChange={(e) => s.patch({ charges_taxable: e.target.checked || undefined })} />
+          {tr('summary.chargesGst')}
+          {line && <span className={styles.roundVal}>@ {line.tax_rate}%</span>}
+        </label>
+      )}
+    </div>
+  );
+}
+
+/** UX-L6 "More options" → Tax: the GST treatment (CGST + SGST / IGST follow the place of supply; this overrides it). */
+export function GstTreatmentField() {
+  const { t: tr } = useT();
+  const s = useInvoiceStore(useShallow((st) => pick(st, ['doc_type', 'gst_mode', 'setGstMode'])));
+  if (s.doc_type === 'DELIVERY_CHALLAN' || s.doc_type === 'BILL_OF_SUPPLY') return null;
+  return (
+    <div className={styles.inputRow}>
+      <span>{tr('summary.gstTreatment')}</span>
+      <SelectField className={cn(controls.select, styles.gstSelect)} value={s.gst_mode} onChange={(e) => s.setGstMode(e.target.value as GstMode)} aria-label={tr('summary.gstTreatment')}>
+        {GST_MODES.map((m) => (
+          <option key={m.id} value={m.id}>
+            {tr(m.label)}
+          </option>
+        ))}
+      </SelectField>
     </div>
   );
 }

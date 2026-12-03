@@ -2533,8 +2533,12 @@ try {
       const client = document.querySelector('input[aria-label="Client name"], input[placeholder="Client name *"]');
       return !!strip && !!client && !!(strip.compareDocumentPosition(client) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    check(stripFirst, 'F21: "1 · Document" strip comes before the parties');
-    check((await page.locator('[data-save-choice] option').allInnerTexts()).join('|') === 'Just save|Then print|Then WhatsApp', 'F21: the after-save picker does not read as another Save');
+    check(stripFirst, 'F21: the document strip comes before the parties');
+    // UX-L6: the after-save picker became the one Save's menu (each item saves; the choice is still remembered).
+    await page.locator('[data-save-menu]').click();
+    const saveOpts = (await page.getByRole('menuitem').allInnerTexts()).map((x) => x.trim()).join('|');
+    check(saveOpts === 'Save invoice|Save & print|Save & WhatsApp|Save & new|Save draft', `UX-L6: one Save, its menu holds the other saves (${saveOpts})`);
+    await page.keyboard.press('Escape');
     await type.selectOption('QUOTATION');
     await page.getByLabel('Client name').fill('E2E Quote Party');
     await page.getByLabel('Item 1 name').fill('E2E Chairs');

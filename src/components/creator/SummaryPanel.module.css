@@ -114,3 +114,10 @@
 .words:lang(hi) {
   font-style: normal;
 }
+
+/* UX-L6: "+ Amount received" opens the receipt fields on demand. */
+.payToggle {
+  align-self: flex-start;
+  min-height: 2rem;
+  font-size: var(--text-md);
+}

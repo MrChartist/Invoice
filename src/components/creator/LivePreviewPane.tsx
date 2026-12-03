@@ -81,10 +81,16 @@ export default function LivePreviewPane() {
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     const section = blockOf(e.target as Element);
     if (!section) return;
-    const card = document.querySelector<HTMLElement>(`[data-r3c-section="${section}"]`);
-    if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    card.querySelector<HTMLElement>('input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)')?.focus({ preventScroll: true });
+    const go = (card: HTMLElement) => {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      card.querySelector<HTMLElement>('input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)')?.focus({ preventScroll: true });
+    };
+    const find = () => document.querySelector<HTMLElement>(`[data-r3c-section="${section}"]`);
+    const card = find();
+    if (card) return go(card);
+    // UX-L6: notes & terms sit under the closed "More options": open it, then go there on the next frame.
+    window.dispatchEvent(new Event('mrc:editor-more-options')); // MORE_OPTIONS_EVENT (MoreOptions.tsx), a literal so this chunk imports nothing more
+    requestAnimationFrame(() => requestAnimationFrame(() => { const c = find(); if (c) go(c); }));
   };
 
   return (

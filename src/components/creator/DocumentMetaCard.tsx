@@ -23,6 +23,7 @@ import surface from '../../styles/surface.module.css';
 import styles from '../../pages/InvoiceCreator.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { noNum } from './more-options';
 
 // WP-9: branch picker, loaded only once a branch exists (single-location users never download it).
 const BranchSelect = lazy(() => import('../branches/BranchSelect').then((m) => ({ default: m.BranchSelect })));
@@ -96,7 +97,7 @@ export function DocumentMetaCard({ editing, saveTick }: Props) {
 
   return (
     <section className={surface.card}>
-      <div className={surface.cardHead}>{t('meta.card')}</div>
+      <div className={surface.cardHead}>{noNum(t('meta.card'))}</div>
       <div className={surface.cardBody}>
         <div className={controls.row3}>
           <label className={controls.field}>
