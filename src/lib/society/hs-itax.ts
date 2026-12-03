@@ -9,12 +9,13 @@ import { round2 } from '../invoice-calc';
 import { ruleAt } from '../tax-rules';
 import { INCOME_TAX_SOCIETY_RULES } from '../society-rules';
 import type { InvoiceRecord } from '../../types/invoice';
+import { isHsBill } from './hs-funds';
 
 /** Member (mutual) and non-member amounts of the live society bills dated `from`–`to` (pass-through dues out). */
 export function mutualSplit(invoices: readonly InvoiceRecord[], from: string, to: string): { mutual: number; outsider: number } {
   let mutual = 0, outsider = 0;
   for (const i of invoices) {
-    if (!i.hs?.unit || i.status === 'Cancelled' || i.status === 'Draft' || i.doc_type === 'CREDIT_NOTE' || i.issue_date < from || i.issue_date > to) continue;
+    if (!i.hs?.unit || i.status === 'Cancelled' || i.status === 'Draft' || !isHsBill(i) || i.issue_date < from || i.issue_date > to) continue;
     for (const h of i.hs.heads ?? []) if (h.kind === 'outsider') outsider += h.amount; else if (h.kind !== 'statutory') mutual += h.amount;
   }
   return { mutual: round2(mutual), outsider: round2(outsider) };
