@@ -129,7 +129,9 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
 - [x] Batch 2a: `perf` alone (core reclaim ≥ 15 kB, `lazy-leaves-ui` ≥ 2 kB, no behaviour change), merge, measure.
   Done as PERF-9 (`docs/qa/performance.md`): core 3,293.4 → 3,265.6 kB (−27.8; preload lists skip files the importer
   already loads statically), `lazy-leaves-ui` 28.0 → 22.4 kB (shared leaves only). First paint, entry, Hindi unchanged.
-- [ ] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
+- [x] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
+  Gate after all five: 4,515 tests, e2e green, 249 template renders clean; first paint 179.9 → 180.2 kB (money's
+  delete / receipt / reminder checks sit in first-paint modules; correctness over the freeze, noted), core 3,280.3 kB.
   - [x] `crossdoc` (5 P1): negative other charges posted signed; customer TDS booked on the receipt that clears an
     invoice after a part credit note (ledger, receipt stamp, Tally XML); cancel refused while a live credit / debit note
     hangs on the invoice; debit-note rates before GST. `tests/crossdoc-loop10.test.ts`. CA: XD1–XD3.
