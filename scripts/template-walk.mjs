@@ -5,7 +5,8 @@
  * in the preview without content leaving the paper or being clipped, and the printed amount in words matches the
  * record's total. The Bilingual (Hindi) template must print its Hindi labels on every document; then the walk
  * switches the design to 80 mm thermal paper and renders the GST invoice, the credit note, the bill of supply and
- * the long invoice on the roll. Serves dist/ (run a build first), signs up, opens the Demo company, adds the walk's
+ * the long invoice on the roll. Every paper must carry the supplier's GSTIN, every A4 paper an authorised signatory,
+ * the export invoice its place of supply "96 (Other Countries)" and a tax invoice on the roll its rate of tax. Serves dist/ (run a build first), signs up, opens the Demo company, adds the walk's
  * documents to it, then walks the preview's template picker for each document.
  *
  *   node scripts/template-walk.mjs [--out <dir>] [--pdf] [--only gst,long]
@@ -69,7 +70,7 @@ const invoices = JSON.parse(await kv('get', 'mrchartist_inv_invoices'));
 const gst = invoices.find((i) => i.doc_type === 'TAX_INVOICE' && i.gst_mode === 'CGST_SGST' && i.status !== 'Cancelled' && i.status !== 'Draft' && i.items.length >= 2) ?? invoices.find((i) => i.doc_type === 'TAX_INVOICE');
 const cn = invoices.find((i) => i.doc_type === 'CREDIT_NOTE');
 const exp = {
-  ...gst, id: 'walk-export', invoice_number: 'DEMO/EXP/0001', status: 'Sent', currency: 'USD', exchange_rate: 83.5,
+  ...gst, id: 'walk-export', invoice_number: 'DEMO/EXP/0001', status: 'Sent', amount_paid: 0, currency: 'USD', exchange_rate: 83.5,
   supply_type: 'EXPORT_LUT', lut_number: 'AD2703260001234', lut_date: gst.issue_date, gst_mode: 'IGST', place_of_supply: '96',
   port_code: 'INNSA1', shipping_bill_no: '1234567', shipping_bill_date: gst.issue_date,
   client: { ...gst.client, id: gst.client.id, name: 'Northwind Imports LLC', gstin: '', state_code: '96', country: 'United States', address: '500 Market Street, San Francisco, CA 94105' },
@@ -157,6 +158,7 @@ if (thermalDocs.length) {
   await walk(thermalDocs, 'thermal80', (ids) => ids.filter((id) => ['classic_orange', 'gst_tax_invoice', 'bilingual_hindi'].includes(id)));
 }
 const money = /\d[\d,]*\.\d{2}\b/;
+const senderGstin = gst.sender?.companyGstin || JSON.parse((await kv('get', 'mrchartist_inv_settings')) ?? '[]')?.[0]?.companyGstin || '';
 for (const f of findings) {
   const t = f.text ?? '';
   const k = f.base;
@@ -177,6 +179,12 @@ for (const f of findings) {
   if (f.kind === 'export' && !/LUT No\./.test(f.text ?? '')) (f.out ??= []).push('no LUT endorsement');
   if (f.kind === 'credit' && /Due date|Scan to pay|PAYMENT DETAILS/.test(f.text ?? '')) (f.out ??= []).push('credit note prints payment details or a due date');
   if (!f.words?.length && !['export', 'challan', 'challan@thermal80'].includes(f.kind)) (f.out ??= []).push('no amount in words');
+  // Batch 3: Rule 46(a) supplier GSTIN on every paper; Rule 46(n) export place of supply; Rule 46(j) rate on the roll;
+  // Rule 46(q) / 55 signatory on every A4 paper (the roll and the Compact Receipt are till slips).
+  if (senderGstin && !t.includes(senderGstin)) (f.out ??= []).push(`supplier GSTIN ${senderGstin} missing`);
+  if (k === 'export' && !/96 \(Other Countries\)/.test(t)) (f.out ??= []).push('export invoice prints no place of supply 96 (Other Countries)');
+  if (f.paper === 'thermal80' && ['gst', 'credit', 'long'].includes(k) && !/(?:GST|IGST) \d+(?:\.\d+)?% on /.test(t)) (f.out ??= []).push('tax invoice on the roll prints no rate of tax');
+  if (!f.paper && f.id !== 'compact_receipt' && !/Authori[sz]ed signatory/i.test(t)) (f.out ??= []).push('no authorised signatory');
 }
 const summary = { records: { gst: { total: gst.total, currency: gst.currency }, export: { currency: 'USD' }, credit: { total: cn.total } }, errors, pdfs, findings };
 if (OUT) writeFileSync(`${OUT}/findings.json`, JSON.stringify(summary, null, 2));

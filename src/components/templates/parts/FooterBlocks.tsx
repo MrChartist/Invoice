@@ -142,8 +142,8 @@ export function TaxSummary({ invoice, totals }: Omit<BlockProps, 'sender'>) {
   );
 }
 
-/** Totals ledger, grand total, amount in words, balance due and signature. */
-export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
+/** Totals ledger, grand total, amount in words and balance due (the signatory is SignatureBlock). */
+export function TotalsBlock({ invoice, totals }: Omit<BlockProps, 'sender'>) {
   const { t, currency: money, show, bilingual, date } = usePaper();
   // Reverse charge: the tax goes in the note under the paper (rcmTaxNote), not into these rows.
   const rcm = isRcmTotals(totals);
@@ -254,13 +254,26 @@ export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
           <span>{money(totals.balance_due, cur)}</span>
         </div>
       )}
+    </div>
+  );
+}
 
-      {show.signature && sender.signature && (
-        <div className={styles.signature}>
-          <img src={sender.signature} alt="Signature" className={styles.signatureImg} />
-          <div className={styles.signatureLine}>{t('signatory')}</div>
-        </div>
-      )}
+/**
+ * "For <supplier>", the signature (or room to sign) and "Authorised signatory" (Rule 46(q), Rule 49 / 53 / 55). Before
+ * LOOP paper batch 3 the shared A4 layouts printed this only under the totals and only when the profile had a
+ * signature image, so most papers (and every challan printed without amounts) had no signatory at all. Now at the
+ * foot of the footer's left column (TemplateEngine). Off with the design's "Signature" switch.
+ */
+export function SignatureBlock({ sender }: { sender: SenderProfile }) {
+  const { t, show } = usePaper();
+  if (!show.signature) return null;
+  return (
+    <div className={styles.signBlock} data-signatory>
+      <div className={styles.signFor}>For {sender.companyName || 'the supplier'}</div>
+      <div className={styles.signHere}>
+        {sender.signature ? <img src={sender.signature} alt="Signature" className={styles.signatureImg} /> : <div className={styles.signSpace} />}
+        <div className={styles.signatureLine}>{t('signatory')}</div>
+      </div>
     </div>
   );
 }

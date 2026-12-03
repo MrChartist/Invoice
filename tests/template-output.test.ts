@@ -1,9 +1,12 @@
 /** LOOP output check (scripts/template-walk.mjs): fixes found by rendering every template. */
+import './helpers/shim.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lutLine } from '../src/components/templates/parts/lut-line.ts';
 import { breakSlices } from '../src/lib/page-breaks.ts';
+import { posText, rateLines } from '../src/components/templates/paper-helpers.ts';
+import type { CalcTotals } from '../src/lib/invoice-calc.ts';
 
 const fmt = (v: string) => `d(${v})`;
 const src = (f: string) => readFileSync(new URL(`../src/components/templates/${f}`, import.meta.url), 'utf8');
@@ -85,7 +88,7 @@ test('80 mm roll: notes (a credit / debit note\'s original invoice), the B2B add
   const rc = src('parts/ReceiptBody.tsx');
   assert.match(rc, /\{invoice\.notes && <div [^>]*data-receipt-notes>\{invoice\.notes\}<\/div>\}/);
   assert.match(rc, /const toAddress = c\.gstin \?/);
-  assert.match(rc, /show\.place && invoice\.gst_mode === 'IGST' && invoice\.place_of_supply \? formatPlaceOfSupply/);
+  assert.match(rc, /show\.place && invoice\.gst_mode === 'IGST' && invoice\.place_of_supply \? posText/);
   assert.match(rc, /Place of supply: \{pos\}/);
 });
 
@@ -94,4 +97,52 @@ test('GST grid: the number cell names the document (bill of supply, challan, pro
   assert.match(g, /BILL_OF_SUPPLY: 'Bill No\.', DELIVERY_CHALLAN: 'Challan No\.', PROFORMA: 'Proforma No\.'/);
   assert.match(g, /label=\{NO_LABEL\[invoice\.doc_type\] \?\? 'Invoice No\.'\}/);
   assert.match(g, /computer generated \$\{invoice\.doc_type === 'INVOICE' \|\| invoice\.doc_type === 'TAX_INVOICE' \? 'invoice' : 'document'\}/);
+});
+
+/* ── Walk 3 (batch 3): supplier GSTIN, export place of supply, rate on the roll, signatory, Hindi title ── */
+
+test('place of supply: a State prints "27 (Maharashtra)", an export / foreign recipient "96 (Other Countries)"', () => {
+  assert.equal(posText('27'), '27 (Maharashtra)');
+  assert.equal(posText('96'), '96 (Other Countries)');
+  assert.equal(posText(' 99 '), '96 (Other Countries)');
+  assert.equal(posText(''), '');
+  assert.equal(posText(undefined), '');
+  for (const f of ['parts/PartyPanel.tsx', 'parts/GstBody.tsx', 'parts/ReceiptBody.tsx']) {
+    assert.match(src(f), /posText\(invoice\.place_of_supply\)/, f);
+    assert.doesNotMatch(src(f), /formatPlaceOfSupply/, f);
+  }
+});
+
+test('the roll prints the rate of tax per slab (Rule 46(j)); nothing without tax', () => {
+  const slab = (rate: number, taxable: number, igst = 0) => ({ rate, taxable, cgst: igst ? 0 : (taxable * rate) / 200, sgst: igst ? 0 : (taxable * rate) / 200, igst, tax: igst || (taxable * rate) / 100, total: 0 });
+  const m = (n: number) => n.toFixed(2);
+  const two = { slabs: [slab(12, 2700), slab(18, 18000)], tax_amount: 3564 } as unknown as CalcTotals;
+  assert.deepEqual(rateLines('CGST_SGST', two, m), ['GST 12% on 2700.00: CGST 6% 162.00 + SGST 6% 162.00', 'GST 18% on 18000.00: CGST 9% 1620.00 + SGST 9% 1620.00']);
+  const ig = { slabs: [slab(18, 1000, 180), { rate: 0, taxable: 500, cgst: 0, sgst: 0, igst: 0, tax: 0, total: 500 }], tax_amount: 180 } as unknown as CalcTotals;
+  assert.deepEqual(rateLines('IGST', ig, m), ['IGST 18% on 1000.00: 180.00']);
+  assert.deepEqual(rateLines('NONE', two, m), []);
+  assert.deepEqual(rateLines('IGST', { slabs: [], tax_amount: 0 } as unknown as CalcTotals, m), []);
+  assert.match(src('parts/ReceiptBody.tsx'), /rateLines\(invoice\.gst_mode, totals,[^\n]*data-receipt-rate/);
+});
+
+test('the band headers (Corporate, Ember) print the supplier address and GSTIN (Rule 46(a))', () => {
+  const h = src('parts/PaperHeader.tsx');
+  assert.match(h, /export function SenderLines[\s\S]*companyGstin[\s\S]*export function SenderIdentity/);
+  const band = h.slice(h.indexOf("if (layout === 'corporate')"), h.indexOf("if (layout === 'minimal')"));
+  assert.equal(band.match(/<BandSender sender=\{sender\} withName=\{logoInline && !!sender\.companyName\} \/>/g)?.length, 2);
+});
+
+test('every A4 paper prints "For <supplier>" and the authorised signatory, a challan without amounts too', () => {
+  const f = src('parts/FooterBlocks.tsx');
+  assert.match(f, /export function SignatureBlock[\s\S]*if \(!show\.signature\) return null;[\s\S]*For \{sender\.companyName[\s\S]*sender\.signature \? <img[\s\S]*: <div className=\{styles\.signSpace\} \/>[\s\S]*t\('signatory'\)/);
+  // In the footer's left column (under payment / notes), printed with or without amounts, never inside the totals.
+  const footer = src('TemplateEngine.tsx').match(/<div className=\{cn\(styles\.footer, styles\.keepTogether\)\}>[\s\S]*?\{!hideAmounts && <TotalsBlock invoice=\{invoice\} totals=\{totals\} \/>\}/)?.[0] ?? '';
+  assert.match(footer, /<NotesBlock invoice=\{invoice\} \/>\n {12}<\/div>[\s\S]*\n {12}<SignatureBlock sender=\{sender\} \/>\n {10}<\/div>/);
+  assert.doesNotMatch(f.slice(f.indexOf('export function TotalsBlock'), f.indexOf('export function SignatureBlock')), /<SignatureBlock|t\('signatory'\)/);
+});
+
+test('bilingual title: the Hindi line prints only under the document type\'s own English title', () => {
+  const h = src('parts/PaperHeader.tsx');
+  assert.match(h, /function hiTitle[\s\S]*!svDocTitle\(invoice\) && \(invoice\.print_title \|\| label\) === label/);
+  assert.doesNotMatch(h, /\{DOC_TITLE_HI\[invoice\.doc_type\]\}/);
 });
