@@ -5,7 +5,7 @@ import { answersFrom, applyAnswers, shouldShowWizard, stepProblem } from '../src
 import { gstinChecksumChar } from '../src/lib/gstin.ts';
 import type { AppSettings } from '../src/lib/localDb.ts';
 import { buildChecklist } from '../src/lib/checklist.ts';
-import { allSteps, cardSteps, normalizeProgress, showCard, withSkipped, type ChecklistCtx, type ChecklistFactsV3 } from '../src/lib/checklist-steps.ts';
+import { allSteps, cardSteps, nextStep, normalizeProgress, showCard, withSkipped, type ChecklistCtx, type ChecklistFactsV3 } from '../src/lib/checklist-steps.ts';
 
 const GSTIN = '27AAPFU0939F1Z' + gstinChecksumChar('27AAPFU0939F1Z');
 const settings = { profiles: [{ id: 'p1', companyName: '', bankName: '' }, { id: 'p2', companyName: 'Other' }], activeProfileId: 'p1', onboarded: false } as unknown as AppSettings;
@@ -107,4 +107,24 @@ test('checklist v3: a clerk sees only client / item / invoice / POS bill / payme
 
 test('checklist: the old buildChecklist(facts) still returns the v2 seven steps', () => {
   assert.deepEqual(buildChecklist(none).map((s) => s.id), ['profile', 'client', 'item', 'invoice', 'whatsapp', 'payment', 'backup']);
+});
+
+/* ── UX-L5: the wizard's answers count; one "Next step" ───────────────────── */
+
+test('UX-L5: a finished wizard counts as the profile step; a fresh finish never reads "0 of n"', () => {
+  const kirana = ctxOf('kirana', { modules: new Set(['pos', 'inventory']), retailKind: 'grocery' });
+  assert.equal(buildChecklist(none, kirana).filter((s) => s.done).length, 0, 'nothing done before the wizard');
+  const after = buildChecklist({ ...none, wizardDone: true }, kirana);
+  assert.equal(after.find((s) => s.key === 'profile')!.done, true, 'business details were answered in the wizard (payment details are optional there)');
+  assert.ok(!after.some((s) => s.key === 'retailProfile'), 'the shop picked in the wizard is not asked again');
+  assert.equal(nextStep(after)!.key, after.find((s) => !s.done)!.key);
+  assert.notEqual(nextStep(after)!.key, 'profile');
+});
+
+test('UX-L5: "Next step" is the first open step in catalogue order; skipped steps are passed over', () => {
+  const c = ctxOf('services', { serviceKind: 'other' });
+  const steps = allSteps({ ...none, wizardDone: true }, c);
+  assert.equal(nextStep(steps)!.key, 'client');
+  assert.equal(nextStep(allSteps({ ...none, wizardDone: true }, c, withSkipped({ skipped: [] }, 'client', true)))!.key, 'item');
+  assert.equal(nextStep(steps.map((s) => ({ ...s, done: true }))), undefined, 'all done: no button (the card hides)');
 });

@@ -31,5 +31,7 @@ test('hosts load Round 18 code lazily; the paper reads only the snapshot', () =>
 
 test('the profile pickers carry only an explicit pack list (a nonprofit\'s implied donations pack is not switched on)', () => {
   assert.match(src('components/settings/FeaturesPanel.tsx'), /applySocietyKind\(k, \{ registered, currentPacks: Array\.isArray\(settings\.industry_packs\) \? packsOn : \[\] \}\)/);
-  assert.match(src('components/onboarding/SetupWizard.tsx'), /applySocietyKind\(soc, \{ registered: a\.gstRegistered, currentPacks: Array\.isArray\(localDb\.settings\.get\(\)\.industry_packs\)/);
+  // UX-L5: the wizard's finish moved to lib/onboarding-kinds.ts (`base` = the stored settings before the save).
+  assert.match(src('lib/onboarding-kinds.ts'), /const explicitPacks = Array\.isArray\(base\.industry_packs\) \? activePacks\(base\) : \[\];/);
+  assert.match(src('lib/onboarding-kinds.ts'), /applySocietyKind\(soc, \{ registered: a\.gstRegistered, currentPacks: explicitPacks \}\)/);
 });

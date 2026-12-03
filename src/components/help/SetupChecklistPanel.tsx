@@ -1,10 +1,11 @@
-/** R6-A1 Help → "Setup checklist": every step for this company and role (skipped ones too) and "Un-hide card". */
+/** R6-A1 Help → "Setup checklist": every step for this company and role (skipped ones too) and "Un-hide card"; UX-L5: the next step first. */
 import { useState } from 'react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useT } from '../../i18n';
 import { helpT } from '../../i18n/areas/help-r6';
 import { reachT } from '../../i18n/areas/reach';
-import { allSteps, loadSetupProgress, readChecklistInputs, saveSetupProgress, withSkipped } from '../../lib/checklist-steps';
+import { allSteps, loadSetupProgress, nextStep, readChecklistInputs, saveSetupProgress, withSkipped } from '../../lib/checklist-steps';
+import { frT } from '../../i18n/areas/first-run';
 import { stepLabel } from './labels';
 import controls from '../../styles/controls.module.css';
 import styles from './help.module.css';
@@ -15,6 +16,7 @@ export default function SetupChecklistPanel({ onNavigate }: { onNavigate: (href:
   const [progress, setProgress] = useState(loadSetupProgress);
   const [error, setError] = useState('');
   const steps = allSteps(facts, ctx, progress);
+  const first = nextStep(steps); // UX-L5: the one highlighted "Next step"
   const save = (next: typeof progress) => {
     try {
       setProgress(saveSetupProgress(next));
@@ -26,6 +28,11 @@ export default function SetupChecklistPanel({ onNavigate }: { onNavigate: (href:
   if (!steps.length) return <p className={styles.muted}>{helpT('noSteps')}</p>;
   return (
     <div className={styles.stack} data-setup-panel>
+      {first && (
+        <p>
+          <button type="button" className={controls.btnPrimary} onClick={() => onNavigate(first.to)} data-next-step>{frT('nextStep')}: {stepLabel(first)}</button>
+        </p>
+      )}
       <ul className={styles.links}>
         {steps.map((s) => (
           <li key={s.key} className={styles.stepRow}>
