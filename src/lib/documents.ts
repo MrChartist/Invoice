@@ -681,6 +681,7 @@ export function buildDebitNote(
   if (!isInvoiceType(invoice.doc_type)) {
     throw new DocumentError('Debit notes can only be raised against invoices.');
   }
+  if (invoice.status === 'Cancelled') throw new DocumentError('This invoice is cancelled.');
   const lines = input.lines.filter((l) => num(l.quantity) > 0 && num(l.rate) > 0);
   if (lines.length === 0) throw new DocumentError('Add at least one line with a quantity and rate.');
   if (!input.reason?.trim()) throw new DocumentError('Enter a reason for the debit note.');
@@ -772,6 +773,12 @@ export function effectiveOutstanding(
 
 /* ── Cancellation ──────────────────────────────────────────────── */
 
+/** Credit / debit notes (not cancelled) linked to `invoiceId` through `doc_links`. */
+function liveNotesAgainst(invoiceId: string, links: DocLink[], allInvoices: InvoiceRecord[]): InvoiceRecord[] {
+  const ids = new Set(links.filter((l) => (l.relation === 'credit_note' || l.relation === 'debit_note') && l.from_id === invoiceId && l.to_id !== invoiceId).map((l) => l.to_id));
+  return ids.size ? allInvoices.filter((i) => ids.has(i.id) && i.status !== 'Cancelled') : [];
+}
+
 export function activeCancellation(id: string, links: DocLink[]): DocLink | undefined {
   return [...links].reverse().find((l) => l.relation === 'cancelled' && l.from_id === id);
 }
@@ -803,6 +810,12 @@ export function cancelDocument(
   const fresh = localDb.invoices.getById(invoice.id) ?? invoice;
   const blocked = cancelBlockedReason(fresh, opts);
   if (blocked) throw new DocumentError(blocked);
+  // Loop 10: a live credit / debit note still adjusts this document; cancelling it under the note would reverse its
+  // GST (and the customer's balance) twice. Cancel the notes first.
+  const notes = liveNotesAgainst(fresh.id, readLinks(), localDb.invoices.getAll());
+  if (notes.length) {
+    throw new DocumentError(`Cancel ${notes.map((n) => `${n.doc_type === 'DEBIT_NOTE' ? 'debit' : 'credit'} note ${n.invoice_number || ''}`.trim()).join(', ')} first: ${notes.length === 1 ? 'it adjusts' : 'they adjust'} this document.`);
+  }
   // A credit note's returned goods may since have been sold again (stock-timeline.ts).
   if (fresh.doc_type === 'CREDIT_NOTE') assertRemovable(liveRemovalIssues({ refType: 'invoice', refId: fresh.id }), opts.acknowledgeStock);
   const saved = localDb.invoices.save({ ...fresh, status: 'Cancelled' });
@@ -854,6 +867,11 @@ export function reinstateIssues(
   const all = ctx.invoices.map((i) => (i.id === fresh.id ? restored : i));
 
   if (status !== 'Draft') errors.push(...liveDocTrackingIssues(restored).errors);
+
+  // Loop 10: a note cannot come back while the document it adjusts stays cancelled.
+  const adjusted = ctx.links.find((l) => (l.relation === 'credit_note' || l.relation === 'debit_note') && l.to_id === fresh.id && l.from_id !== fresh.id);
+  const original = adjusted ? ctx.invoices.find((i) => i.id === adjusted.from_id) : undefined;
+  if (original?.status === 'Cancelled') errors.push(`${original.invoice_number || 'The original document'} is cancelled: reinstate it first.`);
 
   const advIds = new Set(ctx.payments.filter((p) => p.invoice_id === fresh.id && p.advance_id).map((p) => p.advance_id as string));
   for (const adv of ctx.advances.filter((a) => advIds.has(a.id))) {

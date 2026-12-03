@@ -75,6 +75,26 @@ test('ledger: TDS invoice, part credit note, rest paid: Sundry debtors = the Rec
   assert.equal(closingBalances(led, '2026-04-30').get(A.debtors) ?? 0, 0);
 });
 
+test('an invoice with a live credit / debit note cannot be cancelled (its GST would be reversed twice); notes first', async () => {
+  const { createViaStore, installSettings, reload } = await import('./helpers/world.ts');
+  const docs = await import('../src/lib/documents.ts');
+  installSettings();
+  const inv = createViaStore({ date: '2026-04-10', due: '2026-04-24', lines: [{ name: 'Bracket', qty: 10, rate: 100 }] });
+  const cn = docs.createCreditNote(reload(inv.id), { reason: 'Discount', lines: [{ itemId: reload(inv.id).items[0].id, quantity: 2 }], date: '2026-04-12' });
+  const before = reload(inv.id).status;
+  assert.throws(() => docs.cancelDocument(reload(inv.id), 'Raised in error'), /credit note/i);
+  assert.equal(reload(inv.id).status, before);
+  docs.cancelDocument(reload(cn.id), 'Raised in error');
+  docs.cancelDocument(reload(inv.id), 'Raised in error');
+  assert.equal(reload(inv.id).status, 'Cancelled');
+  // The note cannot come back while its invoice is cancelled, and no debit note can be raised against it.
+  assert.throws(() => docs.reinstateDocument(reload(cn.id)), /cancelled/i);
+  assert.throws(() => docs.createDebitNote(reload(inv.id), { reason: 'Rate revision', lines: [{ name: 'Extra', quantity: 1, rate: 50 }], date: '2026-04-15' }), /cancelled/i);
+  // Reinstate the invoice first, then the note.
+  docs.reinstateDocument(reload(inv.id));
+  assert.equal(docs.reinstateDocument(reload(cn.id)).status, 'Sent');
+});
+
 test('receipt voucher: the TDS stamp follows the same rule as the ledger (credit notes lower the cash due)', async () => {
   const { stampVoucherTds } = await import('../src/lib/bill-allocation.ts');
   const inv = { id: 'i1', total: 1180, tds_amount: 100 } as never;
