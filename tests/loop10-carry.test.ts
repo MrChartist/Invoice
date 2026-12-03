@@ -151,4 +151,15 @@ test('3B: a reverse-charge bill at a genuine 0 % rate is an exempt inward supply
   assert.equal(m.outward.inwardRcm.taxable, 2000);
 });
 
+test('e-Way: a debit note is document type OTH under sub-supply "Others" (the schema has no debit-note code), never INV', async () => {
+  const { buildEway, ewayDocType } = await import('../src/lib/eway.ts');
+  const { invoice, item } = await import('./einvoice-fixtures.ts');
+  assert.equal(ewayDocType('DEBIT_NOTE'), 'OTH');
+  const { bill: b } = buildEway(invoice({ doc_type: 'DEBIT_NOTE', items: [item({ quantity: 10, rate: 10000 })] } as never), { transport: { vehicle: 'MH12AB1234', distance: 150 } });
+  assert.equal(b.docType, 'OTH');
+  assert.equal(b.subSupplyType, 8);
+  assert.equal(b.subSupplyDesc, 'Debit note');
+  assert.equal(ewayDocType('TAX_INVOICE'), 'INV');
+});
+
 // @end

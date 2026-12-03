@@ -152,6 +152,8 @@ export function ewayDocType(doc: InvoiceRecord['doc_type']): EwayBill['docType']
   if (doc === 'CREDIT_NOTE') return 'CNT';
   // A Bill of Supply (composition dealer / exempt goods) moves goods too: NIC document type BIL.
   if (doc === 'BILL_OF_SUPPLY') return 'BIL';
+  // The schema has no debit-note code (INV / BIL / BOE / CHL / CNT / OTH): Others, under sub-supply 8.
+  if (doc === 'DEBIT_NOTE') return 'OTH';
   return 'INV';
 }
 
@@ -251,8 +253,8 @@ export function buildEway(record: InvoiceRecord, options: EwayOptions = {}): Ewa
   const bill: EwayBill = {
     userGstin: sellerGstin,
     supplyType: 'O',
-    subSupplyType: record.doc_type === 'CREDIT_NOTE' ? 8 : isExport ? 3 : 1,
-    subSupplyDesc: record.doc_type === 'CREDIT_NOTE' ? 'Credit note' : '',
+    subSupplyType: record.doc_type === 'CREDIT_NOTE' || record.doc_type === 'DEBIT_NOTE' ? 8 : isExport ? 3 : 1,
+    subSupplyDesc: record.doc_type === 'CREDIT_NOTE' ? 'Credit note' : record.doc_type === 'DEBIT_NOTE' ? 'Debit note' : '',
     docType: ewayDocType(record.doc_type),
     docNo: (record.invoice_number ?? '').trim().toUpperCase(),
     docDate: toNicDate(record.issue_date),
