@@ -78,3 +78,26 @@ test('R12: a feed invoice cancelled or credited since the cycle draft is never s
   closeCycle(c.id);
   assert.equal(loadCycles().find((x) => x.id === b.id)?.status, 'closed');
 });
+
+test('R14: client money moves to fees only up to what live credit notes leave due on the bill', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { clientMH, createViaStore, installSettings } = await import('./helpers/world.ts');
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { bankAccountsDb } = await import('../src/lib/bank-accounts.ts');
+  const { setActorProvider } = await import('../src/lib/access.ts');
+  const { createCreditNote } = await import('../src/lib/documents.ts');
+  const { recordClientMoney } = await import('../src/lib/prof/ps-cm-post.ts');
+  resetStorage();
+  installSettings();
+  setActorProvider(null);
+  localDb.clients.upsert(clientMH);
+  bankAccountsDb.save({ id: 'cm', name: 'Client account', active: true, client_money: true } as never);
+  const base = { kind: 'receipt' as const, date: '2026-10-01', client_id: 'c-mh', amount: 50000, bank_account_id: 'cm', purpose: 'expenses', ref: 'NEFT 1', narration: 'Advance for expenses' };
+  recordClientMoney(base as never);
+  const inv = createViaStore({ client: clientMH, docType: 'TAX_INVOICE', date: '2026-10-10', lines: [{ name: 'Professional fees', hsn: '998213', qty: 1, rate: 20000, tax: 0 }], status: 'Sent' }) as InvoiceRecord;
+  createCreditNote(inv, { reason: 'Fee reduced', lines: [{ itemId: inv.items[0].id, quantity: 0, amount: 5000 }], date: '2026-10-11' } as never);
+  const auth = { date: '2026-10-11', mode: 'email', ref: 'mail of 11 Oct' };
+  assert.throws(() => recordClientMoney({ ...base, kind: 'to_fees', date: '2026-10-12', amount: 20000, invoice_id: inv.id, authority: auth } as never), /invoice balance \(₹15000\)/);
+  const tf = recordClientMoney({ ...base, kind: 'to_fees', date: '2026-10-12', amount: 15000, invoice_id: inv.id, authority: auth } as never);
+  assert.equal(tf.amount, 15000);
+});

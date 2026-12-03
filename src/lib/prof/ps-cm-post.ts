@@ -27,6 +27,7 @@ import { bankAccountsDb, DEFAULT_BANK_ID, isClientMoneyAccount } from '../bank-a
 import { localDb } from '../localDb';
 import { isRevenueDoc } from '../stats';
 import { receivableBalance } from '../rcm';
+import { linkedCredits, type CreditLinkRow } from '../amount-due';
 import { CLIENT_MONEY_TABLE, CMV_SERIES, negativeBalance, validateCm, type ClientMoneyVoucher, type CmInput } from './ps-client-money';
 
 export const CM_CLASS = 'Client money';
@@ -82,7 +83,9 @@ export function recordClientMoney(input: CmInput, opts: RecordOptions = {}): Cli
     const inv = localDb.invoices.getById(input.invoice_id ?? '');
     if (!inv || !isRevenueDoc(inv) || inv.status === 'Draft') throw new Error('Pick an issued invoice: money moves to fees only against a bill.');
     if (inv.client?.id && inv.client.id !== input.client_id) throw new Error('This invoice is for another client.');
-    if (amount > round2(receivableBalance(inv)) + 0.005) throw new Error(`More than the invoice balance (₹${round2(receivableBalance(inv))}).`);
+    // Loop 10: what is due after live credit notes (client money never pays the firm more than the bill still asks).
+    const due = round2(Math.max(receivableBalance(inv) - (linkedCredits(getTable<CreditLinkRow>('doc_links'), localDb.invoices.getAll()).get(inv.id) ?? 0), 0));
+    if (amount > due + 0.005) throw new Error(`More than the invoice balance (₹${due}).`);
     const office = input.office_bank_id || DEFAULT_BANK_ID;
     if (isClientMoneyAccount(office, banks)) throw new Error('Fees go into an office account, not a client-money account.');
     if (!input.authority?.date || !input.authority.ref?.trim()) {
