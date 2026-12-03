@@ -1,5 +1,5 @@
 import { reloadAfterFlush, storageBackend } from '../../lib/storage';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CalendarCheck, DatabaseBackup, Download, FileCode2, FileUp, FolderDown, FolderUp, HardDrive, Info, Package, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Modal } from '../ui/Modal';
@@ -51,9 +51,12 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './Settings.module.css';
 import { errText, libMsg } from '../../i18n/lib-msg';
+import { Fold } from './Fold';
 
 interface Props {
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void;
+  /** UX-L4: the section's other backup parts (encrypted, automatic, sync, companies), drawn after storage. */
+  children?: ReactNode;
 }
 
 interface PendingRestore {
@@ -71,7 +74,7 @@ function restoreSummaryText(p: PendingRestore | null): string {
   return setT('restoreContains', { file: p.fileName, ...counts });
 }
 
-export function DataPanel({ notify }: Props) {
+export function DataPanel({ notify, children }: Props) {
   useT(); // re-render on a language switch (5.4)
   const fileInput = useRef<HTMLInputElement>(null);
   const [version, setVersion] = useState(0);
@@ -194,6 +197,50 @@ export function DataPanel({ notify }: Props) {
       <section className={surface.card}>
         <div className={surface.cardHead}>
           <span className={surface.cardHeadIcon}>
+            <DatabaseBackup size={16} /> {setT('backupRestore')}
+          </span>
+        </div>
+        <div className={surface.cardBody}>
+          {mayBackup && !plainOk && (
+            <p className={surface.sectionNote} role="note">
+              <AlertTriangle size={14} aria-hidden="true" /> {VAULT_PLAIN_BACKUP_MESSAGE}
+            </p>
+          )}
+          <div className={styles.actionGrid}>
+            {mayBackup && (
+              <>
+                <button type="button" className={styles.action} onClick={exportBackup} disabled={!plainOk}>
+                  <strong><Download size={16} /> {setT('downloadBackup')}</strong>
+                  <span>{setT('downloadBackupText')}</span>
+                </button>
+                <button type="button" className={styles.action} onClick={saveToDisk} disabled={!plainOk}>
+                  <strong><FolderDown size={16} /> {setT('saveFolder')}</strong>
+                  <span>{setT('saveFolderText')}</span>
+                </button>
+              </>
+            )}
+            {mayRestore && (
+            <button type="button" className={styles.action} onClick={() => fileInput.current?.click()}>
+              <strong><Upload size={16} /> {setT('restoreFile')}</strong>
+              <span>{setT('restoreFileText')}</span>
+            </button>
+            )}
+          </div>
+          <input ref={fileInput} type="file" accept="application/json,.json,text/plain,.txt" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+          {safety && mayRestore && (
+            <div className={styles.actionGrid}>
+              <button type="button" className={styles.action} onClick={() => setUndoOpen(true)}>
+                <strong><RotateCcw size={16} /> {safety.reason === 'wipe' ? setT('undoErase') : setT('undoRestore')}</strong>
+                <span>{setT('undoText', { date: new Date(safety.at).toLocaleString('en-IN') })}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className={surface.card}>
+        <div className={surface.cardHead}>
+          <span className={surface.cardHeadIcon}>
             <HardDrive size={16} /> {setT('storage')}
           </span>
           <span className={surface.mono}>
@@ -256,51 +303,9 @@ export function DataPanel({ notify }: Props) {
           </p>
         </div>
       </section>
+      {children}
 
-      <section className={surface.card}>
-        <div className={surface.cardHead}>
-          <span className={surface.cardHeadIcon}>
-            <DatabaseBackup size={16} /> {setT('backupRestore')}
-          </span>
-        </div>
-        <div className={surface.cardBody}>
-          {mayBackup && !plainOk && (
-            <p className={surface.sectionNote} role="note">
-              <AlertTriangle size={14} aria-hidden="true" /> {VAULT_PLAIN_BACKUP_MESSAGE}
-            </p>
-          )}
-          <div className={styles.actionGrid}>
-            {mayBackup && (
-              <>
-                <button type="button" className={styles.action} onClick={exportBackup} disabled={!plainOk}>
-                  <strong><Download size={16} /> {setT('downloadBackup')}</strong>
-                  <span>{setT('downloadBackupText')}</span>
-                </button>
-                <button type="button" className={styles.action} onClick={saveToDisk} disabled={!plainOk}>
-                  <strong><FolderDown size={16} /> {setT('saveFolder')}</strong>
-                  <span>{setT('saveFolderText')}</span>
-                </button>
-              </>
-            )}
-            {mayRestore && (
-            <button type="button" className={styles.action} onClick={() => fileInput.current?.click()}>
-              <strong><Upload size={16} /> {setT('restoreFile')}</strong>
-              <span>{setT('restoreFileText')}</span>
-            </button>
-            )}
-          </div>
-          <input ref={fileInput} type="file" accept="application/json,.json,text/plain,.txt" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-          {safety && mayRestore && (
-            <div className={styles.actionGrid}>
-              <button type="button" className={styles.action} onClick={() => setUndoOpen(true)}>
-                <strong><RotateCcw size={16} /> {safety.reason === 'wipe' ? setT('undoErase') : setT('undoRestore')}</strong>
-                <span>{setT('undoText', { date: new Date(safety.at).toLocaleString('en-IN') })}</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-
+      <Fold id="import" title={setT('importOther')} dedupe>
       <section className={surface.card}>
         <div className={surface.cardHead}>
           <span className={surface.cardHeadIcon}>
@@ -331,7 +336,9 @@ export function DataPanel({ notify }: Props) {
           </div>
         </div>
       </section>
+      </Fold>
 
+      <Fold id="migration" title={migT('cardTitle')} dedupe>
       <section className={surface.card}>
         <div className={surface.cardHead}>
           <span className={surface.cardHeadIcon}>
@@ -354,6 +361,7 @@ export function DataPanel({ notify }: Props) {
           </div>
         </div>
       </section>
+      </Fold>
       {wp7 && (
         <Suspense fallback={null}>
           {wp7 === 'tally' ? (
@@ -375,6 +383,7 @@ export function DataPanel({ notify }: Props) {
 
       <SampleDataCard notify={notify} />
 
+      <Fold id="catalogue" title={setT('itemCatalogue')}>
       <section className={surface.card}>
         <div className={surface.cardHead}>
           <span className={surface.cardHeadIcon}>
@@ -412,7 +421,9 @@ export function DataPanel({ notify }: Props) {
           </div>
         )}
       </section>
+      </Fold>
 
+      <Fold id="danger" title={setT('dangerZone')} dedupe>
       <section className={`${surface.card} ${styles.danger}`}>
         <div className={surface.cardHead}>
           <span className={`${surface.cardHeadIcon} ${styles.dangerTitle}`}>
@@ -427,6 +438,7 @@ export function DataPanel({ notify }: Props) {
           </button>
         </div>
       </section>
+      </Fold>
 
       <ImportWizard
         open={importKind !== null}

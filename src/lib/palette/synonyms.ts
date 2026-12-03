@@ -91,7 +91,8 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   '/expenses?tab=vendors': ['supplier', 'creditor', 'vendor'],
   '/recurring?tab=batch': ['bulk invoices', 'batch billing'],
   '/settings?tab=data': ['backup', 'restore', 'import', 'companies'],
-  '/settings?tab=security': ['pin', 'users', 'vault', 'lock', 'text size'],
+  '/settings?tab=security': ['pin', 'users', 'vault', 'lock'],
+  '/settings?tab=display': ['text size', 'font size', 'language', 'dark mode'],
   '/settings?tab=features': ['modules', 'packs', 'shop mode', 'show all features', 'enable'],
   // Industry packs (rows of the R5 "Industry packs" group)
   '/distribution?tab=transport': ['lr', 'bilty', 'consignment', 'consignment note', 'gta', 'freight', 'transport'],

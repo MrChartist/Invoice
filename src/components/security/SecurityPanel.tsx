@@ -38,9 +38,6 @@ export function SecurityPanel({ notify, onLock }: Props) {
   const { can, role, actor } = useCan();
   const manage = can('security.manage');
 
-  const last = getLastBackup();
-  const days = daysSinceBackup();
-
   return (
     <div className={styles.panel}>
       <section className={surface.card}>
@@ -133,27 +130,37 @@ export function SecurityPanel({ notify, onLock }: Props) {
 
       {manage && <VaultPanel notify={notify} />}
 
-      {can('data.backup') && (
-      <section className={surface.card}>
-        <div className={surface.cardHead}>
-          <span className={surface.cardHeadIcon}>
-            <ShieldCheck size={16} /> {secT('encryptedBackup')}
-          </span>
-          {last ? (
-            <span className={days !== null && days > 30 ? styles.badgeWarn : styles.badgeOk}>
-              {days === 0 ? secT('lastBackupToday') : secT(days === 1 ? 'lastBackupOne' : 'lastBackupMany', { n: days ?? 0 })}
-            </span>
-          ) : (
-            <span className={styles.badgeWarn}>{secT('noBackup')}</span>
-          )}
-        </div>
-        <div className={surface.cardBody}>
-          <EncryptedBackup notify={notify} />
-        </div>
-      </section>
-      )}
 
       <ChangePinModal open={pinOpen} onClose={() => setPinOpen(false)} onChanged={() => notify(secT('pinChanged'))} />
     </div>
+  );
+}
+
+/**
+ * The encrypted backup card (UX-L4: drawn under Settings → Backup & companies, no longer under Users & security).
+ * Owner-only like before (`data.backup`); the caller checks the right.
+ */
+export function EncryptedBackupCard({ notify }: Pick<Props, 'notify'>) {
+  useT();
+  const last = getLastBackup();
+  const days = daysSinceBackup();
+  return (
+    <section className={surface.card}>
+      <div className={surface.cardHead}>
+        <span className={surface.cardHeadIcon}>
+          <ShieldCheck size={16} /> {secT('encryptedBackup')}
+        </span>
+        {last ? (
+          <span className={days !== null && days > 30 ? styles.badgeWarn : styles.badgeOk}>
+            {days === 0 ? secT('lastBackupToday') : secT(days === 1 ? 'lastBackupOne' : 'lastBackupMany', { n: days ?? 0 })}
+          </span>
+        ) : (
+          <span className={styles.badgeWarn}>{secT('noBackup')}</span>
+        )}
+      </div>
+      <div className={surface.cardBody}>
+        <EncryptedBackup notify={notify} />
+      </div>
+    </section>
   );
 }

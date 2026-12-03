@@ -32,7 +32,7 @@ export const MENUS: Readonly<Record<MenuId, readonly MenuItem[]>> = {
   company: [
     { letter: 'S', k: 'company', act: 'switch', row: 'company' },
     { letter: 'C', k: 'companies', to: '/settings?tab=data', row: 'companies', need: 'settings.manage' },
-    { letter: 'F', k: 'features', to: '/settings?tab=defaults', row: 'features', need: 'settings.manage' },
+    { letter: 'F', k: 'features', to: '/settings?tab=features', row: 'features', need: 'settings.manage' },
     { letter: 'G', k: 'configure', to: '/settings', row: 'configure' },
     { letter: 'U', n: 'users', to: '/settings?tab=security' },
     { letter: 'L', k: 'lock', act: 'lock', row: 'lock' },

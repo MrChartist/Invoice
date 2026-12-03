@@ -228,7 +228,7 @@ menuImport alt+o global D
 notify mod+alt+n global D w:btn:bell
 repair mod+alt+r global D w:menu:data
 about mod+alt+b global D w:help:about
-features f11 global A g w:nav:settings r:/settings?tab=defaults
+features f11 global A g w:nav:settings r:/settings?tab=features
 configure f12 global A g w:nav:settings r:/settings
 `;
 

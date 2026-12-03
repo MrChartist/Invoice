@@ -12,6 +12,7 @@ import surface from '../../styles/surface.module.css';
 import styles from '../audit/audit.module.css';
 import { libMsg } from '../../i18n/lib-msg';
 import { DateField } from '../ui/DateField';
+import { Fold } from './Fold';
 
 interface Props {
   settings: AppSettings;
@@ -42,6 +43,7 @@ export function LockBooksCard({ settings, onChange }: Props) {
   const unsaved = draft !== saved;
 
   return (
+    <Fold id="lock" title={setT('lockBooks')} dedupe>
     <section className={surface.card}>
       <div className={surface.cardHead}>
         <span className={surface.cardHeadIcon}>
@@ -123,5 +125,6 @@ export function LockBooksCard({ settings, onChange }: Props) {
         }}
       />
     </section>
+    </Fold>
   );
 }

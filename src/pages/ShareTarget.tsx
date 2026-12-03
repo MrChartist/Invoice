@@ -59,7 +59,7 @@ export function ShareTarget() {
       if (route.kind === 'backup') {
         if (!can('data.restore')) return setMessage(phoneT('inboxOwner'));
         stashShared('backup', files.slice(0, 1));
-        navigate('/settings?tab=security&restore=shared', { replace: true });
+        navigate('/settings?tab=data&restore=shared#encrypted', { replace: true });
         return;
       }
       if (!can('books.edit')) return setMessage(phoneT('inboxDenied'));

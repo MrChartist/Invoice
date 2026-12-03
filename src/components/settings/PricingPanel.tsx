@@ -25,6 +25,7 @@ import styles from './CatalogPanel.module.css';
 import { libMsg } from '../../i18n/lib-msg';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { Fold } from './Fold';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -78,6 +79,7 @@ export function PricingPanel({ notify }: { notify: Notify }) {
   };
 
   return (
+    <Fold id="prices" title={setT('levelsSchemes')}>
     <section className={surface.card}>
       <div className={surface.cardHead}>
         <span className={surface.cardHeadIcon}>
@@ -300,5 +302,6 @@ export function PricingPanel({ notify }: { notify: Notify }) {
       {gridOpen && <Suspense fallback={null}><StorePricesGrid onClose={() => setGridOpen(false)} notify={notify} /></Suspense>}
       <details className={surface.cardBody} onToggle={(e) => setTradeOpen((e.target as HTMLDetailsElement).open)} data-trade-terms><summary>{tradeT('open')}</summary>{tradeOpen && <Suspense fallback={null}><PartyRatesEditor onDone={(m, e) => notify(m, e ? 'error' : 'success')} /></Suspense>}</details>
     </section>
+    </Fold>
   );
 }

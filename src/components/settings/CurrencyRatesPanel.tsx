@@ -9,6 +9,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './ShopModePanel.module.css';
 import { DateField } from '../ui/DateField';
+import { Fold } from './Fold';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -54,6 +55,7 @@ export function CurrencyRatesPanel({ notify }: { notify: Notify }) {
   const recent = rows.slice().sort((a, b) => b.date.localeCompare(a.date) || a.currency.localeCompare(b.currency)).slice(0, 30);
 
   return (
+    <Fold id="currency" title={reachT('ratesTitle')} dedupe>
     <section className={surface.card} aria-labelledby="fx-rates-title">
       <div className={surface.cardHead} id="fx-rates-title">
         <IndianRupee size={16} aria-hidden="true" /> {reachT('ratesTitle')}
@@ -109,5 +111,6 @@ export function CurrencyRatesPanel({ notify }: { notify: Notify }) {
         )}
       </div>
     </section>
+    </Fold>
   );
 }

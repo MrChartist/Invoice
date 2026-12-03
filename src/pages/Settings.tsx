@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Building2, Check, Copy, Database, Layers, ListPlus, Package, Plus, Save, ScrollText, ShieldCheck, SlidersHorizontal, Star, Trash2 } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { Building2, Check, Copy, Database, Layers, ListPlus, Package, Plus, Save, ShieldCheck, SlidersHorizontal, Star, Trash2, Accessibility } from 'lucide-react';
 import { Page } from '../components/ui/Page';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -8,16 +8,19 @@ import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
 import '../i18n/en-pages'; // page strings (5.4)
 import { setT } from '../i18n/areas/settings';
-import { discoverT } from '../i18n/areas/discover-r6';
-import { SETTINGS_TABS, type SettingsTab } from './page-tabs'; // R6-B1
+import { syncT } from '../i18n/areas/sync';
+import { secT } from '../i18n/areas/security';
+import { intT } from '../i18n/areas/interest';
+import { SETTINGS_TABS, settingsSection, type SettingsTab } from './page-tabs'; // R6-B1, UX-L4
 import { LanguageSwitch } from '../components/ui/LanguageSwitch';
 import { ProfileEditor } from '../components/settings/ProfileEditor';
-import { DefaultsPanel } from '../components/settings/DefaultsPanel';
+import { AppearanceCard, DefaultsPanel } from '../components/settings/DefaultsPanel';
+import { Fold } from '../components/settings/Fold';
 import { CatalogPanel } from '../components/settings/CatalogPanel';
 import { PricingPanel } from '../components/settings/PricingPanel';
 import { LateFeeSettings } from '../components/interest';
 import { DataPanel } from '../components/settings/DataPanel';
-import { SecurityPanel } from '../components/security/SecurityPanel';
+import { EncryptedBackupCard, SecurityPanel } from '../components/security/SecurityPanel';
 import { CompaniesPanel } from '../components/companies/CompaniesPanel';
 import { AutoBackupPanel } from '../components/pwa/AutoBackupPanel';
 import { can as canDo, type AccessAction } from '../lib/access';
@@ -37,38 +40,39 @@ import { errText } from '../i18n/lib-msg';
 const CustomFieldsPanel = lazy(() => import('../components/custom-fields/CustomFieldsPanel').then((m) => ({ default: m.CustomFieldsPanel })));
 // Folder sync (5.7): the panel brings the whole sync engine, so it loads only on the Data tab.
 const SyncPanel = lazy(() => import('../components/sync/SyncPanel').then((m) => ({ default: m.SyncPanel })));
-// Shop mode (8H) and the 8H masters (currency rates) load with the Defaults tab only.
-const ShopModePanel = lazy(() => import('../components/settings/ShopModePanel').then((m) => ({ default: m.ShopModePanel })));
+// The 8H masters (currency rates) load with the Advanced section only (UX-L4; the business type lives in What I use).
 const CurrencyRatesPanel = lazy(() => import('../components/settings/CurrencyRatesPanel').then((m) => ({ default: m.CurrencyRatesPanel })));
 const ActivityPanel = lazy(() => import('../components/audit/ActivityPanel').then((m) => ({ default: m.ActivityPanel })));
-const DisplayPanel = lazy(() => import('../components/settings/DisplayPanel')); // R2-C6 (Security & device tab)
-// R2-A: payment terms / settlement settings and the reminder schedule, loaded with the Defaults tab.
+const DisplayPanel = lazy(() => import('../components/settings/DisplayPanel')); // R2-C6 (Display & language, UX-L4)
+// R2-A: payment terms / settlement settings and the reminder schedule, loaded with Invoice defaults.
 const PaymentTermsPanel = lazy(() => import('../components/settings/PaymentTermsPanel'));
 const ReminderSchedulePanel = lazy(() => import('../components/settings/ReminderSchedulePanel'));
 
-// R6-B5: Settings → Features (every module, pack and advanced option in one list) — its own chunk.
+// R6-B5: Settings → What I use (business type, every module, pack and advanced option in one list) — its own chunk.
 const FeaturesPanel = lazy(() => import('../components/settings/FeaturesPanel'));
 const KeysSwitch = lazy(() => import('../components/keys/KeysHost').then((m) => ({ default: m.KeysSwitch }))); // R20-A1: the Tally keys switch (one row)
 const RetailChecks = lazy(() => import('../components/retail-r9/rt-a-hub').then((m) => ({ default: m.RetailChecks }))); // R9 (RT-A2)
 
 type Tab = SettingsTab;
+type Section = Exclude<Tab, 'fields' | 'activity'>;
 
-// R6-B1: the ids, labels and roles live in settings-tabs.ts (Ctrl+K indexes them); the icons stay here.
-const TAB_ICON: Record<Tab, typeof Building2> = {
+// R6-B1: the ids, labels and roles live in page-tabs.ts (Ctrl+K indexes them); the icons stay here. UX-L4: eight
+// sections; the rows with `in` (older ids) are not drawn in the strip, `settingsSection` sends them to their section.
+const TAB_ICON: Record<Section, typeof Building2> = {
   business: Building2,
-  items: Package,
-  fields: ListPlus,
   defaults: SlidersHorizontal,
+  items: Package,
   features: Layers,
+  display: Accessibility,
   data: Database,
-  activity: ScrollText,
   security: ShieldCheck,
+  advanced: ListPlus,
 };
-const ALL_TABS: { id: Tab; label: () => string; icon: typeof Building2; need: AccessAction }[] = SETTINGS_TABS.map((t) => ({
-  ...t,
-  label: () => (t.id === 'features' ? discoverT('tabFeatures') : setT(t.label as Exclude<(typeof t)['label'], 'tabFeatures'>)),
-  icon: TAB_ICON[t.id],
-}));
+const ALL_TABS: { id: Section; label: () => string; icon: typeof Building2; need: AccessAction }[] = SETTINGS_TABS.flatMap((t) =>
+  'in' in t ? [] : [{ id: t.id, need: t.need, label: () => setT(t.label), icon: TAB_ICON[t.id] }],
+);
+/** May this role open the part an older id points at (custom fields are owner-only)? */
+const partAllowed = (id: string | undefined): boolean => !id || canDo(SETTINGS_TABS.find((t) => t.id === id)?.need ?? 'view');
 
 /** The first problem that should block saving, or '' when the profile is fine. */
 function profileProblem(p: SenderProfile): string {
@@ -84,19 +88,46 @@ export function Settings() {
   const { notify, toastNode } = useToast();
   const { t } = useT();
   const [params] = useSearchParams();
+  const { hash } = useLocation();
   // The signed-in user only changes at the PIN screen, which unmounts this page.
   const [TABS] = useState(() => ALL_TABS.filter((t) => canDo(t.need)));
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = params.get('tab');
-    return TABS.some((x) => x.id === t) ? (t as Tab) : TABS[0].id;
-  });
-  // R6-B2: a link to another tab while Settings is open (the sidebar's "N more features") switches the tab.
+  /** UX-L4: `?tab=<id>` (old ids too) → its section and the part to open; `#<part>` names a part directly. */
+  const land = (id: string | null, anchor: string) => {
+    const to = settingsSection(id);
+    const part = to?.fold ?? (anchor.replace(/^#/, '') || undefined);
+    return to && TABS.some((x) => x.id === to.tab) && partAllowed(to.fold) ? { tab: to.tab as Section, part } : null;
+  };
+  const [tab, setTab] = useState<Section>(() => land(params.get('tab'), hash)?.tab ?? TABS[0].id);
+  const [part, setPart] = useState<string | undefined>(() => land(params.get('tab'), hash)?.part);
+  // R6-B2: a link to another section while Settings is open (the sidebar, Ctrl+K, a notification) switches the section.
   const urlTab = params.get('tab');
-  const [seenTab, setSeenTab] = useState(urlTab);
-  if (urlTab !== seenTab) {
-    setSeenTab(urlTab);
-    if (TABS.some((x) => x.id === urlTab)) setTab(urlTab as Tab);
+  const [seenTab, setSeenTab] = useState(`${urlTab}${hash}`);
+  if (`${urlTab}${hash}` !== seenTab) {
+    setSeenTab(`${urlTab}${hash}`);
+    const to = land(urlTab, hash);
+    if (to) {
+      setTab(to.tab);
+      setPart(to.part);
+    }
   }
+  // UX-L4: open the part a link names (a fold `fold-<id>`, or an anchor such as `#export` inside one) and scroll to it.
+  useEffect(() => {
+    if (!part) return;
+    const go = () => {
+      const el = document.getElementById(`fold-${part}`) ?? document.getElementById(part);
+      for (let d = el?.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+      el?.scrollIntoView?.({ block: 'start' });
+    };
+    const t = [window.setTimeout(go, 80), window.setTimeout(go, 600)]; // lazy parts (the export card) draw a little later
+    return () => t.forEach((x) => window.clearTimeout(x));
+  }, [tab, part]);
+  useEffect(() => {
+    document.getElementById(`settings-tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
+  const pick = (id: Section) => {
+    setTab(id);
+    setPart(undefined);
+  };
   const [settings, setSettings] = useState<AppSettings>(() => localDb.settings.get());
   const [editingId, setEditingId] = useState(() => localDb.settings.get().activeProfileId);
   const [dirty, setDirty] = useState(false);
@@ -153,7 +184,7 @@ export function Settings() {
     else if (e.key === 'End') next = TABS.length - 1;
     if (next < 0) return;
     e.preventDefault();
-    setTab(TABS[next].id);
+    pick(TABS[next].id);
     document.getElementById(`settings-tab-${TABS[next].id}`)?.focus();
   };
 
@@ -170,6 +201,9 @@ export function Settings() {
       if (problem) {
         setEditingId(p.id!);
         setTab('business');
+        // UX-L4: open the folded group that holds the field (GSTIN / PAN under Tax, IFSC / UPI under Payment).
+        const fold = !p.companyName.trim() ? '' : [setT('errIfsc'), setT('errUpi')].includes(problem) ? 'payment' : 'tax';
+        if (fold) window.setTimeout(() => document.getElementById(`fold-${fold}`)?.setAttribute('open', ''), 50);
         return notify(problem, 'error');
       }
     }
@@ -216,7 +250,7 @@ export function Settings() {
             aria-controls="settings-panel"
             tabIndex={tab === id ? 0 : -1}
             className={tabs.tabItem}
-            onClick={() => setTab(id)}
+            onClick={() => pick(id)}
           >
             <Icon size={16} aria-hidden="true" /> {label()}
           </button>
@@ -287,31 +321,15 @@ export function Settings() {
           <Suspense fallback={null}><RetailChecks notify={notify} /></Suspense>
         </>
       )}
-      {tab === 'fields' && (
-        <Suspense fallback={null}>
-          <CustomFieldsPanel notify={notify} />
-        </Suspense>
-      )}
       {tab === 'defaults' && (
         <>
-          <Suspense fallback={null}>
-            <ShopModePanel settings={settings} onChange={patchSettings} />
-          </Suspense>
           <DefaultsPanel settings={settings} onChange={patchSettings} />
-          <Suspense fallback={null}>
-            <section className={surface.card}>
-              <div className={surface.cardBody}>
-                <KeysSwitch hint />
-              </div>
-            </section>
-          </Suspense>
-          <Suspense fallback={null}>
-            <CurrencyRatesPanel notify={notify} />
-          </Suspense>
-          <LateFeeSettings
-            profileId={settings.activeProfileId}
-            profileName={settings.profiles.find((p) => p.id === settings.activeProfileId)?.companyName}
-          />
+          <Fold id="interest" title={intT('title')} dedupe>
+            <LateFeeSettings
+              profileId={settings.activeProfileId}
+              profileName={settings.profiles.find((p) => p.id === settings.activeProfileId)?.companyName}
+            />
+          </Fold>
           {/* R2-A: payment terms master + settlement settings, reminder schedule & templates */}
           <Suspense fallback={null}>
             <PaymentTermsPanel notify={notify} />
@@ -324,26 +342,75 @@ export function Settings() {
           <FeaturesPanel settings={settings} onChange={patchSettings} />
         </Suspense>
       )}
-      {tab === 'data' && (
+      {tab === 'display' && (
         <>
-          <DataPanel notify={notify} />
-          {/* Roles (6.21): full backups and folder sync are owner-only (the library checks too). */}
-          {canDo('data.backup') && <AutoBackupPanel onNotify={notify} />}
-          {canDo('settings.manage') && (
-            <Suspense fallback={null}>
-              <SyncPanel notify={notify} />
-            </Suspense>
-          )}
-          <CompaniesPanel notify={notify} />
+          <section className={surface.card} aria-labelledby="settings-language">
+            <div className={surface.cardHead} id="settings-language">{t('common.language')}</div>
+            <div className={surface.cardBody}>
+              <LanguageSwitch />
+              <p className={surface.sectionNote}>{t('settings.languageHint')}</p>
+            </div>
+          </section>
+          <AppearanceCard />
+          <Suspense fallback={null}><DisplayPanel /></Suspense>
         </>
       )}
-      {tab === 'activity' && (
-        <Suspense fallback={<p className={surface.sectionNote}>{setT('loadingActivity')}</p>}>
-          <ActivityPanel />
-        </Suspense>
+      {tab === 'data' && (
+        <>
+          <DataPanel notify={notify}>
+          {/* Roles (6.21): full backups and folder sync are owner-only (the library checks too). */}
+          {canDo('data.backup') && (
+            <Fold id="encrypted" title={secT('encryptedBackup')}>
+              <EncryptedBackupCard notify={notify} />
+            </Fold>
+          )}
+          {canDo('data.backup') && (
+            <Fold id="auto" title={syncT('autoTitle')} dedupe>
+              <AutoBackupPanel onNotify={notify} />
+            </Fold>
+          )}
+          {canDo('settings.manage') && (
+            <Fold id="sync" title={syncT('syncFolder')} dedupe>
+              <Suspense fallback={null}>
+                <SyncPanel notify={notify} />
+              </Suspense>
+            </Fold>
+          )}
+          <Fold id="companies" title={syncT('companiesTitle')} dedupe>
+            <CompaniesPanel notify={notify} />
+          </Fold>
+          </DataPanel>
+        </>
       )}
       {tab === 'security' && <SecurityPanel notify={notify} onLock={() => window.location.reload()} />}
-      {tab === 'security' && <Suspense fallback={null}><DisplayPanel /></Suspense>}
+      {tab === 'advanced' && (
+        <>
+          {canDo('settings.manage') && (
+            <Fold id="fields" title={setT('tabFields')} dedupe>
+              <Suspense fallback={null}>
+                <CustomFieldsPanel notify={notify} />
+              </Suspense>
+            </Fold>
+          )}
+          {canDo('settings.manage') && (
+            <Suspense fallback={null}>
+              <CurrencyRatesPanel notify={notify} />
+            </Suspense>
+          )}
+          <Suspense fallback={null}>
+            <section className={surface.card} id="keys">
+              <div className={surface.cardBody}>
+                <KeysSwitch hint />
+              </div>
+            </section>
+          </Suspense>
+          <Fold id="activity" title={setT('tabActivity')} dedupe>
+            <Suspense fallback={<p className={surface.sectionNote}>{setT('loadingActivity')}</p>}>
+              <ActivityPanel />
+            </Suspense>
+          </Fold>
+        </>
+      )}
 
       </div>
       </div>

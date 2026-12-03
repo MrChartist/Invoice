@@ -30,7 +30,7 @@ export function r2cDestinations(): StaticEntry[] {
     { key: 'defer', href: '/books?tab=defer', keywords: ['deferral', 'deferred revenue', 'prepaid', 'amc', 'subscription', 'income received in advance'], books: true },
     { key: 'ims', href: '/gst-reports', keywords: ['ims', 'itc reduction', 'credit note', 'gstr-2b', 'remark'] },
     { key: 'labels', href: '/design', keywords: ['labels', 'rename column', 'hours', 'title', 'accent', 'logo colour'] },
-    { key: 'display', href: '/settings?tab=security', keywords: ['text size', 'font size', 'contrast', 'accessibility', 'motion', 'zoom'] },
+    { key: 'display', href: '/settings?tab=display', keywords: ['text size', 'font size', 'contrast', 'accessibility', 'motion', 'zoom'] },
     { key: 'pkgTypes', href: '/settings?tab=items', keywords: ['package', 'carton', 'packing list', 'weight', 'cbm'] },
   ];
   return rows.filter((r) => !r.books || can('view')).map((r) => ({ id: `r2c:${r.key}`, title: cT(r.key), subtitle: cT('group'), icon: 'page', href: r.href, keywords: r.keywords }));

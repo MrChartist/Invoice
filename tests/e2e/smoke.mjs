@@ -241,8 +241,8 @@ try {
     check(true, 'GST page shows Hindi (gst area catalogue)');
     await page.goto(srv.origin + '/settings');
     // Round 2 area catalogues: the Settings tabs follow the language too.
-    await page.getByRole('tab', { name: 'डेटा और बैकअप' }).waitFor();
-    check(true, 'Settings tabs are in Hindi (डेटा और बैकअप)');
+    await page.getByRole('tab', { name: 'बैकअप और कंपनियाँ' }).waitFor();
+    check(true, 'Settings tabs are in Hindi (बैकअप और कंपनियाँ)');
     await page.getByLabel('Language / भाषा').first().selectOption('en');
     await nav.getByRole('link', { name: 'Dashboard' }).waitFor();
     check((await page.evaluate(() => document.documentElement.lang)) === 'en', 'back to English (<html lang="en">)');
@@ -259,7 +259,7 @@ try {
     await nav.getByRole('link', { name: 'Dashboard' }).waitFor();
 
     // Shop mode: Kirana hides Books / Payroll from the sidebar, keeps POS; "Show all features" brings them back.
-    await page.goto(srv.origin + '/settings?tab=defaults');
+    await page.goto(srv.origin + '/settings?tab=features'); // UX-L4: the business type lives in What I use
     await page.getByLabel('Business type').selectOption('kirana');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await nav.getByRole('link', { name: 'POS' }).waitFor();
@@ -2253,7 +2253,7 @@ try {
     await page.goto(srv.origin + '/settings?tab=security');
     await page.getByText('Your role: Viewer').waitFor();
     check(await page.getByText('Users on this device').count() === 0 && await page.getByRole('button', { name: 'Turn on vault mode' }).count() === 0
-      && await page.getByRole('tab', { name: /Data & backup/ }).count() === 0, 'viewer: no users, vault or data/backup settings');
+      && await page.getByRole('tab', { name: /Backup & companies/ }).count() === 0, 'viewer: no users, vault or data/backup settings');
 
     await page.getByRole('button', { name: 'Lock app' }).click();
     await page.locator('#login-user').selectOption({ label: 'E2E Trader (Owner)' });
@@ -2495,7 +2495,7 @@ try {
   });
 
   await step('R2-C: text size 130% applies before paint, no sideways scroll at 360 px; annual pack renders its pages', async () => {
-    await page.goto(srv.origin + '/settings?tab=security');
+    await page.goto(srv.origin + '/settings?tab=display');
     await page.locator('[data-display-prefs]').waitFor({ timeout: 15000 });
     await page.locator('[data-text-scale="130"]').click();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('mrchartist_display_prefs') ?? 'null'));
@@ -2839,10 +2839,11 @@ try {
   });
 
   await step('R5-C non-profit pack: turn it on, issue a donation receipt, see its Form 10BD CSV row and the fund statement', async () => {
-    await page.goto(srv.origin + '/settings?tab=defaults');
-    const box = page.locator('[data-industry-packs] label', { hasText: 'Non-profit' }).locator('input');
-    await box.waitFor({ timeout: 15000 });
-    if (!(await box.isChecked())) await box.check();
+    await page.goto(srv.origin + '/settings?tab=features'); // UX-L4: packs are switched in What I use only
+    const row = page.locator('[data-feature="pack.nonprofit"]');
+    await row.waitFor({ timeout: 15000 });
+    const on = row.getByRole('button', { name: 'Turn on' });
+    if (await on.count()) await on.click();
     await page.getByRole('button', { name: 'Save settings' }).first().click();
     const st = await readJson(page, 'settings', {}, (v) => Array.isArray(v.industry_packs) && v.industry_packs.includes('nonprofit'));
     check(st.industry_packs?.includes('nonprofit'), 'the non-profit pack is on');
@@ -2892,7 +2893,7 @@ try {
     await nav.getByRole('link', { name: 'Routes & delivery' }).waitFor();
     await nav.getByRole('link', { name: 'Manufacturing' }).waitFor();
     check(true, 'the sidebar lists Routes & delivery and Manufacturing');
-    await page.goto(srv.origin + '/settings?tab=defaults');
+    await page.goto(srv.origin + '/settings?tab=features'); // UX-L4: the business type lives in What I use
     await page.getByLabel('Business type').selectOption('kirana');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await nav.getByRole('link', { name: 'Payroll' }).waitFor({ state: 'detached' });
@@ -2941,7 +2942,7 @@ try {
   await step('folder sync: the panel offers setup, or says "not supported" without the File System Access API', async () => {
     // The folder picker cannot be driven headless; the merge itself is covered by tests/sync.test.ts.
     await page.goto(srv.origin + '/settings?tab=data');
-    await page.locator('#sync-title').waitFor({ timeout: 15000 });
+    await page.locator('#fold-sync').waitFor({ timeout: 15000 });
     const supported = await page.evaluate(() => typeof window.showDirectoryPicker === 'function');
     if (supported) {
       await page.getByRole('button', { name: 'Choose sync folder' }).waitFor({ timeout: 15000 });

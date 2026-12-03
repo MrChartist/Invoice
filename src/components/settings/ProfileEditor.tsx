@@ -15,6 +15,7 @@ import controls from '../../styles/controls.module.css';
 import { isPackOn } from '../../lib/industry-packs';
 import { localDb } from '../../lib/localDb';
 import styles from './Settings.module.css';
+import { Fold } from './Fold';
 import { SelectField } from '../ui/SelectField';
 
 // R4-C1: IEC / AD code and the LUT register — their own lazy chunk.
@@ -152,6 +153,7 @@ export function ProfileEditor({ profile, onChange, onError }: Props) {
         </div>
       </fieldset>
 
+      <Fold id="tax" title={setT('taxReg')} flat>
       <fieldset className={styles.group}>
         <legend>{setT('taxReg')}</legend>
         <div className={controls.row3}>
@@ -228,7 +230,9 @@ export function ProfileEditor({ profile, onChange, onError }: Props) {
       {isPackOn(localDb.settings.get(), 'nonprofit') && <Suspense fallback={null}><NpoRegistrationsPanel profile={profile} onChange={onChange} /></Suspense>}
       {isPackOn(localDb.settings.get(), 'clinic') && <Suspense fallback={null}><ClinicRegsPanel profile={profile} onChange={onChange} /></Suspense>}
       {(isPackOn(localDb.settings.get(), 'practice') || isPackOn(localDb.settings.get(), 'svcexport')) && <Suspense fallback={null}><SwiftRow profile={profile} onChange={onChange} /></Suspense>}
+      </Fold>
 
+      <Fold id="payment" title={setT('paymentDetails')} flat>
       <fieldset className={styles.group}>
         <legend>{setT('paymentDetails')}</legend>
         <div className={controls.row}>
@@ -259,6 +263,9 @@ export function ProfileEditor({ profile, onChange, onError }: Props) {
         </label>
       </fieldset>
 
+      </Fold>
+
+      <Fold id="branding" title={setT('branding')} flat>
       <fieldset className={styles.group}>
         <legend>{setT('branding')}</legend>
         <div className={styles.slots}>
@@ -277,6 +284,7 @@ export function ProfileEditor({ profile, onChange, onError }: Props) {
           <textarea className={controls.textarea} rows={3} value={profile.defaultTerms ?? ''} onChange={(e) => onChange({ defaultTerms: e.target.value })} placeholder={setT('profileTermsPh')} />
         </label>
       </fieldset>
+      </Fold>
     </div>
   );
 }
