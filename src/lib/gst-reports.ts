@@ -1251,7 +1251,8 @@ export function buildGstr1(invoices: InvoiceRecord[], opts: BuildOptions, issues
         if (d.isNote) cdnur.push({ ...row, noteType: d.noteType, unregType: 'B2CL' });
         else b2cl.push(row);
       }
-      if (!d.isNote) {
+      // Only when the document really is in B2CL: an all nil / exempt one (a Bill of Supply) is in Table 8 only.
+      if (!d.isNote && items.length > 0) {
         issues.push({
           id: `B2CL_REVIEW:${d.rec.id}`,
           severity: 'warning',
@@ -1718,7 +1719,8 @@ export function buildGstr3b(
     }
     for (const l of d.lines) {
       const s = d.sign;
-      if (d.rcm && !d.zeroRated) {
+      // A nil / exempt line on a reverse-charge invoice is in GSTR-1 Table 8, so it is 3.1(c) here too.
+      if (d.rcm && !d.zeroRated && !isNilLine(l)) {
         outwardRcmTaxable = round2(outwardRcmTaxable + s * l.taxable);
         continue;
       }
@@ -1794,17 +1796,16 @@ export function buildGstr3b(
     };
     if (p.importType === 'GOODS') {
       // IGST paid at customs on the Bill of Entry: no 3.1 liability, ITC in 4A(1).
-      if (tax > 0) claim(impGoods);
+      // A supplier note on an import (negative row, purchase-returns-gst.ts) reduces 4A(1) like any other note.
+      if (tax !== 0) claim(impGoods);
     } else if (p.importType === 'SERVICES') {
-      // Import of services is always reverse charge: liability in 3.1(d), ITC in 4A(2).
+      // Import of services is always reverse charge: liability in 3.1(d), ITC in 4A(2). `add` carries the cess too.
       rcm.taxable = round2(rcm.taxable + p.taxable);
       add(rcm, p);
-      rcm.cess = round2(rcm.cess + (p.cess ?? 0));
       claim(impServices);
     } else if (p.reverseCharge) {
       rcm.taxable = round2(rcm.taxable + p.taxable);
       add(rcm, p);
-      rcm.cess = round2(rcm.cess + (p.cess ?? 0));
       claim(availRcm);
     } else if (tax === 0) {
       // Salaries, taxes and other non-supplies are not inward supplies at all: never in Table 5.
