@@ -64,6 +64,8 @@ export interface TallyBooksSource {
   /** Additive (7P): raw `payroll_runs` / `payroll_payments` rows for `tally-payroll.ts` (only when the user may see payroll). */
   payrollRuns?: unknown[];
   payrollPayments?: unknown[];
+  /** Loop 10: `doc_links` rows: live credit notes lower the cash due before the customer's TDS is posted (as in the ledger). */
+  links?: Array<{ from_id: string; to_id: string; relation: string }>;
 }
 
 /** Ledger names the document export already uses (same names, so Tally sees one ledger each). */
@@ -411,6 +413,7 @@ export function loadTallyBooksSource(today: string): TallyBooksSource {
     // 7P: payroll is confidential (owner-only `payroll.view`), so it joins the export only for those who may see it.
     payrollRuns: safe(() => (can('payroll.view') ? getTable<unknown>('payroll_runs') : undefined)),
     payrollPayments: safe(() => (can('payroll.view') ? getTable<unknown>('payroll_payments') : undefined)),
+    links: safe(() => getTable<{ from_id: string; to_id: string; relation: string }>('doc_links')),
     today,
   };
 }

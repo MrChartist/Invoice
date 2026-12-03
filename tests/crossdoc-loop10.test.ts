@@ -95,6 +95,20 @@ test('an invoice with a live credit / debit note cannot be cancelled (its GST wo
   assert.equal(docs.reinstateDocument(reload(cn.id)).status, 'Sent');
 });
 
+test('Tally XML: the customer TDS is posted on the receipt that clears total - credit notes - TDS, as in the ledger', async () => {
+  const { buildTallyModel } = await import('../src/lib/tally-xml.ts');
+  const inv = saved({ tds_enabled: true, tds_rate: 10 });
+  assert.equal(inv.tds_amount, 100);
+  const cn = { ...saved({ id: 'c1', doc_type: 'CREDIT_NOTE', invoice_number: 'CRN/FY26-27/0001', items: [{ id: 'l1', name: 'Widget', quantity: 0.5, rate: 1000, tax_rate: 18 }], tds_enabled: true, tds_rate: 10 }) };
+  const pay = { id: 'p1', invoice_id: 'i1', amount: 490, method: 'UPI', date: '2026-10-20' };
+  const links = [{ from_id: 'i1', to_id: 'c1', relation: 'credit_note' }];
+  const { vouchers } = buildTallyModel({ invoices: [inv, cn], payments: [pay] as never, clients: [], items: [], purchases: [], vendors: [], books: { links } }, { companyName: 'Co' });
+  const r = vouchers.find((x) => x.type === 'Receipt')!;
+  const amt = (ledger: string) => r.entries.filter((e) => e.ledger === ledger).reduce((s, e) => s + (e.side === 'Cr' ? e.paise : -e.paise), 0);
+  assert.equal(amt('TDS Receivable'), -10000);
+  assert.equal(amt('Acme'), 59000);
+});
+
 test('receipt voucher: the TDS stamp follows the same rule as the ledger (credit notes lower the cash due)', async () => {
   const { stampVoucherTds } = await import('../src/lib/bill-allocation.ts');
   const inv = { id: 'i1', total: 1180, tds_amount: 100 } as never;
