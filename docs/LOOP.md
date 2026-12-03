@@ -130,6 +130,20 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   Done as PERF-9 (`docs/qa/performance.md`): core 3,293.4 → 3,265.6 kB (−27.8; preload lists skip files the importer
   already loads statically), `lazy-leaves-ui` 28.0 → 22.4 kB (shared leaves only). First paint, entry, Hindi unchanged.
 - [ ] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
+  - [x] `crossdoc` (5 P1): negative other charges posted signed; customer TDS booked on the receipt that clears an
+    invoice after a part credit note (ledger, receipt stamp, Tally XML); cancel refused while a live credit / debit note
+    hangs on the invoice; debit-note rates before GST. `tests/crossdoc-loop10.test.ts`. CA: XD1–XD3.
+  - [x] `money` (6 P1): money on a since-cancelled bill held on account; GST-free advances apply to a Bill of Supply;
+    receipt "balance after" nets credit notes; recycle-bin restore cannot reuse an advance; converted proformas not
+    chased twice; delete refused while a live note is linked. `tests/loop10-money-2b.test.ts`. CA: XD4–XD5.
+  - [x] `exports` (2 P1 + 3 P2): 3B-vs-books recon nets supplier-note ITC; GSTR-1A B2CS cess; Table 12 UQC aliases;
+    value-only credit notes carry no HSN quantity; `NOTE_ON_CANCELLED` error. `tests/exports-loop10b.test.ts`. CA: XD6–XD11.
+  - Carry-over to the next batch (P2): write-off row on a cancelled bill still credits the party in books; Books "Net
+    GST payable" ignores supplier notes (needs a net figure beside the gross one 9C reads); GSTR-9 HSN keeps its own
+    `toUqc`; interest / late fees count draft credit notes (`creditNotesFor`); interest runs on bills marked Paid with
+    no payment rows; `collections.receiptsByParty` should use `movedNoCash`; realised rate settable on a write-off row;
+    3B Table 5 NONGST row always 0; zero-tax RCM purchase in 3.1(d); e-Way doc type for a debit note; BulkCollectDialog
+    balance without credit notes (display); "Add client" label (regional packs key on the English text).
 - [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
 - [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
   user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain

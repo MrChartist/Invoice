@@ -54,8 +54,8 @@ Items marked ★ are the ones beta testers' figures are most likely to depend on
 | 19. Freight forwarders, customs brokers, courier and warehouses (Round 19, planned) | LG1–LG44 | 44 | 13 |
 | 21. Petrol pumps, CNG stations and LPG distributors (Round 21, planned) | FU1–FU30 | 30 | 9 |
 | 22. Solar rooftop installers, EPC contractors and solar-pump vendors (Round 22, planned) | SO1–SO36 | 36 | 14 |
-| QA loop 10 (batch 2b, `crossdoc`) | XD1–XD3 | 3 | 0 |
-| **Total** | | **809** | **207** |
+| QA loop 10 (batch 2b, `crossdoc`, `money`, `exports`) | XD1–XD11 | 11 | 0 |
+| **Total** | | **817** | **207** |
 
 ---
 
@@ -1548,13 +1548,21 @@ is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/
 
 `SO` ids are counted once here. The ★ items (SO1, SO2, SO3, SO4, SO5, SO6, SO7, SO8, SO9, SO15, SO19, SO23, SO24, SO28) change what a document prints or a return reports.
 
-### QA loop 10 (batch 2b, `crossdoc`)
+### QA loop 10 (batch 2b, `crossdoc`, `money`, `exports`)
 
 | Id | Question | App default now | Where | Effective | Source |
 |---|---|---|---|---|---|
 | XD1 | After a part credit note on an invoice with customer TDS, should the TDS the customer is expected to withhold shrink with the credit (the note carries its own `tds_amount`)? | Full invoice TDS expected; ledger and Tally follow Receivables | `amount-due.ts`, `ledger/postings.ts` `tdsSettlements` | - | Developers' reading |
 | XD2 | Taxable freight / other charges (`charges_taxable`) on an invoice whose goods carry cess: cess on the freight too? And on a tax-inclusive invoice, is the freight inclusive as well? | No cess on freight; freight always before tax | `invoice-calc.ts` | - | - |
 | XD3 | "TDS on total" (`tds_on_taxable: false`): should the TDS base leave out TCS collected on the same invoice? | Base includes TCS | `invoice-calc.ts` | - | - |
+| XD4 | A GST-paid advance adjusted against a Bill of Supply (Table 11B, refund of the tax paid on the advance): allowed? | Refused, with a message pointing to the CA | `advances.ts` | - | Developers' reading |
+| XD5 | Gift-voucher, security-deposit and exchange rows on a bill later cancelled: held on account for the party (as the books keep them credited). Right? | Held on account | `receivables.ts` | - | Developers' reading |
+| XD6 | Non-GST lines (`sv.exempt: 'NON_GST'`) in the GSTR-1 HSN summary (Table 12): include or leave out? | Included | `gst-reports.ts` | - | - |
+| XD7 | A debit note for a price increase only: should it add HSN quantity in Table 12? | Adds quantity | `gst-reports.ts` | - | - |
+| XD8 | e-Way bill for a credit note with goods returned: outward sub-type 8 with document type CNT, or inward "Sales Return" (7)? | Outward, sub-type 8, CNT | `eway.ts` | - | - |
+| XD9 | e-Invoice for EXPWOP / SEZWOP: GstRt 0, or the nominal rate with zero tax? | GstRt 0 | `einvoice.ts` | - | - |
+| XD10 | `IgstOnIntra` on an SEZ supply in the seller's own State: always Y? | As built | `einvoice.ts` | - | - |
+| XD11 | GSTR-3B JSON `itc_inelg` RUL / OTH mapping against the current 4D(1) / 4D(2) wording. | As built | `gstr3b-json` | - | - |
 
 ## Answers log
 
