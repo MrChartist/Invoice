@@ -133,4 +133,10 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain
   names, first run and next steps, empty states, editor default vs advanced fields; becomes its own lanes (own files,
   old URLs redirect, help topics kept, nav shell must not grow) ahead of batch 3, whose `ui` lane it absorbs.
+  Plan and owner decisions: [`prd/ux-arrangement.md`](prd/ux-arrangement.md). Lanes (exclusive files there):
+  - [ ] UX-L5 first run, checklist, dashboard start (6 cards + search) · [ ] UX-L6 editor default vs advanced
+  - [ ] UX-L4 Settings regroup (old tab ids redirect) · [ ] UX-L3 tab rule (5 + More, one TabStrip)
+  - [ ] UX-L1 nav model, visibility fix, renames, Tidy-my-menu, no-GSTIN rule (after `perf`; first paint ≤ 0)
+  - [ ] UX-L2 phone bottom bar + lazy More sheet (after L1) · [ ] UX-L7 headers + empty states (after L3)
+  - [ ] UX-L8 words: Ctrl+K titles + synonyms, help titles, glossary (after L1)
 - [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
