@@ -85,6 +85,7 @@ import type { GlossaryId } from '../lib/help/glossary';
 import { printWhenReady } from '../lib/print-fonts';
 import { SelectField } from '../components/ui/SelectField';
 
+import { lutIssues } from '../lib/trade/lut-register'; // R22-P: static, the chunk already loads it (no namespace object).
 const TURNOVER_KEY = 'mrchartist_inv_gstr1_turnover';
 // Same table as `EINVOICE_META_TABLE` in einvoice.ts — read directly so the e-invoice builder stays out of this chunk.
 const EINVOICE_META_TABLE = 'einvoice_meta';
@@ -281,7 +282,7 @@ export function GstReports() {
     const docs = invoices.filter((i) => (i.supply_type === 'EXPORT_LUT' || i.supply_type === 'SEZ_WITHOUT_PAYMENT') && (i.issue_date ?? '') >= from && (i.issue_date ?? '').slice(0, 10) <= to && (!gstin || (i.sender?.companyGstin ?? '').toUpperCase() === gstin));
     let live = true;
     if (!docs.length) setLutFindings((x) => (x.length ? [] : x));
-    else import('../lib/trade/lut-register').then((m) => live && setLutFindings(m.lutIssues(docs, getTable<LutRow>('lut_register'))), () => undefined);
+    else void Promise.resolve().then(() => live && setLutFindings(lutIssues(docs, getTable<LutRow>('lut_register'))), () => undefined);
     return () => {
       live = false;
     };

@@ -22,6 +22,7 @@ import { errText, libMsg } from '../../i18n/lib-msg';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
 
+import { requestSupplierPayment } from '../../lib/purchase-approvals'; // R22-P: static, the chunk already loads it (no namespace object).
 export interface PurchasePaymentModalProps {
   /** Id of the bill; the latest copy is read from storage on every change. */
   purchaseId: string | null;
@@ -67,9 +68,9 @@ function PaymentBody({ purchaseId, onClose, onChanged }: PurchasePaymentModalPro
     const problem = validatePayment(bill, amount, date, tds);
     if (problem) return setError(libMsg(problem));
     if (held) {
-      void import('../../lib/purchase-approvals')
-        .then((m) => {
-          m.requestSupplierPayment({ purchaseId, amount, date, method, reference, bankAccountId: bankAccountId || undefined, tdsAmount: tds });
+      void Promise.resolve()
+        .then(() => {
+          requestSupplierPayment({ purchaseId, amount, date, method, reference, bankAccountId: bankAccountId || undefined, tdsAmount: tds });
           onChanged(capT('payHeld'));
           onClose();
         })

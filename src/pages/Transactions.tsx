@@ -71,6 +71,7 @@ import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
 
 // QA10: release a retail bill's exchange receipts / finance DO on delete or cancel, even before any retail screen opened.
+import { liveRemovalIssues } from '../lib/stock-timeline'; // R22-P: static, the chunk already loads it (no namespace object).
 ensureRetailHooks();
 
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
@@ -340,7 +341,6 @@ export function Transactions() {
     // document resold its serials, and ask when later documents used its quantities.
     const notes = docs.filter((d) => d.doc_type === 'CREDIT_NOTE' && d.status !== 'Draft' && d.status !== 'Cancelled');
     if (notes.length) {
-      const { liveRemovalIssues } = await import('../lib/stock-timeline');
       for (const n of notes) {
         const issues = liveRemovalIssues({ refType: 'invoice', refId: n.id });
         if (issues.errors.length) return notify(`${n.invoice_number}: ${issues.errors[0]}`, 'error');

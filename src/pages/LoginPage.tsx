@@ -25,6 +25,7 @@ import controls from '../styles/controls.module.css';
 import styles from './LoginPage.module.css';
 import { SelectField } from '../components/ui/SelectField';
 
+import { eraseOtherCompanies } from '../lib/companies'; // R22-P: static, the chunk already loads it (no namespace object).
 interface LoginPageProps {
   onSuccess: () => void;
 }
@@ -137,7 +138,7 @@ export function LoginPage({ onSuccess }: LoginPageProps) {
     if (!isResetPhrase(phrase)) return setError(t('login.errPhrase'));
     if (!resetAllData(phrase, { ownerName })) return setError(t('login.errOwnerName'));
     // Also drop the undo copy, backup key and folder link kept in IndexedDB (security: no way back to the old data).
-    const [{ forgetDeviceData }, { eraseOtherCompanies }] = await Promise.all([import('../lib/auto-backup'), import('../lib/companies')]);
+    const { forgetDeviceData } = await import('../lib/auto-backup');
     await forgetDeviceData();
     await eraseOtherCompanies(companies); // other companies' databases on this device (6.20)
     // Fresh start: commit the erase of the data tables to IndexedDB, then reload so every module re-reads empty storage.

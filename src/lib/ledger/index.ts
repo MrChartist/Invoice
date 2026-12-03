@@ -3,21 +3,13 @@
  * never import this from the app shell (bundle budget).
  */
 
-import type { Client } from '../../types/invoice';
-import { loadBooksData, toIsoDate, type BooksData } from '../books';
-import { loadChallans } from '../tds-payables';
-import { loadOpeningBills } from '../opening-bills';
-import { getTable } from '../storage';
+import { toIsoDate } from '../books';
 import { chartOf, loadUserAccounts } from './accounts';
-import { loadAssets } from './assets';
 import { loadBooksBegin, loadOpenings } from './openings';
-import { buildLedger, type Ledger, type LedgerInput } from './postings';
-import { dayBefore, type OpeningsInput } from './postings-openings';
+import { dayBefore } from './postings-openings';
 import { loadVouchers, type ManualVoucher } from './vouchers';
 import { loadSettings, loadPositions, type StockPosition } from '../inventory';
 import { effectiveMode, loadClosingStockConfig, netOfStockJournals, netOfStockOpening, stockJournalPostings, stockValuerFor, type StockJournalPosting, type StockValuer } from './closing-stock';
-import { loadPayrollPayments, loadRuns } from '../payroll/records';
-import { loadBranches } from '../branch';
 
 export * from './accounts';
 export * from './assets';
@@ -33,29 +25,9 @@ export * from './reports';
 export * from './voucher-variants';
 export * from './vouchers';
 
-/** Everything the ledger needs, read from storage (fail-soft: empty tables give an empty ledger). */
-export function loadLedgerInput(books: BooksData = loadBooksData(), today: string = toIsoDate(new Date())): LedgerInput & OpeningsInput {
-  return {
-    ...books,
-    userAccounts: loadUserAccounts(),
-    manual: loadVouchers(),
-    assets: loadAssets(),
-    today,
-    challans: loadChallans(),
-    // WP-1 openings
-    ledgerOpenings: loadOpenings(),
-    openingBills: loadOpeningBills(),
-    booksBegin: loadBooksBegin(today),
-    clients: getTable<Client>('clients'),
-    payrollRuns: loadRuns(),
-    payrollPayments: loadPayrollPayments(),
-    branches: loadBranches(), // WP-9: lets the reports narrow to a branch (`branch-books.ts`)
-  };
-}
-
-export function loadLedger(): Ledger {
-  return buildLedger(loadLedgerInput());
-}
+// R22-P: the two loaders live in `./load`, so a lazy reader (tally-tds) can import them without this barrel's
+// namespace object (every ledger export kept alive by one dynamic import).
+export { loadLedger, loadLedgerInput } from './load';
 
 /** Stock positions from storage (inventory engine, company costing method) — read only. */
 export function loadStockPositions(): StockPosition[] {

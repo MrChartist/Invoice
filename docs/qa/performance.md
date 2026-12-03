@@ -655,3 +655,37 @@ Measured and rejected:
 Checks on the merged tree: `tsc -b`, `eslint .` (0 errors), 4,314 / 4,314 tests, `gen-precache` + `check-whats-new` +
 `check-bundle-size`, `verify-offline` (all passed), e2e smoke (all passed). A Hindi walk of the production build passed:
 13 routes (`f544d3f` + PERF-7), the B2CL glossary popover, Help and What's new all in Devanagari, no CSP violations or page errors.
+
+### PERF-8 core-precache reclaim (2026-12-03, R22-P)
+
+Round 22 needs 29 kB of core (`docs/prd/round-22.md` §5), and the measured room on `4a24f8b` (master `602da61` + the
+completion loop) was 26.7 kB, so R22-P ran with a target of at least −2.3 kB. PERF-7's levers (React / router as entry
+bindings, short preload lists) were not touched, and neither was the rule-source side table PERF-7 rejected. The lever
+is the one PERF-7 left as the next candidate: **namespace objects of mixed static + dynamic imports**. Every column was
+built with `npm run build` (`gen-precache`) + `check-bundle-size` in the same checkout, cumulative.
+
+| # | Change | Core (gz kB) | Saved | First paint | Entry | `lazy-leaves` |
+|---|---|---|---|---|---|---|
+| 0 | base `4a24f8b` (measured) | 3,273.3 | - | 180.0 | 91.6 | 19.2 |
+| N1 | `ledger/load.ts`: `tally-tds` lazy-loads the two loaders, not the `ledger/index` barrel (a 210-name namespace object that kept every ledger export alive) | 3,272.7 | −0.6 | 179.9 | 91.6 | 19.2 |
+| N2 | lazy imports whose target the importing chunk already loads statically, made static (manpower payroll bridge in `MusterView` / `SiteForm`, `purchase-approvals`, `companies` on Login, `lut-register` on GST, `stock-timeline` on Transactions, the manpower / society demo profiles) | 3,267.3 | −5.4 | 179.7 | 91.3 | 17.5 |
+| | **total** | **3,267.3** | **−6.0** | **179.7 (−0.3)** | **91.3 (−0.3)** | 17.5 (−1.7) |
+
+Hindi pack 392.6 → 392.6, `lazy-leaves-ui` 27.7 → 27.6, initial files 4 → 4. Room for Round 22: **32.7 kB** (29 needed).
+
+1. **How a site qualifies (N2).** A scratch script maps each `import('./x')` in `src/` to its chunk via
+   `build-meta/chunks.json`, and the chunk's static import closure from `dist/`. A site is load-neutral when the target's
+   chunk is the importer's own chunk, in its static closure, or in first paint: the bytes are loaded already, so a static
+   import changes only when the module body runs (at the importer's load, not on the click). When every dynamic site of a
+   module is neutral, rolldown drops its namespace object, the `import()` / preload list at the call site goes, and the
+   modules that sat in `lazy-leaves` only for that `import()` move into their one importer's chunk (−1.7 kB there).
+2. **Kept lazy on purpose.** Pack code imported by a host stays `import()` even where the build happens to load it
+   already, because the pack gates test the source (`tests/mf-pack-gate.test.ts`, `tv-pack-gate.test.ts`,
+   `sv-deferred.test.ts`): `mf-jobcards` in `OutputDialog`, `tv-profile` in the wizard and Features, `sv-classes` in the
+   fee-plan form, `sv-tax` / `sv-settings` in Common credit. Measured: they add nothing once N2 is in (3,267.4 with them,
+   3,267.3 without). `boot-unavailable.ts` → `storage`, the palette destinations and `LeadTimeRow` (`React.lazy`, gated by
+   `mf-pack-gate`) are left too.
+3. **Left.** About 160 namespace objects remain (≈ 25 kB raw) because at least one `import()` of their module comes from
+   a chunk that does not load it yet; making those static would load code earlier, so each needs its own decision.
+
+Checks: `tsc -b`, `eslint .` (0 errors), 4,325 / 4,325 tests, `check-bundle-size`, `verify-offline`, e2e smoke (all passed).

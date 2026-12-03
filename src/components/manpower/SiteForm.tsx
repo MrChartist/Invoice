@@ -21,6 +21,7 @@ import { Field as F, RegimeChip, type Notify } from './mp-ui';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
+import { deployEmployee } from '../../lib/manpower/mp-payroll-io'; // R22-P: static, the chunk already loads it (no namespace object).
 const row = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', marginBottom: '0.75rem' } as const;
 
 export default function SiteForm({ site, sites, clients, entity, notify, onDone }: { site?: Site; sites: readonly Site[]; clients: readonly Client[]; entity: string; notify: Notify; onDone: () => void }) {
@@ -115,9 +116,8 @@ function DeployList({ site, notify }: { site: Site; notify: Notify }) {
   const [pick, setPick] = useState({ e: '', p: site.mp.posts[0]?.id ?? '' });
   const here = staff.filter((e) => e.cost_centre_id === site.id);
   const go = async (id: string, siteId: string, postId?: string) => {
-    const io = await import('../../lib/manpower/mp-payroll-io');
     try {
-      io.deployEmployee(id, siteId, postId);
+      deployEmployee(id, siteId, postId);
       setStaff(loadStaff());
     } catch (err) { notify((err as Error).message, 'error'); }
   };

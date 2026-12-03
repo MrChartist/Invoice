@@ -35,8 +35,10 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       Round 22 as the top row. Fix the `ROADMAP.md` status line (PENDING #15) and `BETA_GUIDE.md` §8.
 
 ### 2. Round 22: solar installers, EPC and KUSUM (`docs/prd/round-22.md`)
-- [ ] **R22-P** core reclaim, only if baseline room < 29 kB (PRD §4 R22-P, levers P1–P4, stop rule). Otherwise tick as
-      "not needed, room = N kB".
+- [x] **R22-P** done as PERF-8 (`docs/qa/performance.md`): core 3,273.3 → **3,267.3 kB (−6.0, target −2.3)**, room
+      **32.7 kB**; first paint 180.0 → 179.7, entry 91.6 → 91.3. Lever: namespace objects of mixed static + dynamic
+      imports (PERF-7's named next candidate): `ledger/load.ts` + load-neutral `import()` made static. Pack-gated
+      imports kept lazy (their tests read the source). Rule-source side table not retried (PERF-7 measured ≈ 0).
 - [ ] **R22-A1** profile card, packs, `solar_settings`, `so-registry`, `solar-rules.ts`, `f-solar` build group, desk shell,
       help topic, Ctrl+K titles, `tests/so-registry.test.ts`.
 - [ ] **R22-A2** jobs: `solar_jobs`, stages, pipeline view, CFA expected.
