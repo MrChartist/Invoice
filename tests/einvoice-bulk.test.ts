@@ -69,7 +69,7 @@ test('credit note in a bulk file gets its original invoice as the preceding docu
   assert.equal(res.included.length, 1);
   const p = res.payloads[0];
   assert.equal(p.DocDtls.Typ, 'CRN');
-  assert.deepEqual(p.PrecDocDtls, [{ InvNo: orig.invoice_number, InvDt: '18/06/2025' }]);
+  assert.deepEqual(p.RefDtls?.PrecDocDtls, [{ InvNo: orig.invoice_number, InvDt: '18/06/2025' }]);
 });
 
 test('bulkCandidates: period, tax docs only, preselects B2B without IRN', () => {

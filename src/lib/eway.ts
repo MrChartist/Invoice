@@ -170,13 +170,15 @@ export function buildEway(record: InvoiceRecord, options: EwayOptions = {}): Ewa
   const fromState = stateByCode(sender?.stateCode)?.code ?? gstinStateFrom;
   const fromAddr = splitAddress(options.shipFrom?.addr1 ?? sender?.companyAddress ?? '');
   const fromStateName = stateByCode(fromState)?.name;
-  let fromPlace = options.shipFrom?.place ?? guessLocality(sender?.companyAddress ?? '', fromStateName);
+  // The sender's own city / PIN fields win over guessing from the address (as in the e-Invoice JSON).
+  let fromPlace = options.shipFrom?.place ?? ((sender?.city ?? '').trim() || guessLocality(sender?.companyAddress ?? '', fromStateName));
   if (fromPlace.length < 3) {
     fromPlace = fromStateName ?? '';
     assumptions.push(issue('warning', 'FROM_PLACE_GUESS', 'Dispatch from', `Dispatch place guessed as "${fromPlace}"; put the city in the sender address.`));
   }
 
-  const isExport = ['99', '96'].includes((record.place_of_supply ?? '').trim());
+  // Same test as the e-Invoice JSON: an export by supply type counts even when the place of supply was left on a State.
+  const isExport = ['99', '96'].includes((record.place_of_supply ?? '').trim()) || record.supply_type === 'EXPORT_LUT' || record.supply_type === 'EXPORT_WITH_PAYMENT';
   const buyerGstin = isExport ? 'URP' : (client.gstin ?? '').trim().toUpperCase() || 'URP';
   const toGstinState = /^\d{2}/.test(buyerGstin) ? buyerGstin.slice(0, 2) : '';
   const clientState = stateByCode(client.state_code)?.code ?? stateByName(client.state)?.code ?? '';
@@ -187,8 +189,13 @@ export function buildEway(record: InvoiceRecord, options: EwayOptions = {}): Ewa
     : undefined;
   const shipTo = options.shipTo ?? savedShip;
   const toAddr = splitAddress(shipTo?.addr1 ?? client.address ?? '');
-  const actTo = shipTo?.stateCode ?? (isExport ? '99' : clientState || toState);
+  // `||`, not `??`: a saved ship-to without a State keeps an empty string, which would send state code 0.
+  const actTo = (shipTo?.stateCode ?? '').trim() || (isExport ? '99' : clientState || toState);
   const shipDiffers = !!(shipTo || options.shipFrom);
+  // Export: the bill-to State is 99 (Other Country) but the goods travel to the port / LCS of exit, which is the
+  // "ship to" (actual State and PIN). Without a ship-to address the portal has no Indian State to deliver to.
+  const portState = isExport && shipTo?.stateCode && !['96', '99'].includes(shipTo.stateCode) ? stateByCode(shipTo.stateCode)?.code : undefined;
+  if (isExport && !portState) assumptions.push(issue('warning', 'EWAY_EXPORT_PORT', 'Ship to', 'Export: give the port / airport of exit as the ship-to address (its State and PIN), verify with your CA.'));
 
   // Goods only — e-Way Bills do not apply to services.
   // QA8 T9: a pure-agent (Rule 33) reimbursement is not goods moved: out of itemList, its amount in other value.
@@ -253,15 +260,15 @@ export function buildEway(record: InvoiceRecord, options: EwayOptions = {}): Ewa
     fromAddr1: fromAddr.addr1,
     fromAddr2: fromAddr.addr2,
     fromPlace,
-    fromPincode: pinOf(options.shipFrom?.pin) || extractPin(sender?.companyAddress),
+    fromPincode: pinOf(options.shipFrom?.pin) || pinOf(sender?.pin) || extractPin(sender?.companyAddress),
     actFromStateCode: codeNum(options.shipFrom?.stateCode ?? fromState),
     fromStateCode: codeNum(gstinStateFrom || fromState),
     toGstin: buyerGstin,
     toTrdName: (client.company || client.name || '').trim(),
     toAddr1: toAddr.addr1,
     toAddr2: toAddr.addr2,
-    toPlace: (shipTo?.place ?? client.city ?? '').trim(),
-    toPincode: isExport ? 999999 : pinOf(shipTo?.pin) || pinOf(client.zip) || extractPin(client.address),
+    toPlace: ((shipTo?.place ?? '').trim() || (shipTo?.addr1 ? guessLocality(shipTo.addr1, stateByCode(actTo)?.name) : '') || (client.city ?? '').trim()).slice(0, 50),
+    toPincode: isExport ? (portState && pinOf(shipTo?.pin)) || 999999 : pinOf(shipTo?.pin) || pinOf(client.zip) || extractPin(client.address),
     actToStateCode: codeNum(actTo),
     toStateCode: codeNum(toState),
     totalValue: taxable,

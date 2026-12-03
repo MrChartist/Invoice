@@ -10,7 +10,7 @@ import { isNonGstFinancialNote } from './financial-note';
 import type { InvoiceRecord } from '../types/invoice';
 import { checkGstin } from './gstin';
 import { stateByCode } from './india-states';
-import { round2 } from './invoice-calc';
+import { isZeroRated, round2 } from './invoice-calc';
 import { inrValue } from './fx';
 import {
   DOC_NO_REGEX,
@@ -174,10 +174,11 @@ export function validateEInvoice(
   } else if (dKey > dayKey(now)) {
     out.push(issue('error', 'DOC_DATE_FUTURE', 'Document date', 'Invoice date is in the future; the IRP does not accept future-dated documents.'));
   }
-  if (doc.Typ !== 'INV' && !payload.PrecDocDtls?.length) {
+  const preceding = payload.RefDtls?.PrecDocDtls ?? [];
+  if (doc.Typ !== 'INV' && !preceding.length) {
     out.push(issue('warning', 'PRECEDING_DOC', 'Document', 'Credit/debit notes should reference the original invoice (number and date).'));
   }
-  for (const [i, p] of (payload.PrecDocDtls ?? []).entries()) {
+  for (const [i, p] of preceding.entries()) {
     if (!p.InvNo || nicDateKey(p.InvDt) === null) {
       out.push(issue('error', 'PRECEDING_FMT', `Preceding document ${i + 1}`, 'Original invoice needs a number and a dd/mm/yyyy date.'));
     }
@@ -367,7 +368,8 @@ export function validateEway(bill: EwayBill, record?: InvoiceRecord, opts: { now
   const ch71 = ewayChapterNote(bill.itemList.map((i) => String(i.hsnCode)), record?.issue_date); // R9 (RT-E2): chapter 71 needs no e-Way bill
   if (ch71) out.push(issue('warning', 'EWB_CH71', 'Items', ch71));
   // QA13 G5 (AG-C4, AG12): only nil / exempt goods — the same note as `ag-packing.ts` EXEMPT_EWAY_NOTE.
-  else if (bill.itemList.length > 0 && bill.itemList.every((i) => !(Number(i.igstRate) || Number(i.cgstRate) || Number(i.cessRate)))) out.push(issue('warning', 'EWB_EXEMPT', 'Items', 'e-Way bill may not be needed for exempt goods: verify with your CA (AG12).'));
+  // A zero-rated export / SEZ supply under LUT carries 0 % on every line but is not exempt: it still needs the e-Way bill.
+  else if (bill.itemList.length > 0 && bill.subSupplyType !== 3 && !isZeroRated(record?.supply_type) && bill.itemList.every((i) => !(Number(i.igstRate) || Number(i.cgstRate) || Number(i.cessRate)))) out.push(issue('warning', 'EWB_EXEMPT', 'Items', 'e-Way bill may not be needed for exempt goods: verify with your CA (AG12).'));
   else if (bill.totInvValue <= EWAY_THRESHOLD && bill.itemList.length > 0) {
     out.push(issue('warning', 'EWB_BELOW_THRESHOLD', 'Value', `Consignment value is ₹${bill.totInvValue.toLocaleString('en-IN')}, at or below the ₹50,000 threshold. An e-Way Bill is not mandatory for it (some states and goods differ).`));
   }
