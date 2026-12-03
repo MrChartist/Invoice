@@ -73,4 +73,25 @@ test('GSTR-9 Table 18: units master UQC (shared hsnLineQty); supplier notes net 
   assert.equal(row!.cgst, 63);
 });
 
+test('interest: a draft credit note does not reduce the balance; a bill marked Paid with no rows accrues nothing', async () => {
+  const { interestInputFor, computeInterest } = await import('../src/lib/interest.ts');
+  const cfg = { enabled: true, mode: 'annual' as const, rate: 18, grace_days: 0 };
+  const inv = bill({ due_date: '2026-10-20' } as Partial<InvoiceRecord>);
+  const cn = bill({ id: 'cn1', doc_type: 'CREDIT_NOTE', status: 'Draft', issue_date: '2026-10-10', total: 1180 } as Partial<InvoiceRecord>);
+  const links = [{ id: 'k', from_id: 'i1', to_id: 'cn1', relation: 'credit_note', created_at: '' }] as never;
+  const input = interestInputFor(inv, [], links, [inv, cn]);
+  assert.deepEqual(input.credits, []);
+  assert.ok(computeInterest(input, cfg, '2026-11-20').amount > 0);
+  const issued = interestInputFor(inv, [], links, [inv, { ...cn, status: 'Sent' }]);
+  assert.equal(computeInterest(issued, cfg, '2026-11-20').amount, 0);
+  // Paid status, no payment rows: the payment date is unknown, so nothing accrues (not 30 days to today).
+  const paid = computeInterest(interestInputFor({ ...inv, status: 'Paid' }, [], [], [inv]), cfg, '2026-11-20');
+  assert.equal(paid.amount, 0);
+  assert.equal(paid.settled, true);
+  // Paid with rows: accrues to the payment day as before.
+  const withRow = computeInterest(interestInputFor({ ...inv, status: 'Paid' }, [{ invoice_id: 'i1', amount: 1180, date: '2026-10-30' }], [], [inv]), cfg, '2026-11-20');
+  assert.ok(withRow.amount > 0);
+  assert.equal(withRow.accrued_to, '2026-10-30');
+});
+
 // @end
