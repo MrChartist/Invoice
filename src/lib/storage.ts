@@ -896,6 +896,8 @@ export async function eraseLockedDevice(): Promise<void> {
     s.clear();
   });
   await idbClear();
+  // The PIN and the registry go below: another company left on disk would open without them (6.20).
+  await (await import('./companies')).eraseOtherCompanies();
   const ls = store();
   if (ls) {
     const keys: string[] = [];

@@ -11,7 +11,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetStorage } from './helpers/shim.ts';
 import { fakeIdb, installFakeIdb } from './helpers/fake-idb.ts';
-import { flushStorage, initStorage, resetStorageBackend, setTable } from '../src/lib/storage.ts';
+import { eraseLockedDevice, flushStorage, initStorage, resetStorageBackend, setTable } from '../src/lib/storage.ts';
 import { resetIdbConnection } from '../src/lib/idb-kv.ts';
 import { COMPANY_REGISTRY_KEY, DEFAULT_COMPANY_ID, activeCompanyId, companyDbName, pinCompany, readRegistry, writeRegistry } from '../src/lib/company-registry.ts';
 import { createCompany, eraseOtherCompanies } from '../src/lib/companies.ts';
@@ -52,4 +52,24 @@ test('forgot-PIN reset in a tab pinned to company B deletes the main company, no
   await eraseOtherCompanies(reg);
   assert.equal(fakeIdb.dbs.has(companyDbName(DEFAULT_COMPANY_ID)), false, 'the main company is erased');
   assert.equal(fakeIdb.dbs.has(companyDbName(b.id)), true, 'the open company is wiped by the reset itself');
+});
+
+/*
+ * The vault unlock screen comes before the PIN gate. "Forgot the passphrase? Erase this device" removes the PIN and
+ * the company registry; a company left on disk would then open without any PIN (the main one becomes active again).
+ */
+test('"Erase this device" on a vault-locked company B also erases the other companies', async () => {
+  await initStorage({ timeoutMs: 500 });
+  setTable('clients', [{ id: 'main' }]);
+  const b = createCompany('B Co');
+  open(b.id);
+  await reboot();
+  setTable('clients', [{ id: 'b' }]);
+  await flushStorage();
+  localStorage.setItem('mrchartist_inv_auth', '{"hash":"x"}');
+
+  await eraseLockedDevice();
+  assert.equal(localStorage.getItem('mrchartist_inv_auth'), null);
+  assert.equal(localStorage.getItem(COMPANY_REGISTRY_KEY), null);
+  assert.equal(fakeIdb.dbs.has(companyDbName(DEFAULT_COMPANY_ID)), false, 'the main company does not survive without its PIN');
 });
