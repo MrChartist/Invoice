@@ -118,6 +118,9 @@ export interface AdvanceInput {
   booking?: Pick<AdvanceRecord, 'booking_id' | 'pass_through'>;
   /** R19-C2: the job of a duty deposit (kept on edit). */
   lg?: AdvanceRecord['lg'];
+  /** R22-B1: tax only this part of the amount (a solar contract's service share); the job tag. */
+  share?: number;
+  so?: AdvanceRecord['so'];
 }
 
 export function validateAdvance(input: AdvanceInput, today: string = todayIso()): string[] {
@@ -179,6 +182,9 @@ const ctxPayments = (c: Ctx) => c.payments ?? localDb.payments.getAll();
 const ctxInvoices = (c: Ctx) => c.invoices ?? localDb.invoices.getAll();
 
 /** Add or edit an advance. Once anything was adjusted or refunded, the voucher is frozen. */
+/** R22-B1: an advance taxed on a share only keeps the share (readers report the taxable part of that share). */
+const shareTax = (t: AdvanceRecord['tax'], amount: number, share?: number): AdvanceRecord['tax'] => (share && share < 1 ? { ...t, share, taxable: round2(amount * share - (t.igst + t.cgst + t.sgst)) } : t);
+
 export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
   requireAccess('payment.record');
   const errors = validateAdvance(input, ctx.today);
@@ -218,7 +224,8 @@ export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
     ...(input.booking ?? (prev?.booking_id || prev?.pass_through ? { booking_id: prev.booking_id, pass_through: prev.pass_through } : {})),
     ...(input.lg ?? prev?.lg ? { lg: input.lg ?? prev?.lg } : {}),
-    tax: computeAdvanceTax({ amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }),
+    ...(input.so ?? prev?.so ? { so: input.so ?? prev?.so } : {}),
+    tax: shareTax(computeAdvanceTax({ amount: input.share ? round2(amount * input.share) : amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }), amount, input.share),
     sender,
     refunds: prev?.refunds ?? [],
     created_at: prev?.created_at ?? nowIso,

@@ -47,7 +47,9 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
 - [x] **R22-A3/A4** `cfaFor` + `kitKwp`, quote view + "Make quotation" (`so-issue-io.ts`), `soSplit` / `applyContract`,
       editor `SolarContractPanel`, e-Way note, `SolarSplit` paper part; tests so-cfa, so-split, so-eway (4,353 green).
       Cuts 1 + 2 taken (demo rows, quotation print block). Core 3,276.0 → 3,283.7 kB; room 11.3 < 15 → C, D move.
-- [ ] **R22-B** job bill (`saveMany`) + advances, subsidy and loan tracker, money pipeline + bell gate, DISCOM fees.
+- [x] **R22-B** job bill (`saveMany`) + advances, subsidy and loan tracker, money pipeline + bell gate, DISCOM fees.
+      Done: `billJob` / `receiveJobAdvance` (GST on the service share, `AdvanceTax.share`), Money + Subsidy views; cuts 1 + 2
+      taken (bell, DISCOM fees). Core 3,283.7 → 3,289.3 kB (+5.6, cap 7); tests so-bill, so-subsidy; 4,361 green.
 - [x] BLOCKED (moved to Round 23 by the PRD stop rule, room 11.3 kB < 15) **R22-C** installation record, handover pack print, 5-year CMC, CMC provision (off by default).
 - [x] BLOCKED (moved to Round 23, room < 22) **R22-D** C&I EPC 70:30 on RA bills, KUSUM work orders + batch bills, statutory list, job profit
       (whole D moves out if room < 22 kB after C).

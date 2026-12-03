@@ -70,3 +70,34 @@ sentence with the notification of the split row's date.
 **Bundle.** Core 3,276.0 → 3,283.7 kB (+7.7; whole A +16.4 against its 8 kB cap, as the calibration warned). Room after
 A = 3,300 − 3,283.7 − 5 (lead reserve) = **11.3 kB < 15**: by the PRD's stop rule (§2) **C and D move to Round 23**;
 Round 22 ships A + B. First paint 179.8 kB, Hindi pack 395.6 / 400, lazy-leaves-ui unchanged.
+
+## R22-B: money (job bill, advances, subsidy and loan, pipeline)
+
+**Job bill (B1).** "Bill job" on the Money view (`so-issue-io.ts` `billJob`): one tax invoice for the job with the two
+contract lines and `so = { job_id, split, lines }` through ONE `localDb.invoices.saveMany` write, then the job's open
+advances (oldest first) are adjusted against it by the existing `advance_id` rows (`applyAdvance`). Billed state stays
+derived: cancelling the bill frees the job.
+
+**Advances (B1).** `receiveJobAdvance` saves an ordinary receipt voucher (`ADV`) with `so.job_id` and `share` = the
+service share of the split row (0.3): GST is worked out on that share only at its rate (`soAdvanceTax`, N 66/2017, SO8).
+Platform change (additive): `AdvanceInput.share` / `AdvanceTax.share`; `advanceMovements` reports the taxable value of
+the share, so GSTR-1 11A / 11B and GSTR-3B carry only the service share (`tests/so-bill.test.ts`). Advances without a
+share are unchanged.
+
+**Milestones (B1).** `milestonesDue(job, plan, contract, received)`: the plan's milestones by position wait for no stage
+(booking), `material`, `commissioned`; due now = contract × Σ % reached less received (shown on the Money view).
+
+**Subsidy and loan (B2).** View `subsidy` (`subsidyRow`): CFA expected, expected by = inspection + 15 days (R7), e-token
+and credited amounts with their dates (typed, saved on the job with a Save button), "Waiting for subsidy" vs overdue when
+`collect_after_subsidy` is on, the collect note once credited, the loan case (nothing to collect, SO31), e-token mismatch.
+No GST event.
+
+**Pipeline (B3).** View `money`: ₹ by bucket (booked, installed not billed, billed not paid, waiting for subsidy,
+inspection pending beyond the `stuck_days.inspection` setting, net meter pending) and a CSV of the jobs.
+
+**Cuts and deviations.** B cut 1 (bell notices; the list stays on the views) and B cut 2 (DISCOM fee lines and the net
+meter switch) taken. The serial annexure on the job bill waits for C1 serials (moved to Round 23). The collect-after-
+subsidy reminder is a note on the Subsidy view, not a row in the follow-ups queue, and the waiting / overdue split lives
+on the solar views (the receivables ageing screen is unchanged).
+
+**Bundle.** Core 3,283.7 → 3,289.3 kB (+5.6, cap 7). First paint 179.7 kB, Hindi pack 396.0 / 400.

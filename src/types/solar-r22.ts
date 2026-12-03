@@ -168,6 +168,13 @@ declare module '../lib/localDb' {
   }
 }
 
+declare module './advances' {
+  interface AdvanceRecord {
+    /** B1: the solar job this advance is for (tax on the service share only, `tax.share`). */
+    so?: { job_id: string; milestone?: string };
+  }
+}
+
 declare module '../lib/inventory' {
   interface StockItem {
     /** A3: a solar component. */

@@ -400,6 +400,8 @@ export const PACK_TABS: readonly PackTab[] = [
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar', labelKey: 'r22.solar' },
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=jobs', labelKey: 'r22.solar.jobs' },
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=quote', labelKey: 'r22.solar.quote' },
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=money', labelKey: 'r22.solar.money' },
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=subsidy', labelKey: 'r22.solar.subsidy' },
 ];
 
 /**

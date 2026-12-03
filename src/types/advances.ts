@@ -21,6 +21,8 @@ export interface AdvanceTax {
   igst: number;
   cgst: number;
   sgst: number;
+  /** R22-B1: the part of the gross the rate applies to (a solar contract's service share, 0.3); absent = all of it. */
+  share?: number;
 }
 
 export interface AdvanceRefund {
