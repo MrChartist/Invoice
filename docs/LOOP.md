@@ -53,8 +53,9 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
 - [x] BLOCKED (moved to Round 23 by the PRD stop rule, room 11.3 kB < 15) **R22-C** installation record, handover pack print, 5-year CMC, CMC provision (off by default).
 - [x] BLOCKED (moved to Round 23, room < 22) **R22-D** C&I EPC 70:30 on RA bills, KUSUM work orders + batch bills, statutory list, job profit
       (whole D moves out if room < 22 kB after C).
-- [ ] Round 22 close-out: e2e steps (PRD §7) in `tests/e2e/smoke.mjs`, `npm run test:e2e`, `npm run verify:offline`,
-      `WHATS_NEW` entry + `package.json` minor bump, `CA_REVIEW.md` §22 (SO1–SO36), `ROADMAP.md`.
+- [x] Round 22 close-out: e2e steps (PRD §7, A + B; C / D steps move with their packages) in `tests/e2e/smoke.mjs`:
+      839 checks pass (9 solar); `verify:offline` passes; `WHATS_NEW` 3.3.0 + `package.json` 3.3.0; `CA_REVIEW.md` §22
+      built / moved note; `ROADMAP.md` status. Core 3,289.2 kB, first paint 179.7, Hindi pack 396.0.
 
 ### 3. QA round on Round 22
 - [ ] Audit Round 22 the way QA round 25 audited fuel (`docs/prd/qa-round-25.md` shape): money twice / never, GST split,
