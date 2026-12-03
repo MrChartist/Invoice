@@ -706,6 +706,9 @@ export function buildDebitNote(
     due_date: addDays(ctx.today, ctx.dueDays),
     status: 'Draft',
     items,
+    // Loop 10: the rates typed for a debit note are before GST (the dialog shows their sum as the taxable value),
+    // whatever pricing the original invoice used.
+    price_includes_tax: false,
     client: { ...invoice.client },
     sender: invoice.sender ? { ...invoice.sender } : null,
     discount_type: 'PERCENT',

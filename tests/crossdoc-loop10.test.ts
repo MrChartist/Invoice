@@ -109,6 +109,16 @@ test('Tally XML: the customer TDS is posted on the receipt that clears total - c
   assert.equal(amt('Acme'), 59000);
 });
 
+test('debit note against a tax-inclusive invoice: the rate typed is the taxable rate the dialog shows', async () => {
+  const { buildDebitNote } = await import('../src/lib/documents.ts');
+  const inv = saved({ price_includes_tax: true, items: [{ id: 'l1', name: 'Widget', quantity: 1, rate: 1180, tax_rate: 18 }] });
+  assert.equal(inv.taxable_value, 1000);
+  const dn = buildDebitNote(inv, { lines: [{ name: 'Rate revision', quantity: 1, rate: 100, tax_rate: 18 }], reason: 'Rate revision' }, { id: 'd1', invoice_number: 'DBN/FY26-27/0001', today: '2026-10-20', dueDays: 14 });
+  assert.equal(dn.taxable_value, 100);
+  assert.equal(dn.tax_amount, 18);
+  assert.equal(dn.total, 118);
+});
+
 test('receipt voucher: the TDS stamp follows the same rule as the ledger (credit notes lower the cash due)', async () => {
   const { stampVoucherTds } = await import('../src/lib/bill-allocation.ts');
   const inv = { id: 'i1', total: 1180, tds_amount: 100 } as never;
