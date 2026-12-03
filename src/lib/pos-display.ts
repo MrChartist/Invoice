@@ -8,7 +8,7 @@
  * Pure: message builders and a validating reader (the display trusts nothing it receives).
  */
 import type { InvoiceRecord } from '../types/invoice';
-import { num, round2 } from './invoice-calc';
+import { lineNetAmount, num, round2 } from './invoice-calc';
 
 export const DISPLAY_CHANNEL = 'mrchartist-pos-display';
 export const DISPLAY_PATH = '/pos-display';
@@ -42,7 +42,7 @@ export function billMessage(rec: BillLike, upi?: { link: string | null; amount: 
     qty: num(i.quantity),
     unit: text(i.unit, 8),
     rate: money(i.rate),
-    amount: round2(num(i.quantity) * num(i.rate) * (1 - num(i.discount_percent) / 100)),
+    amount: lineNetAmount(i),
   }));
   return {
     v: 1,
