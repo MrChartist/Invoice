@@ -25,6 +25,12 @@ interface Props {
   works?: ReactNode;
 }
 
+/** The number cell's label per document (Rule 49 bill of supply / Rule 55 challan carry their own serial, not an invoice no.). */
+const NO_LABEL: Partial<Record<InvoiceRecord['doc_type'], string>> = {
+  QUOTATION: 'Quotation No.', SALES_ORDER: 'Order No.', CREDIT_NOTE: 'Credit Note No.', DEBIT_NOTE: 'Debit Note No.',
+  BILL_OF_SUPPLY: 'Bill No.', DELIVERY_CHALLAN: 'Challan No.', PROFORMA: 'Proforma No.',
+};
+
 function Cell({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn(styles.gCell, className)}>
@@ -109,7 +115,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
           </div>
         </div>
         <div className={styles.gMeta}>
-          <Cell label={isQuote ? 'Quotation No.' : invoice.doc_type === 'SALES_ORDER' ? 'Order No.' : invoice.doc_type === 'CREDIT_NOTE' ? 'Credit Note No.' : invoice.doc_type === 'DEBIT_NOTE' ? 'Debit Note No.' : 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
+          <Cell label={NO_LABEL[invoice.doc_type] ?? 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
           <Cell label="Dated">{date(invoice.issue_date)}</Cell>
           {invoice.doc_type !== 'CREDIT_NOTE' && <Cell label={isQuote ? 'Valid until' : invoice.doc_type === 'SALES_ORDER' ? 'Delivery by' : 'Due date'}>{date(invoice.due_date) || '-'}</Cell>}
           <Cell label="Buyer's Ref / PO">{invoice.po_number || '-'}</Cell>
@@ -393,7 +399,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
         </div>
       </div>
 
-      <div className={styles.gFoot}>{footerText || 'This is a computer generated invoice'}</div>
+      <div className={styles.gFoot}>{footerText || `This is a computer generated ${invoice.doc_type === 'INVOICE' || invoice.doc_type === 'TAX_INVOICE' ? 'invoice' : 'document'}`}</div>
     </div>
   );
 }

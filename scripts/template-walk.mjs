@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * LOOP output check: every template renders a GST tax invoice, an export invoice (LUT, USD) and a credit note in the
- * preview without content leaving the paper or being clipped, and the printed amount in words matches the record's
- * total. Serves dist/ (run a build first), signs up, opens the Demo company, adds one export invoice to it, then walks
- * the preview's template picker for each document.
+ * LOOP output check: every template renders a GST tax invoice, an export invoice (LUT, USD), a credit note, a debit
+ * note, a quotation, a proforma, a delivery challan printed without amounts, a bill of supply and a 40-line invoice
+ * in the preview without content leaving the paper or being clipped, and the printed amount in words matches the
+ * record's total. The Bilingual (Hindi) template must print its Hindi labels on every document; then the walk
+ * switches the design to 80 mm thermal paper and renders the GST invoice, the credit note, the bill of supply and
+ * the long invoice on the roll. Serves dist/ (run a build first), signs up, opens the Demo company, adds the walk's
+ * documents to it, then walks the preview's template picker for each document.
  *
- *   node scripts/template-walk.mjs [--out <dir>] [--pdf]
+ *   node scripts/template-walk.mjs [--out <dir>] [--pdf] [--only gst,long]
  *
  * --out writes a screenshot per template × document and findings.json; --pdf also downloads one PDF per document.
  * Exits 1 when any check fails.
@@ -17,6 +20,7 @@ import { loadPlaywright, serve, DIST } from './lib/harness.mjs';
 const argv = process.argv.slice(2);
 const OUT = argv.includes('--out') ? resolve(argv[argv.indexOf('--out') + 1]) : null;
 const PDF = argv.includes('--pdf');
+const ONLY = argv.includes('--only') ? argv[argv.indexOf('--only') + 1].split(',') : null;
 if (OUT) mkdirSync(OUT, { recursive: true });
 
 const { chromium } = await loadPlaywright();
@@ -65,15 +69,28 @@ const exp = {
   client: { ...gst.client, id: gst.client.id, name: 'Northwind Imports LLC', gstin: '', state_code: '96', country: 'United States', address: '500 Market Street, San Francisco, CA 94105' },
   items: gst.items.map((l, k) => ({ ...l, id: `walk-export-l${k}`, rate: Math.round(l.rate / 80) || 12, amount: (Math.round(l.rate / 80) || 12) * l.quantity })),
 };
-if (!invoices.some((i) => i.id === exp.id)) {
-  await kv('put', 'mrchartist_inv_invoices', JSON.stringify([...invoices, exp]));
-}
+// One record per further document type, cut from the GST invoice (numbers outside the demo's series).
+const base = { ...gst, status: 'Sent', amount_paid: 0, items: gst.items.map((l) => ({ ...l })) };
+const withLines = (id, items) => ({ ...base, id, items: items.map((l, k) => ({ ...l, id: `${id}-l${k}` })) });
+const debit = { ...withLines('walk-debit', base.items.slice(0, 1)), doc_type: 'DEBIT_NOTE', invoice_number: 'DEMO/DBN/0001', notes: `Rate difference on ${gst.invoice_number}` };
+const quote = { ...withLines('walk-quote', base.items), doc_type: 'QUOTATION', invoice_number: 'DEMO/QUO/0001', status: 'Draft' };
+const proforma = { ...withLines('walk-proforma', base.items), doc_type: 'PROFORMA', invoice_number: 'DEMO/PRO/0001' };
+const challan = { ...withLines('walk-challan', base.items), doc_type: 'DELIVERY_CHALLAN', invoice_number: 'DEMO/DC/0001', challan_hide_amounts: true, challan_returnable: true, challan_return_by: gst.due_date || gst.issue_date, challan_purpose: 'JOB_WORK' };
+const bos = { ...withLines('walk-bos', base.items.map((l) => ({ ...l, tax_rate: 0, cess_rate: 0 }))), doc_type: 'BILL_OF_SUPPLY', invoice_number: 'DEMO/BOS/0001', gst_mode: 'NONE', tax_rate: 0, exempt_kind: 'EXEMPT' };
+const long = withLines('walk-long', Array.from({ length: 40 }, (_, k) => ({ ...base.items[k % base.items.length], name: `${base.items[k % base.items.length].name} (lot ${k + 1})`, quantity: 1 + (k % 4) })));
+Object.assign(long, { invoice_number: 'DEMO/LONG/0001', notes: 'Forty lines: the table runs over several pages.' });
+const extra = [exp, debit, quote, proforma, challan, bos, long];
+await kv('put', 'mrchartist_inv_invoices', JSON.stringify([...invoices.filter((i) => !extra.some((x) => x.id === i.id)), ...extra]));
 await page.goto(srv.origin + '/transactions');
 await page.waitForTimeout(1500);
 
-const docs = [['gst', gst.invoice_number], ['export', exp.invoice_number], ['credit', cn.invoice_number]];
+const docs = [['gst', gst.invoice_number], ['export', exp.invoice_number], ['credit', cn.invoice_number], ['debit', debit.invoice_number],
+  ['quote', quote.invoice_number], ['proforma', proforma.invoice_number], ['challan', challan.invoice_number], ['bos', bos.invoice_number],
+  ['long', long.invoice_number]].filter(([k]) => !ONLY || ONLY.includes(k));
 const findings = [];
 const pdfs = [];
+const A4_H = 1123;
+async function walk(docs, paper, pick) {
 for (const [kind, num] of docs) {
   const search = page.getByRole('searchbox').first();
   if (await search.count()) { await search.fill(num); await page.waitForTimeout(400); }
@@ -81,7 +98,7 @@ for (const [kind, num] of docs) {
   const dialog = page.getByRole('dialog', { name: 'Document preview' });
   await dialog.waitFor();
   const select = dialog.getByLabel('Template', { exact: true });
-  const ids = await select.locator('option').evaluateAll((os) => os.map((o) => o.value));
+  const ids = pick(await select.locator('option').evaluateAll((os) => os.map((o) => o.value)));
   for (const id of ids) {
     await select.selectOption(id);
     await page.waitForTimeout(350);
@@ -101,27 +118,65 @@ for (const [kind, num] of docs) {
         if (hasText && (rc.right > box.right + 1 || rc.left < box.left - 1)) out.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}: ${el.textContent.trim().slice(0, 40)}`);
         if (hasText && /hidden|clip/.test(cs.overflowX + cs.overflow) && el.scrollWidth > el.clientWidth + 1 && cs.textOverflow !== 'ellipsis') clipped.push(`${el.tagName.toLowerCase()}: ${el.textContent.trim().slice(0, 40)}`);
       }
-      return { text: root.innerText.replace(/\s+/g, ' '), out: out.slice(0, 5), clipped: clipped.slice(0, 5) };
+      // Rows a fixed-height A4 page cut would split (the PDF pages): each row's top / bottom from the paper's top.
+      const rows = [...root.querySelectorAll('tr, [class*="_rcItem_"], [class*="_keepTogether_"], [class*="_gRow_"]')].map((el) => { const rc = el.getBoundingClientRect(); return [rc.top - box.top, rc.bottom - box.top]; });
+      return { text: root.innerText.replace(/\s+/g, ' '), out: out.slice(0, 5), clipped: clipped.slice(0, 5), width: Math.round(box.width), height: Math.round(box.height), rows };
     });
-    findings.push({ kind, id, num, ...r, words: r.text?.match(/(?:Rupees|US Dollars?|Dollars?|USD|INR)[^.]*?Only/gi)?.slice(0, 2) ?? null, totals: r.text?.match(/(?:Total|Grand total|Amount due|Balance due)[^0-9]{0,20}[\d,]+\.\d{2}/gi)?.slice(0, 4) ?? null });
-    if (OUT) await dialog.locator('[data-print-copy]').first().screenshot({ path: `${OUT}/${kind}-${id}.png` }).catch(() => {});
+    findings.push({ kind: paper ? `${kind}@${paper}` : kind, base: kind, paper, id, num, ...r, words: r.text?.match(/(?:Rupees|US Dollars?|Dollars?|USD|INR)[^.]*?Only/gi)?.slice(0, 2) ?? null, totals: r.text?.match(/(?:Total|Grand total|Amount due|Balance due)[^0-9]{0,20}[\d,]+\.\d{2}/gi)?.slice(0, 4) ?? null });
+    if (OUT) await dialog.locator('[data-print-copy]').first().screenshot({ path: `${OUT}/${kind}${paper ? `-${paper}` : ''}-${id}.png` }).catch(() => {});
   }
   if (PDF) {
     await dialog.getByRole('button', { name: /^Share/ }).click();
     const [pdf] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.getByRole('menuitem', { name: /Download PDF/ }).click()]);
-    pdfs.push({ kind, ok: readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-', name: pdf.suggestedFilename() });
+    const bytes = readFileSync(await pdf.path());
+    if (OUT) writeFileSync(`${OUT}/${kind}${paper ? `-${paper}` : ''}.pdf`, bytes);
+    pdfs.push({ kind, paper, ok: bytes.subarray(0, 5).toString() === '%PDF-', pages: bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0, name: pdf.suggestedFilename() });
   }
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
 }
-const summary = { records: { gst: { total: gst.total, currency: gst.currency }, export: { currency: 'USD' }, credit: { total: cn.total } }, errors, pdfs, findings };
-if (OUT) writeFileSync(`${OUT}/findings.json`, JSON.stringify(summary, null, 2));
+}
+await walk(docs, '', (ids) => ids);
+
+// 80 mm thermal roll: every template prints the receipt body, so three pickers are enough.
+const thermalDocs = docs.filter(([k]) => ['gst', 'credit', 'bos', 'long', 'challan'].includes(k));
+if (thermalDocs.length) {
+  const prefsKey = 'mrchartist_inv_design_prefs';
+  const prior = await kv('get', prefsKey);
+  const rows = (prior ? JSON.parse(prior) : []).filter((r) => r?.profile_id !== '__global__');
+  const global = (prior ? JSON.parse(prior) : []).find((r) => r?.profile_id === '__global__') ?? { profile_id: '__global__' };
+  await kv('put', prefsKey, JSON.stringify([...rows, { ...global, paper: 'thermal80' }]));
+  await page.goto(srv.origin + '/transactions');
+  await page.waitForTimeout(1500);
+  await walk(thermalDocs, 'thermal80', (ids) => ids.filter((id) => ['classic_orange', 'gst_tax_invoice', 'bilingual_hindi'].includes(id)));
+}
+const money = /\d[\d,]*\.\d{2}\b/;
 for (const f of findings) {
+  const t = f.text ?? '';
+  const k = f.base;
+  if (f.paper === 'thermal80' && f.width > 310) (f.out ??= []).push(`thermal paper ${f.width}px wide`);
+  if (k === 'challan' && (money.test(t) || /Amount in words|Subtotal|Taxable|CGST|IGST|Rupees/i.test(t))) (f.out ??= []).push(`challan printed without amounts shows money: ${t.match(new RegExp(`.{0,30}(?:${money.source}|Amount in words|Subtotal|Taxable|CGST|IGST|Rupees).{0,20}`, 'i'))?.[0]}`);
+  if (k === 'bos' && /\b(CGST|SGST|IGST)\b/.test(t)) (f.out ??= []).push('bill of supply prints a GST head');
+  if (k === 'bos' && !/bill of supply/i.test(t)) (f.out ??= []).push('bill of supply title missing');
+  if (k === 'debit' && !/debit note/i.test(t)) (f.out ??= []).push('debit note title missing');
+  if (k === 'quote' && /Balance due|Due date|DUE DATE/.test(t)) (f.out ??= []).push('quotation prints a due date or a balance');
+  if (k === 'credit' && f.paper && !/Credit note against/.test(t)) (f.out ??= []).push('credit note on the roll drops the original invoice (notes)');
+  if (k === 'credit' && f.paper && !/Place of supply: 24/.test(t)) (f.out ??= []).push('inter-state credit note on the roll prints no place of supply');
+  if (f.id === 'gst_tax_invoice' && !f.paper && ['bos', 'challan', 'proforma'].includes(k) && /INVOICE NO\./.test(t)) (f.out ??= []).push('GST grid labels a non-invoice number "Invoice No."');
+  if (f.id === 'bilingual_hindi' && !f.paper && !/[\u0900-\u097F]{2,}/.test(t)) (f.out ??= []).push('bilingual template prints no Hindi');
+  if (f.id === 'bilingual_hindi' && !f.paper && k !== 'challan' && !/शब्दों में राशि/.test(t)) (f.out ??= []).push('bilingual template: no Hindi amount-in-words label');
+  if (k === 'long' && !f.paper && !/\(lot 40\)/.test(t)) (f.out ??= []).push('long invoice: line 40 missing');
+  if (k === 'long' && !f.paper) f.cut = f.rows?.filter(([a, b]) => b - a < A4_H && Math.floor(a / A4_H) !== Math.floor((b - 1) / A4_H)).length ?? 0;
+  delete f.rows;
   if (f.kind === 'export' && !/LUT No\./.test(f.text ?? '')) (f.out ??= []).push('no LUT endorsement');
   if (f.kind === 'credit' && /Due date|Scan to pay|PAYMENT DETAILS/.test(f.text ?? '')) (f.out ??= []).push('credit note prints payment details or a due date');
-  if (!f.words?.length && f.kind !== 'export') (f.out ??= []).push('no amount in words');
+  if (!f.words?.length && !['export', 'challan', 'challan@thermal80'].includes(f.kind)) (f.out ??= []).push('no amount in words');
 }
+const summary = { records: { gst: { total: gst.total, currency: gst.currency }, export: { currency: 'USD' }, credit: { total: cn.total } }, errors, pdfs, findings };
+if (OUT) writeFileSync(`${OUT}/findings.json`, JSON.stringify(summary, null, 2));
 const bad = findings.filter((f) => f.missing || f.out?.length || f.clipped?.length);
+const cuts = findings.filter((f) => f.cut);
+if (cuts.length) console.log(`info: rows a fixed A4 page cut would split (the PDF pages place breaks between rows): ${cuts.map((f) => `${f.id} ${f.cut}`).join(', ')}`);
 console.log(`${findings.length} renders, ${bad.length} with overflow / clipping, ${errors.length} page errors`);
 for (const b of bad) console.log(' ', b.kind, b.id, JSON.stringify(b.out), JSON.stringify(b.clipped));
 await browser.close();
