@@ -14,7 +14,7 @@ import { calcInputFromRecord, calculateInvoice, num, round2 } from '../invoice-c
 import { requireAccess } from '../access';
 import { generateId, getTable, peekTable, setTable } from '../storage';
 import { withTablesRollback } from '../table-txn';
-import { localDb } from '../localDb';
+import { localDb, resettleCreditedInvoices } from '../localDb';
 import { makeDraft } from '../../store/invoice-defaults';
 import { nextSeriesNumberFor, recordSeries } from '../series-counters';
 import { getIndianFY } from '../invoice-number';
@@ -116,7 +116,11 @@ export function billPv(id: string, date: string): { doc: InvoiceRecord; late?: s
   const t = calculateInvoice(calcInputFromRecord(rec, { amount_paid: 0 }));
   return withTablesRollback(['invoices', 'doc_links', PV_TABLE, 'clients', 'items_catalog', 'series_counters'], () => {
     const doc = localDb.invoices.save({ ...rec, subtotal: t.subtotal, taxable_value: t.taxable_value, cgst_amount: t.cgst_amount, sgst_amount: t.sgst_amount, igst_amount: t.igst_amount, tax_amount: t.tax_amount, round_off: t.round_off, total: t.total, balance_due: credit ? 0 : t.balance_due, discount_amount: t.discount_amount });
-    if (credit) setTable('doc_links', [...getTable('doc_links'), { id: generateId(), from_id: last.id, to_id: doc.id, relation: 'credit_note', reason: `Price variation ${pv.number}`, created_at: new Date().toISOString() }]);
+    if (credit) {
+      setTable('doc_links', [...getTable('doc_links'), { id: generateId(), from_id: last.id, to_id: doc.id, relation: 'credit_note', reason: `Price variation ${pv.number}`, created_at: new Date().toISOString() }]);
+      // The note may settle the rest of the RA bill (status Paid), as every linked credit note does (amount-due.ts).
+      resettleCreditedInvoices(doc.id);
+    }
     setTable(PV_TABLE, getTable<PriceVariation>(PV_TABLE).map((p) => (p.id === id ? { ...p, invoice_id: doc.id, status: 'billed' as const } : p)));
     const deadline = sec34Deadline(last.issue_date);
     return { doc, ...(credit && date > deadline ? { late: deadline } : {}) };
