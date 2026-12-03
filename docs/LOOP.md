@@ -44,11 +44,12 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
 - [x] **R22-A2** jobs: `solar_jobs`, stages, pipeline view, CFA expected. Done with A1: core 3,267.3 → 3,276.0 kB
       (+8.7 vs A cap 8: A3/A4 takes the PRD's A cuts); first paint unchanged 179.7; tests 4,341 green.
       `docs/features/solar-r22.md` A section and the AGENTS.md paragraph written now.
-- [ ] **R22-A3/A4** system kits + quote calculator; 70:30 contract line (`soSplit`), e-Way hook, paper part, demo rows.
-      `docs/features/solar-r22.md` A section, AGENTS.md "Round 22 (solar)" paragraph.
+- [x] **R22-A3/A4** `cfaFor` + `kitKwp`, quote view + "Make quotation" (`so-issue-io.ts`), `soSplit` / `applyContract`,
+      editor `SolarContractPanel`, e-Way note, `SolarSplit` paper part; tests so-cfa, so-split, so-eway (4,353 green).
+      Cuts 1 + 2 taken (demo rows, quotation print block). Core 3,276.0 → 3,283.7 kB; room 11.3 < 15 → C, D move.
 - [ ] **R22-B** job bill (`saveMany`) + advances, subsidy and loan tracker, money pipeline + bell gate, DISCOM fees.
-- [ ] **R22-C** installation record, handover pack print, 5-year CMC, CMC provision (off by default).
-- [ ] **R22-D** C&I EPC 70:30 on RA bills, KUSUM work orders + batch bills, statutory list, job profit
+- [x] BLOCKED (moved to Round 23 by the PRD stop rule, room 11.3 kB < 15) **R22-C** installation record, handover pack print, 5-year CMC, CMC provision (off by default).
+- [x] BLOCKED (moved to Round 23, room < 22) **R22-D** C&I EPC 70:30 on RA bills, KUSUM work orders + batch bills, statutory list, job profit
       (whole D moves out if room < 22 kB after C).
 - [ ] Round 22 close-out: e2e steps (PRD §7) in `tests/e2e/smoke.mjs`, `npm run test:e2e`, `npm run verify:offline`,
       `WHATS_NEW` entry + `package.json` minor bump, `CA_REVIEW.md` §22 (SO1–SO36), `ROADMAP.md`.

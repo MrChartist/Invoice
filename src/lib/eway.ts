@@ -199,6 +199,8 @@ export function buildEway(record: InvoiceRecord, options: EwayOptions = {}): Ewa
   const nonGstTotal = round2(calc.lines.filter((l) => nonGst.has(l.id)).reduce((t, l) => t + l.total, 0));
   if (nonGst.size && nonGst.size === calc.lines.length) assumptions.push(issue('warning', 'EWAY_NOT_NEEDED', 'Items', 'e-Way bill not needed, Rule 138(14): non-GST goods only (verify with your CA).'));
   const supplied = calc.lines.filter((l) => !agentIds.has(l.id) && !nonGst.has(l.id));
+  // R22-A4: a solar contract with the 70:30 split moves the goods share only; its installation line (SAC) is left out below.
+  if (record.so?.split) assumptions.push(issue('warning', 'SOLAR_SPLIT', 'Items', 'e-Way value = goods share of the solar contract (70 %); verify with your CA.'));
   const goods = supplied.filter((l) => !isServiceHsn(l.hsn));
   const skippedServiceLines = supplied.length - goods.length;
   const allGoods = skippedServiceLines === 0;

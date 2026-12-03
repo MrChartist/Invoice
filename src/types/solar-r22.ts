@@ -113,6 +113,8 @@ export interface SoSplitSnap {
   svc_rate: number;
   rule_from: string;
   basis: 'inclusive' | 'exclusive';
+  /** DC capacity printed in the paper sentence. */
+  kwp?: number;
 }
 
 /** The ONE record key `so` (A–D). */

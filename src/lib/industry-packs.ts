@@ -399,6 +399,7 @@ export const PACK_TABS: readonly PackTab[] = [
   // R22: the Solar desk on /time (A: jobs / quote; B–D add their views as they ship — labels `r22.*`)
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar', labelKey: 'r22.solar' },
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=jobs', labelKey: 'r22.solar.jobs' },
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=quote', labelKey: 'r22.solar.quote' },
 ];
 
 /**

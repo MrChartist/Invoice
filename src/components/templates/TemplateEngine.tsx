@@ -60,6 +60,8 @@ const LazySocietyBlock = lazy(() => import('./parts/SocietyBlock'));
 const LazyLogisticsBlock = lazy(() => import('./parts/LogisticsBlock'));
 // R21-A4: pump particulars per fuel line (only with `fu`; every layout).
 const LazyFuelLines = lazy(() => import('./parts/FuelLines'));
+// R22-A4: the 70:30 sentence of a solar contract (only with `so.split`; every layout).
+const LazySolarSplit = lazy(() => import('./parts/SolarSplit'));
 // R11 (CN-A3 … A5): construction paper parts — one lazy chunk, loaded only for documents with the construction snapshot.
 const worksPaper = () => import('./parts/WorksPaper');
 const LazyWorksHeader = lazy(() => worksPaper().then((m) => ({ default: m.WorksHeaderBlock })));
@@ -157,6 +159,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
   const societyBlock = invoice.hs && layout !== 'receipt' && <Suspense fallback={null}><LazySocietyBlock invoice={invoice} /></Suspense>; // R18-A4
   const logisticsBlock = invoice.lg && layout !== 'receipt' && <Suspense fallback={null}><LazyLogisticsBlock invoice={invoice} /></Suspense>; // R19-A4
   const fuelLines = invoice.fu?.lines && <Suspense fallback={null}><LazyFuelLines invoice={invoice} /></Suspense>; // R21-A4
+  const solarSplit = invoice.so?.split && <Suspense fallback={null}><LazySolarSplit invoice={invoice} /></Suspense>; // R22-A4
   const psDecl = psDeclaration(invoice); // R14 (PS-A5): '' without `ps`
   // R12 (AG-A5): the agri box after the parties (before the GST grid); never on receipt paper unless it is a dealer bill.
   const agriBlock = invoice.ag && (layout !== 'receipt' || invoice.ag.kind === 'inputs') && <Suspense fallback={null}><LazyAgriBlock invoice={invoice} /></Suspense>;
@@ -200,6 +203,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
           {societyBlock}
           {logisticsBlock}
           {fuelLines}
+          {solarSplit}
           {layout === 'gst' ? <GstBody invoice={invoice} sender={sender} totals={totals} skipEway={irn?.ewayNo} works={worksHead} /> : <ReceiptBody invoice={invoice} sender={sender} totals={totals} />}
           {worksDeds}
           {exportBlock}
@@ -232,6 +236,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
         {societyBlock}
         {logisticsBlock}
         {fuelLines}
+        {solarSplit}
         {exportBlock}
         <CustomFieldsBlock invoice={invoice} />
         <TransportBlock invoice={invoice} skipEway={irn?.ewayNo} />
