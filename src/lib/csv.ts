@@ -42,8 +42,11 @@ export function unwrapExcelText(value: string): string {
   return m ? m[1].replace(/""/g, '"') : value;
 }
 
-/** Low-level scan. Returns raw rows; every cell is still untrimmed. */
-function scan(text: string, delimiter: string, maxRows = Infinity): string[][] {
+/**
+ * Low-level scan. Returns raw rows; every cell is still untrimmed. `strays` (delimiter detection) collects the
+ * index of each row where a quote sits inside an unquoted field, which a file written with this delimiter never has.
+ */
+function scan(text: string, delimiter: string, maxRows = Infinity, strays?: Set<number>): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -88,6 +91,7 @@ function scan(text: string, delimiter: string, maxRows = Infinity): string[][] {
       i++;
       continue;
     }
+    if (ch === '"') strays?.add(rows.length);
     if (ch === delimiter) {
       endField();
       i++;
@@ -118,7 +122,11 @@ export function detectDelimiter(text: string): Delimiter {
   let best: Delimiter = ',';
   let bestScore = 0;
   for (const d of CANDIDATES) {
-    const rows = scan(sample, d, 25).filter((r) => r.some((c) => c.trim() !== ''));
+    // Rows this delimiter splits through a quoted cell ("a;b" inside a comma file) do not count for it.
+    const strays = new Set<number>();
+    const all = scan(sample, d, 25, strays);
+    const clean = all.filter((r, i) => !strays.has(i) && r.some((c) => c.trim() !== ''));
+    const rows = clean.length ? clean : all.filter((r) => r.some((c) => c.trim() !== ''));
     if (rows.length === 0) continue;
     const counts = new Map<number, number>();
     for (const r of rows) counts.set(r.length, (counts.get(r.length) ?? 0) + 1);
@@ -242,8 +250,11 @@ export interface WriteOptions {
 function quoteCell(value: unknown, delimiter: string): string {
   const s = value === null || value === undefined ? '' : String(value);
   if (s === '') return '';
+  // Any delimiter `detectDelimiter` tries is quoted, not just the one in use: text read back with
+  // auto-detection (an .xlsx turned into CSV, cells like "Flat 1; Wing A; Andheri") must not split on it.
   if (
     s.includes('"') ||
+    /[,;\t|]/.test(s) ||
     s.includes(delimiter) ||
     s.includes('\n') ||
     s.includes('\r') ||
