@@ -143,6 +143,13 @@ test('parseBackup refuses damaged record tables, bad settings and newer versions
     () => parseBackup(file({ ...ok, mrchartist_inv_schema_version: String(LATEST_SCHEMA_VERSION + 1) })),
     /newer version/,
   );
+  // loop10-data: opening balances, bank statements and TDS certificates are lists too: a damaged one is refused
+  // instead of silently replacing good data with nothing (their readers fall back to an empty list).
+  for (const t of ['book_opening', 'bank_statements', 'tds_certificates']) {
+    assert.throws(() => parseBackup(file({ ...ok, [`mrchartist_inv_${t}`]: '{"x":1}' })), new RegExp(`"${t}" table .* not a list`));
+    assert.throws(() => parseBackup(file({ ...ok, [`mrchartist_inv_${t}`]: '[{"a":1},' })), new RegExp(`"${t}" table .* damaged`));
+    assert.equal(parseBackup(file({ ...ok, [`mrchartist_inv_${t}`]: '[{"id":"r1"}]' })).data[`mrchartist_inv_${t}`], '[{"id":"r1"}]');
+  }
   // Unknown and loosely-shaped keys still pass through untouched.
   assert.equal(parseBackup(file({ ...ok, mrchartist_inv_template: 'modern' })).data.mrchartist_inv_template, 'modern');
 });

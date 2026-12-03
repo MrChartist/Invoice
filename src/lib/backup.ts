@@ -534,6 +534,8 @@ const RECORD_TABLES = [
   'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips',
   // Voucher types master (P1-13, 7Q)
   'voucher_types',
+  // Books opening balances, bank statements (reconciliation) and TDS certificates received: lists too
+  'book_opening', 'bank_statements', 'tds_certificates',
 ];
 /** R4-C6: the record tables, for the open-format export's schema guard. */
 export const BACKUP_RECORD_TABLES: readonly string[] = RECORD_TABLES;
