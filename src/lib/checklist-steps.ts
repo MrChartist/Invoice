@@ -11,6 +11,7 @@ import { PACK_TABS, activePacks, type PackId } from './industry-packs';
 import { enabledModules, type ModuleId } from './shop-mode';
 import { DB_PREFIX, KEYS, getJson, peekTable, readRaw, setJson } from './storage';
 import { currentActor, currentRole, requireAccess } from './access';
+import { lastBackupKey } from './company-registry';
 import { localDb } from './localDb';
 
 export type StepKind =
@@ -592,7 +593,7 @@ export function readChecklistInputs(): { facts: ChecklistFactsV3; ctx: Checklist
     invoices: invoices.length,
     messagesSent: peekTable<{ channel?: string }>('reminders').filter((r) => r && r.channel !== 'snooze').length,
     payments: peekTable(KEYS.transactions).length,
-    lastBackup: readRaw(`${DB_PREFIX}last_backup`) ?? '',
+    lastBackup: readRaw(lastBackupKey()) ?? '',
     openings: peekTable('ledger_openings').length + peekTable('opening_bills').length,
     importRuns: peekTable(IMPORT_RUNS_TABLE).length,
     stockItems: peekTable('stock_items').length,

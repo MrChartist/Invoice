@@ -21,6 +21,7 @@ import { DB_PREFIX, DEVICE_DRAFT_KEYS, SYNC_META_KEYS, collectAppData, readRaw, 
 import { idbDel, idbGet, idbSet } from './idb-kv';
 import { LATEST_SCHEMA_VERSION, SCHEMA_VERSION_KEY } from './migrations';
 import { DEVICE_LOCAL_KEYS } from './auth';
+import { backupFileTag, lastBackupKey } from './company-registry';
 import { requireAccess } from './access';
 import { ASSET_TABLE, SNAPSHOT_TABLES, parseAssets, referencedAssets } from './assets';
 import { checkBackupAttachments } from './attachments';
@@ -200,13 +201,13 @@ export function backupTextParts(file: BackupFile): string[] {
 }
 
 export function backupFilename(now: Date = new Date(), encrypted = false): string {
-  return `mrchartist-invoice-backup-${localDayOf(now)}${encrypted ? '.encrypted' : ''}.json`;
+  return `mrchartist-invoice-backup-${backupFileTag()}${localDayOf(now)}${encrypted ? '.encrypted' : ''}.json`;
 }
 
 /** Records that a backup was just exported. Call it after the file has been handed to the user. */
 export function markBackupDone(now: Date = new Date()): void {
   try {
-    writeRaw(LAST_BACKUP_KEY, now.toISOString());
+    writeRaw(lastBackupKey(), now.toISOString());
   } catch {
     /* a failed bookkeeping write must never fail the export */
   }
@@ -214,7 +215,7 @@ export function markBackupDone(now: Date = new Date()): void {
 
 /** ISO timestamp of the last export, or null. */
 export function getLastBackup(): string | null {
-  const raw = readRaw(LAST_BACKUP_KEY);
+  const raw = readRaw(lastBackupKey());
   return raw && !Number.isNaN(Date.parse(raw)) ? raw : null;
 }
 
