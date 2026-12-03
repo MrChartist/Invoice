@@ -49,13 +49,18 @@ function liveBills(purchases: readonly PurchaseRecord[]): PurchaseRecord[] {
   });
 }
 
-/** Quantity billed per GRN line id (live bills only). */
+/**
+ * Quantity billed per GRN line id (live bills only). Loop 10: a bill line's free units (R9 RT-A4 `free_qty`) count too,
+ * as in the stock engine's `grnCoverage`: the received goods they stand for are billed, never pending.
+ */
 export function billedByGrnLine(purchases: readonly PurchaseRecord[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const b of liveBills(purchases)) {
     for (const l of b.lines ?? []) {
       if (!l.grn_line_id) continue;
-      out.set(l.grn_line_id, round2((out.get(l.grn_line_id) ?? 0) + Math.max(num(l.quantity), 0)));
+      const paid = Math.max(num(l.quantity), 0);
+      const units = paid + (paid > 0 ? Math.max(num(l.free_qty), 0) : 0);
+      out.set(l.grn_line_id, round2((out.get(l.grn_line_id) ?? 0) + units));
     }
   }
   return out;

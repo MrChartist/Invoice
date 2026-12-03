@@ -1154,6 +1154,7 @@ export function shortfallsFromPositions(doc: Pick<InvoiceRecord, 'items'>, posit
   const byId = new Map(positions.map((p) => [p.item.id, p]));
   const wanted = new Map<string, number>();
   for (const line of doc.items ?? []) {
+    if (isExcludedLine(line) || (line as { arrival_id?: string }).arrival_id) continue; // Loop 10: not supplied / a principal's lot
     const it = index.find(line.name, line.hsn);
     const q = num(line.quantity) * lineFactor(line);
     if (it && q > 0) wanted.set(it.id, (wanted.get(it.id) ?? 0) + q);

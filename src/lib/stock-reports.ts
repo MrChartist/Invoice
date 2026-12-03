@@ -188,8 +188,17 @@ export function stockAgeing(positions: readonly StockPosition[], today: string, 
   for (const p of positions) {
     if (!p.item.track_stock || p.qty <= EPS) continue;
     const layers: { date: string; qty: number; rate: number }[] = [];
+    // Loop 10: units issued before any stock was there (negative balance) are taken from the next receipts,
+    // so the layers add up to the closing quantity.
+    let deficit = 0;
     for (const r of p.ledger) {
-      if (r.qtyIn > 0) layers.push({ date: r.date, qty: r.qtyIn, rate: r.rate });
+      let inQty = r.qtyIn;
+      if (inQty > 0 && deficit > EPS) {
+        const cover = Math.min(inQty, deficit);
+        deficit -= cover;
+        inQty -= cover;
+      }
+      if (inQty > EPS) layers.push({ date: r.date, qty: inQty, rate: r.rate });
       let rest = r.qtyOut;
       while (rest > EPS && layers.length) {
         const take = Math.min(rest, layers[0].qty);
@@ -197,6 +206,7 @@ export function stockAgeing(positions: readonly StockPosition[], today: string, 
         rest -= take;
         if (layers[0].qty <= EPS) layers.shift();
       }
+      if (rest > EPS) deficit += rest;
     }
     const qty = Array(buckets.length + 1).fill(0) as number[];
     const raw = Array(buckets.length + 1).fill(0) as number[];
