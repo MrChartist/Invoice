@@ -13,6 +13,8 @@ import assert from 'node:assert/strict';
 import { computeStock, shortfallsFromPositions, type InvoiceLike, type StockItem } from '../src/lib/inventory.ts';
 import { billTrackingIssues, docTrackingIssues } from '../src/lib/stock-tracking.ts';
 import { grnStatus, rejectionLinesFromGrn } from '../src/lib/receipt-notes.ts';
+import { stockAgeing } from '../src/lib/stock-reports.ts';
+import { saleLimitGate } from '../src/lib/pharma-gate.ts';
 import type { Bom } from '../src/types/manufacturing.ts';
 import type { InvoiceItem } from '../src/types/invoice.ts';
 import type { PurchaseRecord, ReceiptNote } from '../src/types/purchases.ts';
@@ -89,4 +91,26 @@ test('S5: bill checks count serials in base units and match the picked item firs
   // A renamed line text still names the picked item: its serials are checked.
   const renamed = billTrackingIssues([{ name: 'Television 43 inch', item_id: 'tv', quantity: 2, serials: ['S1'] }], input);
   assert.equal(renamed.length, 1);
+});
+
+test('S7: an unselected optional line from an expiry godown does not block the sale', () => {
+  const issues = saleLimitGate({ errors: [], expired: [], warnings: [] }, {
+    doc_type: 'TAX_INVOICE',
+    items: [{ name: 'Syrup', quantity: 1, godown_id: 'exp', optional: true, selected: false }],
+  }, { nonSaleable: new Set(['exp']), godownName: () => 'Expiry', settings: { enabled: false } as never });
+  assert.deepEqual(issues.errors, []);
+});
+
+test('S6: stock ageing after a sale before receipt holds only the closing quantity', () => {
+  const soap = item({ id: 's', name: 'Soap' });
+  const inv = sale([line({ name: 'Soap', quantity: 4 })], { issue_date: '2026-04-05' });
+  const bill = {
+    id: 'b', kind: 'PURCHASE', vendor_name: 'V', bill_number: 'B1', date: '2026-04-10', category: 'Purchases',
+    lines: [{ id: 'bl', name: 'Soap', quantity: 10, rate: 20, tax_rate: 0 }],
+    taxable: 200, cgst: 0, sgst: 0, igst: 0, itc_eligible: false, total: 200, amount_paid: 0,
+  } as PurchaseRecord;
+  const pos = computeStock({ items: [soap], moves: [], invoices: [inv], purchases: [bill] });
+  assert.equal(pos[0].qty, 6);
+  const [row] = stockAgeing(pos, '2026-04-20', [30]);
+  assert.equal(row.qty.reduce((s, q) => s + q, 0), 6);
 });
