@@ -5,18 +5,19 @@
  * tab is indexed once it has a title in `discover-r6-tabs.ts` (`tests/palette-tabs.test.ts` fails otherwise). Tabs
  * that belong to an industry pack are the R5 "Industry packs" group's rows (`PACK_TABS`): they are left out here and
  * get the same synonyms through `withSynonyms`. A tab whose screen shop mode hides still shows, marked "(hidden)",
- * and opens. Pure (settings in, rows out); the palette loads this module on its first open.
+ * and opens; a page this kind of business never uses (`TYPE_ROUTES`: a kirana's Tables, Production) is left out and
+ * stays reachable through "All tools" (UX-L8). Pure (settings in, rows out); the palette loads this module on its first open.
  */
 import type { StaticEntry } from '../search';
 import type { AccessAction } from '../access';
 import { PACK_TABS, activePacks } from '../industry-packs';
-import { enabledModules, isPathVisible } from '../shop-mode';
+import { ALL_MODULES, enabledModules, impliedPacks, isPathVisible } from '../shop-mode';
 import {
   BOOKS_TABS, MFG_TABS, PAYROLL_TABS, EXPENSES_TABS, RECEIVABLES_TABS, REPORTS_TABS, INVENTORY_TABS, DISTRIBUTION_TABS, TIME_TABS,
   RECURRING_TABS, RECONCILE_TABS, SETTINGS_TABS, INVENTORY_PACK_TABS, MFG_PACK_TABS,
 } from '../../pages/page-tabs';
 import { tabsT } from '../../i18n/areas/discover-r6-tabs';
-import { GST_GROUP_SYNONYMS, synonymsFor } from './synonyms';
+import { GST_GROUP_SYNONYMS, PAGE_OLD_NAMES, synonymsFor } from './synonyms';
 
 /**
  * GST page tabs by row (a copy of `GST_TAB_GROUPS` in `gst-tabs.ts`, which stays in the GST page's own chunk;
@@ -80,6 +81,15 @@ export interface TabIndexSettings {
   industry_packs?: unknown;
 }
 
+/**
+ * UX-L8: a page this kind of business never uses (the `TYPE_ROUTES` test of shop mode, by business type and packs).
+ * Ctrl+K leaves its tabs and deep links out; the page itself stays in "All tools". A full company keeps everything.
+ */
+export function offForBusiness(path: string, s: TabIndexSettings | null | undefined): boolean {
+  if (!enabledModules(s as Parameters<typeof enabledModules>[0])) return false;
+  return !isPathVisible(path, new Set(ALL_MODULES), impliedPacks(s), s?.business_type);
+}
+
 /** QA7 G8: may this role open the tab (the route's `need`, then the tab's own)? */
 export function tabAllowed(page: TabPage, id: string, allow: (a: AccessAction) => boolean): boolean {
   const tab = page.tabNeed?.[id];
@@ -95,6 +105,7 @@ export function buildTabIndex(settings: TabIndexSettings | null | undefined, all
   const packs = activePacks(settings);
   const out: StaticEntry[] = [];
   for (const page of TAB_PAGES) {
+    if (offForBusiness(page.route, settings)) continue;
     const hidden = !isPathVisible(page.route, modules, packs);
     const group = tabsT(`page.${page.key}` as TitleKey);
     for (const id of page.ids) {
@@ -107,7 +118,7 @@ export function buildTabIndex(settings: TabIndexSettings | null | undefined, all
         subtitle: group,
         icon: 'page',
         href,
-        keywords: [...synonymsFor(href), ...extra, group],
+        keywords: [...synonymsFor(href), ...extra, group, ...(PAGE_OLD_NAMES[page.route] ?? [])],
       });
     }
   }

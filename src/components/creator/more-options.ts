@@ -29,13 +29,6 @@ export const moT = defineArea(
 
 export type MoreSection = 'notes' | 'schedule' | 'charges' | 'discount' | 'tax' | 'eco' | 'attachments';
 
-/**
- * Section titles without their old step numbers ("2 · Parties" had no 1). The numbers stay in the language files for
- * now (en-pages / hi / gu / mr / ta are shared by hundreds of chunks: editing them re-hashes every importer), so the
- * editor drops them where it prints a title.
- */
-export const noNum = (title: string): string => title.replace(/^\d+ · /, '');
-
 /** The fields the rules read (a slice of the editor state). */
 export type MoreDoc = Pick<InvoiceRecord, 'notes' | 'terms' | 'shipping' | 'other_charges' | 'discount_rate' | 'gst_mode' | 'doc_type' | 'place_of_supply' | 'round_off_enabled'>
   & Partial<Pick<InvoiceRecord, 'payment_schedule' | 'attachments' | 'charges_taxable' | 'tcs_enabled' | 'tds_enabled' | 'supply_type' | 'price_includes_tax' | 'round_mode' | 'eco_gstin'>>;

@@ -11,7 +11,7 @@ import { AttachmentsPanel } from '../attachments/AttachmentsPanel';
 import { AdvancedTaxPanel } from './AdvancedTaxPanel';
 import { ChargesFields, GstTreatmentField } from './SummaryPanel';
 import { GstExtrasFields } from './GstExtrasFields';
-import { ecoAtTop, moreOptionsFilled, moT, noNum, type MoreDefaults } from './more-options';
+import { ecoAtTop, moreOptionsFilled, moT, type MoreDefaults } from './more-options';
 import { useT } from '../../i18n';
 import '../../i18n/en-pages'; // page strings (5.4)
 import controls from '../../styles/controls.module.css';
@@ -92,7 +92,7 @@ export function MoreOptions({ notify, readOnly, forceOpen }: Props) {
         <fieldset className={cn(styles.fieldset, styles.stack, readOnly && styles.frozen)} disabled={readOnly}>
           <legend className={surface.srOnly}>{moT('moreOptions')}</legend>
           <section className={surface.card} data-r3c-section="notes">
-            <div className={surface.cardHead}>{noNum(t('editor.notesTerms'))}</div>
+            <div className={surface.cardHead}>{t('editor.notesTerms')}</div>
             <div className={surface.cardBody}>
               <label className={controls.field}>
                 <span className={controls.label}>{t('editor.noteToClient')}</span>

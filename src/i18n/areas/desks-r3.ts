@@ -189,7 +189,7 @@ export const dkT = defineArea(
     'cmd.group': 'Compliance desks',
     'cmd.portal': 'GST portal files (GSTR-1 error report, downloaded GSTR-1)',
     'cmd.eway': 'e-Way desk (validity, expiry, bulk vehicle update)',
-    'cmd.practice': 'Practice desk (all companies, DSC register, checklist)',
+    'cmd.practice': 'CA desk (all companies, DSC register, checklist)',
   } as const,
   {
     close: 'बंद करें',
@@ -372,6 +372,6 @@ export const dkT = defineArea(
     'cmd.group': 'अनुपालन डेस्क',
     'cmd.portal': 'GST पोर्टल फ़ाइलें (GSTR-1 एरर रिपोर्ट, डाउनलोड किया GSTR-1)',
     'cmd.eway': 'ई-वे डेस्क (वैधता, समाप्ति, वाहन एक साथ बदलें)',
-    'cmd.practice': 'प्रैक्टिस डेस्क (सभी कंपनियाँ, DSC रजिस्टर, चेकलिस्ट)',
+    'cmd.practice': 'CA डेस्क (सभी कंपनियाँ, DSC रजिस्टर, चेकलिस्ट)',
   },
 );

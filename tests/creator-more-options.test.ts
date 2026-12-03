@@ -7,7 +7,7 @@ import './helpers/shim.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ecoAtTop, moreOptionsFilled, noNum, type MoreDefaults, type MoreDoc } from '../src/components/creator/more-options.ts';
+import { ecoAtTop, moreOptionsFilled, type MoreDefaults, type MoreDoc } from '../src/components/creator/more-options.ts';
 
 const DEF: MoreDefaults = { notes: 'Thank you.', terms: 'Pay in 14 days.', roundOn: true, inclusive: false, senderState: '27', senderHasGstin: true, taxEnabled: true };
 const doc = (over: Partial<MoreDoc> = {}): MoreDoc => ({
@@ -87,14 +87,16 @@ test('More options mounts its fields only while open; the template is one "Desig
   assert.match(row, /templateById\(templateId\)\.name/);
 });
 
-test('section titles carry no numbers ("2 · Parties" without a 1)', () => {
-  assert.equal(noNum('2 · Parties'), 'Parties');
-  assert.equal(noNum('1 · दस्तावेज़'), 'दस्तावेज़');
-  assert.equal(noNum('Items'), 'Items');
-  const page = src('pages/InvoiceCreator.tsx');
-  assert.match(page, /noNum\(t\('editor\.parties'\)\)/);
-  assert.match(page, /noNum\(t\('editor\.items'\)\)/);
-  assert.match(src('components/creator/DocumentMetaCard.tsx'), /noNum\(t\('meta\.card'\)\)/);
-  assert.match(src('components/creator/CustomFieldsCard.tsx'), /noNum\(edT\('cfTitle'\)\)/);
-  assert.match(src('components/creator/MoreOptions.tsx'), /noNum\(t\('editor\.notesTerms'\)\)/);
+test('section titles carry no numbers ("2 · Parties" without a 1): UX-L8 dropped them from every language file', () => {
+  const keys = ['editor.parties', 'editor.items', 'editor.notesTerms', 'meta.card'];
+  for (const f of ['en-pages', 'hi', 'gu', 'mr', 'ta']) {
+    const text = src(`i18n/${f}.ts`);
+    for (const k of keys) {
+      const m = text.match(new RegExp(`'${k.replace('.', '\\.')}': '([^']*)'`));
+      assert.ok(m, `${f}: ${k}`);
+      assert.doesNotMatch(m![1], /^\d+ · /, `${f}: ${k} = ${m![1]}`);
+    }
+  }
+  assert.doesNotMatch(src('i18n/areas/editor.ts'), /cfTitle: '\d+ · /);
+  assert.doesNotMatch(src('components/creator/more-options.ts'), /noNum/);
 });
