@@ -32,6 +32,7 @@ import { logisticsLanding, applyLogisticsKind, isLogisticsKind } from '../../lib
 import { LogisticsKindPicker, type LgPick } from '../logistics/LogisticsKindPicker';
 import { lgPickT } from '../../i18n/areas/logistics-r19a-pick';
 import { applyFuelKind, fuelLanding, isFuelKind, type FuelKindId } from '../../lib/shop-presets'; import { FuelKindPicker } from '../fuel/FuelKindPicker'; // R21-A1
+import { applySolarKind, solarLanding, isSolarKind } from '../../lib/shop-presets'; import { SolarKindPicker, type SoPick } from '../solar/SolarKindPicker'; // R22-A1
 import type { ProfIds } from '../../lib/prof/ps-profile';
 import { normalizeUdyam, validateUdyam } from '../../lib/msme';
 import { activePacks } from '../../lib/industry-packs';
@@ -135,6 +136,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
   const [lgOn, setLgOn] = useState(() => isLogisticsKind(localDb.settings.get().logistics_kind));
   const [lgPick, setLgPick] = useState<LgPick>(() => ({ kind: isLogisticsKind(localDb.settings.get().logistics_kind) ? localDb.settings.get().logistics_kind! : '', extra: [], lorries: false }));
   const [fu, setFu] = useState(() => { const k = localDb.settings.get().fuel_kind; return { on: isFuelKind(k), kind: (isFuelKind(k) ? k : '') as FuelKindId | '' }; }); // R21-A1: the fuel card (`kirana` + `fuel_kind`)
+  const [so, setSo] = useState<SoPick & { on: boolean }>(() => { const s = localDb.settings.get(); const k = s.solar_kind; return { on: isSolarKind(k), kind: isSolarKind(k) ? k : '', pumps: isSolarKind(k) && k === 'multi' && activePacks(s).includes('kusum') }; }); // R22-A1: the solar card (`contractor` + `solar_kind`)
   const { lang } = useT();
   const pickBusiness = (b: BusinessType) => {
     setAgOn(false); // R12
@@ -142,6 +144,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
     setHsOn(false); // R18
     setLgOn(false); // R19
     setFu({ on: false, kind: '' }); // R21
+    setSo({ on: false, kind: '', pumps: false }); // R22
     setBusiness(b);
     // The design follows the business type until the user picks one on the last step.
     set({ templateId: BUSINESS_DEFAULTS[b].templateId });
@@ -182,7 +185,8 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
       if (mfg && mfUdyam.no.trim() && validateUdyam(mfUdyam.no)) return setError(validateUdyam(mfUdyam.no));
       const trade = !lgk && !soc && !agri && !mfg && business === 'wholesale' && tradeKind ? tradeKind : null; // R8-C
       const retail = !lgk && !soc && !agri && !mfg && business === 'kirana' && retailKind ? retailKind : null; // R9 (RT-A1)
-      const cons = !lgk && !soc && !agri && !mfg && business === 'contractor' && cnKind ? cnKind : null; // R11 (CN-A1)
+      const sok = so.on && so.kind && business === 'contractor' && !agOn && !mfOn && !hsOn && !lgOn ? so.kind : null; // R22-A1: the solar profile wins over the construction picker
+      const cons = !sok && !lgk && !soc && !agri && !mfg && business === 'contractor' && cnKind ? cnKind : null; // R11 (CN-A1)
       const svc = !lgk && !soc && !agri && !mfg && business === 'services' && svKind ? svKind : null; // R10 (SV-A1)
       const prof = svc === 'professional' && pfKind ? pfKind : null; // R14 (PS-A1)
       const travel = svc === 'travel' && tvKind ? tvKind : null; // R15-B1
@@ -202,6 +206,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
         ...(soc ? applySocietyKind(soc, { registered: a.gstRegistered, currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}),
         ...(mfg ? { ...applyMfgKind(mfg, { registered: a.gstRegistered, sub: mfSub, currentPacks: activePacks(localDb.settings.get()) }), ...(MFG_PROFILES[mfg].defaultDueDays !== undefined ? { defaultDueDays: MFG_PROFILES[mfg].defaultDueDays } : {}) } : {}),
         ...(fuk ? applyFuelKind(fuk, { currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}), // R21-A1
+        ...(sok ? applySolarKind(sok, { pumps: so.pumps, currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}), // R22-A1
       };
       // R13 (MF-A1): the Udyam number and category go on the active sender profile (snapshotted on every document).
       const udyam = mfg && normalizeUdyam(mfUdyam.no);
@@ -218,6 +223,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
       localDb.template.set(a.templateId);
       applyTallyAnswer(tally);
       if (fuk) return onClose(fuelLanding(fuk)); // R21-A1
+      if (sok) return onClose(solarLanding(sok)); // R22-A1
       onClose(lgk ? logisticsLanding(lgk) : soc ? societyLanding(soc) : mfg ? MFG_PROFILES[mfg].landing : agri ? AGRI_PROFILES[agri].landing : trade ? TRADE_PROFILES[trade].landing : retail ? RETAIL_PROFILES[retail].landing : cons ? CONSTRUCTION_PROFILES[cons].landing : prof ? PROF_PROFILES[prof].landing : travel ? TRAVEL_LANDING[travel] : manpower ? MANPOWER_LANDING[manpower] : svc ? SERVICE_PROFILES[svc].landing : BUSINESS_DEFAULTS[business].landing);
     } catch (err) {
       setError((err as Error).message);
@@ -340,6 +346,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
                 <span>{lgPickT('cardHint')}</span>
               </button>
               <FuelKindPicker card={{ on: fu.on && business === 'kirana' && !agOn && !mfOn && !hsOn && !lgOn, pick: () => { pickBusiness('kirana'); setRetailKind(''); setFu({ on: true, kind: '' }); } }} value={fu.kind} onPick={(k) => setFu({ on: true, kind: k })} cardClass={styles.shopCard} />{/* R21-A1: not a business type — its kind writes `kirana` */}
+              <SolarKindPicker card={{ on: so.on && business === 'contractor' && !agOn && !mfOn && !hsOn && !lgOn, pick: () => { pickBusiness('contractor'); setCnKind(''); setSo({ on: true, kind: '', pumps: false }); } }} value={so} onPick={(v) => setSo({ on: true, ...v })} cardClass={styles.shopCard} />{/* R22-A1: not a business type — its kind writes `contractor` */}
             </div>
             {lgOn && (
               <div className={controls.field} data-wizard-logistics>
@@ -381,7 +388,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
                 <RetailKindPicker value={retailKind} onPick={pickRetail} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {!agOn && !mfOn && !hsOn && !lgOn && business === 'contractor' && (
+            {!agOn && !mfOn && !hsOn && !lgOn && !so.on && business === 'contractor' && (
               <div className={controls.field} data-wizard-construction>
                 <span className={controls.label}>{cnPickT('title')}</span>
                 <span className={controls.hint}>{cnPickT('lede')}</span>

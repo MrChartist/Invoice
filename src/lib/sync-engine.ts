@@ -72,6 +72,7 @@ import './manpower/mp-registry'; // R17: manpower tables' rights and audit label
 import './society/hs-registry'; // R18: society tables' rights and audit labels (lazy registration)
 import './logistics/lg-registry'; // R19: logistics tables' rights and audit labels (lazy registration)
 import './fuel/fu-registry'; // R21: fuel tables' rights and audit labels (lazy registration)
+import './solar/so-registry'; // R22: solar tables' rights and audit labels (lazy registration)
 
 export const [SYNC_STATE_KEY, SYNC_CONFLICTS_KEY, SYNC_AUDIT_KEY] = SYNC_META_KEYS;
 
@@ -489,6 +490,9 @@ const DATED: Record<string, string | ((row: Record<string, unknown>) => string |
   [`${DB_PREFIX}fuel_shifts`]: 'date',
   [`${DB_PREFIX}fuel_tank_logs`]: 'date',
   [`${DB_PREFIX}fuel_slips`]: 'date',
+  // R22: solar jobs (booking date) and KUSUM work orders (their date)
+  [`${DB_PREFIX}solar_jobs`]: 'date',
+  [`${DB_PREFIX}solar_work_orders`]: 'date',
 };
 
 const INVOICES_KEY = `${DB_PREFIX}invoices`;

@@ -40,7 +40,9 @@ export type PackId = 'marketplace' | 'transport' | 'works' | 'fees' | 'nonprofit
   // R19 (R19-A1): logistics packs (one desk tab `shipments` on /time; switched on by the logistics profile, never by a type)
   | 'logistics' | 'customs' | 'courier' | 'warehouse'
   // R21 (R21-A1): fuel packs (one desk tab `fuel` on /inventory; switched on by the fuel profile, never by a type)
-  | 'fuel' | 'lpg';
+  | 'fuel' | 'lpg'
+  // R22 (R22-A1): solar packs (one desk tab `solar` on /time; switched on by the solar profile, never by a type)
+  | 'solar' | 'kusum';
 
 export const PACK_IDS: readonly PackId[] = [
   'marketplace', 'transport', 'works', 'fees', 'nonprofit', 'leases',
@@ -57,6 +59,7 @@ export const PACK_IDS: readonly PackId[] = [
   'society', // R18 (R18-A1)
   'logistics', 'customs', 'courier', 'warehouse', // R19 (R19-A1)
   'fuel', 'lpg', // R21 (R21-A1)
+  'solar', 'kusum', // R22 (R22-A1)
 ];
 
 /** The packs a business type implies when `industry_packs` is absent. */
@@ -393,6 +396,9 @@ export const PACK_TABS: readonly PackTab[] = [
   { pack: 'fuel', alsoPacks: ['lpg'], path: '/inventory?tab=fuel', labelKey: 'r21.fuel' },
   { pack: 'fuel', alsoPacks: ['lpg'], path: '/inventory?tab=fuel&view=tanks', labelKey: 'r21.fuel.tanks' },
   { pack: 'fuel', alsoPacks: ['lpg'], path: '/inventory?tab=fuel&view=prices', labelKey: 'r21.fuel.prices' },
+  // R22: the Solar desk on /time (A: jobs / quote; B–D add their views as they ship — labels `r22.*`)
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar', labelKey: 'r22.solar' },
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=jobs', labelKey: 'r22.solar.jobs' },
 ];
 
 /**

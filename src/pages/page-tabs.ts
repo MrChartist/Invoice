@@ -143,6 +143,8 @@ export const TIME_TABS = [
   { id: 'deploy', pack: 'manpower', alsoPacks: ['security'] },
   // R19: the Shipments desk (one lazy chunk; views jobs / rates (A), billing / costing (B), customs (C), agents / courier / storage (D))
   { id: 'shipments', pack: 'logistics', alsoPacks: ['customs', 'courier', 'warehouse'] },
+  // R22: the Solar desk (one lazy chunk; views jobs / quote (A), money / subsidy (B), install / cmc (C), kusum / statutory (D))
+  { id: 'solar', pack: 'solar', alsoPacks: ['kusum'] },
 ] as const;
 export type TimeTab = (typeof TIME_TABS)[number]['id'];
 /* ── Recurring ── */

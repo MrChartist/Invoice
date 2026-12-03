@@ -101,7 +101,9 @@ const R10_PACKS: readonly string[] = ['clinic', 'salon', 'fitness', 'workshop',
   // R19: the logistics packs too — every logistics kind keeps `time` (the Shipments desk and the exportsvc tab live there).
   'logistics', 'customs', 'courier', 'warehouse',
   // R21: the fuel packs only add the common-credit GST tab here — the fuel profile keeps `gst` (its desk lives on /inventory).
-  'fuel', 'lpg'];
+  'fuel', 'lpg',
+  // R22: the solar packs — every solar kind is `contractor` with `time` (the Solar desk lives there); PACK_ROUTES unchanged.
+  'solar', 'kusum'];
 
 test('R6-B2 pin: the shell copies PACK_ROUTES / PACK_OF_TYPE_INLINE equal PACK_TABS / PACK_OF_TYPE', async () => {
   const { PACK_ROUTES, PACK_OF_TYPE_INLINE, moduleOfPath } = await import('../src/lib/shop-mode.ts');

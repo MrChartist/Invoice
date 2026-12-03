@@ -532,6 +532,8 @@ const RECORD_TABLES = [
   'lg_manifests',
   // R21: fuel tables (A registers every package's: nozzles, prices; B shifts; C tank logs; D credit slips)
   'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips',
+  // R22: solar jobs (A) and KUSUM work orders (D; A registers every package's)
+  'solar_jobs', 'solar_work_orders',
   // Voucher types master (P1-13, 7Q)
   'voucher_types',
 ];
@@ -662,6 +664,8 @@ const ID_TABLES = new Set([
   'lg_manifests',
   // R21: fuel tables (A registers every package's: nozzles, prices; B shifts; C tank logs; D credit slips)
   'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips',
+  // R22: solar jobs (A) and KUSUM work orders (D; A registers every package's)
+  'solar_jobs', 'solar_work_orders',
   'voucher_types',
 ]);
 

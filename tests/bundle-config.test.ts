@@ -29,7 +29,7 @@ test('Vite 8 rolldown options with codeSplitting.groups, no manualChunks / rollu
 
 test('the groups, in order, with their priorities', () => {
   const families = [...cfg.matchAll(/safeFamilyGroup\(graph, '(f-[a-z]+)', familyRe\([^)]*\), (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
-  assert.deepEqual(families.map(([n]) => n), ['f-hotel', 'f-trade', 'f-retail', 'f-services', 'f-cn', 'f-agri', 'f-mfg', 'f-prof', 'f-travel', 'f-manpower', 'f-society', 'f-logistics', 'f-keys', 'f-fuel']); // R17-A: f-manpower; R18-A: f-society; R19-A: f-logistics; R20-A: f-keys; R21-A: f-fuel
+  assert.deepEqual(families.map(([n]) => n), ['f-hotel', 'f-trade', 'f-retail', 'f-services', 'f-cn', 'f-agri', 'f-mfg', 'f-prof', 'f-travel', 'f-manpower', 'f-society', 'f-logistics', 'f-keys', 'f-fuel', 'f-solar']); // R17-A: f-manpower; R18-A: f-society; R19-A: f-logistics; R20-A: f-keys; R21-A: f-fuel
   assert.ok(families.every(([, p]) => p === 12), 'families at priority 12');
   assert.match(cfg, /leafGroup\(graph, 'lazy-leaves', 9, \{ maxModuleSize: 3000 \}\)/);
   assert.match(cfg, /leafGroup\(graph, 'lazy-leaves-ui', 8, \{ maxModuleSize: 2500, test: UI_LEAF, pure: true \}\)/, 'PERF-5, threshold raised in PERF-6 (lead-approved)');
@@ -306,6 +306,12 @@ test('R21-A: the f-fuel family captures the engines, rules and areas; not the re
   const re = familyRe('fuel', 'fuel-rules', 'fuel-r21', 'fu-registry');
   assert.ok(re.test('/x/src/lib/fuel/fu-tank.ts') && re.test('/x/src/lib/fuel-rules.ts') && re.test('/x/src/i18n/areas/fuel-r21a.ts'));
   assert.ok(!re.test('/x/src/lib/fuel/fu-registry.ts') && !re.test('/x/src/i18n/areas/fuel-r21a-pick.ts'));
+});
+
+test('R22-A: the f-solar family captures the engines, rules and areas; not the registry or the -pick areas', () => {
+  const re = familyRe('solar', 'solar-rules', 'solar-r22', 'so-registry');
+  assert.ok(re.test('/x/src/lib/solar/so-split.ts') && re.test('/x/src/lib/solar-rules.ts') && re.test('/x/src/i18n/areas/solar-r22a.ts'));
+  assert.ok(!re.test('/x/src/lib/solar/so-registry.ts') && !re.test('/x/src/i18n/areas/solar-r22a-pick.ts'));
 });
 
 test('PERF-7: preload lists in the short form, same files for the same calls', () => {

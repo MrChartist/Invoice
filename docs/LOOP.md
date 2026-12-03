@@ -39,9 +39,11 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       **32.7 kB**; first paint 180.0 → 179.7, entry 91.6 → 91.3. Lever: namespace objects of mixed static + dynamic
       imports (PERF-7's named next candidate): `ledger/load.ts` + load-neutral `import()` made static. Pack-gated
       imports kept lazy (their tests read the source). Rule-source side table not retried (PERF-7 measured ≈ 0).
-- [ ] **R22-A1** profile card, packs, `solar_settings`, `so-registry`, `solar-rules.ts`, `f-solar` build group, desk shell,
+- [x] **R22-A1** profile card, packs, `solar_settings`, `so-registry`, `solar-rules.ts`, `f-solar` build group, desk shell,
       help topic, Ctrl+K titles, `tests/so-registry.test.ts`.
-- [ ] **R22-A2** jobs: `solar_jobs`, stages, pipeline view, CFA expected.
+- [x] **R22-A2** jobs: `solar_jobs`, stages, pipeline view, CFA expected. Done with A1: core 3,267.3 → 3,276.0 kB
+      (+8.7 vs A cap 8: A3/A4 takes the PRD's A cuts); first paint unchanged 179.7; tests 4,341 green.
+      `docs/features/solar-r22.md` A section and the AGENTS.md paragraph written now.
 - [ ] **R22-A3/A4** system kits + quote calculator; 70:30 contract line (`soSplit`), e-Way hook, paper part, demo rows.
       `docs/features/solar-r22.md` A section, AGENTS.md "Round 22 (solar)" paragraph.
 - [ ] **R22-B** job bill (`saveMany`) + advances, subsidy and loan tracker, money pipeline + bell gate, DISCOM fees.

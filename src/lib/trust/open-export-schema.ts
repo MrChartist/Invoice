@@ -306,6 +306,10 @@ export const TABLE_MEANING: Readonly<Record<string, string>> = {
   fuel_shifts: 'Pump shifts: date, shift, attendants, meter readings, testing, collections (R21).',
   fuel_tank_logs: 'Tank logs: dips, water dips, density, tank-lorry receipts (R21).',
   fuel_slips: 'Credit slips: slip no., customer, vehicle, product, litres, amount (R21).',
+  // R22
+  solar_settings: 'Solar settings: SAC / HSN, price basis, milestones, CMC terms (R22).',
+  solar_jobs: 'Solar jobs: customer, site, DISCOM and consumer no., scheme, kWp, grid, stage dates, subsidy (CFA) expected and credited, loan (R22).',
+  solar_work_orders: 'PM-KUSUM work orders: agency, pumps, shares, deductions (R22).',
   society_runs: 'Society billing runs: period, bill / due date, batch, units, counts by document type, totals by charge head, special levy, undone (R18).',
   travel_bookings: 'Travel bookings: trip / event file (cost centre), component, supplier, PNR / ref., dates, cost (currency, rate), sell, pure agent, status, supplier bill, invoice line once billed (R15).',
   // R15-C

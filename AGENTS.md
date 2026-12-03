@@ -299,6 +299,19 @@ keys listed in `DEVICE_LOCAL_KEYS`, and `theme`). Never use `localStorage` direc
   only first-paint modules, `fuel-rules.ts` and each other; shared lazy code goes through bridges `fu-*-io.ts` (≤ 4). Rule
   values in `src/lib/fuel-rules.ts` (lazy only, date-keyed, `tests/fu-rules.test.ts`; MDG rows are dealer-contract hints,
   never blocks). CA ids `FU1`–`FU30`. Notes: `docs/features/fuel-r21.md`.
+- Round 22 (solar rooftop installers, EPC contractors & PM-KUSUM pump vendors) company data: names in
+  `src/lib/solar/so-shared.ts` (R22-A table `solar_jobs` (`doc.create`, dated by the booking `date`), object
+  `solar_settings` (`settings.manage`, audited on save, a singleton; absent = nothing solar — `soDefaultsFor`); D reserves
+  `solar_work_orders`), all backed up and synced. Settings `solar_kind` (`rooftop` / `epc` / `pumps` / `multi`): a wizard
+  card, not a business type — business type `contractor` with EXPLICIT `modules` and `industry_packs` ∪ `solar` (+ `works`,
+  `kusum`). Desk tab `solar` on `/time` (`alsoPacks` `kusum`), views mounted by file name through `import.meta.glob` over
+  `components/solar/*View.tsx` (views, never tabs). Billed / received state of a job is derived from live documents with
+  `so.job_id`, never stored. Rights and audit labels are registered at runtime by `src/lib/solar/so-registry.ts`: **every
+  module that writes a Round 22 table must `import './so-registry'`**, and so do `sync-engine.ts` and
+  `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Round 22 invoice snapshots live under ONE record key `so`
+  (`R22_RECORD_KEYS`, spread into `R9_RECORD_KEYS`) — never add keys. Build group `f-solar`. Rule values in
+  `src/lib/solar-rules.ts` (lazy only, date-keyed, `verified` per row, `tests/so-rules.test.ts`). CA ids `SO1`–`SO36`.
+  Notes: `docs/features/solar-r22.md`.
 - 8H company data: `business_type` / `modules` on the settings object (shop mode, absent = full), tables `business_loans`
   and `currency_rates`; finer user rights live on the device-local user record (`rights`, never backed up).
 - Rounds 2–5 company data (backed up and synced; each registered in `backup.ts`, `access.ts` `TABLE_ACTIONS`,

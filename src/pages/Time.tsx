@@ -97,6 +97,12 @@ const LG_DESK_LOAD = LG_DESK_FILES['../components/logistics/ShipmentsDesk.tsx'];
 const ShipmentsDesk = LG_DESK_LOAD ? lazy(LG_DESK_LOAD) : null;
 const r19T = defineArea({ shipments: 'Shipments' } as const, { shipments: 'शिपमेंट' });
 
+// R22: the Solar desk (A: jobs / quote; B–D add views by file name), one lazy chunk, mounted by file name like the R14–R19 desks.
+const SO_DESK_FILES = import.meta.glob<{ default: ComponentType<{ view?: string; notify: (m: string, tone?: 'success' | 'error' | 'info') => void }> }>('../components/solar/*Desk.tsx');
+const SO_DESK_LOAD = SO_DESK_FILES['../components/solar/SolarDesk.tsx'];
+const SolarDesk = SO_DESK_LOAD ? lazy(SO_DESK_LOAD) : null;
+const r22T = defineArea({ solar: 'Solar' } as const, { solar: 'सोलर' });
+
 type Tab = TimeTab;
 // R6-B1: the ids (and packs) live in time-tabs.ts; the labels stay here.
 const TAB_LABEL: Record<Tab, () => string> = {
@@ -115,6 +121,7 @@ const TAB_LABEL: Record<Tab, () => string> = {
   trips: () => r15T('trips'), // R15
   deploy: () => r17T('deploy'), // R17
   shipments: () => r19T('shipments'), // R19
+  solar: () => r22T('solar'), // R22
 };
 const TABS: { id: Tab; label: () => string; pack?: PackId; alsoPacks?: readonly PackId[] }[] = TIME_TABS.map((t) => ({ ...t, label: TAB_LABEL[t.id] }));
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -470,6 +477,7 @@ export function Time() {
       {tab === 'trips' && TripsDesk && <Suspense fallback={null}><TripsDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
       {tab === 'deploy' && DeployDesk && <Suspense fallback={null}><DeployDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
       {tab === 'shipments' && ShipmentsDesk && <Suspense fallback={null}><ShipmentsDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
+      {tab === 'solar' && SolarDesk && <Suspense fallback={null}><SolarDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
 
       {tab === 'settings' && (
         <section className={cn(surface.card, styles.prefs)}>
