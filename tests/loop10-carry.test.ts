@@ -135,4 +135,20 @@ test('localDb.payments.record refuses a cancelled invoice (money would sit on a 
   assert.equal(localDb.payments.getAll().length, 0);
 });
 
+test('3B: a reverse-charge bill at a genuine 0 % rate is an exempt inward supply (Table 5), not 3.1(d); 0 tax at 5 % stays in 3.1(d)', async () => {
+  const { buildGstReport } = await import('../src/lib/gst-reports.ts');
+  const { gstinChecksumChar } = await import('../src/lib/gstin.ts');
+  const FILER = '27AAAAA0000A1Z' + gstinChecksumChar('27AAAAA0000A1Z');
+  const period = { kind: 'month', fyStart: 2025, month: 4 } as const;
+  const exempt = { id: 'p1', bill_date: '2025-04-06', vendor_name: 'GTA', taxable: 2000, total: 2000, reverse_charge: true, itc_eligible: true,
+    lines: [{ id: 'l', name: 'Freight (exempt)', hsn: '996511', quantity: 1, rate: 2000, tax_rate: 0 }] };
+  const r = buildGstReport([], [exempt], { period, gstin: FILER }).gstr3b;
+  assert.equal(r.outward.inwardRcm.taxable, 0);
+  assert.equal(r.inwardExempt.intra, 2000);
+  // Rate 5 % but no tax entered: still a reverse-charge supply (the tax is missing, not nil).
+  const missing = { ...exempt, id: 'p2', lines: [{ ...exempt.lines[0], tax_rate: 5 }] };
+  const m = buildGstReport([], [missing], { period, gstin: FILER }).gstr3b;
+  assert.equal(m.outward.inwardRcm.taxable, 2000);
+});
+
 // @end
