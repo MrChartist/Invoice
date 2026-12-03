@@ -126,7 +126,9 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
 - Retired after batch 1: `calc` (rest needs CA / owner). Merged: `gstr` + `einv` → `exports`; `a11y` + `mobile` →
   `ui`; `books` → `crossdoc`. New: `stock`, `packs`, `flows`.
 
-- [ ] Batch 2a: `perf` alone (core reclaim ≥ 15 kB, `lazy-leaves-ui` ≥ 2 kB, no behaviour change), merge, measure.
+- [x] Batch 2a: `perf` alone (core reclaim ≥ 15 kB, `lazy-leaves-ui` ≥ 2 kB, no behaviour change), merge, measure.
+  Done as PERF-9 (`docs/qa/performance.md`): core 3,293.4 → 3,265.6 kB (−27.8; preload lists skip files the importer
+  already loads statically), `lazy-leaves-ui` 28.0 → 22.4 kB (shared leaves only). First paint, entry, Hindi unchanged.
 - [ ] Batch 2b: `crossdoc`, `money`, `exports`, `stock`, `packs` (node-only, 3 at a time), merged smallest diff first.
 - [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
 - [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
