@@ -357,6 +357,32 @@ test('invoices: never overwrite an existing number; duplicates in file skipped',
   assert.equal((preview.rows[1].record as InvoiceRecord).total, 100);
 });
 
+test('loop10-data: the preview matches numbers the way the save path does (INV/FY25-26/1 = INV/FY25-26/0001)', async () => {
+  const existing: ExistingData = { ...empty, invoices: [{ invoice_number: 'INV/FY25-26/0001' } as InvoiceRecord] };
+  const csv = 'Invoice No,Date,Party,Total\nINV/FY25-26/1,01/04/2025,A,100\nINV/FY25-26/0002,01/04/2025,A,100\nINV/FY25-26/2,01/04/2025,A,999';
+  const { preview } = run('invoices', csv, existing);
+  assert.deepEqual(preview.rows.map((r) => r.action), ['error', 'create', 'skip']);
+  assert.match(preview.rows[0].issues.find((i) => i.level === 'error')!.message, /never overwritten/);
+  // The dry run is exactly what the apply does: one created, nothing refused at write time.
+  const dry = dryRunReport(preview);
+  const sink: ImportSink = {
+    clients: () => undefined,
+    items: () => undefined,
+    invoices: (rows) => {
+      const taken = new Set(['INV/FY25-26/1']);
+      return rows.filter((r) => {
+        const k = r.invoice_number.replace(/\/0+(\d)/, '/$1');
+        if (taken.has(k)) return false;
+        taken.add(k);
+        return true;
+      }).map((r) => r.id);
+    },
+  };
+  const done = await applyImport(preview, sink, { yieldToUi: async () => undefined });
+  assert.equal(done.created, dry.created);
+  assert.equal(done.created, 1);
+});
+
 test('invoices: bad dates, missing client and negative totals are row errors', () => {
   const csv = 'Invoice No,Date,Party,Total\nX1,31/02/2025,A,100\nX2,01/04/2025,,100\nX3,01/04/2025,B,-5\nX4,01/04/2025,B,abc';
   const { preview } = run('invoices', csv);
