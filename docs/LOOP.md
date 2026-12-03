@@ -142,7 +142,11 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   - [x] UX-L6 editor: at rest 30 inputs / 58 buttons → 12 / 15; one split Save (choices in its menu) + one Preview;
     "More options" (opens itself when the document has values there); one Design row; section numbers fixed. Core +3.2.
   - [ ] UX-L4 Settings regroup (old tab ids redirect) · [ ] UX-L3 tab rule (5 + More, one TabStrip)
-  - [ ] UX-L1 nav model, visibility fix, renames, Tidy-my-menu, no-GSTIN rule (after `perf`; first paint ≤ 0)
+  - [x] UX-L1 nav: 6 groups + All tools (the Ctrl+K "Go To" list), owner-approved renames (en + hi), kirana no longer
+    sees Tables / Routes / Manufacturing, GST / TDS / For your CA hidden until a GSTIN exists, one-time "Tidy my menu"
+    card (`mrchartist_tidy_menu`). Rows: kirana 12 → 8, freelancer 13 → 8, restaurant 11 → 8, hotel 21 → 15; full
+    unchanged. First paint −8 B, core +2.0 kB, Hindi +0.5 kB. Left for L2 / L8: bottom bar slot, palette type filter,
+    old words in Ctrl+K titles / help.
   - [ ] UX-L2 phone bottom bar + lazy More sheet (after L1) · [ ] UX-L7 headers + empty states (after L3)
   - [ ] UX-L8 words: Ctrl+K titles + synonyms, help titles, glossary (after L1)
 - [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
