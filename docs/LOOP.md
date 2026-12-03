@@ -27,7 +27,10 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       pack 392.6 / 400 kB (room 7.4 kB against R22's 7 kB), lazy-leaves 19.2 / 20, lazy-leaves-ui 27.7 / 28. 4,325 tests.
 
 ### 1. Docs truth (`PENDING.md` is stale)
-- [ ] Re-sweep `docs/PENDING.md` against `src/`: Round 19 is built (`src/lib/logistics/`), Round 21 is built, rows 3,
+- [x] Done: `PENDING.md` re-swept 3 Dec 2026 (new §1 summary with today's bundle and CA counts: 806 items / 207 ★,
+      176 `verified: false` rows; §2.1 rows 1–8 closed with the file that does each; §6 note), `ROADMAP.md` status
+      line now names Rounds 19–21, PERF-7, the iOS interface and Round 22. `BETA_GUIDE.md` §8 was already fixed (#15).
+      Original item: re-sweep `docs/PENDING.md` against `src/`: Round 19 is built (`src/lib/logistics/`), Round 21 is built, rows 3,
       6, 10, 16–25, 27–29, 34–39, 41, 45–49, 52 say done. Rewrite §1 summary and §2 so only open rows remain; add
       Round 22 as the top row. Fix the `ROADMAP.md` status line (PENDING #15) and `BETA_GUIDE.md` §8.
 
@@ -52,16 +55,16 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
       W-item that is code, re-verify.
 
 ### 4. Open backlog rows still open in code
-- [ ] PENDING #2 society unit import (CSV / XLSX, `import_runs` kind `society_units`).
-- [ ] PENDING #4 society unit delete through `setTable` (recycle bin).
-- [ ] PENDING #5 `per_inlet` / `per_lifted_unit` in the billing engine (form field exists; check the engine).
-- [ ] PENDING #7 manpower compliance proof attachments (`AttachmentsPanel`).
-- [ ] PENDING #8 deleting a travel cancellation's credit note: refuse or un-cancel.
-- [ ] PENDING #9 hotel check-out: "Bill the folio" from Reservations / night audit.
-- [ ] PENDING #11 garments e-Way "dispatch from" on the invoice e-Way dialog.
-- [ ] PENDING #12 customer display "Now serving" on the POS display.
-- [ ] PENDING #13 travel ticket annexure page + CSV of statement differences.
-- [ ] PENDING #14 realty desk broker commission (194H) + follow-up reminders.
+- [x] Already done in code (`hs-units-import.ts`): PENDING #2 society unit import (CSV / XLSX, `import_runs` kind `society_units`).
+- [x] Already done in code (`deleteUnit` (`hs-units-save.ts`)): PENDING #4 society unit delete through `setTable` (recycle bin).
+- [x] Already done in code (`hs-tariff.ts`): PENDING #5 `per_inlet` / `per_lifted_unit` in the billing engine (form field exists; check the engine).
+- [x] Already done in code (`ComplianceView.tsx`): PENDING #7 manpower compliance proof attachments (`AttachmentsPanel`).
+- [x] Already done in code (`localDb.ts` cancelled-booking guard): PENDING #8 deleting a travel cancellation's credit note: refuse or un-cancel.
+- [x] Already done in code (`folioToBill`): PENDING #9 hotel check-out: "Bill the folio" from Reservations / night audit.
+- [x] Already done in code (`EwayDispatchFrom.tsx`): PENDING #11 garments e-Way "dispatch from" on the invoice e-Way dialog.
+- [x] Already done in code (`pos-serving.ts`): PENDING #12 customer display "Now serving" on the POS display.
+- [x] Already done in code (`tv-annexure.ts`): PENDING #13 travel ticket annexure page + CSV of statement differences.
+- [x] Already done in code (`cn-realty-extras.ts`): PENDING #14 realty desk broker commission (194H) + follow-up reminders.
 
 ### 5. Whole-app polish
 - [ ] Production build + Playwright walk of the 15 most-used screens (Dashboard, editor, preview / PDF, Transactions,
