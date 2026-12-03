@@ -196,6 +196,9 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
 
   const layoutBody = (() => {
     // R2-B3: proposal sections and optional items wrap the ruled GST grid / the receipt.
+    // On the receipt roll a challan printed without amounts keeps the roll body, quantities only (the A4 header
+    // does not fit 80 mm).
+    if (layout === 'receipt' && hideAmounts) return <ReceiptBody invoice={invoice} sender={sender} totals={totals} qtyOnly />;
     if ((layout === 'gst' || layout === 'receipt') && !hideAmounts) {
       return (
         <>
@@ -296,16 +299,16 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
           {body}
           {irn && <IrnBlock model={irn} />}
           {declaration && <SupplyDeclaration text={declaration} />}
-          {rcmNote && <SupplyDeclaration text={rcmNote} />}
-          {cdNote && <SupplyDeclaration text={cdNote} />}
+          {rcmNote && !hideAmounts && <SupplyDeclaration text={rcmNote} />}
+          {cdNote && !hideAmounts && <SupplyDeclaration text={cdNote} />}
           {bis && <SupplyDeclaration text={bis} />}
-          {exch && <SupplyDeclaration text={exch} />}
+          {exch && !hideAmounts && <SupplyDeclaration text={exch} />}
           {agDecl && <SupplyDeclaration text={agDecl} />}
           {mfDecl && <SupplyDeclaration text={mfDecl} />}
           {psDecl && <SupplyDeclaration text={psDecl} />}
           {returnNote && <SupplyDeclaration text={returnNote} />}
-          {/* 8.5: "Previous balance + This bill = Total due" from the bill's own snapshot (off by default). */}
-          <PartyBalanceBlock invoice={invoice} compact={layout === 'receipt'} />
+          {/* 8.5: "Previous balance + This bill = Total due" from the bill's own snapshot (off by default; never on a challan printed without amounts). */}
+          {!hideAmounts && <PartyBalanceBlock invoice={invoice} compact={layout === 'receipt'} />}
           <PaymentScheduleBlock invoice={invoice} compact={layout === 'receipt'} />
           {/* 8G: payment schedule + quote acceptance snapshot (from the document only). */}
           <AcceptanceBlock invoice={invoice} compact={layout === 'receipt'} />

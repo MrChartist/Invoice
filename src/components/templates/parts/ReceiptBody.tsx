@@ -2,6 +2,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { lutLine } from './lut-line';
 import { cn, formatQuantity } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
+import { formatPlaceOfSupply } from '../../../lib/india-states';
 import type { CalcTotals } from '../../../lib/invoice-calc';
 import { DOCUMENT_LABELS, type InvoiceRecord, type SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
@@ -15,6 +16,8 @@ interface Props {
   invoice: InvoiceRecord;
   sender: SenderProfile;
   totals: CalcTotals;
+  /** 8H delivery challan "hide amounts" on the roll: items and quantities only, no rate, tax, total or payment block. */
+  qtyOnly?: boolean;
 }
 
 function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: 'green' }) {
@@ -30,7 +33,7 @@ function Row({ label, value, strong, tone }: { label: string; value: string; str
  * Narrow single-column receipt. Used by the `compact_receipt` template and
  * forced for every template when the paper is the 80 mm thermal roll.
  */
-export function ReceiptBody({ invoice, sender, totals }: Props) {
+export function ReceiptBody({ invoice, sender, totals, qtyOnly }: Props) {
   const { money, currency, date, col, show, footerText, headerNote, title: titled } = usePaper();
   const cur = invoice.currency;
   const c = invoice.client;
@@ -39,7 +42,10 @@ export function ReceiptBody({ invoice, sender, totals }: Props) {
   const rcm = isRcmTotals(totals);
   const cgstSgst = isTaxed(invoice, totals) && !rcm;
   const igst = !cgstSgst && !rcm && invoice.gst_mode !== 'NONE' && totals.tax_amount > 0;
-  const upiUrl = buildUpiUrl(sender);
+  const upiUrl = qtyOnly ? '' : buildUpiUrl(sender);
+  // Rule 46(e) / (n): a registered recipient's address, and the place of supply (State) on an inter-state document.
+  const toAddress = c.gstin ? [c.address?.replace(/\s*\n\s*/g, ', '), [c.city, c.zip].filter(Boolean).join(' '), c.state].filter(Boolean).join(', ') : '';
+  const pos = show.place && invoice.gst_mode === 'IGST' && invoice.place_of_supply ? formatPlaceOfSupply(invoice.place_of_supply) : '';
 
   return (
     <div className={styles.rcBody}>
@@ -69,8 +75,10 @@ export function ReceiptBody({ invoice, sender, totals }: Props) {
         <div className={styles.rcSmall} style={{ marginTop: 4 }}>
           To: <b>{c.name}</b>
           {c.gstin && <> · GSTIN {c.gstin}</>}
+          {toAddress && <><br />{toAddress}</>}
         </div>
       )}
+      {pos && <div className={styles.rcSmall} data-receipt-pos>Place of supply: {pos}</div>}
       {visitText(invoice) && <div className={styles.rcSmall} data-visit>{visitText(invoice)}</div>}
       <CustomFieldsBlock invoice={invoice} compact />
       <TransportBlock invoice={invoice} compact />
@@ -90,59 +98,70 @@ export function ReceiptBody({ invoice, sender, totals }: Props) {
               <div className={styles.rcRow}>
                 <span>
                   {formatQuantity(line.quantity)}
-                  {col.unit && line.unit ? ` ${line.unit}` : ''} × {money(line.rate, cur)}
-                  {col.discount && src?.discount_percent ? ` (-${src.discount_percent}%)` : ''}
+                  {(qtyOnly || col.unit) && line.unit ? ` ${line.unit}` : ''}
+                  {!qtyOnly && <> × {money(line.rate, cur)}</>}
+                  {!qtyOnly && col.discount && src?.discount_percent ? ` (-${src.discount_percent}%)` : ''}
                 </span>
-                <span className={styles.rcStrong}>{money(cgstSgst || igst ? line.total : line.taxable, cur)}</span>
+                {!qtyOnly && <span className={styles.rcStrong}>{money(cgstSgst || igst ? line.total : line.taxable, cur)}</span>}
               </div>
             </div>
           );
         })}
       </div>
-      <hr className={styles.rcRule} />
-
-      <Row label="Subtotal" value={money(totals.subtotal, cur)} />
-      {totals.discount_amount > 0 && <Row label="Discount" value={`-${money(totals.discount_amount, cur)}`} tone="green" />}
-      {cgstSgst && (
+      {qtyOnly ? (
         <>
-          <Row label="CGST" value={money(totals.cgst_amount, cur)} />
-          <Row label="SGST" value={money(totals.sgst_amount, cur)} />
+          <hr className={styles.rcRule} />
+          <Row label="Total quantity" value={formatQuantity(totals.lines.reduce((n, l) => n + (Number(l.quantity) || 0), 0))} strong />
+        </>
+      ) : (
+        <>
+          <hr className={styles.rcRule} />
+
+          <Row label="Subtotal" value={money(totals.subtotal, cur)} />
+          {totals.discount_amount > 0 && <Row label="Discount" value={`-${money(totals.discount_amount, cur)}`} tone="green" />}
+          {cgstSgst && (
+            <>
+              <Row label="CGST" value={money(totals.cgst_amount, cur)} />
+              <Row label="SGST" value={money(totals.sgst_amount, cur)} />
+            </>
+          )}
+          {igst && <Row label={invoice.gst_mode === 'SINGLE' ? 'Tax' : 'IGST'} value={money(totals.tax_amount, cur)} />}
+          {totals.cess_amount > 0 && !rcm && <Row label="Cess" value={money(totals.cess_amount, cur)} />}
+          {totals.tcs_amount > 0 && <Row label={invoice.tcs_label || 'TCS'} value={money(totals.tcs_amount, cur)} />}
+          {totals.shipping > 0 && <Row label={totals.charges_line ? 'Shipping (taxable)' : 'Shipping'} value={money(totals.shipping, cur)} />}
+          {totals.other_charges !== 0 && <Row label={totals.charges_line ? 'Other charges (taxable)' : 'Other charges'} value={money(totals.other_charges, cur)} />}
+          {totals.round_off !== 0 && <Row label="Round off" value={money(totals.round_off, cur)} />}
+          <hr className={styles.rcRule} />
+          <div className={cn(styles.rcRow, styles.rcGrand)}>
+            <span>TOTAL</span>
+            <span>{currency(totals.total, cur)}</span>
+          </div>
+          {show.words && <div className={cn(styles.rcSmall, styles.rcWords)}>{amountInWords(totals.total, cur)}</div>}
+          {lutLine(invoice, date) && <div className={styles.rcSmall} data-lut-line>{lutLine(invoice, date)}</div>}
+          {totals.tds_amount > 0 && <Row label="Less: TDS" value={`-${money(totals.tds_amount, cur)}`} />}
+          {(totals.amount_paid > 0 || totals.tds_amount > 0) && (
+            <>
+              {totals.amount_paid > 0 && <Row label="Paid" value={money(totals.amount_paid, cur)} />}
+              <Row label="Balance due" value={money(totals.balance_due, cur)} strong />
+            </>
+          )}
+
+          {(show.qr && upiUrl) || (show.bank && (sender.upiId || sender.accountNumber)) ? <hr className={styles.rcRule} /> : null}
+          {show.qr && upiUrl && (
+            <div className={styles.rcCenter}>
+              <QRCodeCanvas value={upiUrl} size={92} level="M" />
+              <div className={styles.rcSmall}>Scan to pay · {sender.upiId}</div>
+            </div>
+          )}
+          {show.bank && !(show.qr && upiUrl) && sender.upiId && <div className={styles.rcSmall}>UPI: {sender.upiId}</div>}
+          {show.bank && sender.accountNumber && (
+            <div className={styles.rcSmall}>
+              {sender.bankName} · A/c {sender.accountNumber} · {sender.ifsc}
+            </div>
+          )}
         </>
       )}
-      {igst && <Row label={invoice.gst_mode === 'SINGLE' ? 'Tax' : 'IGST'} value={money(totals.tax_amount, cur)} />}
-      {totals.cess_amount > 0 && !rcm && <Row label="Cess" value={money(totals.cess_amount, cur)} />}
-      {totals.tcs_amount > 0 && <Row label={invoice.tcs_label || 'TCS'} value={money(totals.tcs_amount, cur)} />}
-      {totals.shipping > 0 && <Row label={totals.charges_line ? 'Shipping (taxable)' : 'Shipping'} value={money(totals.shipping, cur)} />}
-      {totals.other_charges !== 0 && <Row label={totals.charges_line ? 'Other charges (taxable)' : 'Other charges'} value={money(totals.other_charges, cur)} />}
-      {totals.round_off !== 0 && <Row label="Round off" value={money(totals.round_off, cur)} />}
-      <hr className={styles.rcRule} />
-      <div className={cn(styles.rcRow, styles.rcGrand)}>
-        <span>TOTAL</span>
-        <span>{currency(totals.total, cur)}</span>
-      </div>
-      {show.words && <div className={cn(styles.rcSmall, styles.rcWords)}>{amountInWords(totals.total, cur)}</div>}
-      {lutLine(invoice, date) && <div className={styles.rcSmall} data-lut-line>{lutLine(invoice, date)}</div>}
-      {totals.tds_amount > 0 && <Row label="Less: TDS" value={`-${money(totals.tds_amount, cur)}`} />}
-      {(totals.amount_paid > 0 || totals.tds_amount > 0) && (
-        <>
-          {totals.amount_paid > 0 && <Row label="Paid" value={money(totals.amount_paid, cur)} />}
-          <Row label="Balance due" value={money(totals.balance_due, cur)} strong />
-        </>
-      )}
-
-      {(show.qr && upiUrl) || (show.bank && (sender.upiId || sender.accountNumber)) ? <hr className={styles.rcRule} /> : null}
-      {show.qr && upiUrl && (
-        <div className={styles.rcCenter}>
-          <QRCodeCanvas value={upiUrl} size={92} level="M" />
-          <div className={styles.rcSmall}>Scan to pay · {sender.upiId}</div>
-        </div>
-      )}
-      {show.bank && !(show.qr && upiUrl) && sender.upiId && <div className={styles.rcSmall}>UPI: {sender.upiId}</div>}
-      {show.bank && sender.accountNumber && (
-        <div className={styles.rcSmall}>
-          {sender.bankName} · A/c {sender.accountNumber} · {sender.ifsc}
-        </div>
-      )}
+      {invoice.notes && <div className={cn(styles.rcSmall, styles.rcTerms)} data-receipt-notes>{invoice.notes}</div>}
       {show.terms && invoice.terms && <div className={cn(styles.rcSmall, styles.rcTerms)}>{invoice.terms}</div>}
       {show.signature && sender.signature && (
         <div className={styles.rcCenter}>
