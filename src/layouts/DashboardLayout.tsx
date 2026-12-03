@@ -62,7 +62,7 @@ import type { DeniedState } from '../components/security/RequireAccess';
 import { useTheme } from '../hooks/useTheme';
 import { useT, type MessageKey } from '../i18n';
 import { localDb } from '../lib/localDb';
-import { enabledModules, impliedPacks, isPathVisible, SHOP_MODE_EVENT, sidebarRow, workDesk } from '../lib/shop-mode';
+import { enabledModules, impliedPacks, SHOP_MODE_EVENT, sidebarRow, workDesk } from '../lib/shop-mode';
 import { OPEN_HELP_EVENT } from '../lib/help-event';
 import { pushRoute } from '../lib/route-trail';
 import { realCompanies } from '../lib/companies';
@@ -89,7 +89,8 @@ const readRail = () => {
 // Overlays that only appear on demand are split out of the entry chunk and mounted on first use.
 const HelpModal = lazy(() => import('../components/layout/HelpModal').then((m) => ({ default: m.HelpModal })));
 const ShortcutsOverlay = lazy(() => import('../components/command/ShortcutsOverlay').then((m) => ({ default: m.ShortcutsOverlay })));
-const QuickCreateSheet = lazy(() => import('../components/layout/QuickCreateSheet').then((m) => ({ default: m.QuickCreateSheet })));
+// UX-L2: the phone bar's one lazy sheet, "+" (quick create) or "More" (search + the sidebar's rows as a grid).
+const PhoneSheet = lazy(() => import('../components/layout/QuickCreateSheet').then((m) => ({ default: m.PhoneSheet })));
 const CommandPalette = lazy(() => import('../components/command/CommandPalette').then((m) => ({ default: m.CommandPalette })));
 // UX-L1: the one-time "Tidy my menu" offer on the Dashboard (companies without `modules`).
 const TidyMenuCard = lazy(() => import('../components/layout/TidyMenuCard').then((m) => ({ default: m.TidyMenuCard })));
@@ -193,7 +194,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
   }, [hasRights]);
   // R20-A1: Tally keys (the claim stub's mode flag); while on, the Tally-style rows join the sidebar.
   const tallyOn = useSyncExternalStore(subscribeKeys, keysOn);
-  const [navGroups, tidy] = useMemo(() => {
+  const [navGroups, tidy, posTab] = useMemo(() => {
     const s = localDb.settings.get();
     const modules = enabledModules(s);
     // R6-B2: a route hosting an active pack's tab stays; the practice desk (a CA tool) needs several companies or "full".
@@ -216,16 +217,17 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
       }
       return { ...g, items };
     }).filter((g) => g.items.length > 0);
+    const row = (p: string) => groups.some((g) => g.items.some((i) => i.path === p));
     // UX-L1: an onboarded company from before tailoring (no `modules`) is offered "Tidy my menu" once (lazy card).
-    return [groups, !modules && !!s.onboarded && s.business_type !== 'full' && !s.demo_company && can('settings.manage')] as const;
+    // UX-L2 / QA-3 F26: the phone bar offers the Counter in place of Invoices where the menu bills at the counter
+    // (POS shows and New invoice does not: kirana, restaurant, hotel, fuel …), and for every kirana.
+    return [
+      groups,
+      !modules && !!s.onboarded && s.business_type !== 'full' && !s.demo_company && can('settings.manage'),
+      row('/pos') && (!row('/invoice') || s.business_type === 'kirana'),
+    ] as const;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, modeTick, tallyOn, location.pathname]);
-  // QA-3 F26: a kirana shop bills at the counter, so its phone tab bar offers POS in place of Invoices.
-  const posTab = useMemo(() => {
-    const s = localDb.settings.get();
-    return s.business_type === 'kirana' && can('doc.create') && isPathVisible('/pos', enabledModules(s));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, modeTick]);
   const { theme, toggle } = useTheme();
   const { t, lang } = useT();
   const { notify, toastNode } = useToast();
@@ -233,7 +235,8 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [quickOpen, setQuickOpen] = useState(false);
+  // The phone bar's lazy sheet: 0 closed, 1 "+" (quick create), 2 "More".
+  const [sheet, setSheet] = useState(0);
   // Bumped by "Refresh" on the cross-tab notice to remount the page with fresh data.
   const [refreshKey, setRefreshKey] = useState(0);
   const [loaded, setLoaded] = useState({ help: false, palette: false, shortcuts: false });
@@ -587,17 +590,17 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               className={cn(styles.tab, styles.tabNew)}
               aria-label={t('shell.tabNew')}
               aria-haspopup="dialog"
-              onClick={() => (readRaw('mrchartist_plus_one_tap') === '1' ? navigate('/invoice') : setQuickOpen(true))}
+              onClick={() => (readRaw('mrchartist_plus_one_tap') === '1' ? navigate('/invoice') : setSheet(1))}
             >
               <FilePlus2 size={22} aria-hidden="true" />
               <span>{t('shell.tabNew')}</span>
             </button>
           )}
-          <NavLink to="/clients" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)}>
-            <Users size={20} aria-hidden="true" />
-            <span>{t('nav.clients')}</span>
+          <NavLink to="/receivables" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)}>
+            <Scale size={20} aria-hidden="true" />
+            <span>{t('nav.receivables')}</span>
           </NavLink>
-          <button type="button" className={styles.tab} onClick={() => setMenuOpen(true)} aria-expanded={menuOpen} aria-controls="app-sidebar">
+          <button type="button" className={styles.tab} onClick={() => setSheet(2)} aria-haspopup="dialog">
             <Menu size={20} aria-hidden="true" />
             <span>{t('shell.tabMore')}</span>
           </button>
@@ -608,7 +611,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
       <SyncRunner />
       <UpdateToast />
       <Suspense fallback={null}>
-        {quickOpen && <QuickCreateSheet onClose={() => setQuickOpen(false)} />}
+        {!!sheet && <PhoneSheet more={sheet > 1} groups={navGroups} onClose={() => setSheet(0)} onAllTools={() => openPalette(true)} />}
         {loaded.help && <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />}
         {loaded.shortcuts && <ShortcutsOverlay open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />}
         {loaded.palette && (
