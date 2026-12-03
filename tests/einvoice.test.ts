@@ -179,7 +179,7 @@ test('credit note => CRN and wants a preceding doc', () => {
   assert.equal(r.payload.DocDtls.Typ, 'CRN');
   assert.ok(codes(r).w.includes('PRECEDING_DOC'));
   const ok = preflightEInvoice(rec, { now: NOW, preceding: [{ no: 'inv/fy25-26/0001', date: '2025-06-01' }] });
-  assert.deepEqual(ok.payload.PrecDocDtls, [{ InvNo: 'INV/FY25-26/0001', InvDt: '01/06/2025' }]);
+  assert.deepEqual(ok.payload.RefDtls?.PrecDocDtls, [{ InvNo: 'INV/FY25-26/0001', InvDt: '01/06/2025' }]);
   assert.ok(!codes(ok).w.includes('PRECEDING_DOC'));
 });
 
