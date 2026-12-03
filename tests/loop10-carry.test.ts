@@ -198,8 +198,8 @@ test('manpower billMonth writes the invoices table once (saveMany), never a loop
   }
   const drafts = localDb.invoices.getAll();
   assert.ok(drafts.every((i) => i.status === 'Draft'));
-  assert.deepEqual(tdsReceivable(drafts), [], 'a draft is not a bill yet');
-  assert.equal(tdsReceivable(drafts.map((i) => ({ ...i, status: 'Sent' }))).reduce((s, r) => s + r.bills, 0), 2);
+  // Drafts stay in the expected-TDS list (QA20 V6: an arrears debit note is raised as a draft and its TDS is expected).
+  assert.equal(tdsReceivable(drafts).reduce((s, r) => s + r.bills, 0), 2);
 });
 
 test('logistics pnlRows: a draft bill or a quotation tagged to a job is not revenue (and does not mark it billed)', async () => {
