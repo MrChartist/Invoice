@@ -281,3 +281,16 @@ test('reader: rejects non-xlsx ZIPs and .ods with a readable message', async () 
   await assert.rejects(readXlsx(craftZip([{ name: 'content.xml', data: enc.encode('<x/>') }])), /OpenDocument/);
   await assert.rejects(readXlsx(craftZip([{ name: 'foo.txt', data: enc.encode('x') }])), /Not an Excel/);
 });
+
+test('loop10-data: an .xlsx whose cells hold semicolons / pipes still imports with its own columns', async () => {
+  const { parseTable } = await import('../src/lib/csv.ts');
+  const rows = [['Name', 'Phone', 'Address'], ...Array.from({ length: 5 }, (_, i) => [`Client ${i}`, '9820012345', 'Flat 1; Wing A; Andheri; Mumbai'])];
+  const t = parseTable(await xlsxToCsv(await writeXlsx([{ name: 'Clients', rows }])));
+  assert.equal(t.delimiter, ',');
+  assert.deepEqual(t.headers, ['Name', 'Phone', 'Address']);
+  assert.equal(t.rows.length, 5);
+  assert.equal(t.rows[0][2], 'Flat 1; Wing A; Andheri; Mumbai');
+  const piped = parseTable(await xlsxToCsv(await writeXlsx([{ name: 'S', rows: [['Item', 'Notes'], ['Bolt', 'a|b|c|d'], ['Nut', 'e|f|g|h']] }])));
+  assert.deepEqual(piped.headers, ['Item', 'Notes']);
+  assert.deepEqual(piped.rows[1], ['Nut', 'e|f|g|h']);
+});

@@ -70,3 +70,13 @@ test('writeCsv quotes only when needed and round-trips', () => {
 test('writeCsv can prepend a BOM and use another delimiter', () => {
   assert.equal(writeCsv([['a', 'b;c']], { delimiter: ';', eol: '\n', bom: true }), '﻿a;"b;c"\n');
 });
+
+test('loop10-data: detectDelimiter ignores a delimiter that would split through quoted cells', () => {
+  const text = 'Name,Address\nA,"Flat 1; Wing A; Andheri"\nB,"Shop 2; Wing B; Thane"\nC,"Plot 3; Sector 4; Vashi"\n';
+  assert.equal(detectDelimiter(text), ',');
+  // A genuine semicolon file with inch marks in every data row is still read as one.
+  assert.equal(detectDelimiter('Item;Size;Rate\nPipe;5" long;100\nRod;2" thick;50\n'), ';');
+  // writeCsv quotes any delimiter the reader may try, so its output reads back the same.
+  const rows = [['a', 'b;c', 'd|e', 'f\tg'], ['1', 'x;y;z', 'p|q', 'r']];
+  assert.deepEqual(parseCsv(writeCsv(rows), { trim: false }), rows);
+});
