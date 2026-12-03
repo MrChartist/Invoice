@@ -11,6 +11,7 @@ import { invoiceUpiLink } from './share';
 import { receivableTotal } from './rcm';
 import { amountDue, type CreditMap } from './amount-due';
 import { effectiveDueDate } from './payment-schedule';
+import { peekTable } from './storage';
 
 export const REMINDERS_TABLE = 'reminders';
 
@@ -464,6 +465,35 @@ export interface PendingOptions {
   isFirm?: (invoice: InvoiceRecord) => boolean;
   /** R2-A7: the party's payment grade, weighted into the priority. */
   gradeOf?: (invoice: InvoiceRecord) => 'A' | 'B' | 'C' | 'D' | null | undefined;
+  /** `doc_links` rows (default: read from storage when a proforma is in the list): a converted proforma is not chased. */
+  links?: readonly { from_id: string; to_id: string; relation: string }[];
+}
+
+const SALE_TYPES = new Set(['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY']);
+
+/**
+ * Proformas already converted into an issued invoice: the money is chased on that invoice (its own receipts and credit
+ * notes), so reminding on the proforma too would ask the customer for the same amount twice.
+ */
+function convertedProformas(invoices: readonly InvoiceRecord[], links: PendingOptions['links']): Set<string> {
+  const out = new Set<string>();
+  const proformas = new Set(invoices.filter((i) => i.doc_type === 'PROFORMA' && i.status !== 'Draft' && i.status !== 'Cancelled').map((i) => i.id));
+  if (!proformas.size) return out;
+  let rows = links;
+  if (!rows) {
+    try {
+      rows = peekTable<{ from_id: string; to_id: string; relation: string }>('doc_links');
+    } catch {
+      rows = [];
+    }
+  }
+  const byId = new Map(invoices.map((i) => [i.id, i]));
+  for (const l of rows) {
+    if (l.relation !== 'converted' || !proformas.has(l.from_id)) continue;
+    const to = byId.get(l.to_id);
+    if (to && SALE_TYPES.has(to.doc_type) && to.status !== 'Draft' && to.status !== 'Cancelled') out.add(l.from_id);
+  }
+  return out;
 }
 
 const COLLECTIBLE = new Set(['INVOICE', 'TAX_INVOICE', 'PROFORMA', 'BILL_OF_SUPPLY']);
@@ -477,8 +507,9 @@ export function pendingReminders(
 ): PendingReminder[] {
   const out: Omit<PendingReminder, 'priority' | 'priorityLevel' | 'priorityReasons'>[] = [];
   const overdueByClient = new Map<string, number>();
+  const converted = convertedProformas(invoices, opts.links);
   for (const invoice of invoices) {
-    if (!COLLECTIBLE.has(invoice.doc_type)) continue;
+    if (!COLLECTIBLE.has(invoice.doc_type) || converted.has(invoice.id)) continue;
     if (invoice.status === 'Paid' || invoice.status === 'Cancelled' || invoice.status === 'Draft') continue;
     // What is still owed after receipts AND linked credit notes (src/lib/amount-due.ts).
     const balance = amountDue(invoice, opts.credits?.get(invoice.id));

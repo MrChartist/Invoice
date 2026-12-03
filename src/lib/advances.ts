@@ -305,7 +305,9 @@ export function invoiceOpen(inv: InvoiceRecord, credited: number = creditedOn(in
 
 export function canApplyTo(inv: InvoiceRecord | undefined): string {
   if (!inv) return 'Invoice not found.';
-  if (inv.doc_type !== 'INVOICE' && inv.doc_type !== 'TAX_INVOICE') return 'An advance can only be applied to an invoice.';
+  // A Bill of Supply (unregistered / composition / exempt supplier: a clinic's IPD bill, a small hotel's check-out) takes
+  // an advance that carried no GST; `applyAdvance` refuses a GST-paid one.
+  if (inv.doc_type !== 'INVOICE' && inv.doc_type !== 'TAX_INVOICE' && inv.doc_type !== 'BILL_OF_SUPPLY') return 'An advance can only be applied to an invoice.';
   if (inv.status === 'Draft' || inv.status === 'Cancelled') return `${inv.invoice_number} is ${inv.status.toLowerCase()}; issue it first.`;
   if ((inv.currency || 'INR').toUpperCase() !== 'INR') return 'Advances are in rupees; this invoice is in another currency.';
   return '';
@@ -334,6 +336,9 @@ export function applyAdvance(input: ApplyInput, ctx: Ctx = {}): Payment {
   if (problem) throw new AdvanceError(problem);
   const invoice = inv as InvoiceRecord;
   if (!samePartyAs(adv.client, invoice.client)) throw new AdvanceError(`${adv.number} was received from ${adv.client.name}, not ${invoice.client?.name ?? 'this client'}.`);
+  if (invoice.doc_type === 'BILL_OF_SUPPLY' && adv.tax?.applies) {
+    throw new AdvanceError(`GST was paid on ${adv.number}; adjusting it against a Bill of Supply needs your CA's view (refund the advance or bill on a tax invoice).`);
+  }
   const amount = round2(num(input.amount));
   if (!(amount > 0)) throw new AdvanceError('Enter an amount above zero.');
   const bal = advanceBalance(adv, ctxPayments(ctx), invoices);
