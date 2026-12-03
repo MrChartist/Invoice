@@ -953,7 +953,8 @@ export function pnlEvents(data: BooksData, basis: Basis): PnlEvent[] {
   // income was never recognised, so there is nothing to write off.
   if (basis === 'accrual') {
     for (const t of data.transactions) {
-      if (!t.write_off) continue;
+      // A write-off on a since-cancelled bill posts nothing (the ledger and Receivables leave it out).
+      if (!t.write_off || invById.get(t.invoice_id)?.status === 'Cancelled') continue;
       const date = toIsoDate(t.date);
       const amount = round2(Math.abs(inrValue(num(t.amount), invById.get(t.invoice_id))));
       if (date && amount) events.push({ date, kind: 'expense', amount, category: 'Bad debts written off', direct: false, ref: t.id });
