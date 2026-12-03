@@ -84,7 +84,9 @@ export const pinCompany = (id: string | null): string | null => (pinned = id);
  * original key and file names; another company's stamp sits outside the `mrchartist_inv_` prefix (never in a backup).
  */
 const coTag = () => (activeCompanyId() === DEFAULT_COMPANY_ID ? '' : activeCompanyId());
-export const lastBackupKey = (): string => (coTag() ? `mrchartist_last_backup__${coTag()}` : 'mrchartist_inv_last_backup');
+export const lastBackupKey = (): string => lastBackupKeyOf(activeCompanyId());
+/** The last-backup stamp key of company `id` (removed when the company is deleted). */
+export const lastBackupKeyOf = (id: string): string => (id === DEFAULT_COMPANY_ID ? 'mrchartist_inv_last_backup' : `mrchartist_last_backup__${id}`);
 export const backupFileTag = (): string => (coTag() ? `${coTag()}-` : '');
 
 /** QA7 G7: the user's own companies, without the Demo company. */

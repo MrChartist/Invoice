@@ -10,7 +10,8 @@
  * Pure above "Storage".
  */
 
-import type { Client, InvoiceItem } from '../types/invoice';
+import type { Client, InvoiceItem, InvoiceRecord } from '../types/invoice';
+import type { AttachmentRef } from '../types/attachments';
 import { DB_PREFIX, readRaw, removeRaw, writeRaw } from './storage';
 
 export const POS_HELD_KEY = `${DB_PREFIX}pos_held`;
@@ -34,9 +35,14 @@ export interface HeldCart {
   upi_ref?: string;
   /** Bill total when parked (shown in the recall list). */
   total: number;
+  /** Loop 10 (additive): the R9 prescription strip's details, back on the counter when the cart is recalled. */
+  rx?: NonNullable<InvoiceRecord['rx']>;
+  /** Loop 10 (additive): its Rx photo(s); `pos_held` is an attachment owner, so the files are kept while held. */
+  attachments?: AttachmentRef[];
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const atts = (v: unknown): AttachmentRef[] => (Array.isArray(v) ? v.filter((a): a is AttachmentRef => isObj(a) && typeof a.id === 'string' && !!a.id) : []);
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 /** Tolerant reader: drops anything that is not a cart with lines, keeps the newest {@link MAX_HELD}. */
@@ -66,6 +72,8 @@ export function parseHeld(raw: string | null | undefined): HeldCart[] {
       ...(t ? { tender: { Cash: n(t.Cash), UPI: n(t.UPI), Card: n(t.Card), ...(n(t.Cheque) ? { Cheque: n(t.Cheque) } : {}), ...(n(t.Wallet) ? { Wallet: n(t.Wallet) } : {}) } } : {}),
       ...(typeof r.upi_ref === 'string' && r.upi_ref ? { upi_ref: r.upi_ref } : {}),
       total: n(r.total),
+      ...(isObj(r.rx) ? { rx: r.rx as NonNullable<InvoiceRecord['rx']> } : {}),
+      ...(atts(r.attachments).length ? { attachments: atts(r.attachments) } : {}),
     });
   }
   return out.slice(-MAX_HELD);

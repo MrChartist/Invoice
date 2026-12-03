@@ -512,12 +512,18 @@ export class ImportOpeningsError extends Error {
 
 export const IMPORT_RUNS_TABLE = 'import_runs';
 
+/**
+ * Kinds of an import run: the wizard's kinds plus `tally` (Tally XML import, loop 10). Other modules append their own
+ * kinds directly (`muster`, `society_units`, `supplier_statement`); readers only count rows or match a kind.
+ */
+export type ImportRunKind = ImportKind | 'tally';
+
 /** One row per import run (any kind). Read by the setup checklist ("import" step, R6-A1). */
 export interface ImportRun {
   id: string;
   /** ISO timestamp of the run. */
   at: string;
-  kind: ImportKind;
+  kind: ImportRunKind;
   file_name?: string;
   created: number;
   updated: number;

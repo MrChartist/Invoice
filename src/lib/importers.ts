@@ -1151,8 +1151,10 @@ export function createLocalSink(): ImportSink {
         all.push(saved);
         written.push(saved.id);
       }
-      setTable(KEYS.invoices, all);
+      // Loop 10: new parties first. A refused clients write then saves no invoice, so the report's "slice failed" is
+      // true (before, the invoices were saved and pointed at clients that were never written).
       if (clientsChanged) setTable(KEYS.clients, clients);
+      setTable(KEYS.invoices, all);
       if (written.length || lockedSkipped) {
         audit.record({
           entity: 'invoice',

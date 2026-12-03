@@ -655,6 +655,9 @@ export function Pos() {
     tender,
     upi_ref: upiRef,
     total: record.total,
+    // Loop 10: the prescription and its photo travel with the held cart (`pos_held` keeps the photo in use).
+    ...(rxPos?.rx ? { rx: rxPos.rx } : {}),
+    ...(rxPos?.att?.length ? { attachments: rxPos.att } : {}),
   });
 
   /** 8.148: WhatsApp a saved bill to its customer's phone; asks for a number when it has none. */
@@ -713,6 +716,7 @@ export function Pos() {
     setCustomerText('');
     setTender({ ...NO_TENDER, ...(c.tender ?? {}) });
     setUpiRef(c.upi_ref ?? '');
+    setRxPos(c.rx || c.attachments?.length ? { ...(c.rx ? { rx: c.rx } : {}), ...(c.attachments?.length ? { att: c.attachments } : {}), errors: [] } : null);
     setRedeemPts(0);
     setGvApplied([]);
     setErrors([]);
