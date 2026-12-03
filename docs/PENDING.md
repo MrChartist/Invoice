@@ -19,10 +19,10 @@ row in `src/lib/**`, `grep -rn "TODO\|FIXME\|XXX" src` (no real ones: the only h
 | Round 22 (solar installers, EPC, PM-KUSUM): R22-P, A, B built (3.3.0, QA26); C / D moved to Round 23 (stop rule, room < 15 kB) | Round 23 = R22-C + R22-D | Code, after a core-precache reclaim |
 | §2.1 top rows | 0 (all closed, §6) | — |
 | §2.2–§2.5 rows kept "skipped" / "partly done" | each with its reason in the row | Code after an owner / CA decision |
-| Waiting on the owner | 8 (§3) | Owner |
-| CA review pack (`CA_REVIEW.md`) | 806 items (207 ★), 0 answered | CA |
+| Waiting on the owner | 13 (§3) | Owner |
+| CA review pack (`CA_REVIEW.md`) | 821 items (207 ★), 0 answered | CA |
 | Rows marked `verified: false` in `src/lib/**` | 176 | CA (then code appends dated rows) |
-| Bundle headroom (3 Dec 2026, after Round 22 A + B) | first paint 5.3 kB left; core precache **9.7 kB** left (Round 23 needs a reclaim first); Hindi pack 3.9 kB left; `lazy-leaves-ui` 0.0 kB left | Code (constraint on all of the above) |
+| Bundle headroom (4 Dec 2026, after the loop's QA batches and UX lanes) | first paint 4.5 kB left; core precache **18.0 kB** left (Round 23 needs a reclaim first); Hindi pack 1.6 kB left; `lazy-leaves-ui` 5.4 kB left | Code (constraint on all of the above) |
 
 **Bundle on `337d3fb`** (`npm run build`, `check:size`): initial JS 179.7 / 185 kB · entry 91.4 / 100 kB · core precache
 3,290.3 / 3,300 kB · Hindi pack 396.1 / 400 kB · regional pack 20.7 / 25 kB · Hindi in core 10.2 / 36 kB ·
@@ -128,6 +128,11 @@ folder sync on Chrome / Edge desktop only; PIN is a lock, not encryption.
 | O6 | Accept the Round 19 PRD so the lead copies LG1–LG44 into `CA_REVIEW.md` §19 (685 → 729) | [`prd/round-19.md`](prd/round-19.md) header |
 | O7 | Decide Round 15 §8 Q4-style trade-offs that need the owner: storage-contract change for row-level `invoices` (item 3) | Touches the storage contract in `AGENTS.md` |
 | O8 | Pending 57th GST Council changes (PF1–PF5, PF7, PF8) and HS2: when a notification is issued, tell the team the number so the dated rule row is appended and `notified` set | `src/lib/pending-changes.ts` (9 rows, all `notified: false`) |
+| O9 | Print the export invoice's shipping bill no. / date and port code (stored, not required by Rule 46) | `trade/exporter.ts` `exportPrintRows`; loop 10 paper lane |
+| O10 | Letterhead artwork band: when artwork is uploaded the header prints only title and number, so the supplier GSTIN depends on the artwork. Print the GSTIN line under it anyway? | `useHeaderBand`; loop 10 paper lane |
+| O11 | GSTR-3B Table 5 NONGST row: add a "non-GST supply" marker on purchase lines (e.g. petrol from the oil company) so the row fills | Needs a new purchase-line field; loop 10 carry lane |
+| O12 | Default terms text says "Payment due within 14 days" while the wizard sets 15 (services) / 30 (wholesale) due days: derive the text from the due days? | Changes what the wizard saves (`tests/onboarding-kinds.test.ts` deep-equal); loop 10 flows lane |
+| O13 | Purchase return of free units only: the line has rate 0 and is filtered out, so free units go back only by a stock adjustment. Allow it? | Loop 10 stock lane |
 
 ## 4. Waiting on a CA
 

@@ -158,7 +158,7 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     Workshop / Devices UI still gate on stored ids, manpower `billMonth` saves in a loop and `mp-tds-recv` counts drafts,
     zero-margin travel booking shows unbilled, `lg-costing` counts drafts / quotes, works deduction on a cancelled RA
     bill, marketplace "owed" ignores credit notes, solar due ignores TDS, `localDb.payments.record` on a cancelled bill.
-- [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
+- [x] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
   - `ui`: absorbed by the UX lanes L1–L8 below.
   - [x] `data` (4 P1): per-company backup file names, rotation and last-backup stamp (`lastBackupKey`, `backupFileTag`;
     the main company keeps its names and key); folder sync merges `series_counters` marks upward (a deleted number is
@@ -172,7 +172,24 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     debit note `OTH`; trade lots read the link reason; manpower `saveMany`; logistics / works / solar / travel fixes.
     Skipped: 3B Table 5 NONGST (no purchase-line marker; owner). Coordinator kept draft arrears notes in the manpower
     TDS receivable (QA20 V6 e2e). Gate: 4,536 tests, e2e green; first paint 180.3, core 3,281.3 kB.
-- [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
+  - [x] `data2`: Tally imports write an `import_runs` row (`ImportRunKind`); CSV invoice import saves clients first;
+    held POS bills keep their Rx details and photo (`pos_held` in `ATTACHMENT_OWNER_TABLES`); deleting a company or
+    erasing the device removes its device-local leftovers (`forgetCompanySync`, `lastBackupKeyOf`, tidy-menu id).
+  - [x] `paper` (1 P0, 3 P1, 1 P2, Rule 46): band headers print the supplier address / GSTIN / PAN; export place of
+    supply "96 (Other Countries)" (`posText`); the 80 mm roll prints the rate per slab (`rateLines`); every A4 paper
+    has "For <supplier> / Authorised signatory" (`SignatureBlock`); bilingual Hindi title only under its own title.
+    The template walk now fails on a missing supplier GSTIN, signatory, export POS or roll rate. Coordinator tightened
+    the signatory row and copy banner so a nearly full bill with copy labels stays one page per copy (e2e).
+    Left: shipping bill / port not printed and letterhead artwork hiding the GSTIN (owner, PENDING §3); GST layout
+    has no "Less: TDS"; roll "Scan to pay" on a paid bill; IGST multi-rate slab table; refund voucher POS 96.
+  - [x] `flows` (1 P0, 2 P1): the first invoice after the wizard no longer says "Add your business details first"
+    (the boot-time draft is rebuilt from the saved settings); empty POS / table order point to "Add your first item"
+    and `/inventory?new=1` opens the item form; the phone backup banner sits above the editor's Save bar and Save keeps
+    its label. `npm run check:flows` (`scripts/flow-walk.mjs`, 50 checks: freelancer, kirana, restaurant, GST
+    documents, backup / restore / switch company, Hindi, phone bar). Left (P2): preview not in `modal-stack`, default
+    terms say 14 days while the wizard sets 15 / 30, a converted proforma stays "Sent", Recurring needs a customer
+    first, long phone Save label, Dashboard tile word "Receivables", Tables header scrolls at 375 px.
+- [x] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
   user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain
   names, first run and next steps, empty states, editor default vs advanced fields; becomes its own lanes (own files,
   old URLs redirect, help topics kept, nav shell must not grow) ahead of batch 3, whose `ui` lane it absorbs.
@@ -197,6 +214,12 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   - [x] UX-L2 phone bar: Home · Invoices (POS for counter-only companies) · + · To collect · More; More opens a lazy
     searchable sheet (6 groups, All tools, Settings) sharing the "+" sheet's lazy import; floating banners hide while a
     dialog is open (`html[data-modal]`); `tests/phone-bar.test.ts`. Gate green, first paint 179.9, core 3,276.1 kB.
-  - [ ] UX-L7 headers + empty states (after L3)
-  - [ ] UX-L8 words: Ctrl+K titles + synonyms, help titles, glossary (after L1)
-- [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
+  - [x] UX-L7 headers: one primary button + "More actions" (`ui/HeaderActions.tsx`, in the `ui-tabs` group) on
+    Invoices, Customers, Purchases, To collect, Items & stock, Books, Time; empty lists get one primary, one import and
+    "Learn more" (`EmptyActions`); GST's period card under the tiles on a phone. First paint ±0, core +1.4, Hindi +0.2.
+  - [x] UX-L8 words: Ctrl+K titles and help topics use the new names, old names stay as synonyms (`PAGE_OLD_NAMES`),
+    Settings words land on the L4 sections, the palette leaves out pages the business type never uses
+    (`offForBusiness`), editor section numbers and `noNum` gone. Hindi −8 B, core −0.9 kB.
+- [x] BLOCKED Round 23 (R22-C, then D): core is 3,282 kB against the loop's 3,285 ceiling (needs ≥ 15 kB room); the
+  lanes' correctness fixes used the room PERF-9 freed. Next step is another core reclaim, then Round 23.
+- [x] Every lane ticked or retired: PR opened for the owner's review.
