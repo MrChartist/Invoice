@@ -159,6 +159,19 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     zero-margin travel booking shows unbilled, `lg-costing` counts drafts / quotes, works deduction on a cancelled RA
     bill, marketplace "owed" ignores credit notes, solar due ignores TDS, `localDb.payments.record` on a cancelled bill.
 - [ ] Batch 3: `ui`, `paper`, `flows`, `data` (build lanes on one shared prebuilt dist/, rebuilds serialised).
+  - `ui`: absorbed by the UX lanes L1–L8 below.
+  - [x] `data` (4 P1): per-company backup file names, rotation and last-backup stamp (`lastBackupKey`, `backupFileTag`;
+    the main company keeps its names and key); folder sync merges `series_counters` marks upward (a deleted number is
+    never issued again); Forgot-PIN and "Erase this device" erase every other company's database (no PIN-less company
+    left). `tests/loop10-data-3*.test.ts`. Left: Tally import writes no `import_runs` row; CSV import writes invoices
+    before clients; held POS Rx photos not in `ATTACHMENT_OWNER_TABLES`; `deleteCompany` leaves device-local leftovers.
+  - [x] `carry` (15 of 16 carry-over items): ledger / P&L leave out write-offs on cancelled bills; Books shows GST payable
+    net of supplier notes (`netPayableNet`, 9C keeps the gross); GSTR-9 Table 18 shares `hsnLineQty` and nets supplier
+    notes (CA XD14); interest skips draft notes and unpaid "Paid" bills; promises kept only by money (`movedNoCash`); no
+    realised rate on write-offs; payments refused on a cancelled bill; nil-rated RCM bills to Table 5 (CA XD15); e-Way
+    debit note `OTH`; trade lots read the link reason; manpower `saveMany`; logistics / works / solar / travel fixes.
+    Skipped: 3B Table 5 NONGST (no purchase-line marker; owner). Coordinator kept draft arrears notes in the manpower
+    TDS receivable (QA20 V6 e2e). Gate: 4,536 tests, e2e green; first paint 180.3, core 3,281.3 kB.
 - [ ] Whole-app usability arrangement (owner, 3 Dec 2026: "arrange the whole app in the best possible way ... make it
   user-friendly"): Fable design review of navigation, per-business-type defaults, tab consolidation, Settings, plain
   names, first run and next steps, empty states, editor default vs advanced fields; becomes its own lanes (own files,
