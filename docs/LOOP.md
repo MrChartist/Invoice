@@ -141,7 +141,13 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     wizard + one "Next step", demo as one line. Core +3.4, Hindi +1.3 kB.
   - [x] UX-L6 editor: at rest 30 inputs / 58 buttons → 12 / 15; one split Save (choices in its menu) + one Preview;
     "More options" (opens itself when the document has values there); one Design row; section numbers fixed. Core +3.2.
-  - [ ] UX-L4 Settings regroup (old tab ids redirect) · [ ] UX-L3 tab rule (5 + More, one TabStrip)
+  - [x] UX-L4 Settings: 8 sections (My business, Invoice defaults, Items & prices, What I use, Display & language,
+    Backup & companies, Users & security, Advanced) with collapsible parts (`Fold`); every old `?tab=` id redirects
+    (`settingsSection`), phone heights 10,598 → 1,332 px (defaults), 9,374 → 1,086 (features); F11 / Tally-screen /
+    Ctrl+K display / shared-backup links moved to the new sections; `tests/settings-sections.test.ts`.
+  - [x] UX-L3 tabs: one `TabStrip` (5 visible + More, `tab-fit.ts`), 13 pages converted, GST exports in one Download
+    menu, `ui-tabs` chunk group; `tests/tab-strip.test.ts`, `tests/e2e/tab-links.mjs`. Gate after L3 + L4: 4,473 tests,
+    e2e green, 249 template renders clean; first paint 179.8, core 3,275.1, Hindi 398.2 kB.
   - [x] UX-L1 nav: 6 groups + All tools (the Ctrl+K "Go To" list), owner-approved renames (en + hi), kirana no longer
     sees Tables / Routes / Manufacturing, GST / TDS / For your CA hidden until a GSTIN exists, one-time "Tidy my menu"
     card (`mrchartist_tidy_menu`). Rows: kirana 12 → 8, freelancer 13 → 8, restaurant 11 → 8, hotel 21 → 15; full
