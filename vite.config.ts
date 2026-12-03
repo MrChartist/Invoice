@@ -107,7 +107,8 @@ export default defineConfig({
             leafGroup(graph, 'lazy-leaves', 9, { maxModuleSize: 3000 }),
             // PERF-5: the same for small leaves of src/components, store, hooks and i18n areas (one chunk, no CSS).
             // PERF-6: up to 2,500 bytes (was 1,500; cap 28 kB in check-bundle-size), modules with a load effect left out.
-            leafGroup(graph, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, pure: true }),
+            // PERF-9: shared leaves only (a module with one static importer and no import() stays in that importer's chunk).
+            leafGroup(graph, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, pure: true, shared: true }),
             // PERF-6: class maps of small shared CSS modules whose every rule is local (no :global, element or @page rules).
             cssMapGroup(graph, 'css-maps', 7, { maxCssSize: 2500, minImporters: 2 }),
           ],

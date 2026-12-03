@@ -32,7 +32,7 @@ test('the groups, in order, with their priorities', () => {
   assert.deepEqual(families.map(([n]) => n), ['f-hotel', 'f-trade', 'f-retail', 'f-services', 'f-cn', 'f-agri', 'f-mfg', 'f-prof', 'f-travel', 'f-manpower', 'f-society', 'f-logistics', 'f-keys', 'f-fuel', 'f-solar']); // R17-A: f-manpower; R18-A: f-society; R19-A: f-logistics; R20-A: f-keys; R21-A: f-fuel
   assert.ok(families.every(([, p]) => p === 12), 'families at priority 12');
   assert.match(cfg, /leafGroup\(graph, 'lazy-leaves', 9, \{ maxModuleSize: 3000 \}\)/);
-  assert.match(cfg, /leafGroup\(graph, 'lazy-leaves-ui', 8, \{ maxModuleSize: 2500, test: UI_LEAF, pure: true \}\)/, 'PERF-5, threshold raised in PERF-6 (lead-approved)');
+  assert.match(cfg, /leafGroup\(graph, 'lazy-leaves-ui', 8, \{ maxModuleSize: 2500, test: UI_LEAF, pure: true, shared: true \}\)/, 'PERF-5, threshold raised in PERF-6 (lead-approved), PERF-9 shared leaves only');
   assert.match(cfg, /cssMapGroup\(graph, 'css-maps', 7, \{ maxCssSize: 2500, minImporters: 2 \}\)/, 'PERF-6');
   const names = groups.map((g) => (typeof g.name === 'string' ? g.name : g.name.name));
   assert.deepEqual(names.slice(0, 4), ['vendor-react', 'vendor-ui', 'langChunkName', 'app-initial']);
@@ -91,6 +91,47 @@ test('PERF-5: 7-character file hashes, first-paint files trimmed from the dynami
   const deps = ['assets/Lazy-d.js', 'assets/index-a.js', 'assets/shared-e.js', 'assets/vendor-react-c.js', 'assets/rolldown-runtime-b.js'];
   assert.deepEqual(resolveDependencies('assets/Lazy-d.js', deps, { hostId: 'assets/x.js', hostType: 'js' }), ['assets/Lazy-d.js', 'assets/shared-e.js']);
   assert.deepEqual(resolveDependencies('assets/index-a.js', deps, { hostId: 'index.html', hostType: 'html' }), deps, 'the HTML modulepreload links are untouched');
+});
+
+test('PERF-9: an import() preloads no JS file its own chunk already imports statically; CSS deps untouched', () => {
+  const { plugin, resolveDependencies } = preloadTrim();
+  type Chunk = { type: 'chunk'; fileName: string; isEntry: boolean; imports: string[] };
+  const chunk = (fileName: string, imports: string[] = [], isEntry = false): Chunk => ({ type: 'chunk', fileName, isEntry, imports });
+  const bundle: Record<string, Chunk> = {
+    'assets/index-a.js': chunk('assets/index-a.js', [], true),
+    'assets/Host-b.js': chunk('assets/Host-b.js', ['assets/index-a.js', 'assets/shared-c.js']),
+    'assets/shared-c.js': chunk('assets/shared-c.js', ['assets/deep-d.js']),
+    'assets/deep-d.js': chunk('assets/deep-d.js'),
+    'assets/Target-e.js': chunk('assets/Target-e.js', ['assets/shared-c.js', 'assets/other-f.js']),
+    'assets/other-f.js': chunk('assets/other-f.js'),
+    'assets/Host2-g.js': chunk('assets/Host2-g.js', ['assets/other-f.js']),
+  };
+  (plugin.generateBundle as { handler: (o: unknown, b: typeof bundle) => void }).handler({}, bundle);
+  const deps = ['assets/Target-e.js', 'assets/shared-c.js', 'assets/deep-d.js', 'assets/other-f.js'];
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/Host-b.js', hostType: 'js' }), ['assets/Target-e.js', 'assets/other-f.js'], 'shared-c and (through it) deep-d are loaded with the host');
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/Host2-g.js', hostType: 'js' }), ['assets/Target-e.js', 'assets/shared-c.js', 'assets/deep-d.js'], 'only the host\'s own closure');
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/unknown.js', hostType: 'js' }), deps, 'an unknown host trims nothing');
+});
+
+test('PERF-9: shared leaves only: one static importer and no import() stays in its importer\'s chunk', () => {
+  const g = graphOf({
+    'src/main.tsx': [],
+    'src/pages/A.tsx': ['src/components/one.ts', 'src/components/two.ts', 'src/components/dyn.ts'],
+    'src/pages/B.tsx': ['src/components/two.ts'],
+    'src/components/one.ts': [],
+    'src/components/two.ts': [],
+    'src/components/dyn.ts': [],
+    'src/components/lazyOnly.ts': [],
+  }, ['src/main.tsx']);
+  g.dynamic.add(P + 'src/components/dyn.ts');
+  g.dynamic.add(P + 'src/components/lazyOnly.ts');
+  const u = leafGroup(g, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, shared: true });
+  assert.equal(u.name(P + 'src/components/one.ts'), null, 'one static importer');
+  assert.equal(u.name(P + 'src/components/two.ts'), 'lazy-leaves-ui', 'two importers');
+  assert.equal(u.name(P + 'src/components/dyn.ts'), 'lazy-leaves-ui', 'also imported with import()');
+  assert.equal(u.name(P + 'src/components/lazyOnly.ts'), 'lazy-leaves-ui', 'import() only: its own chunk otherwise');
+  const all = leafGroup(g, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF });
+  assert.equal(all.name(P + 'src/components/one.ts'), 'lazy-leaves-ui', 'without `shared` every leaf joins');
 });
 
 test('PERF-5: CSS-module class names are `_<local>_<6-char file hash>` (no line number)', () => {

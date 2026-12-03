@@ -23,7 +23,7 @@ import { join, relative, sep } from 'node:path';
 
 /** Shared graph state between the plugin (writer) and the group functions (readers). */
 export function createGraph({ vendor = [], root = process.cwd() } = {}) {
-  return { vendor, root, imports: new Map(), entries: new Set(), initial: null, importers: null, safe: new Map(), families: new Map() };
+  return { vendor, root, imports: new Map(), dynamic: new Set(), entries: new Set(), initial: null, importers: null, safe: new Map(), families: new Map() };
 }
 
 export const isVendor = (g, id) => g.vendor.some((re) => re.test(id));
@@ -196,13 +196,16 @@ export function loadEffects(code, file) {
  * A leaves group: small lazy leaves (≤ maxModuleSize bytes) under `test` (default: `src/lib`). PERF-6: `pure` also
  * leaves out a module with a load effect (`loadEffects` on its source), so joining the group never runs code earlier.
  */
-export function leafGroup(g, name, priority, { maxModuleSize, test = LIB, pure = false, read = (id) => readFileSync(id, 'utf8') }) {
+export function leafGroup(g, name, priority, { maxModuleSize, test = LIB, pure = false, shared = false, read = (id) => readFileSync(id, 'utf8') }) {
   const effects = new Map();
   const quiet = (id) => {
     if (!effects.has(id)) effects.set(id, loadEffects(read(id), id).length === 0);
     return effects.get(id);
   };
-  return { name: (id) => (test.test(id) && isLeaf(g, id) && (!pure || quiet(id)) ? name : null), priority, maxModuleSize };
+  // PERF-9: `shared` leaves out a module with one static importer and no `import()`: it sits in that importer's chunk
+  // anyway, and in the group it only made the importer load the group (and took room under the group's cap).
+  const single = (id) => shared && !g.dynamic.has(id) && (importerCount(g).get(id) ?? 0) < 2;
+  return { name: (id) => (test.test(id) && isLeaf(g, id) && !single(id) && (!pure || quiet(id)) ? name : null), priority, maxModuleSize };
 }
 
 /**
@@ -289,6 +292,7 @@ export function graphPlugin(g) {
     apply: 'build',
     buildStart() {
       g.imports.clear();
+      g.dynamic.clear();
       g.entries.clear();
       g.initial = null;
       g.importers = null;
@@ -299,6 +303,7 @@ export function graphPlugin(g) {
         const info = this.getModuleInfo(id);
         if (!info) continue;
         g.imports.set(id, [...(info.importedIds ?? [])]);
+        if (info.dynamicImporters?.length) g.dynamic.add(id);
         if (info.isEntry) g.entries.add(id);
       }
       g.initial = null;
