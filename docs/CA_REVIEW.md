@@ -1547,6 +1547,14 @@ is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/
 
 `SO` ids are counted once here. The ★ items (SO1, SO2, SO3, SO4, SO5, SO6, SO7, SO8, SO9, SO15, SO19, SO23, SO24, SO28) change what a document prints or a return reports.
 
+### QA loop 10 (batch 2b, `crossdoc`)
+
+| Id | Question | App default now | Where | Effective | Source |
+|---|---|---|---|---|---|
+| XD1 | After a part credit note on an invoice with customer TDS, should the TDS the customer is expected to withhold shrink with the credit (the note carries its own `tds_amount`)? | Full invoice TDS expected; ledger and Tally follow Receivables | `amount-due.ts`, `ledger/postings.ts` `tdsSettlements` | - | Developers' reading |
+| XD2 | Taxable freight / other charges (`charges_taxable`) on an invoice whose goods carry cess: cess on the freight too? And on a tax-inclusive invoice, is the freight inclusive as well? | No cess on freight; freight always before tax | `invoice-calc.ts` | - | - |
+| XD3 | "TDS on total" (`tds_on_taxable: false`): should the TDS base leave out TCS collected on the same invoice? | Base includes TCS | `invoice-calc.ts` | - | - |
+
 ## Answers log
 
 Each CA answer is added here as one row — date, id, answer (OK / Change / Depends, with the value and source) and the
