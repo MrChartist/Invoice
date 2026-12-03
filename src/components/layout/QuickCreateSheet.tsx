@@ -11,6 +11,7 @@ import { useT } from '../../i18n';
 import { reachT } from '../../i18n/areas/reach';
 import controls from '../../styles/controls.module.css';
 import styles from './QuickCreate.module.css';
+import { MoreSheet, type MoreSheetProps } from './MoreSheet';
 
 /** Phone "+" sheet (8H): the everyday "new …" actions this user and company use. */
 export function QuickCreateSheet({ onClose }: { onClose: () => void }) {
@@ -49,4 +50,12 @@ export function QuickCreateSheet({ onClose }: { onClose: () => void }) {
       </label>
     </Modal>
   );
+}
+
+/**
+ * UX-L2: the phone bar's one lazy sheet: "+" (quick create) or "More" (`more`), so the first-paint shell holds a single
+ * lazy import for both.
+ */
+export function PhoneSheet({ more, ...p }: MoreSheetProps & { more: boolean }) {
+  return more ? <MoreSheet {...p} /> : <QuickCreateSheet onClose={p.onClose} />;
 }
