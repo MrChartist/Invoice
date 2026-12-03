@@ -63,6 +63,10 @@ The module captures `beforeinstallprompt` on import, so import it early (main.ts
 ## Behaviour notes
 - Files are `mrchartist-invoice-backup-YYYY-MM-DD.json` (via `backupFilename()`); same-day runs overwrite. Rotation
   only ever deletes files matching that exact pattern, keeping the newest N.
+- Companies (6.20, loop 10): another company's files carry its id (`mrchartist-invoice-backup-<id>-YYYY-MM-DD.json`) and
+  rotation only touches the open company's files, so companies can share one folder. The "last backup" stamp is per
+  company too: the main company keeps `mrchartist_inv_last_backup` (device-local), another company uses
+  `mrchartist_last_backup__<id>` (`lastBackupKey()`, outside the app prefix: never backed up or synced).
 - Unattended runs never prompt. If folder permission lapsed (typical after a browser restart) they return `permission`;
   the user re-allows by clicking Back up now (a user gesture), in the panel or the nudge.
 - "on-close" uses `visibilitychange`/`pagehide`; browsers may cut async writes short, so treat it as best effort.
