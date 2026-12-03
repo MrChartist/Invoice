@@ -127,7 +127,7 @@ test('1: the paper prints the tax as payable by the recipient (Rule 46(p)) only 
   const legacy = calculateInvoice(calcInputFromRecord(doc({ reverse_charge: true, items: [item('Transport', 1, 1000, 5, '996511')] })));
   assert.equal(rcmTaxNote(legacy, String), '');
   const engine = readFileSync(new URL('../src/components/templates/TemplateEngine.tsx', import.meta.url), 'utf8');
-  assert.match(engine, /\{rcmNote && <SupplyDeclaration text=\{rcmNote\} \/>\}/);
+  assert.match(engine, /\{rcmNote && (?:!hideAmounts && )?<SupplyDeclaration text=\{rcmNote\} \/>\}/);
   assert.equal(normalizeRecord({ reverse_charge: true, rcm_tax_excluded: true }).rcm_tax_excluded, true);
   assert.equal(normalizeRecord({ reverse_charge: false, rcm_tax_excluded: true }).rcm_tax_excluded, undefined);
 });
