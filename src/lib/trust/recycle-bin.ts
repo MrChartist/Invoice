@@ -29,6 +29,8 @@ import { parseSeries } from '../series-counters';
 import { numberKey } from '../invoice-number';
 import { withTablesRollback } from '../table-txn';
 import { round2 } from '../invoice-calc';
+import { ADVANCES_TABLE, advanceBalance } from '../advance-tax';
+import type { AdvanceRecord } from '../../types/advances';
 import { isIssued, localDb, syncPaymentState } from '../localDb';
 import { purchasesDb, returnedQtyIssue } from '../purchases';
 import { BIN_RETENTION } from '../trade/trade-rules';
@@ -444,6 +446,18 @@ registerRestoreHook('purchases', (row, _e, live, bin) => {
 });
 // R14 (PS-B3): a client-money voucher's journal and office receipt went with it — record it again (balances move on).
 registerRestoreHook('client_money', () => ({ refuse: 'Its journal (and any office receipt) went with it. Record the entry again in Time → Client money.' }));
+// Loop 10 (money): an advance adjustment comes back only while its advance is live and still has that much open (the
+// delete released it, and it may have been applied to another bill or refunded since): else it would be used twice.
+registerRestoreHook('transactions', (row, _e, live) => {
+  const advId = str(row.advance_id);
+  if (!advId) return null;
+  const adv = live(ADVANCES_TABLE).find((a) => str(a?.id) === advId) as unknown as AdvanceRecord | undefined;
+  if (!adv) return { refuse: 'The advance this adjustment used is gone. Restore the advance first, or record the receipt again.' };
+  const open = advanceBalance(adv, live('transactions') as unknown as Payment[], live('invoices') as unknown as InvoiceRecord[]).open;
+  return open + 0.004 < (Number(row.amount) || 0)
+    ? { refuse: `Advance ${adv.number} has only ${round2(open).toFixed(2)} left: it was applied or refunded again since. Apply what is left from Advances instead.` }
+    : null;
+});
 registerRestoreHook('transactions', (row, e, live) => (/^CMV\//.test(str(row.reference)) && !mentions(live('client_money'), e.row_id) ? { refuse: 'This receipt moved client money to fees; that entry was deleted. Record it again in Time → Client money.' } : null));
 registerRestoreHook('process_runs', (row, _e, live, bin) => companionOr(live, bin, 'manufacturing_vouchers', str(row.voucher_id), 'The manufacturing journal of this run is gone for good. Record the run again in Manufacturing → Moulding.'));
 registerRestoreHook('realty_units', (row, _e, live) => (isLive(live, 'realty_projects', str(row.project_id)) ? null : { refuse: 'The project of this unit is gone. Restore the project first.' }));

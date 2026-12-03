@@ -120,6 +120,21 @@ function assertNoBreakage(rows: readonly Payment[]): void {
 }
 
 /**
+ * Loop 10 (money): a document with an issued credit / debit note linked to it (`doc_links`) is not deleted: the note
+ * would be left reversing GST and the debtor against a bill that no longer exists. Cancel the note first (as
+ * `cancelDocument` asks). A draft or cancelled note does not hold the bill.
+ */
+function assertNoLiveNotes(doc: InvoiceRecord | undefined, all: readonly InvoiceRecord[]): void {
+  if (!doc) return;
+  const notes = new Map(peekTable<{ from_id?: string; to_id?: string; relation?: string }>('doc_links')
+    .filter((l) => l.from_id === doc.id && l.to_id !== doc.id && (l.relation === 'credit_note' || l.relation === 'debit_note'))
+    .map((l) => [String(l.to_id), l.relation === 'debit_note' ? 'debit note' : 'credit note']));
+  if (!notes.size) return;
+  const live = all.find((i) => notes.has(i.id) && i.status !== 'Draft' && i.status !== 'Cancelled');
+  if (live) throw new Error(`Cancel ${notes.get(live.id)} ${live.invoice_number} first: it is linked to ${doc.invoice_number}, and deleting the bill would leave the note reversing GST and the party's balance on its own.`);
+}
+
+/**
  * PENDING #8 (QA18 left as found): a travel cancellation's credit note (`Booking cancelled` link, R15-C3) stays while
  * its booking is cancelled — the booking's status is stored, so deleting / cancelling the note would leave it
  * cancelled with nothing credited.
@@ -462,6 +477,7 @@ export const localDb = {
       if (stored) checkDocRight(currentActor(), stored.doc_type, 'delete');
       const overridden = stored ? assertUnlocked(stored, 'delete') === 'overridden' : false;
       assertNotTravelCancel(stored);
+      assertNoLiveNotes(stored, all);
       voidHook.f?.(stored);
       const payments = getTable<Payment>(KEYS.transactions);
       const own = payments.filter((t) => t.invoice_id === id);
