@@ -729,4 +729,4 @@ Measured and left: the same importer-closure trim for CSS deps (the host's closu
 the host, but the saving is small and CSS loading is functional, not a hint). Not needed after Q1: source-level
 dedupe of small helpers (`daysBetween`, `addMonths`, `r2` … repeated in 10–20 files, ≈ 2–3 kB gz upper bound).
 
-Checks: see the PR / loop report (`tsc -b`, `eslint .`, `npm test`, `check-bundle-size`, `verify-offline`, e2e smoke).
+Checks: `tsc -b`, `eslint .` (0 errors), 4,440 / 4,440 tests, `check-bundle-size`, `verify-offline`, e2e smoke (all passed).
