@@ -92,4 +92,6 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
   "Scan to pay" UPI QR and a due date (all layouts); the GST Tax Invoice and Compact Receipt layouts had no Rule 46
   LUT endorsement (shared `parts/lut-line.ts`); the LUT date printed as raw ISO; the GST layout labelled a credit /
   debit note number "Invoice No.". Guard: `tests/template-output.test.ts`.
-- [ ] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.
+- [x] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.
+  Done: PENDING §1 / bundle line / row 1 and a PROGRESS row for this branch match the queue (Round 22 A + B shipped,
+  C / D in Round 23, bundle on `337d3fb`). No PR opened: waiting for the owner.

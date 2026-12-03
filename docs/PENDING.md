@@ -2,7 +2,8 @@
 
 Re-swept 3 Dec 2026 on `claude/beautiful-keller-ynjsfx` (master `602da61` + the completion loop, [`LOOP.md`](LOOP.md)).
 Rounds 19, 20 and 21 are built and merged, and every §2.1 row is now closed in code (checked by grep, listed in §6).
-What is open in code is Round 22 plus the "skipped" / "partly done" rows of §2.2–§2.5, which are kept for their
+Round 22 A + B shipped in 3.3.0 on this branch (QA round 26 audited it); R22-C / D moved to Round 23 by the PRD stop
+rule. What is open in code is Round 23 plus the "skipped" / "partly done" rows of §2.2–§2.5, which are kept for their
 reasons. The 28 Oct sweep (`df085ff`) is the base of §2.2–§5; its figures in those sections are kept as history.
 
 Sources: [`ROADMAP.md`](ROADMAP.md) (rows marked ⏳ / 🟡), [`GAP_ANALYSIS.md`](GAP_ANALYSIS.md) (Partial / Open), the
@@ -15,17 +16,17 @@ row in `src/lib/**`, `grep -rn "TODO\|FIXME\|XXX" src` (no real ones: the only h
 
 | Category | Open | Who can close it |
 |---|---|---|
-| Round 22 (solar installers, EPC, PM-KUSUM) — PRD merged (#129), nothing built | 1 round (R22-P + 4 pkgs) | Code ([`LOOP.md`](LOOP.md) §2) |
+| Round 22 (solar installers, EPC, PM-KUSUM): R22-P, A, B built (3.3.0, QA26); C / D moved to Round 23 (stop rule, room < 15 kB) | Round 23 = R22-C + R22-D | Code, after a core-precache reclaim |
 | §2.1 top rows | 0 (all closed, §6) | — |
 | §2.2–§2.5 rows kept "skipped" / "partly done" | each with its reason in the row | Code after an owner / CA decision |
 | Waiting on the owner | 8 (§3) | Owner |
 | CA review pack (`CA_REVIEW.md`) | 806 items (207 ★), 0 answered | CA |
 | Rows marked `verified: false` in `src/lib/**` | 176 | CA (then code appends dated rows) |
-| Bundle headroom (3 Dec 2026) | first paint 5.0 kB left; core precache **26.7 kB** left (Round 22 needs 29, so R22-P runs first); Hindi pack 7.4 kB left | Code (constraint on all of the above) |
+| Bundle headroom (3 Dec 2026, after Round 22 A + B) | first paint 5.3 kB left; core precache **9.7 kB** left (Round 23 needs a reclaim first); Hindi pack 3.9 kB left; `lazy-leaves-ui` 0.0 kB left | Code (constraint on all of the above) |
 
-**Bundle on `4a24f8b`** (`npm run build`, `check:size`): initial JS 180.0 / 185 kB · entry 91.6 / 100 kB · core precache
-3,273.3 / 3,300 kB · Hindi pack 392.6 / 400 kB · regional pack 20.7 / 25 kB · Hindi in core 10.1 / 36 kB ·
-`lazy-leaves` 19.2 / 20 kB · `lazy-leaves-ui` 27.7 / 28 kB · 4 initial files (budget 5).
+**Bundle on `337d3fb`** (`npm run build`, `check:size`): initial JS 179.7 / 185 kB · entry 91.4 / 100 kB · core precache
+3,290.3 / 3,300 kB · Hindi pack 396.1 / 400 kB · regional pack 20.7 / 25 kB · Hindi in core 10.2 / 36 kB ·
+`lazy-leaves` 17.6 / 20 kB · `lazy-leaves-ui` 28.0 / 28 kB · 4 initial files (budget 5). (Base `4a24f8b`: core 3,273.3.)
 
 ## 2. Code work, ranked
 
@@ -36,7 +37,7 @@ figure, blocks a workflow or makes a vertical unusable at scale · **M** missing
 
 | # | Item | Impact | Size | Source | Checked in code |
 |---|---|---|---|---|---|
-| 1 | **Done** (Round 19 built: `src/lib/logistics/`, R19-A … D merged; `LG` in the CA-id regexes). **Next round: Round 22** solar ([`prd/round-22.md`](prd/round-22.md), [`LOOP.md`](LOOP.md) §2) | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | `src/lib/logistics/` |
+| 1 | **Done** (Round 19 built: `src/lib/logistics/`, R19-A … D merged; `LG` in the CA-id regexes). Round 22 solar A + B built (3.3.0, [`features/solar-r22.md`](features/solar-r22.md)); **next: Round 23** = R22-C / D ([`prd/round-22.md`](prd/round-22.md), [`LOOP.md`](LOOP.md) §2) | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | `src/lib/logistics/` |
 | 2 | **Done** — society unit import (CSV / XLSX) (`society/hs-units-import.ts`, from `UnitsView`) | H | M | [`features/society-r18.md`](features/society-r18.md) | `hs-units-import.ts` |
 | 3 | **Done** (`storage.ts` row-level storage: chunks of 16 rows from 128 rows on, lazy atomic migration, head etag across tabs, DB v4; [`ARCHITECTURE.md`](ARCHITECTURE.md) → Row-level storage, `tests/storage-rows.test.ts`) — **Row-level storage of `invoices`** (rest of PERF-3) — every save / `payments.record` re-stringifies the whole table (≈ 0.5 s at 36 MB; 40–80 ms per payment at 5,000 invoices). `saveMany` fixed batches only | H (heavy users) | L | [`ROADMAP.md`](ROADMAP.md) PERF-3, [`prd/qa-round-19.md`](prd/qa-round-19.md) U6, [`prd/round-16.md`](prd/round-16.md) §1.3 | `storage.ts` `setTable` unchanged |
 | 4 | **Done** — society unit delete (`deleteUnit` in `hs-units-save.ts`, button on `UnitForm`) | M | S | `society-r18.md` R18-A | `UnitForm.tsx` |
