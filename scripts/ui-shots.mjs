@@ -76,7 +76,13 @@ await page.locator('#login-pin').fill('482916');
 await page.locator('#login-confirm').fill('482916');
 await page.getByRole('button', { name: /Create account/ }).click();
 await page.waitForFunction(() => !!localStorage.getItem('mrchartist_inv_auth'), null, { timeout: 15000 });
-await page.getByRole('button', { name: /sample data/i }).click();
+// UX-L5: the setup wizard opens first; skip it, then "Try the demo" on the Dashboard (older builds: "sample data").
+const skip = page.getByRole('button', { name: /Skip for now/ }).first();
+if (await skip.waitFor({ timeout: 10000 }).then(() => true, () => false)) {
+  await skip.click();
+  await page.getByRole('dialog', { name: 'What do you do?' }).waitFor({ state: 'detached' }).catch(() => {});
+}
+await page.getByRole('button', { name: /sample data|try the demo/i }).first().click();
 await page.waitForTimeout(6000);
 await page.evaluate((lang) => {
   try {
