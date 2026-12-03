@@ -77,9 +77,13 @@ A self-paced loop works through this file, one item per tick, top to bottom. Eac
 - [x] Already done in code (`cn-realty-extras.ts`): PENDING #14 realty desk broker commission (194H) + follow-up reminders.
 
 ### 5. Whole-app polish
-- [ ] Production build + Playwright walk of the 15 most-used screens (Dashboard, editor, preview / PDF, Transactions,
+- [x] Production build + Playwright walk of the 15 most-used screens (Dashboard, editor, preview / PDF, Transactions,
       Clients, Receivables, Books, GST, Inventory, POS, Settings, Login, Expenses, Recurring, Help) at 390 px and
       1440 px, light and dark: console errors, overflow, text < 12 px, contrast. Fix what is found.
+      Done with `node scripts/ui-shots.mjs --audit` (new flag: console / page errors, sideways scroll, text < 12 px,
+      contrast < 4.5 sampled through a canvas so `color-mix()` resolves) on 14 screens × 390 / 1440 × light / dark /
+      high contrast (84 views) + Login (4): no errors, no sideways scroll, no low contrast. One fix: Dashboard top-items
+      count `× n` was 11.7 px (`small`), now `--text-xs`.
 - [ ] Invoice output check: every one of the 26 templates renders a GST invoice, an export invoice and a credit note
       to PDF without clipping; amount in words and totals match. Fix what is found.
 - [ ] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.
