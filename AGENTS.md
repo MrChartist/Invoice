@@ -311,6 +311,10 @@ keys listed in `DEVICE_LOCAL_KEYS`, and `theme`). Never use `localStorage` direc
   `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Round 22 invoice snapshots live under ONE record key `so`
   (`R22_RECORD_KEYS`, spread into `R9_RECORD_KEYS`) — never add keys. Build group `f-solar`. Rule values in
   `src/lib/solar-rules.ts` (lazy only, date-keyed, `verified` per row, `tests/so-rules.test.ts`). CA ids `SO1`–`SO36`.
+  Shipped in 3.3.0: A (jobs, quote, 70:30 contract via `so-split.ts`, the editor's `SolarContractPanel`, paper part
+  `SolarSplit`) and B (Money / Subsidy views); C / D moved to Round 23. One bridge `so-issue-io.ts` (quotation, "Bill job"
+  through ONE `saveMany` then `applyAdvance`, job advances). A job advance is taxed on the service share only:
+  `AdvanceInput.share` → `AdvanceTax.share`, and `advanceMovements` reports the taxable value of that share (11A / 11B).
   Notes: `docs/features/solar-r22.md`.
 - 8H company data: `business_type` / `modules` on the settings object (shop mode, absent = full), tables `business_loans`
   and `currency_rates`; finer user rights live on the device-local user record (`rights`, never backed up).

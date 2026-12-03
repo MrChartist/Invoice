@@ -6500,6 +6500,68 @@ try {
     for (const k of keys) await writeJson(page, k, prev[k]);
   });
 
+  // R22-A / B: solar — the profile, a job with a 3 kW kit, the quote (70:30, subsidy, net cost), Make quotation; an advance
+  // taxed on the installation share, Bill job (advance adjusted), the subsidy tracker (waiting, then collect once credited).
+  await step('R22-A/B solar: Settings → Solar profile → Rooftop installer; Solar → Quote: 3.24 kWp kit, ₹1,90,000 incl. GST → subsidy ₹78,000, net ₹1,12,000, Make quotation; Money: advance ₹40,000 (GST on ₹12,000 only), Bill job (advance adjusted); Subsidy: waiting, then credited → collect', async () => {
+    const keys = ['settings', 'stock_items', 'boms', 'clients', 'solar_jobs', 'solar_settings', 'invoices', 'transactions', 'advances'];
+    const prev = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await readJson(page, k, null)])));
+    await writeJson(page, 'settings', { ...(prev.settings ?? {}), business_type: 'contractor', modules: undefined, industry_packs: undefined, solar_kind: undefined, fuel_kind: undefined, retail_kind: undefined, logistics_kind: undefined, society_kind: undefined, service_kind: undefined, manpower_kind: undefined, travel_kind: undefined, prof_kind: undefined, mfg_kind: undefined, agri_kind: undefined, lock_until: undefined });
+    await writeJson(page, 'stock_items', [...(prev.stock_items ?? []), { id: 'e2e-so-mod', name: 'E2E Module 540 Wp', unit: 'NOS', hsn: '8541', track_stock: true, opening_qty: 0, opening_rate: 0, reorder_level: 0, so: { role: 'module', wp: 540, dcr: true } }, { id: 'e2e-so-kit', name: 'E2E 3 kW rooftop kit', unit: 'NOS', hsn: '8541', kit: true, opening_qty: 0, opening_rate: 0, reorder_level: 0 }]);
+    await writeJson(page, 'boms', [...(prev.boms ?? []), { id: 'e2e-so-bom', item_id: 'e2e-so-kit', name: 'Standard', batch_qty: 1, is_default: true, components: [{ id: 'c1', item_id: 'e2e-so-mod', qty: 6 }] }]);
+    await writeJson(page, 'clients', [...(prev.clients ?? []), { id: 'e2e-so-c', name: 'E2E Solar Home', email: '', address: 'Pune', city: 'Pune', zip: '411001', state_code: '27' }]);
+    await writeJson(page, 'solar_settings', { collect_after_subsidy: true });
+    await writeJson(page, 'solar_jobs', [{ id: 'e2e-so-j', date: '2026-04-02', client_id: 'e2e-so-c', site: { address: 'Pune', state_code: '27' }, discom: 'MSEDCL', consumer_no: 'E2E-17001', segment: 'home', scheme: 'pmsg', special_category: false, dc_kwp: 3.24, grid: 'net', stages: { inspection: '2026-04-20' }, cfa: { expected: 78000, to: 'consumer' }, status: 'installed' }]);
+    await readJson(page, 'solar_jobs', [], (v) => v.length === 1, 15000);
+    await readJson(page, 'settings', {}, (v) => v.business_type === 'contractor' && !v.solar_kind, 15000);
+    await page.goto(srv.origin + '/settings?tab=features');
+    await page.locator('[data-so-kind-card="rooftop"]').click({ timeout: 15000 });
+    await page.getByRole('button', { name: 'Save settings' }).first().click();
+    const st = await readJson(page, 'settings', {}, (v) => v.solar_kind === 'rooftop', 15000);
+    check(st.business_type === 'contractor' && st.industry_packs?.includes('solar') && !st.industry_packs.includes('works'), `Rooftop installer: contractor + solar pack, no Works (${st.industry_packs})`);
+    await page.goto(srv.origin + '/time?tab=solar&view=jobs');
+    await page.locator('[data-solar-desk]').waitFor({ timeout: 15000 });
+    await page.locator('[data-so-job="e2e-so-j"]').waitFor({ timeout: 15000 });
+    check(true, 'the Solar desk lists the job');
+    await page.locator('[data-solar-view="quote"]').click();
+    await page.locator('[data-so-quote]').waitFor({ timeout: 15000 });
+    await page.locator('[data-so-quote] [data-so-field="job"]').selectOption('e2e-so-j');
+    await page.locator('[data-so-quote] [data-so-field="kit"]').selectOption('e2e-so-kit');
+    check((await page.locator('[data-so-quote] [data-so-field="kwp"]').inputValue()) === '3.24', 'kWp from the kit: 6 × 540 Wp = 3.24');
+    await page.locator('[data-so-quote] [data-so-field="price"]').fill('190000');
+    await page.locator('[data-so-quote] select').last().selectOption('inclusive');
+    await page.waitForFunction(() => /78,000/.test(document.querySelector('[data-so-cfa]')?.textContent ?? ''), null, { timeout: 15000 });
+    const net = await page.locator('[data-so-net]').innerText();
+    check(/1,12,000\.00/.test(net), `subsidy ₹78,000 (capped at 3 kW), net cost ₹1,12,000 (${net})`);
+    const before = new Set((await readJson(page, 'invoices', [])).map((i) => i.id));
+    await page.locator('[data-so-make-quote]').click();
+    const qtn = (await readJson(page, 'invoices', [], (v) => v.some((i) => !before.has(i.id) && i.doc_type === 'QUOTATION'), 15000)).find((i) => !before.has(i.id));
+    check(qtn?.so?.quote?.cfa === 78000 && qtn.items.length === 2 && qtn.items[0].hsn === '8541' && qtn.items[0].tax_rate === 5 && qtn.items[1].hsn === '9954' && qtn.items[1].tax_rate === 18 && qtn.so.split?.goods_pct === 70, `quotation: kit at 5 % + installation at 18 %, so.quote (${JSON.stringify(qtn?.so?.quote)})`);
+    await page.locator('[data-solar-view="money"]').click();
+    await page.locator('[data-so-money]').waitFor({ timeout: 15000 });
+    await page.locator('[data-so-money-job="e2e-so-j"] button').click();
+    await page.locator('[data-so-field="advance"]').fill('40000');
+    await page.locator('[data-so-advance]').click();
+    const advs = await readJson(page, 'advances', [], (v) => v.some((a) => a.so?.job_id === 'e2e-so-j'), 15000);
+    const adv = advs.find((a) => a.so?.job_id === 'e2e-so-j');
+    check(adv?.tax?.share === 0.3 && Math.abs(adv.tax.cgst + adv.tax.sgst - 1830.51) < 0.02 && adv.tax.taxable === 10169.49, `advance ₹40,000: GST on ₹12,000 only (${JSON.stringify(adv?.tax)})`);
+    await page.locator('[data-so-field="contract"]').fill('190000');
+    await page.locator('[data-so-bill]').click();
+    const bill = (await readJson(page, 'invoices', [], (v) => v.some((i) => i.so?.job_id === 'e2e-so-j' && i.doc_type === 'INVOICE'), 15000)).find((i) => i.so?.job_id === 'e2e-so-j' && i.doc_type === 'INVOICE');
+    const pays = await readJson(page, 'transactions', [], (v) => v.some((p) => p.invoice_id === bill?.id && p.advance_id === adv.id), 15000);
+    check(Math.abs(bill?.total - 190000) < 1 && pays.some((p) => p.invoice_id === bill.id && p.advance_id === adv.id && p.amount === 40000), `Bill job ₹1,90,000; the advance ₹40,000 adjusted (${bill?.total})`);
+    await page.locator('[data-solar-view="subsidy"]').click();
+    const card = page.locator('[data-so-subsidy-job="e2e-so-j"]');
+    await card.waitFor({ timeout: 15000 });
+    check(/Waiting for subsidy: ₹78,000/.test(await card.innerText()), 'the balance shows "Waiting for subsidy" up to the CFA');
+    await card.locator('input[type="number"]').nth(1).fill('78000');
+    await card.locator('[data-so-subsidy-save]').click();
+    await readJson(page, 'solar_jobs', [], (v) => v[0]?.cfa?.credited_amount === 78000, 15000);
+    await page.locator('[data-so-collect]').waitFor({ timeout: 15000 });
+    check(/Collect ₹78,000/.test(await page.locator('[data-so-collect]').innerText()), 'credited → "Collect ₹78,000 …" listed');
+    await page.goto(srv.origin + '/expenses');
+    for (const k of keys) await writeJson(page, k, prev[k]);
+  });
+
   // R20-B: entry keys — F8, Alt+C on the party picker creates the party (Ledger Creation), Ctrl+A saves; Alt+D (Y) deletes the saved
   // invoice and the toast's Undo brings it back from the recycle bin; a Gateway payment with Alt+T is post-dated.
   await step('R20-B: Alt+C new party, Ctrl+A save, Alt+D then Undo, Alt+T post-dated voucher', async () => {

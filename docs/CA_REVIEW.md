@@ -1494,7 +1494,7 @@ whole (`tests/docs-links.test.ts`).
 
 ## 22. Solar rooftop installers, solar EPC contractors and solar-pump vendors (Round 22, ids SO1–SO36)
 
-Added with `docs/prd/round-22.md` (§9: SO1–SO36) when the PRD was drafted (nothing built yet). It covers PM Surya Ghar
+Added with `docs/prd/round-22.md` (§9: SO1–SO36) when the PRD was drafted. Built in 3.3.0: R22-A and R22-B (rows marked (R22-A) / (R22-B)); the rows marked (R22-C) / (R22-D) moved to Round 23 with those packages (bundle stop rule, `docs/features/solar-r22.md`) and are not built yet. It covers PM Surya Ghar
 rooftop vendors, C&I solar EPC contractors and PM-KUSUM solar-pump vendors. `SO` ("solar") ends in `O`, and no prefix
 is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/docs-links.test.ts`).
 
