@@ -80,9 +80,92 @@
   margin-top: var(--sp-2);
 }
 
-/* 8G A4: Save + remembered "then" choice. */
-.splitSave { display: flex; gap: var(--sp-2); align-items: stretch; }
-.splitPick { flex: 0 0 auto; width: auto; max-width: 9.5rem; }
+/* UX-L6: the one Save, a connected bar (.join) as wide as its column; the chevron half keeps its circle width. */
+.saveWrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.saveBar { display: flex; width: 100%; }
+.mobileBar .saveBar { width: auto; }
+.saveJoin { display: flex; width: 100%; }
+.saveJoin > :first-child { flex: 1 1 auto; min-width: 0; }
+
+/* Its menu: the regular material (the global .material paints it), like ui/Menu; items are quiet buttons. */
+.saveMenu {
+  position: absolute;
+  top: calc(100% + var(--sp-1));
+  right: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: 6px;
+  border: var(--card-edge);
+  border-radius: var(--r-12);
+  box-shadow: var(--elev-2);
+}
+.saveMenuUp {
+  top: auto;
+  bottom: calc(100% + var(--sp-1));
+}
+.saveItem {
+  justify-content: flex-start;
+  width: 100%;
+}
+.saveRule {
+  height: var(--hairline);
+  margin: var(--sp-1) var(--sp-2);
+  background: var(--sep);
+}
+
+/* UX-L6 "More options": a quiet full-width toggle row, then the sections as ordinary cards. */
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.moreToggle {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.moreLabel {
+  flex: none;
+}
+
+.moreHint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--label-2);
+}
+
+/* UX-L6: "Design: Classic Orange · Change" (and the live-preview switch on wide screens). */
+.designRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  font-size: var(--text-md);
+}
+
+.designName {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-right: auto;
+  min-width: 0;
+}
+
+.designName strong {
+  font-weight: 600;
+}
 
 .muted {
   font-family: var(--font-body);
@@ -231,7 +314,8 @@
   min-width: 0;
 }
 
-fieldset.main {
+/* The form's own fields (the main column: this fieldset, then "More options"). */
+.stack {
   display: flex;
   flex-direction: column;
   gap: var(--sp-5);

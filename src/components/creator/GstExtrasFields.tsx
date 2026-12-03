@@ -25,14 +25,17 @@ const CHALLAN_PURPOSE_LABELS: Record<ChallanPurpose, string> = {
 /**
  * Optional GST fields of a document (roadmap 5.9 follow-up): the e-commerce operator a supply was made through
  * (GSTR-1 Table 14, GSTR-3B 3.1.1) and a delivery challan's Rule 55 purpose (GSTR-1 Table 13).
+ * UX-L6: `eco` says where the operator box sits: `top` (a marketplace seller: it leads the form), `more` (everyone
+ * else: inside "More options") or `off` (this mount shows the challan part only).
  */
-export function GstExtrasFields() {
+export function GstExtrasFields({ eco = 'top' }: { eco?: 'top' | 'more' | 'off' }) {
   const s = useInvoiceStore(
     useShallow((st) => pick(st, ['doc_type', 'eco_gstin', 'eco_section', 'challan_purpose', 'challan_hide_amounts', 'challan_returnable', 'challan_return_by', 'issue_date', 'sender', 'items', 'gst_mode', 'patch'])),
   );
   const [ecoOpen, setEcoOpen] = useState(false);
 
   if (s.doc_type === 'DELIVERY_CHALLAN') {
+    if (eco === 'more') return null; // the challan part lives at the top only
     return (
       <div className={styles.wrap} data-gst-extras>
         <label className={styles.kind}>
@@ -72,7 +75,7 @@ export function GstExtrasFields() {
       </div>
     );
   }
-  if (!ECO_DOCS.has(s.doc_type)) return null;
+  if (!ECO_DOCS.has(s.doc_type) || eco === 'off') return null;
 
   const on = ecoOpen || !!s.eco_gstin;
   const warnings = ecoWarnings(s);

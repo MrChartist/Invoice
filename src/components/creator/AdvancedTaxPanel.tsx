@@ -33,9 +33,10 @@ import { DateField } from '../ui/DateField';
 /**
  * Collapsible "Advanced tax" block (supply type, tax-inclusive pricing, TCS, TDS,
  * rounding). Closed by default so simple invoices stay uncluttered.
- * Mount under the totals in the creator: <AdvancedTaxPanel />.
+ * Mounted in the editor's "More options" → Tax (UX-L6); `open` opens it as well when the document's tax differs from the
+ * company's defaults (a rounding mode, say).
  */
-export function AdvancedTaxPanel() {
+export function AdvancedTaxPanel({ open }: { open?: boolean } = {}) {
   useT(); // re-render on a language switch (5.4)
   const s = useInvoiceStore(
     useShallow((st) => pick(st, ['client', 'currency', 'issue_date', 'lut_date', 'lut_number', 'place_of_supply', 'price_includes_tax', 'round_mode', 'round_off_enabled', 'setLut', 'setPriceIncludesTax', 'setRoundMode', 'setSupplyType', 'setTcs', 'setTds', 'supply_type', 'tcs_base', 'tcs_enabled', 'tcs_label', 'tcs_rate', 'tds_enabled', 'tds_on_taxable', 'tds_rate', 'tds_section', 'totals'])),
@@ -47,7 +48,7 @@ export function AdvancedTaxPanel() {
   const TDS_SECTIONS = tdsSections(s.issue_date);
   const psTds = !!(localDb.settings.get() as { prof_kind?: string }).prof_kind || !!(s.client?.id && (localDb.clients.getById(s.client.id) as { ps?: { tds?: unknown } } | undefined)?.ps?.tds); // R14 (PS-D3)
   const active =
-    s.tcs_enabled || s.tds_enabled || s.price_includes_tax || (s.supply_type ?? 'B2B') !== 'B2B';
+    open || s.tcs_enabled || s.tds_enabled || s.price_includes_tax || (s.supply_type ?? 'B2B') !== 'B2B';
 
   return (
     <details className={styles.wrap} open={active || undefined}>

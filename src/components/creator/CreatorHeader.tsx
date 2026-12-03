@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react';
-import { Eye, FilePlus2, Save, X } from 'lucide-react';
+import { FilePlus2, X } from 'lucide-react';
 import { PageHeader } from '../ui/PageHeader';
 import { StatusBadge } from '../ui/StatusBadge';
 import type { InvoiceStatus } from '../../types/invoice';
@@ -15,18 +14,15 @@ interface Props {
   invoiceNumber: string;
   status: InvoiceStatus;
   dirty: boolean;
-  readOnly: boolean;
   onNew: () => void;
-  onPreview: () => void;
-  onSaveDraft: () => void;
-  onSave: () => void;
   onClose: () => void;
-  /** The live-preview Show / Hide toggle (wide screens only), right after Preview. */
-  paneToggle?: ReactNode;
 }
 
-/** Title, save state and the top action row of the invoice editor. */
-export function CreatorHeader({ label, editing, invoiceNumber, status, dirty, readOnly, onNew, onPreview, onSaveDraft, onSave, onClose, paneToggle }: Props) {
+/**
+ * Title, save state, New and Close. UX-L6: Save (one split button) and Preview sit with the total (the summary card, or
+ * the bottom bar on one column), so the header no longer repeats them.
+ */
+export function CreatorHeader({ label, editing, invoiceNumber, status, dirty, onNew, onClose }: Props) {
   const { t, lang } = useT();
   // English writes the type in lower case mid-sentence ("New tax invoice"); Hindi has no case.
   const doc = lang === 'en' ? label.toLowerCase() : label;
@@ -47,18 +43,6 @@ export function CreatorHeader({ label, editing, invoiceNumber, status, dirty, re
               <FilePlus2 size={16} /> {t('common.new')}
             </button>
           )}
-          <button type="button" className={controls.btnOutline} onClick={onPreview}>
-            <Eye size={16} /> {t('common.preview')}
-          </button>
-          {paneToggle}
-          {!editing && (
-            <button type="button" className={controls.btnOutline} onClick={onSaveDraft} disabled={readOnly}>
-              {t('editor.saveDraft')}
-            </button>
-          )}
-          <button type="button" className={controls.btnPrimary} onClick={onSave} disabled={readOnly} title={readOnly ? t('editor.lockedTitle') : t('editor.saveTitle')}>
-            <Save size={16} /> {t('common.save')}
-          </button>
           <button type="button" className={controls.btnOutline} onClick={onClose} title={t('editor.closeTitle')} aria-label={t('common.close')}>
             <X size={16} /> {t('common.close')}
           </button>

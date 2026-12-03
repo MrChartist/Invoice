@@ -25,7 +25,7 @@ import '../../i18n/en-pages'; // page strings (5.4)
 import controls from '../../styles/controls.module.css';
 import { QuoteLineFlags } from './QuoteLineFlags';
 import flagStyles from './QuoteLineFlags.module.css';
-import { isExcludedLine } from '../../lib/invoice-calc';
+import { isExcludedLine, num } from '../../lib/invoice-calc';
 import { lineValue } from '../../lib/proposal-sections';
 import { s2T } from '../../i18n/areas/sales-r2';
 
@@ -183,6 +183,10 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
         {items.map((item, index) => {
           const line = totals.lines.find((l) => l.id === item.id);
           const amount = line ? line.gross - line.line_discount : 0;
+          // UX-L6: a blank line shows only what a bill needs; the description box and "+ Add cess" appear once the line
+          // is named (or carries one), and the row tools once there is something to move, copy or remove.
+          const named = !!item.name.trim() || !!item.description || num(item.rate) > 0;
+          const several = items.length > 1;
           return (
             <div key={item.id} data-line={item.id} className={cn(styles.row, styles.body)} onKeyDown={(e) => onRowKeyDown(e, item.id, index)}>
               <div className={cn(styles.cell, styles.cName)} data-label={t('items.colItem')}>
@@ -203,14 +207,16 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
                     <Library size={16} />
                   </button>
                 </div>
-                <input
-                  className={cn(controls.ghost, styles.desc)}
-                  data-field="description"
-                  value={item.description ?? ''}
-                  onChange={(e) => updateItem(item.id, 'description', e.target.value)}
-                  placeholder={t('items.descPh')}
-                  aria-label={t('items.itemDesc', { n: index + 1 })}
-                />
+                {named && (
+                  <input
+                    className={cn(controls.ghost, styles.desc)}
+                    data-field="description"
+                    value={item.description ?? ''}
+                    onChange={(e) => updateItem(item.id, 'description', e.target.value)}
+                    placeholder={t('items.descPh')}
+                    aria-label={t('items.itemDesc', { n: index + 1 })}
+                  />
+                )}
                 {item.price_basis || item.free_of ? (
                   <div className={styles.customLine} title={item.free_of ? 'Free under a scheme' : 'Rate set by the price level / quantity slab: type a rate to override'}>
                     {item.free_of ? 'Free (scheme)' : `${item.price_basis} price`}
@@ -227,7 +233,7 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
                 {(svOn || !!item.sv?.redeem) && <Suspense fallback={null}><RedeemChip item={item} date={issueDate} /></Suspense>}
                 {agencyOn && (docType === 'INVOICE' || docType === 'TAX_INVOICE' || docType === 'BILL_OF_SUPPLY') && <Suspense fallback={null}><LotPicker item={item} index={index} /></Suspense>}
                 {docType === 'QUOTATION' && <QuoteLineFlags item={item} index={index} />}
-                {showTax && priced && !(item.cess_rate || item.cess_per_unit || cessOpen[item.id]) && (
+                {showTax && priced && named && !(item.cess_rate || item.cess_per_unit || cessOpen[item.id]) && (
                   <button type="button" className={styles.cessToggle} onClick={() => setCessOpen((o) => ({ ...o, [item.id]: true }))}>
                     + {edT('addCess')}
                   </button>
@@ -335,18 +341,26 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
               )}
 
               <div className={cn(styles.cell, styles.actions)}>
-                <button type="button" className={controls.btnIcon} onClick={() => moveItem(item.id, -1)} disabled={index === 0} aria-label={t('items.moveUp')}>
-                  <ArrowUp size={14} />
-                </button>
-                <button type="button" className={controls.btnIcon} onClick={() => moveItem(item.id, 1)} disabled={index === items.length - 1} aria-label={t('items.moveDown')}>
-                  <ArrowDown size={14} />
-                </button>
-                <button type="button" className={controls.btnIcon} onClick={() => duplicateItem(item.id)} aria-label={t('items.duplicate')}>
-                  <Copy size={14} />
-                </button>
-                <button type="button" className={controls.btnDanger} onClick={() => { removeItem(item.id); afterLineChange(); }} aria-label={t('items.remove')}>
-                  <Trash2 size={14} />
-                </button>
+                {several && (
+                  <>
+                    <button type="button" className={controls.btnIcon} onClick={() => moveItem(item.id, -1)} disabled={index === 0} aria-label={t('items.moveUp')}>
+                      <ArrowUp size={14} />
+                    </button>
+                    <button type="button" className={controls.btnIcon} onClick={() => moveItem(item.id, 1)} disabled={index === items.length - 1} aria-label={t('items.moveDown')}>
+                      <ArrowDown size={14} />
+                    </button>
+                  </>
+                )}
+                {(named || several) && (
+                  <>
+                    <button type="button" className={controls.btnIcon} onClick={() => duplicateItem(item.id)} aria-label={t('items.duplicate')}>
+                      <Copy size={14} />
+                    </button>
+                    <button type="button" className={controls.btnDanger} onClick={() => { removeItem(item.id); afterLineChange(); }} aria-label={t('items.remove')}>
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           );
