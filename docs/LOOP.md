@@ -136,7 +136,11 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   names, first run and next steps, empty states, editor default vs advanced fields; becomes its own lanes (own files,
   old URLs redirect, help topics kept, nav shell must not grow) ahead of batch 3, whose `ui` lane it absorbs.
   Plan and owner decisions: [`prd/ux-arrangement.md`](prd/ux-arrangement.md). Lanes (exclusive files there):
-  - [ ] UX-L5 first run, checklist, dashboard start (6 cards + search) · [ ] UX-L6 editor default vs advanced
+  - [x] UX-L5 first run: 6 group cards + search (English / Hinglish / Hindi), accountant link, kinds on step 2 (every
+    old card / kind saves deep-equal settings, 300+ walks in `tests/onboarding-kinds.test.ts`), checklist counts the
+    wizard + one "Next step", demo as one line. Core +3.4, Hindi +1.3 kB.
+  - [x] UX-L6 editor: at rest 30 inputs / 58 buttons → 12 / 15; one split Save (choices in its menu) + one Preview;
+    "More options" (opens itself when the document has values there); one Design row; section numbers fixed. Core +3.2.
   - [ ] UX-L4 Settings regroup (old tab ids redirect) · [ ] UX-L3 tab rule (5 + More, one TabStrip)
   - [ ] UX-L1 nav model, visibility fix, renames, Tidy-my-menu, no-GSTIN rule (after `perf`; first paint ≤ 0)
   - [ ] UX-L2 phone bottom bar + lazy More sheet (after L1) · [ ] UX-L7 headers + empty states (after L3)
