@@ -187,3 +187,24 @@ test('R9 / R10: a repair job whose bill was cancelled can be billed again or del
   deleteJob(j.id);
   assert.equal(loadJobs().length, 0);
 });
+
+test('R19: a credit note against an agent note is not an open note of ours; it reduces the note it credits', async () => {
+  const { resetStorage } = await import('./helpers/shim.ts');
+  const { installSettings } = await import('./helpers/world.ts');
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { getTable } = await import('../src/lib/storage.ts');
+  const { makeDraft } = await import('../src/store/invoice-defaults.ts');
+  const { createCreditNote } = await import('../src/lib/documents.ts');
+  const { agentStatement, lgAgents } = await import('../src/lib/logistics/lg-agents.ts');
+  const { issueAgentNote, saveAgent } = await import('../src/lib/logistics/lg-d-save.ts');
+  resetStorage();
+  installSettings();
+  saveAgent({ name: 'Demo Agent Pte Ltd', kind: 'agent', foreign: true, country: 'sg' });
+  const agent = () => lgAgents(getTable('vendors'), localDb.clients.getAll())[0];
+  const base = makeDraft({ settings: localDb.settings.get(), sender: localDb.settings.activeProfile(), docType: 'TAX_INVOICE' });
+  const n = issueAgentNote({ agent: agent(), kind: 'profit_share', amount: 150, currency: 'USD', rate: 84, lut: { lut_number: 'AD270326000123X', lut_date: '2026-03-28' } }, '2026-11-20', base);
+  createCreditNote(n, { reason: 'Profit share revised', lines: [{ itemId: n.items[0].id, quantity: 0, amount: 50 }], date: '2026-11-25' } as never);
+  const st = agentStatement(agent(), localDb.invoices.getAll(), getTable('purchases'));
+  assert.deepEqual(st.notes.map((x) => [x.number, x.open]), [[n.invoice_number, 100]]);
+  assert.equal(st.ours, 100);
+});

@@ -67,9 +67,18 @@ export function agentBill(i: BillInput, id: string): PurchaseRecord {
 
 export interface OpenItem { id: string; number: string; date: string; job_id?: string; open: number; rate: number; cur: string }
 /** Our open notes to the agent (live, in their currency). */
-export const agentNotes = (a: Agent, invoices: readonly InvoiceRecord[]): OpenItem[] => invoices
-  .filter((i) => i.lg?.agent?.id === a.vendor.id && i.status !== 'Cancelled' && i.status !== 'Draft' && round2(i.total - (i.amount_paid ?? 0)) > 0.004)
-  .map((i) => ({ id: i.id, number: i.invoice_number, date: i.issue_date, job_id: i.lg?.job_id, open: round2(i.total - (i.amount_paid ?? 0)), rate: i.exchange_rate ?? 1, cur: (i.currency || 'INR').toUpperCase() }));
+const NOTE_TYPES = new Set(['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY', 'DEBIT_NOTE']);
+const liveDoc = (i: InvoiceRecord) => i.status !== 'Cancelled' && i.status !== 'Draft';
+export const agentNotes = (a: Agent, invoices: readonly InvoiceRecord[]): OpenItem[] => {
+  const mine = invoices.filter((i) => i.lg?.agent?.id === a.vendor.id && liveDoc(i));
+  // A credit note copies `lg.agent` from the note it credits: it reduces that note (matched by number), never counts as one.
+  const credited = new Map<string, number>();
+  for (const c of mine) if (c.doc_type === 'CREDIT_NOTE' && c.po_number) credited.set(c.po_number, round2((credited.get(c.po_number) ?? 0) + (Number(c.total) || 0)));
+  return mine
+    .filter((i) => NOTE_TYPES.has(i.doc_type ?? 'INVOICE'))
+    .map((i) => ({ id: i.id, number: i.invoice_number, date: i.issue_date, job_id: i.lg?.job_id, open: round2(i.total - (i.amount_paid ?? 0) - (credited.get(i.invoice_number) ?? 0)), rate: i.exchange_rate ?? 1, cur: (i.currency || 'INR').toUpperCase() }))
+    .filter((x) => x.open > 0.004);
+};
 /** Their open bills (the supplier's side: total less the reverse-charge tax, less paid), in the bill's currency. */
 export const agentBills = (a: Agent, purchases: readonly PurchaseRecord[]): OpenItem[] => purchases
   .filter((b) => b.vendor_id === a.vendor.id && b.lg?.fx && b.status !== 'draft')
