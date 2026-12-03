@@ -101,6 +101,7 @@ export function DateField({ value, onChange, min, max, mode = 'date', chips, chi
         data-date-field={mode}
         aria-haspopup="dialog"
         aria-expanded={open ? true : undefined}
+        data-esc-owned={draft !== null && draft !== shown ? '' : undefined}
         value={draft ?? shown}
         onChange={(e) => {
           const text = e.target.value;

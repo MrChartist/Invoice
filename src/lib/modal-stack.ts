@@ -15,3 +15,20 @@ export function pushModal(token: object): () => void {
 }
 
 export const isTopModal = (token: object): boolean => stack[stack.length - 1] === token;
+
+/**
+ * Escape inside a dialog belongs to the control first: an open suggestion list (`role="combobox"` with
+ * `aria-expanded="true"`) or a field marked `data-esc-owned` (a typed date being reverted). The dialog's capture
+ * listener used to run before them and closed the whole form, losing what was typed.
+ */
+export const escOwnedByControl = (t: EventTarget | null): boolean => {
+  const el = t as Element | null;
+  if (!el || typeof el.getAttribute !== 'function') return false;
+  return (el.getAttribute('role') === 'combobox' && el.getAttribute('aria-expanded') === 'true') || el.hasAttribute('data-esc-owned');
+};
+
+/**
+ * Only rendered controls take focus: a `hidden` submit button (Enter-to-save forms) or a control inside a closed
+ * `<details>` matches the focusable selector but cannot hold focus, so picking it left focus on the page behind.
+ */
+export const isShown = (el: { getClientRects(): { length: number } }): boolean => el.getClientRects().length > 0;

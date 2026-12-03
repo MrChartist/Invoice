@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BellOff, Copy, MessageCircle, NotebookPen, SkipForward, X } from 'lucide-react';
 import { MESSAGE_LANGS, messageLangOf } from '../../lib/message-langs';
@@ -22,6 +22,7 @@ import { localDayOf } from '../../lib/dates';
 import { colT } from '../../i18n/areas/collections';
 import type { ReminderMode } from '../../types/invoice';
 import { SelectField } from '../ui/SelectField';
+import { useOverlayDialog } from '../ui/useOverlayDialog';
 
 // R2-A4: "Log follow-up" from the queue (promise to pay / next action), loaded on first use.
 const FollowUpDialog = lazy(() => import('../collections/FollowUpDialog'));
@@ -64,16 +65,15 @@ export function RemindQueue({ kind, onClose, onChanged }: RemindQueueProps) {
   const [tally, setTally] = useState({ sent: 0, skipped: 0, snoozed: 0 });
   const [copied, setCopied] = useState(false);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useOverlayDialog(rootRef, true, onClose); // focus inside, Tab trapped, Escape only when on top
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, []);
 
   const item = queue.items[index];
   // 8H: a party with its own message language gets it unless the user picks another for this party.
@@ -106,7 +106,7 @@ export function RemindQueue({ kind, onClose, onChanged }: RemindQueueProps) {
 
   const title = kind === 'overdue' ? khataT('queueOverdue') : khataT('queueBalance');
   return createPortal(
-    <div className={styles.queue} role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={rootRef} className={styles.queue} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
       <div className={styles.queueBar}>
         <span className={styles.queueTitle}>{title}</span>
         <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={onClose} aria-label={khataT('close')}>

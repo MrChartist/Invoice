@@ -19,6 +19,7 @@ import { STATEMENT_STYLES, loadStatementPrefs, saveStatementPrefs, type Statemen
 import { rcv2T as colT } from '../../i18n/areas/collections-rcv';
 import { localDayOf } from '../../lib/dates';
 import { SelectField } from '../ui/SelectField';
+import { useOverlayDialog } from '../ui/useOverlayDialog';
 
 export interface StatementViewerProps extends StatementDocumentProps {
   open: boolean;
@@ -57,16 +58,15 @@ export function StatementViewer({ open, onClose, onError, autoWeb, ...doc }: Sta
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('statement-printing');
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.classList.remove('statement-printing');
-      window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [open, onClose]);
+  }, [open]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useOverlayDialog(rootRef, open, onClose); // focus inside, Tab trapped, Escape only when on top
 
   useEffect(() => {
     if (!open || !autoWeb) return;
@@ -143,7 +143,7 @@ export function StatementViewer({ open, onClose, onError, autoWeb, ...doc }: Sta
 
   const btn = `${controls.btn} ${controls.btnOutline} ${controls.btnSm}`;
   return createPortal(
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={rcvT('svAria', { name: doc.party.name })}>
+    <div ref={rootRef} className={styles.overlay} role="dialog" aria-modal="true" aria-label={rcvT('svAria', { name: doc.party.name })} tabIndex={-1}>
       <div className={`material ${styles.toolbar} no-print`}>
         <span className={styles.title}>{rcvT('svTitle')}</span>
         <div className={styles.actions}>

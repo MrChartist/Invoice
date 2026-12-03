@@ -409,7 +409,8 @@ export function NotificationBell({ onNavigate, pollMs = 60000, className }: Noti
       if (!rootRef.current?.contains(e.target as Node) && !(e.target as Element | null)?.closest?.('[aria-modal="true"]')) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // A dialog opened from the panel (Share backup) takes this Escape; the panel stays for the next one.
+      if (e.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) {
         e.stopPropagation();
         setOpen(false);
         buttonRef.current?.focus();

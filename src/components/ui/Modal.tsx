@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, t
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { isTopModal, pushModal } from '../../lib/modal-stack';
+import { escOwnedByControl, isShown, isTopModal, pushModal } from '../../lib/modal-stack';
 import styles from './Modal.module.css';
 
 export const FOCUSABLE =
@@ -82,7 +82,7 @@ export function Modal({
   });
 
   const focusables = useCallback(
-    () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
+    () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(isShown),
     [],
   );
 
@@ -96,8 +96,8 @@ export function Modal({
     const body = dialogRef.current?.querySelector<HTMLElement>('[data-modal-body]');
     const initial =
       dialogRef.current?.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
-      body?.querySelector<HTMLElement>('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea:not([disabled]), select:not([disabled])') ??
-      body?.querySelector<HTMLElement>(FOCUSABLE) ??
+      Array.from(body?.querySelectorAll<HTMLElement>('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea:not([disabled]), select:not([disabled])') ?? []).find(isShown) ??
+      Array.from(body?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find(isShown) ??
       focusables()[0] ??
       dialogRef.current;
     initial?.focus({ preventScroll: true });
@@ -107,6 +107,7 @@ export function Modal({
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTopModal(token)) return; // QA7 G3: a dialog underneath ignores keys meant for the top one
       if (event.key === 'Escape') {
+        if (escOwnedByControl(event.target)) return; // the open list / typed field handles its own Escape
         event.stopPropagation();
         onCloseRef.current();
         return;
