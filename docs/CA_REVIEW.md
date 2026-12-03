@@ -54,7 +54,8 @@ Items marked ★ are the ones beta testers' figures are most likely to depend on
 | 19. Freight forwarders, customs brokers, courier and warehouses (Round 19, planned) | LG1–LG44 | 44 | 13 |
 | 21. Petrol pumps, CNG stations and LPG distributors (Round 21, planned) | FU1–FU30 | 30 | 9 |
 | 22. Solar rooftop installers, EPC contractors and solar-pump vendors (Round 22, planned) | SO1–SO36 | 36 | 14 |
-| **Total** | | **806** | **207** |
+| QA loop 10 (batch 2b, `crossdoc`) | XD1–XD3 | 3 | 0 |
+| **Total** | | **809** | **207** |
 
 ---
 
