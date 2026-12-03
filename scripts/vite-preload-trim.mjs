@@ -13,13 +13,36 @@
 export function preloadTrim() {
   /** File names of the entry chunks and everything they import statically. */
   const firstPaint = new Set();
+  /** PERF-9: the generated bundle (read once Vite writes the lists) and each importer chunk's static closure. */
+  let bundle = null;
+  const closures = new Map();
+  /** File names a chunk imports statically, directly or through other chunks (itself left out). */
+  const closureOf = (host) => {
+    let seen = closures.get(host);
+    if (seen) return seen;
+    seen = new Set();
+    const visit = (file) => {
+      const c = bundle?.[file];
+      if (!c || c.type !== 'chunk') return;
+      for (const d of c.imports) {
+        if (seen.has(d)) continue;
+        seen.add(d);
+        visit(d);
+      }
+    };
+    visit(host);
+    closures.set(host, seen);
+    return seen;
+  };
   const plugin = {
     name: 'preload-trim',
     apply: 'build',
     generateBundle: {
       order: 'pre',
-      handler(_opts, bundle) {
+      handler(_opts, b) {
         firstPaint.clear();
+        closures.clear();
+        bundle = b;
         const visit = (file) => {
           const c = bundle[file];
           if (!c || c.type !== 'chunk' || firstPaint.has(file)) return;
@@ -30,8 +53,17 @@ export function preloadTrim() {
       },
     },
   };
-  /** @type {(filename: string, deps: string[], ctx: { hostType: 'html' | 'js' }) => string[]} */
-  const resolveDependencies = (_file, deps, { hostType }) => (hostType === 'js' ? deps.filter((d) => !firstPaint.has(d)) : deps);
+  /**
+   * PERF-9: a JS file the importing chunk (`hostId`) imports statically is loaded before that chunk's code runs, so
+   * its `import()` has nothing to preload there either (`__vitePreload` would only add a modulepreload link for a
+   * module already in the module map). CSS deps are never touched (Vite appends them after this hook).
+   * @type {(filename: string, deps: string[], ctx: { hostId: string, hostType: 'html' | 'js' }) => string[]}
+   */
+  const resolveDependencies = (_file, deps, { hostId, hostType }) => {
+    if (hostType !== 'js') return deps;
+    const own = bundle && hostId ? closureOf(hostId) : null;
+    return deps.filter((d) => !firstPaint.has(d) && !own?.has(d));
+  };
   return { plugin, resolveDependencies, firstPaint };
 }
 
