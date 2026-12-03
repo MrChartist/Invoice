@@ -623,7 +623,9 @@ try {
 
   await step('attach a receipt photo to an expense; it is still there after a reload', async () => {
     await page.goto(srv.origin + '/expenses');
-    await page.getByRole('button', { name: /Quick expense/ }).click();
+    // UX-L7: Quick expense sits in the header's "More actions" menu.
+    await page.locator('[data-header-more] button').click();
+    await page.getByRole('menuitem', { name: /Quick expense/ }).click();
     const dlg = page.getByRole('dialog', { name: 'Quick add expense' });
     await dlg.locator('#exp-amt').fill('1200');
     await dlg.getByLabel(/attach a photo or PDF/).setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from(LOGO_PNG, 'base64') });
@@ -646,6 +648,7 @@ try {
 
   await step('8I: Scan bill in the Expenses header opens the capture chooser; GST filing steps, grouped tabs and the JSON check', async () => {
     await page.goto(srv.origin + '/expenses');
+    await page.locator('[data-header-more] button').click(); // UX-L7: Scan bill is in "More actions"
     await page.getByTestId('scan-bill').click();
     const chooser = page.getByRole('dialog', { name: 'Scan a supplier bill' });
     await chooser.waitFor();
@@ -2027,7 +2030,9 @@ try {
     check(invs.some((i) => i.cost_centre_id === centres[0].id), 'invoice carries the cost centre');
 
     await page.goto(srv.origin + '/expenses');
-    await page.getByRole('button', { name: /Quick expense/ }).click();
+    // UX-L7: Quick expense sits in the header's "More actions" menu.
+    await page.locator('[data-header-more] button').click();
+    await page.getByRole('menuitem', { name: /Quick expense/ }).click();
     const exp = page.getByRole('dialog');
     await exp.locator('#exp-cat').selectOption('Software & subscriptions');
     await exp.getByLabel('Amount (₹)').fill('2500');

@@ -104,7 +104,8 @@ export default defineConfig({
             safeFamilyGroup(graph, 'f-fuel', familyRe('fuel', 'fuel-rules', 'fuel-r21', 'fu-registry'), 12), // R21-A: the registry stays a lazy leaf (sync / recycle bin)
             safeFamilyGroup(graph, 'f-solar', familyRe('solar', 'solar-rules', 'solar-r22', 'so-registry'), 12), // R22-A: the registry stays a lazy leaf (sync / recycle bin)
             // UX-L3: the shared tab strip, its More menu (Menu) and the underline-strip class map in ONE chunk (one preload name, not four).
-            { name: 'ui-tabs', test: /[\\/]src[\\/](?:components[\\/]ui[\\/](?:TabStrip|tab-fit|Menu)\.|styles[\\/]tabs\.module\.css)/, priority: 13 },
+            // UX-L7: the page header's "More actions" menu (HeaderActions) joins it (every page with tabs loads Menu already).
+            { name: 'ui-tabs', test: /[\\/]src[\\/](?:components[\\/]ui[\\/](?:TabStrip|tab-fit|Menu|HeaderActions)\.|styles[\\/]tabs\.module\.css)/, priority: 13 },
             // R16-A2: small lazy src/lib leaves (imports all first-paint / vendor) in one chunk.
             leafGroup(graph, 'lazy-leaves', 9, { maxModuleSize: 3000 }),
             // PERF-5: the same for small leaves of src/components, store, hooks and i18n areas (one chunk, no CSS).

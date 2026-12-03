@@ -30,6 +30,7 @@ import { wireT } from '../i18n/areas/wiring';
 import { BranchFilter } from '../components/branches/BranchFilter';
 import { branchPredicates } from '../lib/branch';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
@@ -434,24 +435,19 @@ export function Transactions() {
       title={salesT('tx.title')}
       subtitle={salesT('tx.subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} onClick={() => exportCsv()} disabled={rows.length === 0}>
-            <Download size={16} /> {salesT('exportCsv')}
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={() => void exportXlsx()} disabled={rows.length === 0}>
-            <Download size={16} /> {salesT('exportXlsx')}
-          </button>
-          {hasStages && (
-            <button type="button" className={controls.btnOutline} onClick={() => setProgressOpen(true)} data-progress-report-open>
-              <Layers size={16} /> {s2T('p.report')}
-            </button>
-          )}
-          {can('doc.create') && (
+        // UX-L7: one primary (New invoice) + "More actions" for the exports and the progress report.
+        <HeaderActions
+          primary={can('doc.create') && (
             <Link to="/invoice" className={controls.btnPrimary}>
               <FilePlus2 size={16} /> {salesT('tx.newInvoice')}
             </Link>
           )}
-        </>
+          more={[
+            { label: salesT('exportCsv'), icon: <Download size={16} />, onSelect: () => exportCsv(), disabled: rows.length === 0 },
+            { label: salesT('exportXlsx'), icon: <Download size={16} />, onSelect: () => void exportXlsx(), disabled: rows.length === 0 },
+            hasStages && { label: s2T('p.report'), icon: <Layers size={16} />, onSelect: () => setProgressOpen(true), attrs: { 'data-progress-report-open': true } },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="invoices" /></Suspense>}
     >
@@ -600,11 +596,13 @@ export function Transactions() {
             title={t('list.txEmptyTitle')}
             text={t('list.txEmptyText')}
             action={
-              can('doc.create') ? (
-                <Link to="/invoice" className={controls.btnPrimary}>
-                  <FilePlus2 size={16} /> {t('common.createInvoice')}
-                </Link>
-              ) : undefined
+              <EmptyActions help="transactions" importInvoices={can('doc.create')} data-tx-empty>
+                {can('doc.create') && (
+                  <Link to="/invoice" className={controls.btnPrimary}>
+                    <FilePlus2 size={16} /> {t('common.createInvoice')}
+                  </Link>
+                )}
+              </EmptyActions>
             }
           />
         ) : rows.length === 0 ? (
