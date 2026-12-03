@@ -598,7 +598,7 @@ export const localDb = {
       }
       // Realised rate (6.19): only on a foreign-currency invoice; amount stays in that currency.
       const realised = Number(input.realisedRate);
-      if (realised > 0 && Number.isFinite(realised) && (target?.currency || 'INR').toUpperCase() !== 'INR') {
+      if (realised > 0 && Number.isFinite(realised) && !payment.write_off && (target?.currency || 'INR').toUpperCase() !== 'INR') {
         payment.realised_rate = realised;
       }
       const overridden = target ? assertUnlocked(target, 'pay') === 'overridden' : false;
@@ -639,7 +639,7 @@ export const localDb = {
       if (idx < 0) return undefined;
       const row = rows[idx];
       const target = getTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === row.invoice_id);
-      if (!target || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
+      if (!target || row.write_off || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
       const value = Number(rate);
       const next: Payment = { ...row };
       if (value > 0 && Number.isFinite(value)) next.realised_rate = value;

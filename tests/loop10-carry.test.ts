@@ -109,4 +109,20 @@ test('collections.receiptsByParty: a no-cash row (gift voucher, exchange, deposi
   assert.equal(out[0].amount, 100);
 });
 
+test('realised exchange rate on a write-off row: not stored, refused on edit, ignored when read', async () => {
+  const { localDb } = await import('../src/lib/localDb.ts');
+  const { realisedFx } = await import('../src/lib/fx-gain.ts');
+  const { installSettings } = await import('./helpers/world.ts');
+  installSettings();
+  const usd = { ...bill({ currency: 'USD', exchange_rate: 80, gst_mode: 'IGST', total: 100, subtotal: 100, taxable_value: 100, cgst_amount: 0, sgst_amount: 0, tax_amount: 0 } as Partial<InvoiceRecord>), id: 'u1', invoice_number: 'INV/FY26-27/0009' };
+  const { setTable, KEYS } = await import('../src/lib/storage.ts');
+  setTable(KEYS.invoices, [usd]);
+  const wo = localDb.payments.record({ invoiceId: 'u1', amount: 100, method: 'Write-off', date: '2026-11-01', writeOff: true, realisedRate: 85 });
+  assert.equal(wo.realised_rate, undefined);
+  assert.throws(() => localDb.payments.setRealisedRate(wo.id, 85));
+  assert.equal(realisedFx({ amount: 100, realised_rate: 85, write_off: true } as never, usd), null);
+  const led = buildLedger(ledgerInput({ invoices: [usd] as BooksData['invoices'], transactions: [{ ...wo, realised_rate: 85 }] as BooksData['transactions'] }));
+  assert.ok(!led.vouchers.some((v) => v.lines.some((l) => l.account === A.fxGain)));
+});
+
 // @end
