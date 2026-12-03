@@ -2,12 +2,11 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { lutLine } from './lut-line';
 import { cn, formatQuantity } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
-import { formatPlaceOfSupply } from '../../../lib/india-states';
 import type { CalcTotals } from '../../../lib/invoice-calc';
 import { DOCUMENT_LABELS, type InvoiceRecord, type SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
 import { AddressLines, Logo } from './PaperHeader';
-import { buildUpiUrl, isRcmTotals, isTaxed, pharmacistText, staffText, svDocTitle, svRegText, visitText, mfSellerText } from '../paper-helpers';
+import { buildUpiUrl, isRcmTotals, isTaxed, pharmacistText, posText, rateLines, staffText, svDocTitle, svRegText, visitText, mfSellerText } from '../paper-helpers';
 import styles from '../invoice-paper.module.css';
 import { CustomFieldsBlock, ItemCustomLine } from './CustomFieldsBlock';
 import { TransportBlock } from './TransportBlock';
@@ -45,7 +44,7 @@ export function ReceiptBody({ invoice, sender, totals, qtyOnly }: Props) {
   const upiUrl = qtyOnly ? '' : buildUpiUrl(sender);
   // Rule 46(e) / (n): a registered recipient's address, and the place of supply (State) on an inter-state document.
   const toAddress = c.gstin ? [c.address?.replace(/\s*\n\s*/g, ', '), [c.city, c.zip].filter(Boolean).join(' '), c.state].filter(Boolean).join(', ') : '';
-  const pos = show.place && invoice.gst_mode === 'IGST' && invoice.place_of_supply ? formatPlaceOfSupply(invoice.place_of_supply) : '';
+  const pos = show.place && invoice.gst_mode === 'IGST' && invoice.place_of_supply ? posText(invoice.place_of_supply) : '';
 
   return (
     <div className={styles.rcBody}>
@@ -127,6 +126,7 @@ export function ReceiptBody({ invoice, sender, totals, qtyOnly }: Props) {
           )}
           {igst && <Row label={invoice.gst_mode === 'SINGLE' ? 'Tax' : 'IGST'} value={money(totals.tax_amount, cur)} />}
           {totals.cess_amount > 0 && !rcm && <Row label="Cess" value={money(totals.cess_amount, cur)} />}
+          {rateLines(invoice.gst_mode, totals, (n) => money(n, cur)).map((l) => <div key={l} className={styles.rcSmall} data-receipt-rate>{l}</div>)}
           {totals.tcs_amount > 0 && <Row label={invoice.tcs_label || 'TCS'} value={money(totals.tcs_amount, cur)} />}
           {totals.shipping > 0 && <Row label={totals.charges_line ? 'Shipping (taxable)' : 'Shipping'} value={money(totals.shipping, cur)} />}
           {totals.other_charges !== 0 && <Row label={totals.charges_line ? 'Other charges (taxable)' : 'Other charges'} value={money(totals.other_charges, cur)} />}

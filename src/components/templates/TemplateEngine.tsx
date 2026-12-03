@@ -7,7 +7,7 @@ import { PartyPanel } from './parts/PartyPanel';
 import { CustomFieldsBlock } from './parts/CustomFieldsBlock';
 import { PaperItemsTable } from './parts/PaperItemsTable';
 import { ChallanQtyTable } from './parts/ChallanQtyTable';
-import { NotesBlock, PaymentBlock, TaxSummary, TotalsBlock } from './parts/FooterBlocks';
+import { NotesBlock, PaymentBlock, SignatureBlock, TaxSummary, TotalsBlock } from './parts/FooterBlocks';
 import { GstBody } from './parts/GstBody';
 import { ReceiptBody } from './parts/ReceiptBody';
 import { StatusStamp } from './parts/StatusStamp';
@@ -255,11 +255,15 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
         <ProposalSections invoice={invoice} place="after" />
 
         <div className={cn(styles.footer, styles.keepTogether)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {!hideAmounts && <PaymentBlock sender={sender} />}
-            <NotesBlock invoice={invoice} />
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignSelf: 'stretch' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {!hideAmounts && <PaymentBlock sender={sender} />}
+              <NotesBlock invoice={invoice} />
+            </div>
+            {/* Rule 46(q) / 55: at the foot of the left column, level with the balance, so a one-page bill stays one page. */}
+            <SignatureBlock sender={sender} />
           </div>
-          {!hideAmounts && <TotalsBlock invoice={invoice} sender={sender} totals={totals} />}
+          {!hideAmounts && <TotalsBlock invoice={invoice} totals={totals} />}
         </div>
         {!hideAmounts && worksDeds}
 

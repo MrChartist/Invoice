@@ -14,6 +14,18 @@ import type { MpSnapshot } from '../../types/manpower-r17';
 import type { HsSnapshot } from '../../types/society-r18';
 import type { LgSnapshot } from '../../types/logistics-r19';
 import { MSME_PAYMENT_DAYS } from '../../lib/tax-rules';
+import { formatPlaceOfSupply } from '../../lib/india-states';
+
+/**
+ * LOOP paper (batch 3): the printed place of supply, "27 (Maharashtra)". An export / foreign recipient carries the
+ * GST code 96 (or the app's older 99), which is not in the State list, so the paper printed nothing ("-") on an export
+ * invoice (Rule 46(n)). Both print as the portal's "96 (Other Countries)"; '' when no code is stored.
+ */
+export function posText(code: string | undefined): string {
+  const c = String(code ?? '').trim();
+  if (c === '96' || c === '99') return '96 (Other Countries)';
+  return formatPlaceOfSupply(c);
+}
 
 /** R9 (RT-E2) gold fineness by karat, for "22K (916)" on the bill (BIS Reg. 5(11); same table as `rt-jewel-rates.ts`). */
 const KARAT: Readonly<Record<string, number>> = { '24K': 999, '23K': 958, '22K': 916, '21K': 875, '20K': 833, '18K': 750, '14K': 585, '9K': 375 };
@@ -108,6 +120,22 @@ export function rcmTaxNote(totals: CalcTotals, money: (amount: number) => string
     totals.cess_amount > 0 && `Cess ${money(totals.cess_amount)}`,
   ].filter(Boolean);
   return `Tax payable by the recipient under reverse charge (Sec 9(3)/9(4) CGST Act, Rule 46(p)): ${heads.join(', ')}, total ${money(totals.rcm_tax)}. Not included in the amount payable.`;
+}
+
+/**
+ * LOOP paper (batch 3): the rate of tax per slab for the 80 mm roll, which printed CGST / SGST / IGST amounts but no
+ * rate anywhere (Rule 46(j)): "GST 12% on 2,700.00: CGST 6% 162.00 + SGST 6% 162.00" / "IGST 18% on 1,000.00: 180.00".
+ * Reverse-charge documents list their rates too (the recipient's note gives only the amounts). [] without tax.
+ */
+export function rateLines(mode: InvoiceRecord['gst_mode'], totals: Pick<CalcTotals, 'slabs' | 'tax_amount'>, money: (amount: number) => string): string[] {
+  if (mode === 'NONE' || !(totals.tax_amount > 0)) return [];
+  return totals.slabs
+    .filter((s) => s.tax > 0)
+    .map((s) =>
+      mode === 'CGST_SGST'
+        ? `GST ${s.rate}% on ${money(s.taxable)}: CGST ${s.rate / 2}% ${money(s.cgst)} + SGST ${s.rate / 2}% ${money(s.sgst)}`
+        : `${mode === 'SINGLE' ? 'Tax' : 'IGST'} ${s.rate}% on ${money(s.taxable)}: ${money(mode === 'SINGLE' ? s.tax : s.igst)}`,
+    );
 }
 
 /** Legacy single "Tax" line. */
