@@ -81,3 +81,22 @@ test('GSTR-1: a live credit note against a cancelled invoice is flagged (its GST
   const r2 = buildGstReport([sale, { ...note, status: 'Cancelled' }], [], { period: PERIOD, gstin: FILER, links });
   assert.equal(r2.issues.some((i) => i.code === 'NOTE_ON_CANCELLED'), false);
 });
+
+test('GSTR-1A JSON: a B2CS difference carries its cess (it was always written as 0)', async () => {
+  const { gstr1aDiff, snapshotFromReport } = await import('../src/lib/gst-guards.ts');
+  const { buildGstr1aJson } = await import('../src/lib/gstr1a-json.ts');
+  const soda = (id: string, qty: number, cess = 12) => doc({ id, items: [{ ...line('Aerated drink', qty, 100, 28, '2202'), cess_rate: cess }] });
+  const filed = buildGstReport([soda('a1', 10)], [], { period: PERIOD, gstin: FILER });
+  assert.equal(filed.gstr1.b2cs[0].cess, 120);
+  const snap = snapshotFromReport(filed.gstr1, filed.gstr3b.interStateUnreg, FILER);
+  const now = buildGstReport([soda('a1', 10), soda('a2', 5)], [], { period: PERIOD, gstin: FILER });
+  const json = buildGstr1aJson(gstr1aDiff(snap, now.gstr1), now.gstr1).json as { b2cs: { txval: number; csamt: number }[] };
+  assert.deepEqual(json.b2cs.map((r) => [r.txval, r.csamt]), [[500, 60]]);
+  // A cess-only change is a change too.
+  const cessOnly = buildGstReport([soda('a1', 10, 15)], [], { period: PERIOD, gstin: FILER });
+  assert.equal(gstr1aDiff(snap, cessOnly.gstr1).b2cs.length, 1);
+  // A snapshot frozen before cess was kept: the difference stays without cess (unknown), as before.
+  const legacy = { ...snap, b2cs: snap.b2cs.map((r) => ({ ...r, cess: undefined })) };
+  const j2 = buildGstr1aJson(gstr1aDiff(legacy, now.gstr1), now.gstr1).json as { b2cs: { txval: number; csamt: number }[] };
+  assert.deepEqual(j2.b2cs.map((r) => [r.txval, r.csamt]), [[500, 0]]);
+});
