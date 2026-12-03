@@ -153,6 +153,9 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
     card (`mrchartist_tidy_menu`). Rows: kirana 12 → 8, freelancer 13 → 8, restaurant 11 → 8, hotel 21 → 15; full
     unchanged. First paint −8 B, core +2.0 kB, Hindi +0.5 kB. Left for L2 / L8: bottom bar slot, palette type filter,
     old words in Ctrl+K titles / help.
-  - [ ] UX-L2 phone bottom bar + lazy More sheet (after L1) · [ ] UX-L7 headers + empty states (after L3)
+  - [x] UX-L2 phone bar: Home · Invoices (POS for counter-only companies) · + · To collect · More; More opens a lazy
+    searchable sheet (6 groups, All tools, Settings) sharing the "+" sheet's lazy import; floating banners hide while a
+    dialog is open (`html[data-modal]`); `tests/phone-bar.test.ts`. Gate green, first paint 179.9, core 3,276.1 kB.
+  - [ ] UX-L7 headers + empty states (after L3)
   - [ ] UX-L8 words: Ctrl+K titles + synonyms, help titles, glossary (after L1)
 - [ ] Then Round 23 (R22-C, then D) if `perf` freed ≥ 15 kB; open the PR when every lane is retired.
