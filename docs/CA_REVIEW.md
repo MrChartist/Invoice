@@ -54,8 +54,8 @@ Items marked ★ are the ones beta testers' figures are most likely to depend on
 | 19. Freight forwarders, customs brokers, courier and warehouses (Round 19, planned) | LG1–LG44 | 44 | 13 |
 | 21. Petrol pumps, CNG stations and LPG distributors (Round 21, planned) | FU1–FU30 | 30 | 9 |
 | 22. Solar rooftop installers, EPC contractors and solar-pump vendors (Round 22, planned) | SO1–SO36 | 36 | 14 |
-| QA loop 10 (batch 2b, `crossdoc`, `money`, `exports`, `packs`) | XD1–XD13 | 13 | 0 |
-| **Total** | | **819** | **207** |
+| QA loop 10 (batch 2b, `crossdoc`, `money`, `exports`, `packs`) | XD1–XD15 | 15 | 0 |
+| **Total** | | **821** | **207** |
 
 ---
 
@@ -1565,6 +1565,8 @@ is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/
 | XD11 | GSTR-3B JSON `itc_inelg` RUL / OTH mapping against the current 4D(1) / 4D(2) wording. | As built | `gstr3b-json` | - | - |
 | XD12 | Solar job advance: `soAdvanceTax` takes 30 % of the GST-inclusive advance as the service share. Grossed down by the weighted rate as `soSplit` does, the share is about 32.5 %, so advance tax would be about 7.7 % higher. Which reading? | 30 % of the inclusive advance | `solar/so-split.ts` `soAdvanceTax` | - | Developers' reading |
 | XD13 | Pack credit notes: a society credit note reduces collections only through credit-note reporting (not fund / mutuality bills); a fuel shift nets only credit notes of that shift; agri and logistics match a credit note to its bill by original number. Right? | As stated | `society/hs-funds.ts`, `fuel/fu-settle.ts`, `agri/ag-cycles.ts`, `logistics/lg-agents.ts` | - | Developers' reading |
+| XD14 | GSTR-9 Table 18 (HSN of inward supplies): net supplier credit notes / purchase returns off it, as GSTR-1 Table 12 nets credit notes? A value-only note takes off value and tax but no quantity. | Netted (from loop 10) | `gstr9.ts` | - | Developers' reading |
+| XD15 | A reverse-charge bill with no tax: reported in 3B Table 5 (exempt inward) only when every line carries an explicit 0 % rate; with a positive rate and no tax entered it stays in 3.1(d) (tax missing, not nil). Right? | As stated | `purchase-normalize.ts` `rcmNil`, `gst-reports.ts` | - | Developers' reading |
 
 ## Answers log
 
