@@ -193,7 +193,7 @@ test('2c: deleting a transfer / cancelling a credit note whose goods moved on is
   assert.throws(() => transfersDb.remove(t.id), /serial S1/);
 
   const inv2 = sellPhone('2026-04-11', ['S2']);
-  const cn = createCreditNote(inv2, { reason: 'Sales return', lines: [{ itemId: inv2.items[0].id, quantity: 1 }] });
+  const cn = createCreditNote(inv2, { date: '2026-04-20', reason: 'Sales return', lines: [{ itemId: inv2.items[0].id, quantity: 1 }] }); // dated, so the resale below always follows it
   sellPhone('2026-12-01', ['S2']); // resold after the return
   assert.ok(liveRemovalIssues({ refType: 'invoice', refId: cn.id }).errors.length > 0);
   assert.throws(() => cancelDocument(reload(cn.id), 'oops'), /serial S2/);

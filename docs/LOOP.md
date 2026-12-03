@@ -1,0 +1,72 @@
+# Completion loop: work queue
+
+A self-paced loop works through this file, one item per tick, top to bottom. Each tick:
+
+1. Read this file and `AGENTS.md`. Take the **first unchecked item** (`- [ ]`). If it is marked `BLOCKED`, take the next.
+2. Read the item's sources (PRD section, feature note, code) and check in `src/` that it is still open. If it is already
+   done, tick it with a one-line note naming the file that does it, and move to the next item in the same tick.
+3. Build it to the spec, inside the item's size cap. Follow every Critical Rule in `AGENTS.md` (local-first, no Tailwind,
+   snapshotting, FY numbering, type system, button system, no em dash, registries, help topic per tab, lazy rule files).
+4. Verify: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` (runs `postbuild`), `npm run check:size`.
+   All green or the item is not done. Fix what you broke; never skip, disable or loosen a test or a budget to get green.
+5. Tick the item (`- [x]`) with the commit-level note (what, where, sizes, cuts), add a `docs/PROGRESS.md`-style line to
+   the item's feature note, commit on `claude/beautiful-keller-ynjsfx`, push.
+6. If the item cannot be finished in this tick, commit the green part, split the rest into a new unchecked item directly
+   below, and push. If it cannot be finished at all (needs the owner, a CA answer, a network call), mark it
+   `BLOCKED: <reason>` and move on.
+
+**Stop** when every item is ticked or `BLOCKED`, or after two ticks in a row that could not reach green.
+
+## Queue
+
+### 0. Baseline
+- [x] `npm install`; typecheck, lint, test, build, check:size all green. Two tests broke with the calendar (today
+      2026-12-03), fixed in the tests only: `ps-disb` reports the bill's own month (`periodForDate`), `integrity-review`
+      dates its credit note before the resale. Baseline: initial JS 180.0 / 185 kB, entry 91.6 / 100, **core
+      3,273.3 / 3,300 kB (room 26.7 kB, below the 29 kB Round 22 needs, so R22-P runs: target at least -2.3 kB)**, Hindi
+      pack 392.6 / 400 kB (room 7.4 kB against R22's 7 kB), lazy-leaves 19.2 / 20, lazy-leaves-ui 27.7 / 28. 4,325 tests.
+
+### 1. Docs truth (`PENDING.md` is stale)
+- [ ] Re-sweep `docs/PENDING.md` against `src/`: Round 19 is built (`src/lib/logistics/`), Round 21 is built, rows 3,
+      6, 10, 16–25, 27–29, 34–39, 41, 45–49, 52 say done. Rewrite §1 summary and §2 so only open rows remain; add
+      Round 22 as the top row. Fix the `ROADMAP.md` status line (PENDING #15) and `BETA_GUIDE.md` §8.
+
+### 2. Round 22: solar installers, EPC and KUSUM (`docs/prd/round-22.md`)
+- [ ] **R22-P** core reclaim, only if baseline room < 29 kB (PRD §4 R22-P, levers P1–P4, stop rule). Otherwise tick as
+      "not needed, room = N kB".
+- [ ] **R22-A1** profile card, packs, `solar_settings`, `so-registry`, `solar-rules.ts`, `f-solar` build group, desk shell,
+      help topic, Ctrl+K titles, `tests/so-registry.test.ts`.
+- [ ] **R22-A2** jobs: `solar_jobs`, stages, pipeline view, CFA expected.
+- [ ] **R22-A3/A4** system kits + quote calculator; 70:30 contract line (`soSplit`), e-Way hook, paper part, demo rows.
+      `docs/features/solar-r22.md` A section, AGENTS.md "Round 22 (solar)" paragraph.
+- [ ] **R22-B** job bill (`saveMany`) + advances, subsidy and loan tracker, money pipeline + bell gate, DISCOM fees.
+- [ ] **R22-C** installation record, handover pack print, 5-year CMC, CMC provision (off by default).
+- [ ] **R22-D** C&I EPC 70:30 on RA bills, KUSUM work orders + batch bills, statutory list, job profit
+      (whole D moves out if room < 22 kB after C).
+- [ ] Round 22 close-out: e2e steps (PRD §7) in `tests/e2e/smoke.mjs`, `npm run test:e2e`, `npm run verify:offline`,
+      `WHATS_NEW` entry + `package.json` minor bump, `CA_REVIEW.md` §22 (SO1–SO36), `ROADMAP.md`.
+
+### 3. QA round on Round 22
+- [ ] Audit Round 22 the way QA round 25 audited fuel (`docs/prd/qa-round-25.md` shape): money twice / never, GST split,
+      registry and backup coverage, sync, recycle bin, Hindi, phone width. Write `docs/prd/qa-round-26.md`, fix every
+      W-item that is code, re-verify.
+
+### 4. Open backlog rows still open in code
+- [ ] PENDING #2 society unit import (CSV / XLSX, `import_runs` kind `society_units`).
+- [ ] PENDING #4 society unit delete through `setTable` (recycle bin).
+- [ ] PENDING #5 `per_inlet` / `per_lifted_unit` in the billing engine (form field exists; check the engine).
+- [ ] PENDING #7 manpower compliance proof attachments (`AttachmentsPanel`).
+- [ ] PENDING #8 deleting a travel cancellation's credit note: refuse or un-cancel.
+- [ ] PENDING #9 hotel check-out: "Bill the folio" from Reservations / night audit.
+- [ ] PENDING #11 garments e-Way "dispatch from" on the invoice e-Way dialog.
+- [ ] PENDING #12 customer display "Now serving" on the POS display.
+- [ ] PENDING #13 travel ticket annexure page + CSV of statement differences.
+- [ ] PENDING #14 realty desk broker commission (194H) + follow-up reminders.
+
+### 5. Whole-app polish
+- [ ] Production build + Playwright walk of the 15 most-used screens (Dashboard, editor, preview / PDF, Transactions,
+      Clients, Receivables, Books, GST, Inventory, POS, Settings, Login, Expenses, Recurring, Help) at 390 px and
+      1440 px, light and dark: console errors, overflow, text < 12 px, contrast. Fix what is found.
+- [ ] Invoice output check: every one of the 26 templates renders a GST invoice, an export invoice and a credit note
+      to PDF without clipping; amount in words and totals match. Fix what is found.
+- [ ] Final: `PENDING.md`, `PROGRESS.md` and this file agree; open the PR only if the owner asks.
