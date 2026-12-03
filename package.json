@@ -19,6 +19,7 @@
     "verify:offline": "node scripts/verify-offline.mjs",
     "test:e2e": "node tests/e2e/smoke.mjs",
     "check:templates": "node scripts/template-walk.mjs",
+    "check:flows": "node scripts/flow-walk.mjs",
     "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=\"src/**\" --import ./tests/hooks/register.mjs --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

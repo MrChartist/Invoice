@@ -211,6 +211,9 @@ try {
     const p = s.profiles?.find((x) => x.id === s.activeProfileId) ?? {};
     check(s.onboarded === true && p.companyName === 'E2E Trader' && p.stateCode === '27' && p.upiId === 'e2e@okhdfcbank',
       `wizard saves the profile (${p.companyName}, state ${p.stateCode}, ${p.upiId}) and opens the editor`);
+    // loop10 flows (P0): the editor the wizard opens (no reload) carries the business it just saved, so it can save.
+    await page.getByLabel('Client name').waitFor();
+    check(await page.getByText('Add your business details first').count() === 0, 'the editor opened by the wizard shows the new business, not "Add your business details first"');
   });
 
   await step('interface language: switch to Hindi, see the Hindi shell and Dashboard, switch back', async () => {
@@ -2939,6 +2942,11 @@ try {
       await p.getByRole('button', { name: 'Add first item' }).waitFor();
       await p.locator('[data-inv-import]').waitFor();
       check(true, 'empty Inventory shows "Add first item" and "Import items"');
+      // loop10 flows (P1): a shop with no items is not a dead end at the counter; the link opens the new-item form.
+      await p.goto(srv.origin + '/pos');
+      await p.locator('[data-pos-add-items]').click();
+      await p.getByRole('dialog', { name: 'Add stock item' }).waitFor();
+      check(/\/inventory\?new=1$/.test(p.url()), 'empty POS: "Add your first item" opens the new-item form (/inventory?new=1)');
     } finally {
       await ctx.close();
     }

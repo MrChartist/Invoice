@@ -967,7 +967,11 @@ export function Pos() {
           </div>
 
           {items.length === 0 ? (
-            <p className={styles.empty}>{posT('empty')}</p>
+            <p className={styles.empty}>
+              {posT('empty')}
+              {/* loop10 flows: a new shop has no items to find, so the counter points to where they are added. */}
+              {!data.sources.length && <> <Link to="/inventory?new=1" className={controls.link} data-pos-add-items>{posT('addFirst')}</Link></>}
+            </p>
           ) : (
             <div className={styles.lines} role="table" aria-label={posT('lines')}>
               <div className={cn(styles.line, styles.lineHead)} role="row">

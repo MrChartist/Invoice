@@ -4,7 +4,8 @@
   z-index: var(--z-toast);
   left: 1rem;
   right: 1rem;
-  bottom: calc(1rem + var(--safe-b) + var(--tab-bar-h, 0px));
+  /* Above the editor's phone save bar too (--bottom-bar-h), so the nudge never covers Save (loop10 flows). */
+  bottom: calc(1rem + var(--safe-b) + var(--tab-bar-h, 0px) + var(--bottom-bar-h, 0px));
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -72,9 +73,9 @@
   margin: -0.25rem -0.4rem 0 0;
 }
 
+/* No `to` frame: the banner animates to its own style (keeps this first-paint file net-zero). */
 @keyframes bannerIn {
   from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (min-width: 52.125em) {
