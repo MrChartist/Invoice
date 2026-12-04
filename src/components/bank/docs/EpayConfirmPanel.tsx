@@ -88,7 +88,7 @@ export default function EpayConfirmPanel({ notify, version, onFile }: { notify: 
       <div className={`${surface.cardBody} ${styles.stack}`}>
         <p className={styles.muted}>{fxbT('confirmIntro')}</p>
         <label className={controls.field}><span className={controls.label}>{fxbT('batch')}</span>
-          <SelectField className={controls.select} value={batch?.id ?? ''} onChange={(e) => { setBatchId(e.target.value); setResponse(null); }}>
+          <SelectField className={controls.select} value={batch?.id ?? ''} onChange={(e) => { setBatchId(e.target.value); setResponse(null); setWhy(null); }}>
             {batches.map((b) => <option key={b.id} value={b.id}>{b.number} · {formatDate(b.date)} · ₹{formatMoney(b.total)} · {b.rows.filter((r) => r.status === 'sent').length} {fxbT('open')}</option>)}
           </SelectField></label>
         {ap && ap.state !== 'approved' && (

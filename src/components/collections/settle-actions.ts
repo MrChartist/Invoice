@@ -50,17 +50,3 @@ export async function askCancelSettlement(invoiceId: string, confirm: (text: str
   return done;
 }
 
-/**
- * The synchronous form (kept for callers that have not moved to `askCancelSettlement`). Without a `confirm`
- * it cancels nothing: there is no native dialog any more (UX-C).
- * @deprecated use `askCancelSettlement` with `useAsk`.
- */
-export function offerCancelSettlement(invoiceId: string, confirm: (text: string) => boolean = () => false): string[] {
-  const done: string[] = [];
-  for (const note of settlementNotesFor(invoiceId)) {
-    if (!confirm(colT('settleUndo', { number: note.invoice_number }))) continue;
-    cancelFinancialNote(note.id);
-    done.push(colT('settleNoteCancelled', { number: note.invoice_number }));
-  }
-  return done;
-}

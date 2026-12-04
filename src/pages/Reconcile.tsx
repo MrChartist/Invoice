@@ -244,7 +244,7 @@ export function Reconcile() {
       actions={
         // UX-C (R1): "Import statement" is the page's one primary, also before the first import (it opens the importer).
         <HeaderActions primary={
-          <button type="button" className={controls.btnPrimary} onClick={() => (statements.length > 0 ? selectTab('import') : focusImport())}>
+          <button type="button" className={controls.btnPrimary} onClick={() => { selectTab('import'); window.setTimeout(focusImport, 0); }}>
             <Upload size={16} /> {bankT('importStatement')}
           </button>
         } />

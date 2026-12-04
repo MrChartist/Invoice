@@ -20,6 +20,7 @@ import { realisedFx } from '../../lib/fx-gain';
 import { fxRate, isForeignCurrency } from '../../lib/fx';
 import { BankAccountSelect } from '../bank/BankAccountSelect';
 import { tNodes, useT } from '../../i18n';
+import { defineArea } from '../../i18n/area';
 import '../../i18n/en-pages'; // page strings (5.4)
 import { methodLabel } from '../../i18n/labels';
 import controls from '../../styles/controls.module.css';
@@ -74,6 +75,8 @@ function refreshEditor(id: string) {
   const store = useInvoiceStore.getState();
   if (store.id === id) store.loadInvoice(id);
 }
+
+const payUxT = defineArea({ cancelNote: 'Cancel note' } as const, { cancelNote: 'नोट रद्द करें' });
 
 export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps) {
   const { t } = useT();
@@ -194,7 +197,7 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
     if (live && localDb.invoices.getAll().some((i) => i.note_kind === 'financial' && i.po_number === live.invoice_number && i.status !== 'Cancelled')) {
       void import('../collections/settle-actions').then(async (m) => {
         try {
-          const done = await m.askCancelSettlement(live.id, (text) => ask({ title: text, message: '', destructive: true }));
+          const done = await m.askCancelSettlement(live.id, (text) => ask({ title: text, message: '', confirmLabel: payUxT('cancelNote'), destructive: true }));
           if (done.length) {
             setVersion((v) => v + 1);
             refreshEditor(live.id);

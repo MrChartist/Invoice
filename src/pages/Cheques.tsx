@@ -194,6 +194,8 @@ export function Cheques() {
                   const expired = c.status === 'received' && validUntil(c.cheque_date) < today;
                   // Steps that undo nothing first ("Deposit", "Cleared"); "Bounced" / "Cancel" only in the menu.
                   const steps = [...nextStatuses(c)].sort((x, y) => Number(x === 'bounced' || x === 'cancelled') - Number(y === 'bounced' || y === 'cancelled'));
+                  const soft = (x?: string) => !!x && x !== 'bounced' && x !== 'cancelled';
+                  const lead = soft(steps[0]) ? steps[0] : undefined;
                   const locked = !!(c.payment_id || c.purchase_payment_id) && !missing.has(c.id);
                   return (
                     <tr key={c.id}>
@@ -223,14 +225,14 @@ export function Cheques() {
                         {/* UX-C (R7): the next step visible, the other steps, print, edit and delete in the row menu. */}
                         <RowActions
                           label={chqT('actions') + ': ' + c.number}
-                          primary={steps[0] && (
-                            <button type="button" className="btn sm" onClick={() => setAction({ cheque: c, to: steps[0] })} aria-label={chqT('actionAria', { action: actionLabel(steps[0]), number: c.number })}>
-                              {actionLabel(steps[0])}
+                          primary={lead && (
+                            <button type="button" className="btn sm" onClick={() => setAction({ cheque: c, to: lead })} aria-label={chqT('actionAria', { action: actionLabel(lead), number: c.number })}>
+                              {actionLabel(lead)}
                             </button>
                           )}
                           more={[
-                            ...steps.slice(1).map((to) => ({ label: actionLabel(to), onSelect: () => setAction({ cheque: c, to }) })),
-                            c.direction === 'issued' && c.status !== 'cancelled' && { label: chqT('printCheque'), separator: steps.length > 1, onSelect: () => setPrinting(c) },
+                            ...steps.slice(lead ? 1 : 0).map((to) => ({ label: actionLabel(to), onSelect: () => setAction({ cheque: c, to }) })),
+                            c.direction === 'issued' && c.status !== 'cancelled' && { label: chqT('printCheque'), separator: steps.length > (lead ? 1 : 0), onSelect: () => setPrinting(c) },
                             { label: chqT('edit'), onSelect: () => setForm({ open: true, direction: c.direction, cheque: c }) },
                             // A cheque with a live payment is removed with that payment, so no Delete here (no dead item).
                             !locked && { label: chqT('delete'), destructive: true, separator: true, onSelect: () => setDeleting(c) },
