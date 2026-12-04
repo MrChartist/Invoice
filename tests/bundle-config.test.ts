@@ -12,8 +12,9 @@ import { CJS_IDS, ESM_IDS, PRELOAD_HELPER, cjsNames, importedNames, vendorEsm, v
 
 const cfg = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
 type Group = { name: string | ((id: string, ctx?: unknown) => string | null); test?: RegExp; tags?: string[]; priority?: number; maxModuleSize?: number };
+type Names = { entryFileNames: string; chunkFileNames: (c: { name: string }) => string; assetFileNames: (a: { names?: string[] }) => string };
 const config = (await import('../vite.config.ts')).default as {
-  build: { rolldownOptions: { output: { codeSplitting: { groups: Group[] } } } };
+  build: { rolldownOptions: { output: Names & { codeSplitting: { groups: Group[] } } } };
   css: { modules: { generateScopedName: (name: string, file: string, css: string) => string } };
 };
 const groups = config.build.rolldownOptions.output.codeSplitting.groups;
@@ -72,8 +73,14 @@ test('PERF-4: qrcode.react is not a first-paint vendor (only lazy templates / PO
 });
 
 test('PERF-5: 7-character file hashes, first-paint files trimmed from the dynamic-import preload lists', () => {
-  for (const k of ['entryFileNames', 'chunkFileNames']) assert.match(cfg, new RegExp(`${k}: 'assets/\\[name\\]-\\[hash:7\\]\\.js'`));
-  assert.match(cfg, /assetFileNames: 'assets\/\[name\]-\[hash:7\]\[extname\]'/);
+  // PERF-10: every name still carries a 7-character hash; only vendor chunks and language packs keep their name.
+  const out = config.build.rolldownOptions.output;
+  assert.equal(out.entryFileNames, 'assets/c[hash:7].js');
+  for (const n of ['vendor-react', 'vendor-ui', 'lang-hi-core', 'lang-regional']) assert.equal(out.chunkFileNames({ name: n }), 'assets/[name]-[hash:7].js', n);
+  for (const n of ['Books', 'f-solar', 'lazy-leaves-ui', 'css-maps', 'rolldown-runtime']) assert.equal(out.chunkFileNames({ name: n }), 'assets/c[hash:7].js', n);
+  assert.equal(out.assetFileNames({ names: ['Books.css'] }), 'assets/c[hash:7][extname]');
+  assert.equal(out.assetFileNames({ names: ['vendor-ui.css'] }), 'assets/[name]-[hash:7][extname]');
+  assert.equal(out.assetFileNames({ names: ['logo.png'] }), 'assets/[name]-[hash:7][extname]', 'only stylesheets lose their name');
   assert.match(cfg, /modulePreload: \{ resolveDependencies: preload\.resolveDependencies \}/);
   const { plugin, resolveDependencies, firstPaint } = preloadTrim();
   type Chunk = { type: 'chunk'; fileName: string; isEntry: boolean; imports: string[] };

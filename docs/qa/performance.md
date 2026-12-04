@@ -730,3 +730,50 @@ the host, but the saving is small and CSS loading is functional, not a hint). No
 dedupe of small helpers (`daysBetween`, `addMonths`, `r2` … repeated in 10–20 files, ≈ 2–3 kB gz upper bound).
 
 Checks: `tsc -b`, `eslint .` (0 errors), 4,440 / 4,440 tests, `check-bundle-size`, `verify-offline`, e2e smoke (all passed).
+
+### PERF-10 core-precache reclaim (2026-12-04, before Round 23)
+
+Core was 3,281.1 / 3,300 kB (measured on `383311b` in this checkout; 3,281.7 in the lead's), against the loop ceiling of
+3,285, and first paint 180.6 kB. Target: core at least −15 kB (≤ 3,270) with no change to what the app does, and first
+paint back to ≤ 179.9 kB. One lever, build-config only (no `src/` change): **file names**. Each row: `npx vite build` +
+`gen-precache` + `check-bundle-size` in the same checkout; the final row is `npm run build` + `check:size`.
+
+| # | Change | Core (gz kB) | Saved | First paint | Entry | Hindi pack | `lazy-leaves-ui` |
+|---|---|---|---|---|---|---|---|
+| 0 | base `383311b` (measured) | 3,281.1 | - | 180.6 | 92.2 | 398.4 | 22.6 |
+| F1 | ungrouped chunks and their stylesheets named `c<hash:7>` (groups, entry, runtime keep their name) | 3,243.1 | −38.0 | 178.5 | 90.1 | 398.4 | 22.1 |
+| F2 | the same for the entry, the runtime, the `f-*`, `lazy-leaves*`, `css-maps`, `ui-tabs` groups (only `vendor-react` / `vendor-ui` and `lang-*` keep their name) | 3,227.8 | −15.3 | 178.3 | 90.0 | 397.1 | 22.1 |
+| | **total** | **3,227.8** | **−53.3** | **178.3 (−2.3)** | **90.0 (−2.2)** | 397.1 (−1.3) | 22.1 (−0.5) |
+
+Other numbers: initial files 4 → 4, regional 20.5 → 20.5, Hindi in core 10.2 → 10.1, `lazy-leaves` 17.9 → 17.9,
+JS files 1,039 → 1,039 (core 930). Room under the loop ceiling (3,285): **57.2 kB**; under the budget: 72.2 kB.
+
+1. **Why names cost so much.** Every chunk is gzipped on its own, so a name in an `import{…}from"./x.js"` statement or a
+   `__vmd` preload list costs its literal bytes once per chunk that names it. On the base, 9,469 such references held
+   91 kB of name text (`InvoiceCreator`, `purchase-normalize`, `index` in 852 chunks, `lazy-leaves` in 365, `vendor-ui`
+   in 252 …). PERF-5 already cut the hash to 7 characters (−10 kB); the names were the rest.
+2. **What changed (`vite.config.ts`).** `entryFileNames` is `assets/c[hash:7].js`; `chunkFileNames` / `assetFileNames`
+   are functions: a chunk or stylesheet whose name matches `KEEP_NAME` (`vendor-react`, `vendor-ui`, `lang-*`) keeps
+   `[name]-[hash:7]`, every other chunk and stylesheet is `c[hash:7]`; other assets (none today) keep their name. Names are
+   opaque to the app: the service worker, the precache manifest, `_headers` / `.htaccess` / `netlify.toml` /
+   `vercel.json` all go by the `/assets/` prefix, and `check-bundle-size` reads group names from
+   `build-meta/chunks.json` (`chunk.name`, unchanged), not from file names. The language packs keep `lang-` because
+   `check-bundle-size` fails any `lang-*` file missing from `lang-manifest.json`; the vendor chunks keep theirs as the
+   long-term-cached files `tests/bundle-config.test.ts` names. For debugging, `build-meta/chunks.json` maps every file to
+   its group name and modules. `tests/bundle-config.test.ts` evaluates the three name settings.
+3. **First paint (secondary goal) came with it.** The entry's preload map names lazy chunks, so it shrank too
+   (180.6 → 178.3). No correctness check had to move: `localDb.ts` refusals, the reminders check, the erase / per-company
+   backup keys and `forgetCompanySync` stay where they are.
+
+Measured and rejected:
+- **Hash-only names (`[hash:7]`, no prefix).** 2.3 kB less core than `c[hash:7]` (F1 scope: 3,240.8), but the hash
+  alphabet is base64url: 4 files started with `_` and 5 with `-`. Jekyll (GitHub Pages without `.nojekyll`) does not
+  serve files starting with `_`, and a leading `-` reads as an option to shell tools; the `c` costs 2.3 kB.
+- **Dropping the vendor chunks' names too.** `vendor-ui` is named in 252 chunks (≈ 1 kB), but those two files are the
+  long-term-cached ones the config test pins by name; not worth the reader's loss.
+- Not needed after F1 / F2 (left for a later round): the ≈ 160 remaining namespace objects of mixed static + dynamic
+  imports (PERF-8 §3), moving `companies.ts` / the company switcher off first paint, small-helper dedupe.
+
+Checks: `tsc -b`, `eslint .` (0 errors), `npm test` 4,547 / 4,548 (the one miss, `hs-run` "2,000 units … under 3 s", is a
+timing check that ran under load beside lint; alone it passes 7 / 7 in 1.3 s; no `src/` file changed), `npm run build` + `check:size`, `verify-offline`, e2e smoke,
+`check:templates` (249 renders, 0 overflow), `check:flows` (all passed).
