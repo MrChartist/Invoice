@@ -477,6 +477,9 @@ const VOUCHER_STYLE = `
   .note { margin-top: 24px; font-size: 12px; color: #777; }
   @media print { body { padding: 0; } .sheet { border: 0; } }`;
 
+/** Place of supply on a voucher: "27 (Maharashtra)", an export "96 (Other Countries)" (as the invoice paper's `posText`). */
+const posLine = (c: string) => (c === '96' || c === '99' ? '96 (Other Countries)' : formatPlaceOfSupply(c) || c);
+
 function voucherShell(title: string, number: string, date: string, adv: AdvanceRecord, body: string, note: string): string {
   const s = adv.sender;
   return `<!doctype html>
@@ -521,7 +524,7 @@ export function advanceVoucherHtml(a: AdvanceRecord): string {
   <div class="muted">${esc(amountInWords(a.amount, 'INR'))}</div>
   <table>
     ${row('Description of supply', esc(a.description || (a.supply === 'goods' ? 'Advance against supply of goods' : 'Advance against supply of services')))}
-    ${row('Place of supply', esc(formatPlaceOfSupply(a.place_of_supply) || (a.place_of_supply === '96' || a.place_of_supply === '99' ? '96 (Other Countries)' : a.place_of_supply)))}
+    ${row('Place of supply', esc(posLine(a.place_of_supply)))}
     ${a.tax.applies ? row('Taxable value', m(a.tax.taxable)) : ''}
     ${taxRows(a, a.tax, row, m)}
     ${row('Tax payable on reverse charge', 'No')}
@@ -545,7 +548,7 @@ export function refundVoucherHtml(a: AdvanceRecord, r: AdvanceRefund, heads: { i
   <table>
     ${row('Against receipt voucher', esc(`${a.number} dated ${formatDate(a.date)}`))}
     ${row('Description of supply', esc(a.description || (a.supply === 'goods' ? 'Advance against supply of goods' : 'Advance against supply of services')))}
-    ${row('Place of supply', esc(formatPlaceOfSupply(a.place_of_supply) || a.place_of_supply))}
+    ${row('Place of supply', esc(posLine(a.place_of_supply)))}
     ${taxRows(a, heads, row, m)}
     ${row('Tax payable on reverse charge', 'No')}
     ${row('Payment method', esc(r.method))}
