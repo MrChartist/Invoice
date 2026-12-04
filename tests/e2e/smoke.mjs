@@ -244,8 +244,13 @@ try {
     check(true, 'GST page shows Hindi (gst area catalogue)');
     await page.goto(srv.origin + '/settings');
     // Round 2 area catalogues: the Settings tabs follow the language too.
-    await page.getByRole('tab', { name: 'बैकअप और कंपनियाँ' }).waitFor();
+    // UX-C: Settings uses the shared TabStrip (five + More); the longer Hindi labels may sit under More.
+    await page.locator('main [data-tabstrip]').first().waitFor();
+    const dataTab = page.getByRole('tab', { name: 'बैकअप और कंपनियाँ' });
+    if (!(await dataTab.count())) await page.locator('main [data-tab-more] button').first().click();
+    await page.locator('[role="tab"], [role="menuitem"], [role="menuitemradio"]').filter({ hasText: 'बैकअप और कंपनियाँ' }).first().waitFor();
     check(true, 'Settings tabs are in Hindi (बैकअप और कंपनियाँ)');
+    await page.keyboard.press('Escape');
     await page.getByLabel('Language / भाषा').first().selectOption('en');
     await nav.getByRole('link', { name: 'Dashboard' }).waitFor();
     check((await page.evaluate(() => document.documentElement.lang)) === 'en', 'back to English (<html lang="en">)');
