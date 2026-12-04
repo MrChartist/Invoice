@@ -14,15 +14,56 @@
 .pageSubtitle { composes: subtitle from './page.module.css'; }
 .pageActions { composes: actions from './page.module.css'; }
 
-/* ── UXC-A0 hooks (inert until lane A styles them) ─────────────── */
-/* Attribute names other lanes put in markup now; no rule reads them yet:
-     [data-filter-bar]    a list's filter row (search, .seg, selects, the date pair, trailing items)
+/* ── UX-C hooks: filter bar and column kinds (owner: PL) ───────── */
+/* Attribute names, styled here for every page (rules R5 / R13 of docs/prd/ux-consistency.md):
+     [data-filter-bar]    a list's filter row: search grows (row one on a phone), then the .seg, selects, the date pair
      [data-filter-dates]  the from / to date pair inside it, kept together
-     [data-filter-end]    items pushed to the trailing end of the filter row
+     [data-filter-end]    items pushed to the trailing end of the filter row (download, print)
      [data-col="date" | "id" | "num" | "name"]  a table cell's kind (date / id no-wrap, num right + tabular,
-                          name one line with an ellipsis). Payroll grids already use data-col with other values
+                          name one line with an ellipsis; give it a title). Payroll grids already use data-col with other values
                           (keyboard moves, components/payroll/shared.ts): select by these four values, never bare [data-col].
      [data-row-actions]   RowActions' wrapper (ui/HeaderActions.tsx) */
+[data-filter-bar] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+[data-filter-bar] > :has(input[type='search']) {
+  flex: 1 1 14rem;
+}
+
+[data-filter-bar] > select {
+  width: auto;
+}
+
+[data-filter-dates] {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+[data-filter-end] {
+  margin-inline-start: auto;
+}
+
+:is([data-col='date'], [data-col='id']) {
+  white-space: nowrap;
+}
+
+[data-col='num'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-col='name'] {
+  max-width: 16rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* ── Cards (owner: P2) ────────────────────────────────────────── */
 /* IOS-UI.md 2.1: frameless inset card on the grouped page (D4: --card-edge is a frame only in high contrast). */
@@ -60,13 +101,9 @@
   gap: var(--sp-4);
 }
 
-/* No rule under the head: the body tucks up under it (a flush table keeps its own head hairline). */
-.cardHead + .cardBody:not(.cardBodyFlush) {
+/* No rule under the head: the body tucks up under it. */
+.cardHead + .cardBody {
   padding-top: var(--sp-1);
-}
-
-.cardBodyFlush {
-  padding: 0;
 }
 
 /* A well inside a card (iOS grouped level 3). */
@@ -109,15 +146,15 @@
 .sysBrown { --tone: var(--sys-brown); --tone-ink: var(--sys-brown-ink); --tile: var(--sys-brown-tile); }
 .sysGray { --tone: var(--sys-gray); --tone-ink: var(--sys-gray-ink); --tile: var(--sys-gray-tile); }
 
-/* KPI grid (2.8), sized by its own width so it behaves the same in a pane, a sheet or a page: 1 column under 360px,
-   2 up to 56rem, then 4 (and 6 from about 1350px). Never 3 + 1. */
+/* KPI grid (2.8), sized by its own width so it behaves the same in a pane, a sheet or a page: 1 column under 300px
+   (18.75rem), 2 up to 56rem, then 4 (and 6 from about 1350px). Never 3 + 1. */
 .statGrid {
   --stat-gap: var(--sp-4);
   display: grid;
   gap: var(--stat-gap);
   grid-template-columns: repeat(
     auto-fit,
-    minmax(min(100%, max(10.75rem, min((100% - var(--stat-gap)) / 2, (56rem - 100%) * 999), min(13.25rem, (100% - 56rem) * 999))), 1fr)
+    minmax(min(100%, max((18.75rem - var(--stat-gap)) / 2, min((100% - var(--stat-gap)) / 2, (56rem - 100%) * 999), min(13.25rem, (100% - 56rem) * 999))), 1fr)
   );
 }
 
@@ -160,7 +197,7 @@
 
 .statValue {
   font-family: var(--font-num);
-  font-size: clamp(1.25rem, 12.5cqi, 1.75rem);
+  font-size: clamp(1.0625rem, 11cqi, 1.75rem); /* "₹12,04,756.00" fits a 150px tile; floor 17px */
   font-weight: var(--fw-num);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -320,14 +357,6 @@
   letter-spacing: -0.01em;
 }
 
-/* Identifiers (invoice numbers, GSTINs) never break mid-token; give the element a title. */
-.ident {
-  composes: nowrap from './page.module.css';
-  display: inline-block;
-  max-width: 100%;
-  vertical-align: bottom;
-}
-
 .rowActions {
   display: inline-flex;
   gap: var(--sp-0-5);
@@ -434,4 +463,6 @@
 
 @media (max-width: 37.4375em) {
   .card { --rc: var(--r-12); --card-pad: var(--sp-4); }
+  /* The filter bar's search is row one on a phone. */
+  [data-filter-bar] > :has(input[type='search']) { flex-basis: 100%; order: -1; }
 }

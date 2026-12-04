@@ -2,9 +2,8 @@
    Shared controls: labels, fields, selects, search (IOS-UI.md 2.3; owner: P2). Toggles: ui/Toggle.module.css;
    underline tab strips: styles/tabs.module.css (both lazy, kept off first paint).
    Buttons are NOT styled here: the classes at the end only map onto the button rulebook (src/styles/buttons.css).
-   Two field looks, one per context, never mixed in a form:
-     filled   (.input / .select / .textarea / .moneyInput): the default in cards, sheets and grouped lists;
-     bordered (.inputBordered, or .bordered on a wrapper): dense data entry (editor lines, vouchers, POS, tables).
+   Fields are filled (.input / .select / .textarea): cards, sheets and grouped lists. Dense entry screens (editor
+   lines, vouchers, POS) draw their bordered look in their own modules (the unused shared .inputBordered went in UX-C).
    Touch targets stay >= 44px on touch screens.
    ================================================================ */
 
@@ -96,14 +95,6 @@
   border-color: var(--field-edge);
 }
 
-/* ── Inputs: bordered (dense entry) ───────────────────────────── */
-.inputBordered,
-.bordered .input {
-  background-color: var(--bg-grouped-2);
-  border-color: var(--field-edge);
-  border-radius: var(--r-8);
-}
-
 .inputInvalid,
 :global(html.a11y-contrast) .inputInvalid {
   border-color: var(--sys-red);
@@ -158,31 +149,6 @@
   background-size: 4px 4px;
   background-repeat: no-repeat;
   padding-right: var(--sp-8);
-}
-
-/* Amount input with a leading currency symbol */
-.moneyWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.moneySymbol {
-  position: absolute;
-  left: var(--sp-3);
-  font-size: var(--text-base);
-  color: var(--label-2);
-  pointer-events: none;
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-}
-
-.moneyInput {
-  composes: input;
-  padding-left: var(--sp-8);
-  text-align: right;
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Borderless input inside dense tables: a hairline edge on hover, the bordered look while editing. */
@@ -305,6 +271,6 @@
 
 /* Touch: 44px fields and 16px text (iOS does not zoom a focused 16px field). */
 @media (pointer: coarse), (max-width: 37.4375em) {
-  .input, .select, .textarea, .moneyInput, .search { min-height: var(--field-h); }
-  .input, .select, .textarea, .moneyInput, .search input { font-size: var(--text-xl); }
+  .input, .select, .textarea, .search { min-height: var(--field-h); }
+  .input, .select, .textarea, .search input { font-size: var(--text-xl); }
 }

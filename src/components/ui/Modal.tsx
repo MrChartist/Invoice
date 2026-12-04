@@ -48,6 +48,9 @@ export interface ModalProps {
   dialogProps?: ModalDialogProps;
 }
 
+/** A button that destroys something (`.danger` / `.sell`, controls.btnDestructive / btnDanger, data-destructive). */
+const isDestructive = (el: Element) => el.matches('.danger, .sell, [data-destructive]');
+
 const isPhone = () => typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches;
 
 /**
@@ -90,15 +93,14 @@ export function Modal({
     if (!open) return;
     // An autoFocus child may already hold focus by now, so use the last element focused outside any dialog.
     restoreFocusTo.current = lastOutsideFocus ?? (document.activeElement as HTMLElement | null);
-    // Focus the first control so keyboard users land inside the dialog.
-    // Prefer an explicit [autofocus]/[data-autofocus] target, then the first form field in the body
-    // (so pickers land in their search box), and only then the header's close button.
+    // UX-C R11: keyboard users land inside the dialog on an explicit [autofocus] / [data-autofocus] target, else the
+    // first form field in the body (pickers land in their search box), else the title, so a destructive button
+    // is never the first focus (an autofocus on one is ignored too).
     const body = dialogRef.current?.querySelector<HTMLElement>('[data-modal-body]');
     const initial =
-      dialogRef.current?.querySelector<HTMLElement>('[data-autofocus], [autofocus]') ??
+      Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('[data-autofocus], [autofocus]') ?? []).find((el) => isShown(el) && !isDestructive(el)) ??
       Array.from(body?.querySelectorAll<HTMLElement>('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea:not([disabled]), select:not([disabled])') ?? []).find(isShown) ??
-      Array.from(body?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find(isShown) ??
-      focusables()[0] ??
+      dialogRef.current?.querySelector<HTMLElement>('h2[tabindex]') ??
       dialogRef.current;
     initial?.focus({ preventScroll: true });
 
@@ -219,7 +221,7 @@ export function Modal({
         {!alert && <div className={styles.grabber} data-grab aria-hidden="true" />}
         <div className={styles.head} data-grab>
           <div className={styles.headText}>
-            <h2 className={styles.title} id={titleId}>
+            <h2 className={styles.title} id={titleId} tabIndex={-1}>
               {title}
             </h2>
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}

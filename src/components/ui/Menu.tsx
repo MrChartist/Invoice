@@ -8,6 +8,16 @@ import styles from './Menu.module.css';
 
 const isPhone = () => typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches;
 
+/** Arrow keys, Home and End move between the enabled items of `root` (popover and action sheet alike). */
+function moveFocus(root: HTMLElement | null, e: { key: string; preventDefault(): void }): void {
+  const items = Array.from(root?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)') ?? []);
+  const i = items.indexOf(document.activeElement as HTMLButtonElement);
+  const next = { ArrowDown: i + 1, ArrowUp: i < 0 ? -1 : i - 1, Home: 0, End: -1 }[e.key];
+  if (next === undefined || !items.length) return;
+  e.preventDefault();
+  items[(next + items.length) % items.length].focus();
+}
+
 export interface MenuItem {
   label: ReactNode;
   /** A 16px lucide glyph, leading. */
@@ -61,6 +71,7 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
   const [sheet, setSheet] = useState(() => !!at && isPhone());
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const fromEnd = useRef(false);
   const id = useId();
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -81,8 +92,11 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
     if (!open || sheet) return;
     const token = {};
     const unstack = pushModal(token);
-    const list = () => Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)') ?? []);
-    (listRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]:not(:disabled)') ?? list()[0])?.focus({ preventScroll: true });
+    const first = listRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]:not(:disabled), [role^="menuitem"]:not(:disabled)');
+    // Opened by ArrowUp on the trigger: start on the last item.
+    if (fromEnd.current) moveFocus(listRef.current, { key: 'End', preventDefault() {} });
+    else first?.focus({ preventScroll: true });
+    fromEnd.current = false;
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (!listRef.current?.contains(t) && !triggerRef.current?.contains(t)) closeRef.current(false);
@@ -97,12 +111,7 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
         closeRef.current(e.key === 'Escape');
         return;
       }
-      const items = list();
-      const i = items.indexOf(document.activeElement as HTMLButtonElement);
-      const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
-      if (next === undefined || !items.length) return;
-      e.preventDefault();
-      items[(next + items.length) % items.length].focus();
+      moveFocus(listRef.current, e);
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey, true);
@@ -119,6 +128,9 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
     item.onSelect();
   };
 
+  // The action sheet's first focus: the current choice, else the first enabled item (Modal honours data-autofocus).
+  const checkedAt = items.findIndex((m) => m.checked && !m.disabled);
+  const firstAt = checkedAt >= 0 ? checkedAt : items.findIndex((m) => !m.disabled);
   const rows = items.map((item, i) => (
     <div key={i} className={styles.slot}>
       {(item.separator || item.heading) && i > 0 && <div className={styles.sep} role="separator" />}
@@ -131,6 +143,7 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
         disabled={item.disabled}
         title={item.title}
         onClick={pick(item)}
+        data-autofocus={sheet && i === firstAt ? true : undefined}
         {...item.attrs}
       >
         {item.icon && <span className={styles.icon} aria-hidden="true">{item.icon}</span>}
@@ -142,7 +155,7 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
 
   const body = sheet ? (
     <Modal open onClose={() => close()} title={label} size="sm" footer={<button type="button" className="btn full" onClick={() => close()}>{t('common.cancel')}</button>}>
-      <div role="menu" aria-label={label} className={styles.sheetList}>{rows}</div>
+      <div role="menu" aria-label={label} className={styles.sheetList} onKeyDown={(e) => moveFocus(e.currentTarget, e)}>{rows}</div>
     </Modal>
   ) : (
     <div
@@ -171,6 +184,14 @@ export function Menu({ label, items, trigger, triggerClassName, triggerLabel, al
         aria-controls={open && !sheet ? id : undefined}
         onClick={() => {
           if (open) return close(false);
+          setSheet(isPhone());
+          setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          // Menu button pattern: ArrowDown / ArrowUp open the menu on its first / last item.
+          if (open || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+          e.preventDefault();
+          fromEnd.current = e.key === 'ArrowUp';
           setSheet(isPhone());
           setOpen(true);
         }}

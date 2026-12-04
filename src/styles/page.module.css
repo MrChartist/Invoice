@@ -53,7 +53,7 @@
   line-height: 1.45;
 }
 
-/* Actions sit on the title row; on phones they become one scrollable row, never two rows of capsules. */
+/* Actions sit on the title row; on phones they wrap under the title and the primary takes the free width (UX-C R2). */
 .actions {
   display: flex;
   align-items: center;
@@ -81,11 +81,6 @@
 .page[data-tier='form'] > :not(.head, .back) {
   width: 100%;
   max-width: var(--form-max);
-}
-
-/* A paragraph block that should keep the reading measure. */
-.measure {
-  max-width: var(--measure);
 }
 
 /* ── Inspector (wide screens): content + a trailing pane instead of empty margins ───────────── */
@@ -156,20 +151,12 @@
 /* ── Tables: column priority + sticky head / totals (P2 styles the look) ─────────────────────────
    Wrap a table in `.scroller`. Cells declare `data-priority="2"` (hidden under a 37.5em scroller) or "3"
    (hidden under 52.125em; container widths use the breakpoint values); p1 cells always show. Horizontal scroll happens only inside the scroller, and only
-   when even the p1 columns do not fit. With `.pinned` the head sticks to the top of the scroller and a `tfoot`
-   totals row to its bottom. */
+   when even the p1 columns do not fit. The head sticks to the top of the scroller and a `tfoot` totals row to its bottom. */
 .scroller {
   container: table / inline-size;
   width: 100%;
   overflow: auto;
   overscroll-behavior-x: contain;
-}
-
-/* `.pinned` makes the scroller its own vertical scroller too, so the head and totals stay in view (long registers). */
-@media (width >= 37.5em) {
-  .pinned {
-    max-height: calc(100dvh - var(--bar-h) - var(--sp-8));
-  }
 }
 
 .scroller > table {
@@ -209,27 +196,29 @@
   background-color: var(--tint-soft);
 }
 
-/* Identifiers (invoice numbers, GSTINs) never break mid-token. */
-.nowrap {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ── Phones ──────────────────────────────────────────────────────────────── */
 @media (width < 37.5em) {
   .title {
     font-size: 1.875rem; /* phone large title: 30px */
   }
   .actions {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     justify-content: flex-start;
     width: 100%;
-    scrollbar-width: none;
   }
-  .actions > * {
-    flex-shrink: 0;
+  /* The primary (HeaderActions renders it last) grows into the free width; a long label is cut (wraps only under 8rem). */
+  .actions > :global(.primary) {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* A block (not the button's inline-flex) so the label gets its ellipsis; the line height keeps it centred. */
+    display: block;
+    line-height: calc(var(--b-h) - 2px);
+  }
+  .actions > :global(.primary) > svg {
+    display: inline;
+    vertical-align: -0.2em;
+    margin-inline-end: var(--sp-2);
   }
 }
 
