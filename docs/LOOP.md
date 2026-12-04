@@ -223,3 +223,14 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
 - [x] BLOCKED Round 23 (R22-C, then D): core is 3,281.7 kB against the loop's 3,285 ceiling (needs ≥ 15 kB room); the
   lanes' correctness fixes used the room PERF-9 freed. Next step is another core reclaim, then Round 23.
 - [x] Every lane ticked or retired: PR opened for the owner's review.
+
+## 7. After the PR (owner, 4 Dec 2026: "keep going")
+
+Commits keep landing on this branch, so PR #142 carries them. Same rules as §6 (pinned worktrees, at most 3 agents,
+full gate after each merge).
+
+- [ ] PERF-10: core reclaim ≥ 15 kB under the loop ceiling (3,285 kB) with no behaviour change, and first paint back
+  to ≤ 179.9 kB if it can be done without moving correctness checks out of the paths that need them.
+- [ ] P2 sweep: the leftovers listed in §6 (paper, flows, data, packs, UI) that need no owner / CA answer.
+- [ ] Round 23 = R22-C (installation record, handover pack, CMC) after PERF-10, then R22-D if room stays ≥ 15 kB.
+- [ ] Final gate, docs (PENDING / PROGRESS / What's new) and the PR body updated.
