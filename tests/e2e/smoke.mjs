@@ -5619,7 +5619,7 @@ try {
     await page.reload();
     await page.locator('[data-mp-sites]').waitFor({ timeout: 15000 });
     const chip1 = page.locator(`[data-mp-site="${s1.mp.code}"] [data-mp-regime]`);
-    check(await chip1.getAttribute('data-mp-regime') === 'rcm' && /Reverse charge: client pays GST/.test(await chip1.innerText()), 'after reload the site shows "Reverse charge — client pays GST"');
+    check(await chip1.getAttribute('data-mp-regime') === 'rcm' && /Reverse charge: customer pays GST/.test(await chip1.innerText()), 'after reload the site shows "Reverse charge — client pays GST"');
     const f2 = await newSite('E2E Green Park RWA', 'e2e-mp-c2', [['Guard', 2, 750]]);
     await f2.locator('[data-mp-save-site]').click();
     const s2 = (await readJson(page, 'cost_centres', [], (v) => v.some((c) => c.name === 'E2E Green Park RWA' && c.mp), 15000)).find((c) => c.name === 'E2E Green Park RWA');
