@@ -1,11 +1,12 @@
 import { QRCodeCanvas } from 'qrcode.react';
+import { lutLine } from './lut-line';
 import { cn } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
 import { amountInWordsHi } from '../../../lib/amount-in-words-hi';
 import type { CalcTotals } from '../../../lib/invoice-calc';
 import type { InvoiceRecord, SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
-import { buildUpiUrl, isRcmTotals, isSingleTax, isTaxed } from '../paper-helpers';
+import { buildUpiUrl, isRcmTotals, isSingleTax, isTaxed, showsSlabTable } from '../paper-helpers';
 import { ACT_WORDS_PRINT, sectionText } from '../../../lib/ita2025';
 import styles from '../invoice-paper.module.css';
 
@@ -107,12 +108,11 @@ export function NotesBlock({ invoice }: { invoice: InvoiceRecord }) {
   );
 }
 
-/** Per-slab tax breakup shown when an invoice mixes GST rates. */
+/** Per-slab tax breakup shown when an invoice mixes GST rates (CGST / SGST, IGST or single tax). */
 export function TaxSummary({ invoice, totals }: Omit<BlockProps, 'sender'>) {
   const { t, currency } = usePaper();
   const taxed = isTaxed(invoice, totals);
-  const singleTax = isSingleTax(invoice, totals);
-  if (!(taxed || singleTax) || totals.slabs.length <= 1) return null;
+  if (!showsSlabTable(invoice, totals)) return null;
   return (
     <table className={styles.summary}>
       <thead>
@@ -141,9 +141,9 @@ export function TaxSummary({ invoice, totals }: Omit<BlockProps, 'sender'>) {
   );
 }
 
-/** Totals ledger, grand total, amount in words, balance due and signature. */
-export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
-  const { t, currency: money, show, bilingual } = usePaper();
+/** Totals ledger, grand total, amount in words and balance due (the signatory is SignatureBlock). */
+export function TotalsBlock({ invoice, totals }: Omit<BlockProps, 'sender'>) {
+  const { t, currency: money, show, bilingual, date } = usePaper();
   // Reverse charge: the tax goes in the note under the paper (rcmTaxNote), not into these rows.
   const rcm = isRcmTotals(totals);
   const taxed = isTaxed(invoice, totals) && !rcm;
@@ -240,13 +240,7 @@ export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
         </div>
       )}
 
-      {(invoice.supply_type === 'EXPORT_LUT' || invoice.supply_type === 'SEZ_WITHOUT_PAYMENT') && (
-        <div className={styles.words}>
-          Supply meant for export/SEZ under LUT/bond without payment of IGST
-          {invoice.lut_number ? `: LUT No. ${invoice.lut_number}` : ''}
-          {invoice.lut_date ? ` dated ${invoice.lut_date}` : ''}.
-        </div>
-      )}
+      {lutLine(invoice, date) && <div className={styles.words}>{lutLine(invoice, date)}</div>}
       {totals.tds_amount > 0 && !invoice.ra_deductions?.length && ( // R11: a works bill prints IT TDS once, in its deductions block
         <div className={styles.totalRow}>
           <span>Less: TDS{invoice.tds_section && invoice.tds_section !== 'CUSTOM' ? ` (${sectionText(invoice.tds_section, invoice.issue_date, ACT_WORDS_PRINT)})` : ''}</span>
@@ -259,13 +253,26 @@ export function TotalsBlock({ invoice, sender, totals }: BlockProps) {
           <span>{money(totals.balance_due, cur)}</span>
         </div>
       )}
+    </div>
+  );
+}
 
-      {show.signature && sender.signature && (
-        <div className={styles.signature}>
-          <img src={sender.signature} alt="Signature" className={styles.signatureImg} />
-          <div className={styles.signatureLine}>{t('signatory')}</div>
-        </div>
-      )}
+/**
+ * "For <supplier>", the signature (or room to sign) and "Authorised signatory" (Rule 46(q), Rule 49 / 53 / 55). Before
+ * LOOP paper batch 3 the shared A4 layouts printed this only under the totals and only when the profile had a
+ * signature image, so most papers (and every challan printed without amounts) had no signatory at all. Now at the
+ * foot of the footer's left column (TemplateEngine). Off with the design's "Signature" switch.
+ */
+export function SignatureBlock({ sender }: { sender: SenderProfile }) {
+  const { t, show } = usePaper();
+  if (!show.signature) return null;
+  return (
+    <div className={styles.signBlock} data-signatory>
+      <div className={styles.signFor}>For {sender.companyName || 'the supplier'}</div>
+      <div className={styles.signHere}>
+        {sender.signature ? <img src={sender.signature} alt="Signature" className={styles.signatureImg} /> : <div className={styles.signSpace} />}
+        <div className={styles.signatureLine}>{t('signatory')}</div>
+      </div>
     </div>
   );
 }

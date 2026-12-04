@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Eye, FilePlus2, History, Palette, Save, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Eye, History, X } from 'lucide-react';
 import { useInvoiceStore } from '../store/useInvoiceStore';
 import { pick } from '../store/pick';
 import { useShallow } from 'zustand/react/shallow';
@@ -10,18 +10,20 @@ import { useHsnDefaultRate } from '../hooks/useHsnDefaultRate';
 import { ItemsTable } from '../components/creator/ItemsTable';
 import { ScanBar } from '../components/creator/ScanBar';
 import { SummaryPanel } from '../components/creator/SummaryPanel';
-import { AdvancedTaxPanel } from '../components/creator/AdvancedTaxPanel';
 import { StockWarnings } from '../components/creator/StockWarnings';
 import { CreditWarning } from '../components/creator/CreditWarning';
 import { PartiesSection } from '../components/creator/PartiesSection';
-import { TemplatePicker } from '../components/creator/TemplatePicker';
+import { DesignRow } from '../components/creator/DesignRow';
+import { MoreOptions } from '../components/creator/MoreOptions';
+import { SaveSplit } from '../components/creator/SaveSplit';
+import { ecoAtTop } from '../components/creator/more-options';
+import { impliedPacks } from '../lib/shop-mode';
 import { CreatorHeader } from '../components/creator/CreatorHeader';
 import { DocumentMetaCard } from '../components/creator/DocumentMetaCard';
 import { SupplyNotice } from '../components/creator/SupplyNotice';
 import { GstExtrasFields } from '../components/creator/GstExtrasFields';
 import { MobileSaveBar } from '../components/creator/MobileSaveBar';
 import { CustomFieldsCard } from '../components/creator/CustomFieldsCard';
-import { AttachmentsPanel } from '../components/attachments/AttachmentsPanel';
 import { useCreatorKeys, useEditorEntryKeys, useUnsavedChangesWarning } from '../hooks/useCreatorKeys';
 import { keysOn } from '../lib/keys/stub';
 import { useBottomBarInset } from '../hooks/useBottomBarInset';
@@ -45,7 +47,7 @@ import { rxRequiredErrors } from '../lib/pharma-gate';
 import { can, currentActor } from '../lib/access';
 import { audit } from '../lib/audit';
 import { trT } from '../i18n/areas/trade-r8c';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ConfirmDialog, useAskText } from '../components/ui/ConfirmDialog';
 import { getJson, SINGLETON_KEYS } from '../lib/storage';
 import { cn } from '../lib/utils';
 import { num } from '../lib/invoice-calc';
@@ -56,7 +58,6 @@ import { docLabel } from '../i18n/labels';
 import controls from '../styles/controls.module.css';
 import surface from '../styles/surface.module.css';
 import styles from './InvoiceCreator.module.css';
-import { SelectField } from '../components/ui/SelectField';
 
 // QA10: release a retail bill's exchange receipts / finance DO on delete or cancel, even before any retail screen opened.
 ensureRetailHooks();
@@ -75,8 +76,7 @@ const DocumentActions = lazy(() =>
 // WP-9 maker-checker: banner for a document pending / rejected approval (chunk loads only then).
 const ApprovalBanner = lazy(() => import('../components/approvals/ApprovalsPanel').then((m) => ({ default: m.ApprovalBanner })));
 const AdvanceNotice = lazy(() => import('../components/creator/AdvanceNotice').then((m) => ({ default: m.AdvanceNotice })));
-// 8G invoicing UX: payment schedule, last-rate hints, post-save send sheet (each its own chunk).
-const PaymentScheduleCard = lazy(() => import('../components/invoicing-ux/PaymentScheduleCard'));
+// 8G invoicing UX: post-save send sheet (its own chunk; the payment schedule loads from "More options").
 const SendSheet = lazy(() => import('../components/invoicing-ux/SendSheet'));
 const PaymentModal = lazy(() => import('../components/modals/PaymentModal').then((m) => ({ default: m.PaymentModal })));
 
@@ -91,6 +91,26 @@ const LivePreviewPane = lazy(() => import('../components/creator/LivePreviewPane
 const InvoicePreviewModal = lazy(() =>
   import('../components/preview/InvoicePreview').then((m) => ({ default: m.InvoicePreviewModal })),
 );
+
+/**
+ * UX-L6: where the one Save + Preview live. `bar`: the bottom bar (one column, or the form column's footer beside the live
+ * preview); `side`: the summary card. Mirrors the `.layout` / `.mobileBar` container queries in InvoiceCreator.module.css
+ * (37.5em, 52.125em, 120em of the page frame), so exactly one of them is mounted.
+ */
+/** UX-C R9: the field a store message belongs to (shown under it); '' = the list at the top. */
+const errorField = (e: string) => (/^(Customer|Client) name/.test(e) ? 'party' : /line item|quantity above zero|total is zero/.test(e) ? 'items' : '');
+
+function useSaveDock(ref: RefObject<HTMLDivElement | null>, paneOn: boolean): 'side' | 'bar' {
+  const [em, setEm] = useState(() => (typeof window === 'undefined' ? 80 : window.innerWidth / 16));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setEm(el.clientWidth / (parseFloat(getComputedStyle(el).fontSize) || 16)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return em < 37.5 || (paneOn && em >= 52.125 && em < 120) ? 'bar' : 'side';
+}
 
 export function InvoiceCreator() {
   const { id } = useParams<{ id: string }>();
@@ -119,9 +139,24 @@ export function InvoiceCreator() {
   const [saveChoice, setSaveChoiceState] = useState<SaveChoice>(() => getSaveChoice());
   // Selling an expired batch is blocked until the user confirms it (6.6).
   const [expiredAsk, setExpiredAsk] = useState<{ andNew: boolean; lines: string[] } | null>(null);
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the agency-lot override reason
+  // UX-C R9: Save is never disabled for a gap: the messages show under their fields and the first one scrolls into view.
+  const showErrors = useCallback((list: string[]) => {
+    setErrors(list);
+    const at = errorField(list[0] ?? '');
+    requestAnimationFrame(() => {
+      const el = at && document.querySelector<HTMLElement>(at === 'party' ? '[data-picker="party"] input' : '[data-r3c-section="items"]');
+      if (!el) return window.scrollTo?.({ top: 0 });
+      el.scrollIntoView?.({ block: 'center' });
+      el.focus({ preventScroll: true });
+    });
+  }, []);
 
   const profiles = useMemo(() => localDb.settings.get().profiles.filter((p) => p.companyName.trim()), []);
   const pane = useLivePreviewPane(); // R3-C1
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const dock = useSaveDock(layoutRef, pane.on);
+  const ecoTop = useMemo(() => ecoAtTop(impliedPacks(localDb.settings.get())), []);
   const editing = Boolean(s.id);
   const openPreview = useCallback(() => setPreviewOpen(true), []);
 
@@ -168,15 +203,20 @@ export function InvoiceCreator() {
     setHasDraft(Boolean(draft && !draft.id && !useInvoiceStore.getState().dirty));
   }, [id, searchParams, navigate]);
 
-  // Keep the sender snapshot populated for brand-new documents.
+  // Keep the sender snapshot populated for brand-new documents. A draft made before the business existed (the store's
+  // first draft is built at boot, before the setup wizard saves the profile) holds a blank sender: refill it, or the
+  // first invoice after the wizard is refused with "Add a sender profile" (loop10 flows). An untouched draft is rebuilt
+  // from the saved settings (GST, design, terms the wizard chose); saved documents keep theirs.
   useEffect(() => {
     const store = useInvoiceStore.getState();
-    if (!store.sender && profiles.length) store.setSender(issuingProfile(profiles, localDb.settings.activeProfile()) ?? profiles[0]);
+    if (store.sender?.companyName?.trim() || store.id || !profiles.length) return;
+    if (!store.dirty) store.newDraft(store.doc_type);
+    if (!useInvoiceStore.getState().sender?.companyName?.trim()) store.setSender(issuingProfile(profiles, localDb.settings.activeProfile()) ?? profiles[0]);
   }, [profiles, id]);
 
   const mrpConfirmed = useRef<string[]>([]); // R9 (RT-A2): MRP lines the owner confirmed ("Sell anyway"), audited on save
   const save = useCallback(
-    (asDraft = false, andNew = false, expiredOk = false, then: SaveChoice | 'sheet' = 'sheet') => {
+    async (asDraft = false, andNew = false, expiredOk = false, then: SaveChoice | 'sheet' = 'sheet') => {
       // Batch / serial / godown checks (6.6 / 6.10 / 6.11) — only when issuing; drafts never move stock.
       if (!asDraft) {
         const st = useInvoiceStore.getState();
@@ -205,11 +245,10 @@ export function InvoiceCreator() {
           const issues = rxErr.length ? { ...found, errors: [...found.errors, ...rxErr] } : found;
           // QA8 T15: only agency-lot errors left — the owner may sell anyway, with a reason (audited).
           const lotOnly = !!issues.lots?.length && issues.errors.every((e) => issues.lots!.includes(e));
-          const reason = lotOnly && can('settings.manage') ? window.prompt(trT('lotOverride', { list: issues.lots!.join(' ') }))?.trim() : '';
+          const reason = lotOnly && can('settings.manage') ? await askText({ title: t('editor.sellAnyway'), label: uxT('bkReason'), help: trT('lotOverride', { list: issues.lots!.join(' ') }), confirmLabel: t('editor.sellAnyway') }) : '';
           if (reason) audit.record({ entity: 'invoice', entity_id: now.id || '', action: 'override', summary: `Agency lot check overridden: ${issues.lots!.join(' ')} Reason: ${reason}` });
           else if (issues.errors.length) {
-            setErrors(issues.errors);
-            window.scrollTo?.({ top: 0 });
+            showErrors(issues.errors);
             notify(issues.errors[0], 'error');
             return;
           }
@@ -232,9 +271,8 @@ export function InvoiceCreator() {
       if (result.ok && result.record && !asDraft && expiredOk) recordMrpOverrides(result.record, mrpConfirmed.current, currentActor()?.name ?? 'the owner', (r) => audit.record(r)); // R9 (RT-A2)
       mrpConfirmed.current = [];
       if (!result.ok) {
-        setErrors(result.errors);
+        showErrors(result.errors);
         if (result.locked) setLockTick((t) => t + 1);
-        window.scrollTo?.({ top: 0 });
         notify(result.errors[0] ?? t('editor.couldNotSave'), 'error');
         return;
       }
@@ -284,7 +322,7 @@ export function InvoiceCreator() {
       }
       if (!id) navigate(`/invoice/${rec.id}`, { replace: true });
     },
-    [id, navigate, notify, lang],
+    [id, navigate, notify, lang, askText, showErrors],
   );
 
   /** A4: Save / Save & print / Save & WhatsApp, the choice remembered on this device. */
@@ -335,6 +373,21 @@ export function InvoiceCreator() {
     if (id) navigate('/invoice');
   };
 
+  // UX-L6: the one Save (split): the main half does the remembered choice, the menu holds the rest.
+  const saveButton = (big: boolean) => (
+    <SaveSplit
+      label={docLabel(s.doc_type)}
+      choice={saveChoice}
+      readOnly={readOnly}
+      draft={!editing}
+      big={big}
+      className={styles.saveBar}
+      onSave={saveWith}
+      onSaveNew={() => save(false, true)}
+      onSaveDraft={() => save(true)}
+    />
+  );
+
   if (missing) {
     return (
       <Page title={t('editor.notFound')} subtitle={t('editor.notFoundSub')}>
@@ -358,20 +411,8 @@ export function InvoiceCreator() {
           invoiceNumber={s.invoice_number}
           status={s.status}
           dirty={s.dirty}
-          readOnly={readOnly}
           onNew={() => startNew()}
-          onPreview={openPreview}
-          onSaveDraft={() => save(true)}
-          onSave={() => save()}
           onClose={exitCreator}
-          paneToggle={
-            pane.wide && (
-              // The label names the action (Show / Hide), so no aria-pressed: a pressed quiet button paints ink-on-ink.
-              <button type="button" className={controls.btnGhost} aria-expanded={pane.on} onClick={pane.toggle} data-live-preview-toggle>
-                <Eye size={16} /> {pane.on ? pane.hideLabel : pane.showLabel}
-              </button>
-            )
-          }
         />
       }
       notices={<Suspense fallback={null}><ScreenTip id="editor" /></Suspense>}
@@ -406,12 +447,12 @@ export function InvoiceCreator() {
         </Suspense>
       )}
 
-      {errors.length > 0 && (
+      {errors.some((e) => !errorField(e)) && (
         <div className={styles.errors} role="alert">
           <div>
             <strong>{t('editor.fixErrors')}</strong>
             <ul>
-              {errors.map((e) => (
+              {errors.filter((e) => !errorField(e)).map((e) => (
                 <li key={e}>{e}</li>
               ))}
             </ul>
@@ -422,77 +463,51 @@ export function InvoiceCreator() {
         </div>
       )}
 
-      <div className={cn(styles.layout, pane.on && styles.layoutWithPane)}>
-        <fieldset className={cn(styles.main, styles.fieldset, readOnly && styles.frozen)} disabled={readOnly}>
-          <legend className={surface.srOnly}>{readOnly ? t('editor.docLegendLocked') : t('editor.docLegend')}</legend>
-          <SupplyNotice />
-          <GstExtrasFields />
+      <div ref={layoutRef} className={cn(styles.layout, pane.on && styles.layoutWithPane)}>
+        <div className={styles.main}>
+          <fieldset className={cn(styles.fieldset, styles.stack, readOnly && styles.frozen)} disabled={readOnly}>
+            <legend className={surface.srOnly}>{readOnly ? t('editor.docLegendLocked') : t('editor.docLegend')}</legend>
+            <SupplyNotice />
+            {/* UX-L6: the e-commerce operator box leads only for a marketplace seller (else under More options). */}
+            <GstExtrasFields eco={ecoTop ? 'top' : 'off'} />
 
-          {/* QA-3 F21: "1 · Document" leads again — a one-line strip (type picker inline) until edited. */}
-          <MetaSummary forceOpen={errors.length > 0} editing={editing}>
-            <DocumentMetaCard editing={editing} saveTick={saveTick} />
-          </MetaSummary>
+            {/* QA-3 F21: the document strip leads: a one-line strip (type picker inline) until edited. */}
+            <MetaSummary forceOpen={errors.length > 0} editing={editing}>
+              <DocumentMetaCard editing={editing} saveTick={saveTick} />
+            </MetaSummary>
 
-          <section className={surface.card} data-r3c-section="party">
-            <div className={surface.cardHead}>{t('editor.parties')}</div>
-            <div className={surface.cardBody}>
-              <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} />
-            </div>
-            <CreditWarning />
-            <Suspense fallback={null}>
-              <AdvanceNotice onApplied={(m) => notify(m)} />
-            </Suspense>
-          </section>
+            <section className={surface.card} data-r3c-section="party">
+              <div className={surface.cardHead}>{t('editor.parties')}</div>
+              <div className={surface.cardBody}>
+                <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} nameError={errors.find((e) => errorField(e) === 'party')} />
+              </div>
+              <CreditWarning />
+              <Suspense fallback={null}>
+                <AdvanceNotice onApplied={(m) => notify(m)} />
+              </Suspense>
+            </section>
 
-          <section className={surface.card} data-r3c-section="items">
-            <div className={surface.cardHead}>
-              <span>{t('editor.items')}</span>
-              <span className={styles.muted}>
-                {(() => {
-                  const n = s.items.filter((i) => i.name.trim() || i.rate > 0).length;
-                  return n === 1 ? t('editor.linesOne') : t('editor.linesMany', { n });
-                })()}
-              </span>
-            </div>
-            <ScanBar disabled={readOnly} />
-            <ItemsTable onPickCatalog={setItemTarget} />
-            <StockWarnings />
-            <LastRateHints />
-          </section>
+            <section className={surface.card} data-r3c-section="items">
+              <div className={surface.cardHead}>
+                <span>{t('editor.items')}</span>
+                <span className={styles.muted}>
+                  {(() => {
+                    const n = s.items.filter((i) => i.name.trim() || i.rate > 0).length;
+                    return n === 1 ? t('editor.linesOne') : t('editor.linesMany', { n });
+                  })()}
+                </span>
+              </div>
+              <ScanBar disabled={readOnly} />
+              <ItemsTable onPickCatalog={setItemTarget} />
+              {errors.filter((e) => errorField(e) === 'items').map((e) => <p key={e} className={cn(controls.error, styles.itemsError)} role="alert">{e}</p>)}
+              <StockWarnings />
+              <LastRateHints />
+            </section>
 
-          <Suspense fallback={null}>
-            <PaymentScheduleCard notify={notify} />
-          </Suspense>
-
-          <section className={surface.card} data-r3c-section="notes">
-            <div className={surface.cardHead}>{t('editor.notesTerms')}</div>
-            <div className={surface.cardBody}>
-              <label className={controls.field}>
-                <span className={controls.label}>{t('editor.noteToClient')}</span>
-                <textarea className={controls.textarea} data-key-field="narration" rows={2} value={s.notes} onChange={(e) => s.setNotes(e.target.value)} placeholder={t('editor.notePlaceholder')} />
-              </label>
-              <label className={controls.field}>
-                <span className={controls.label}>{t('editor.terms')}</span>
-                <textarea className={controls.textarea} rows={3} value={s.terms} onChange={(e) => s.setTerms(e.target.value)} />
-              </label>
-            </div>
-          </section>
-
-          <CustomFieldsCard />
-
-          <section className={surface.card}>
-            <div className={surface.cardHead}>{t('editor.attachments')}</div>
-            <div className={surface.cardBody}>
-              <AttachmentsPanel
-                value={s.attachments}
-                onChange={(next) => s.patch({ attachments: next.length ? next : undefined })}
-                label={t('editor.attachmentsLabel')}
-                hint={t('editor.attachmentsHint')}
-                printable
-              />
-            </div>
-          </section>
-        </fieldset>
+            <CustomFieldsCard />
+          </fieldset>
+          <MoreOptions notify={notify} readOnly={readOnly} forceOpen={errors.length > 0} />
+        </div>
 
         <aside className={styles.side}>
           <section className={surface.card} data-r3c-section="totals">
@@ -501,27 +516,15 @@ export function InvoiceCreator() {
               <fieldset className={cn(styles.fieldset, readOnly && styles.frozen)} disabled={readOnly}>
                 <legend className={surface.srOnly}>{t('editor.summaryLegend')}</legend>
                 <SummaryPanel />
-                <AdvancedTaxPanel />
               </fieldset>
-              <div className={styles.sideActions}>
-                <div className={styles.splitSave} role="group" aria-label={uxT('saveGroup')}>
-                  <button type="button" className={cn(controls.btnPrimary, controls.btnLg, controls.btnBlock)} onClick={() => saveWith(saveChoice)} disabled={readOnly} data-save-main>
-                    <Save size={18} /> {saveChoice === 'print' ? uxT('savePrint') : saveChoice === 'whatsapp' ? uxT('saveWhatsapp') : t('editor.saveDoc', { doc: lang === 'en' ? label.toLowerCase() : label })}
+              {dock === 'side' && (
+                <div className={styles.sideActions}>
+                  {saveButton(true)}
+                  <button type="button" className={cn(controls.btnOutline, controls.btnBlock)} onClick={openPreview} data-editor-preview>
+                    <Eye size={16} /> {t('editor.previewPdf')}
                   </button>
-                  <SelectField className={cn(controls.select, styles.splitPick)} value={saveChoice} disabled={readOnly} aria-label={uxT('saveChoose')} onChange={(e) => setSaveChoiceState(setSaveChoice(e.target.value as SaveChoice))} data-save-choice>
-                    {/* QA-3 F21: the picker names what happens AFTER saving, so it does not read as another Save. */}
-                    <option value="save">{uxT('saveOptOnly')}</option>
-                    <option value="print">{uxT('saveOptPrint')}</option>
-                    <option value="whatsapp">{uxT('saveOptWhatsapp')}</option>
-                  </SelectField>
                 </div>
-                <button type="button" className={cn(controls.btnOutline, controls.btnBlock)} onClick={() => save(false, true)} disabled={readOnly}>
-                  <FilePlus2 size={16} /> {t('editor.saveNew')}
-                </button>
-                <button type="button" className={cn(controls.btnOutline, controls.btnBlock)} onClick={() => setPreviewOpen(true)}>
-                  <Eye size={16} /> {t('editor.previewPdf')}
-                </button>
-              </div>
+              )}
             </div>
           </section>
 
@@ -537,16 +540,17 @@ export function InvoiceCreator() {
           )}
 
           <section className={surface.card}>
-            <div className={surface.cardHead}>
-              <span className={surface.cardHeadIcon}>
-                <Palette size={16} /> {t('editor.template')}
-              </span>
-              <Link to="/design" className={controls.link}>
-                {t('editor.customise')}
-              </Link>
-            </div>
             <div className={surface.cardBody}>
-              <TemplatePicker />
+              <DesignRow
+                extra={
+                  pane.wide && (
+                    // The label names the action (Show / Hide), so no aria-pressed: a pressed quiet button paints ink-on-ink.
+                    <button type="button" className="lk" aria-expanded={pane.on} onClick={pane.toggle} data-live-preview-toggle>
+                      {pane.on ? pane.hideLabel : pane.showLabel}
+                    </button>
+                  )
+                }
+              />
             </div>
           </section>
         </aside>
@@ -556,7 +560,7 @@ export function InvoiceCreator() {
           </Suspense>
         )}
         {/* Last child of the grid: a fixed bar on one column, the form column's sticky footer beside the live preview. */}
-        <MobileSaveBar total={s.total} currency={s.currency} readOnly={readOnly} onPreview={openPreview} onSave={() => save()} />
+        {dock === 'bar' && <MobileSaveBar total={s.total} currency={s.currency} onPreview={openPreview} save={saveButton(false)} />}
       </div>
 
       {previewOpen && (
@@ -579,6 +583,7 @@ export function InvoiceCreator() {
       </Suspense>
       {toastNode}
       {entryNode}
+      {askTextNode}
       <ConfirmDialog
         open={!!expiredAsk}
         destructive

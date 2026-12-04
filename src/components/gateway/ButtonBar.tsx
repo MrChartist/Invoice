@@ -64,7 +64,7 @@ export function ButtonBar({ extra = [], onVoucherType }: { extra?: BarButton[]; 
     ...VOUCHER_IDS.map(keyButton).filter((b): b is BarButton => !!b),
     { id: 'vouchers', combo: 'f10', label: keysT('vouchers'), onClick: () => runKeyRow('vouchers') }, // R20-A: F10 sheet
     { id: 'goto', combo: 'alt+g', label: gwT('bbGoto'), onClick: () => navigate('/gateway', { state: { tally: 'goto' } }) },
-    { id: 'features', combo: 'f11', label: gwT('bbFeatures'), onClick: () => navigate('/settings?tab=defaults') },
+    { id: 'features', combo: 'f11', label: gwT('bbFeatures'), onClick: () => navigate('/settings?tab=features') },
     { id: 'configure', combo: 'f12', label: gwT('bbConfigure'), onClick: () => navigate('/settings') },
     {
       id: 'help',

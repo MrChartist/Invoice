@@ -7,14 +7,14 @@ import { defineArea } from '../area';
 
 export const mpT = defineArea(
   {
-    deploy: 'Deploy', sites: 'Sites', site: 'Site', post: 'Post', posts: 'Posts', client: 'Client', month: 'Month',
+    deploy: 'Deploy', sites: 'Sites', site: 'Site', post: 'Post', posts: 'Posts', client: 'Customer', month: 'Month',
     duty: 'Duty', duties: 'Duties', muster: 'Duty register (muster)', shift: 'Shift (h)', reliever: 'Reliever', serviceCharge: 'Service charge', compliance: 'Compliance',
     code: 'Code', name: 'Name', address: 'Address', state: 'State code', from: 'From', to: 'To', ref: 'Contract ref.', status: 'Status',
     basis: 'Basis', heads: 'Heads', rate: 'Rate', sac: 'SAC', addPost: 'Add post', remove: 'Remove', save: 'Save', newSite: 'New site', open: 'Open',
     value: 'Value / month', ends: 'Contract ends', none: 'No sites yet.', saved: 'Site saved.',
-    flags: 'Client flags', tdsOnly: 'Government client registered only for GST TDS', composition: 'Composition taxpayer', school: 'School (pre-school to higher secondary)',
+    flags: 'Customer flags', tdsOnly: 'Government customer registered only for GST TDS', composition: 'Composition taxpayer', school: 'School (pre-school to higher secondary)',
     regime: 'GST regime', note: 'Reason (audited)', split: 'Security and other posts: bill them on two invoices (MP1).',
-    'reg.rcm': 'Reverse charge: client pays GST', 'reg.fwd': 'Forward charge {r} %', 'reg.exempt66': 'Exempt: school (Sl. 66)', 'reg.manual_exempt': 'Exempt: reason typed',
+    'reg.rcm': 'Reverse charge: customer pays GST', 'reg.fwd': 'Forward charge {r} %', 'reg.exempt66': 'Exempt: school (Sl. 66)', 'reg.manual_exempt': 'Exempt: reason typed',
     sts: 'Active,Paused,Closed', bases: 'Per month,Per duty,Per hour,Cost-plus', regs: 'Auto,Forward charge,Reverse charge,Exempt (school),Exempt (reason)',
     wp: 'Working papers: verify with your CA.',
   } as const,

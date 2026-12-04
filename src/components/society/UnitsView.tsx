@@ -20,8 +20,10 @@ import UnitForm from './UnitForm';
 import { Field, type HsViewProps } from './hs-ui';
 import { row } from './hs-form';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 export default function UnitsView({ notify }: HsViewProps) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function UnitsView({ notify }: HsViewProps) {
     try {
       const b = await import('../../lib/backup');
       const copy = await b.saveSafetySnapshot('import').catch(() => false);
-      if (!copy && !window.confirm(hsT('impNoCopy'))) return;
+      if (!copy && !(await ask({ title: hsT('imp'), message: hsT('impNoCopy'), confirmLabel: hsT('imp') }))) return;
       const r = applyUnitsImport(imp.t, imp.cols, imp.name);
       notify(hsT('impDone', { c: r.created, u: r.updated, m: r.members }), 'success');
       setUndo(copy); setImp(null); setTick((x) => x + 1);
@@ -128,6 +130,7 @@ export default function UnitsView({ notify }: HsViewProps) {
           </table>
         </div>
       ) : <p className={controls.hint}>{hsT('none')}</p>}
+      {askNode}
     </>
   );
 }

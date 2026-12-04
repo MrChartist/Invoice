@@ -6,6 +6,7 @@ import { loadRecoveries, registerTotals, reverseWriteOff, writeOffRegister, writ
 import { formatDate, formatMoney, todayInput } from '../../lib/utils';
 import { downloadTextFile } from '../receivables/exportUtils';
 import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
 import { RecoveryForm } from './RecoveryOffer';
 import { useT } from '../../i18n';
 import { colT } from '../../i18n/areas/collections';
@@ -19,6 +20,7 @@ import styles from './collections.module.css';
  */
 export function WriteOffRegister({ notify, onChanged }: { notify: (m: string, tone?: 'success' | 'error' | 'info') => void; onChanged?: () => void }) {
   useT();
+  const { ask, askNode } = useAsk();
   const [version, setVersion] = useState(0);
   const [recover, setRecover] = useState<WriteOffRegisterRow | null>(null);
   const rows = useMemo(
@@ -92,8 +94,8 @@ export function WriteOffRegister({ notify, onChanged }: { notify: (m: string, to
                         )}
                         {r.paymentIds.length > 0 && r.recovered === 0 && (
                           <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`}
-                            onClick={() => {
-                              if (!window.confirm(colT('regReverseAsk', { number: r.number }))) return;
+                            onClick={async () => {
+                              if (!(await ask({ title: colT('regReverse'), message: colT('regReverseAsk', { number: r.number }), confirmLabel: colT('regReverse'), destructive: true }))) return;
                               try {
                                 for (const id of r.paymentIds) reverseWriteOff(id);
                                 changed(colT('regReversed'));
@@ -122,6 +124,7 @@ export function WriteOffRegister({ notify, onChanged }: { notify: (m: string, to
           </table>
         </div>
       )}
+      {askNode}
       {recover && (
         <Modal open onClose={() => setRecover(null)} size="md" title={colT('recTitle', { number: recover.number })}>
           <RecoveryForm invoice={{ id: recover.invoiceId, invoice_number: recover.number }} max={recover.net} onCancel={() => setRecover(null)}

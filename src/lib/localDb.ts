@@ -120,6 +120,21 @@ function assertNoBreakage(rows: readonly Payment[]): void {
 }
 
 /**
+ * Loop 10 (money): a document with an issued credit / debit note linked to it (`doc_links`) is not deleted: the note
+ * would be left reversing GST and the debtor against a bill that no longer exists. Cancel the note first (as
+ * `cancelDocument` asks). A draft or cancelled note does not hold the bill.
+ */
+function assertNoLiveNotes(doc: InvoiceRecord | undefined, all: readonly InvoiceRecord[]): void {
+  if (!doc) return;
+  const notes = new Map(peekTable<{ from_id?: string; to_id?: string; relation?: string }>('doc_links')
+    .filter((l) => l.from_id === doc.id && l.to_id !== doc.id && (l.relation === 'credit_note' || l.relation === 'debit_note'))
+    .map((l) => [String(l.to_id), l.relation === 'debit_note' ? 'debit note' : 'credit note']));
+  if (!notes.size) return;
+  const live = all.find((i) => notes.has(i.id) && i.status !== 'Draft' && i.status !== 'Cancelled');
+  if (live) throw new Error(`Cancel ${notes.get(live.id)} ${live.invoice_number} first: it is linked to ${doc.invoice_number}.`);
+}
+
+/**
  * PENDING #8 (QA18 left as found): a travel cancellation's credit note (`Booking cancelled` link, R15-C3) stays while
  * its booking is cancelled — the booking's status is stored, so deleting / cancelling the note would leave it
  * cancelled with nothing credited.
@@ -462,6 +477,7 @@ export const localDb = {
       if (stored) checkDocRight(currentActor(), stored.doc_type, 'delete');
       const overridden = stored ? assertUnlocked(stored, 'delete') === 'overridden' : false;
       assertNotTravelCancel(stored);
+      assertNoLiveNotes(stored, all);
       voidHook.f?.(stored);
       const payments = getTable<Payment>(KEYS.transactions);
       const own = payments.filter((t) => t.invoice_id === id);
@@ -575,14 +591,15 @@ export const localDb = {
       const target = peekTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === input.invoiceId);
       // QA-3 F3: money is received only against a revenue document type. A receipt on a quotation,
       // proforma or delivery challan would be missing from every total (an advance against a quote goes
-      // through Advances). Only the type is judged here: a receipt on a cancelled bill stays tracked and a
+      // through Advances). Only the type is judged here (a cancelled bill is refused below; rows recorded before it was cancelled stay tracked) and a
       // pending draft gets the approval message below. Opening bills have no invoice row.
       if (target && !isRevenueDoc({ doc_type: target.doc_type, status: 'Sent' })) {
         throw new Error('Payments are recorded against invoices only. For money received against this document, record an advance receipt for the customer.');
       }
+      if (target?.status === 'Cancelled') throw new Error('This invoice is cancelled.');
       // Realised rate (6.19): only on a foreign-currency invoice; amount stays in that currency.
       const realised = Number(input.realisedRate);
-      if (realised > 0 && Number.isFinite(realised) && (target?.currency || 'INR').toUpperCase() !== 'INR') {
+      if (realised > 0 && Number.isFinite(realised) && !payment.write_off && (target?.currency || 'INR').toUpperCase() !== 'INR') {
         payment.realised_rate = realised;
       }
       const overridden = target ? assertUnlocked(target, 'pay') === 'overridden' : false;
@@ -623,7 +640,7 @@ export const localDb = {
       if (idx < 0) return undefined;
       const row = rows[idx];
       const target = getTable<InvoiceRecord>(KEYS.invoices).find((i) => i.id === row.invoice_id);
-      if (!target || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
+      if (!target || row.write_off || (target.currency || 'INR').toUpperCase() === 'INR') throw new Error('Only receipts on foreign-currency invoices carry a realised rate.');
       const value = Number(rate);
       const next: Payment = { ...row };
       if (value > 0 && Number.isFinite(value)) next.realised_rate = value;
@@ -809,8 +826,8 @@ export function resettleCreditedInvoices(noteId: string | undefined): void {
   }
 }
 
-/** Apply a delta to an invoice's paid amount and re-derive its money status. */
-function syncPaymentState(invoiceId: string, delta: number): void {
+/** Apply a delta to an invoice's paid amount and re-derive its money status (also the recycle bin's restore). */
+export function syncPaymentState(invoiceId: string, delta: number): void {
   // Perf: the shared parsed table (usually already read by the caller) with ONE row replaced by a
   // copy; the shared rows themselves are never mutated.
   const shared = peekTable<InvoiceRecord>(KEYS.invoices);

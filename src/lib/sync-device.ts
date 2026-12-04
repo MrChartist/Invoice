@@ -133,6 +133,15 @@ export function setCompanySyncPrefs(patch: Partial<SyncCompanyPrefs>, companyId:
   save({ ...d, companies: { ...d.companies, [companyId]: next } });
 }
 
+/** Loop 10: a deleted company's folder-sync prefs leave this device's record (nothing is written when it had none). */
+export function forgetCompanySync(companyId: string): void {
+  const d = parse(readRaw(SYNC_DEVICE_KEY));
+  if (!d || !Object.hasOwn(d.companies, companyId)) return;
+  const companies = { ...d.companies };
+  delete companies[companyId];
+  save({ ...d, companies });
+}
+
 /** This device's id and name in the company's sync group (a separate id per company). */
 export function companyDevice(companyId: string = activeCompanyId()): { id: string; name: string } {
   const d = syncDevice();

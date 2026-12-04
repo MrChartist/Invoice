@@ -26,9 +26,12 @@ import { assertUnlocked, getLockUntil, isDateLocked } from '../period-lock';
 import { DB_PREFIX, getJson, getTable, peekTable, setJson, setTable } from '../storage';
 import { releaseAttachments } from '../attachments';
 import { parseSeries } from '../series-counters';
+import { numberKey } from '../invoice-number';
 import { withTablesRollback } from '../table-txn';
 import { round2 } from '../invoice-calc';
-import { isIssued, localDb } from '../localDb';
+import { ADVANCES_TABLE, advanceBalance } from '../advance-tax';
+import type { AdvanceRecord } from '../../types/advances';
+import { isIssued, localDb, syncPaymentState } from '../localDb';
 import { purchasesDb, returnedQtyIssue } from '../purchases';
 import { BIN_RETENTION } from '../trade/trade-rules';
 import { PAYROLL_TABLES } from './payroll-tables';
@@ -46,6 +49,7 @@ import '../manpower/mp-registry'; // R17: manpower tables' rights and audit labe
 import '../society/hs-registry'; // R18: society tables' rights and audit labels (lazy registration)
 import '../logistics/lg-registry'; // R19: logistics tables' rights and audit labels (lazy registration)
 import '../fuel/fu-registry'; // R21: fuel tables' rights and audit labels (lazy registration)
+import '../solar/so-registry'; // R22: solar tables' rights and audit labels (lazy registration)
 import { syncUrdPaid, urdLeft } from '../retail/rt-doc-hooks'; // QA10 R7: URD vouchers settled by exchange
 
 export { BIN_TABLE };
@@ -442,6 +446,18 @@ registerRestoreHook('purchases', (row, _e, live, bin) => {
 });
 // R14 (PS-B3): a client-money voucher's journal and office receipt went with it — record it again (balances move on).
 registerRestoreHook('client_money', () => ({ refuse: 'Its journal (and any office receipt) went with it. Record the entry again in Time → Client money.' }));
+// Loop 10 (money): an advance adjustment comes back only while its advance is live and still has that much open (the
+// delete released it, and it may have been applied to another bill or refunded since): else it would be used twice.
+registerRestoreHook('transactions', (row, _e, live) => {
+  const advId = str(row.advance_id);
+  if (!advId) return null;
+  const adv = live(ADVANCES_TABLE).find((a) => str(a?.id) === advId) as unknown as AdvanceRecord | undefined;
+  if (!adv) return { refuse: 'The advance this adjustment used is gone. Restore the advance first, or record the receipt again.' };
+  const open = advanceBalance(adv, live('transactions') as unknown as Payment[], live('invoices') as unknown as InvoiceRecord[]).open;
+  return open + 0.004 < (Number(row.amount) || 0)
+    ? { refuse: `Advance ${adv.number} has only ${round2(open).toFixed(2)} left: it was applied or refunded again since. Apply what is left from Advances instead.` }
+    : null;
+});
 registerRestoreHook('transactions', (row, e, live) => (/^CMV\//.test(str(row.reference)) && !mentions(live('client_money'), e.row_id) ? { refuse: 'This receipt moved client money to fees; that entry was deleted. Record it again in Time → Client money.' } : null));
 registerRestoreHook('process_runs', (row, _e, live, bin) => companionOr(live, bin, 'manufacturing_vouchers', str(row.voucher_id), 'The manufacturing journal of this run is gone for good. Record the run again in Manufacturing → Moulding.'));
 registerRestoreHook('realty_units', (row, _e, live) => (isLive(live, 'realty_projects', str(row.project_id)) ? null : { refuse: 'The project of this unit is gone. Restore the project first.' }));
@@ -565,8 +581,9 @@ export function planRestore(e: BinEntry, live: LiveReader, bin: readonly BinEntr
   if (rows.some((x) => str(x?.id) === e.row_id)) return { ok: false, refusal: 'exists', ...base };
   const num = numberOf(e.table, r);
   if (num) {
-    const k = num.trim().toUpperCase();
-    if (rows.some((x) => numberOf(e.table, x).trim().toUpperCase() === k)) return { ok: false, refusal: 'numberReused', number: num, ...base };
+    // The save path's key: INV/FY26-27/5 typed by hand reuses INV/FY26-27/0005.
+    const k = numberKey(num);
+    if (rows.some((x) => numberKey(numberOf(e.table, x)) === k)) return { ok: false, refusal: 'numberReused', number: num, ...base };
   }
   const parent = PARENTS[e.table];
   if (parent) {
@@ -611,10 +628,16 @@ function putBack(e: BinEntry): void {
   if (e.table === 'invoices') {
     // localDb's save runs roles, rights, the period lock, the number check and the audit row.
     saveInvoice(row as unknown as InvoiceRecord);
+    // Its stored amount received counts the receipts deleted with it, which stay in the bin unless restored too
+    // (each brings its amount back): without them it must not show as paid.
+    const gone = paidDeletedWith(e, 'transactions', 'invoice_id');
+    if (gone > 0) syncPaymentState(e.row_id, -gone);
     return;
   }
   if (e.table === 'purchases') {
-    savePurchase(row as unknown as PurchaseRecord);
+    // Same for a bill and the supplier payments deleted with it (amount + TDS, as they were rolled in).
+    const gone = paidDeletedWith(e, 'purchase_payments', 'purchase_id');
+    savePurchase((gone > 0 ? { ...row, amount_paid: Math.max(round2((Number(row.amount_paid) || 0) - gone), 0) } : row) as unknown as PurchaseRecord);
     return;
   }
   requireTableWrite(e.table);
@@ -641,6 +664,19 @@ function putBack(e: BinEntry): void {
       if (paid > Number(bill.amount_paid || 0) + 0.004) savePurchase({ ...bill, amount_paid: paid });
     }
   }
+}
+
+/**
+ * Σ the payments the document's delete took to the bin with entry `e` (rows of `table` naming it by `field`, binned in
+ * the same delete: within a second of it). A payment deleted on its own before had already lowered the amount paid.
+ */
+function paidDeletedWith(e: BinEntry, table: string, field: string): number {
+  const at = Date.parse(e.deleted_at);
+  if (!Number.isFinite(at)) return 0;
+  return round2(peekTable<BinEntry>(BIN_TABLE).reduce((s, b) => {
+    const r = b.table === table && isObj(b.row) && str(b.row[field]) === e.row_id ? b.row : null;
+    return r && Math.abs(Date.parse(b.deleted_at) - at) <= 1000 ? s + (Number(r.amount) || 0) + Math.max(Number(r.tds_amount) || 0, 0) : s;
+  }, 0));
 }
 
 const saveInvoice = (inv: InvoiceRecord) => void localDb.invoices.save(inv);

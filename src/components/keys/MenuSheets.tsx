@@ -151,8 +151,9 @@ export default function MenuSheets({ openBell }: { openBell: () => void }) {
               }
             }}
           >
-            {menu.map((m) => (
-              <button key={m.letter} type="button" role="menuitem" className={s.item} onClick={() => run(m)} aria-keyshortcuts={m.letter} data-testid={`mi-${m.letter}`}>
+            {/* UX-C R11 focuses a dialog's title by default; the first item takes focus so letters and arrows work at once. */}
+            {menu.map((m, i) => (
+              <button key={m.letter} type="button" role="menuitem" className={s.item} onClick={() => run(m)} aria-keyshortcuts={m.letter} data-testid={`mi-${m.letter}`} data-autofocus={i === 0 || undefined}>
                 <span className={s.letter}>{m.letter}</span>
                 <span className={s.itemText}>{label(m)}</span>
                 {caps(m.row)}
@@ -170,6 +171,7 @@ export default function MenuSheets({ openBell }: { openBell: () => void }) {
                 type="button"
                 role="menuitemradio"
                 aria-checked={c.id === activeCompanyId()}
+                data-autofocus={i === 0 || undefined}
                 className={s.item}
                 onClick={() => (c.id === activeCompanyId() ? setSheet(null) : switchCompany(c.id))}
               >

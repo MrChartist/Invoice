@@ -1,12 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Keyboard, Minus, Pause, Plus, Printer, ReceiptText, RotateCcw, Save, Tags, Trash2, UserRound, X } from 'lucide-react';
 import { Camera, Clock, MessageCircle, Monitor, Pencil, Settings2, Store } from 'lucide-react';
 import { Page } from '../components/ui/Page';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
+import { Toggle } from '../components/ui/Toggle';
 import { NumberInput } from '../components/ui/NumberInput';
 import { Typeahead } from '../components/ui/Typeahead';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ConfirmDialog, useAsk } from '../components/ui/ConfirmDialog';
 import { Modal } from '../components/ui/Modal';
 import { ScanField } from '../components/scan/ScanField';
 import { SerialPicker } from '../components/inventory/SerialPicker';
@@ -62,7 +64,7 @@ import controls from '../styles/controls.module.css';
 import surface from '../styles/surface.module.css';
 import styles from '../components/pos/pos.module.css';
 import counter from '../components/pos/counter.module.css';
-import { useT } from '../i18n';
+import { t, useT } from '../i18n';
 import { docLabel as docName } from '../i18n/labels';
 import { posT } from '../i18n/areas/pos';
 import { returnsT } from '../i18n/areas/extras';
@@ -177,6 +179,9 @@ function loadCounter() {
 /** One-screen counter billing (6.8): scan / search, tender, save as an invoice, print the 80 mm bill. */
 export function Pos() {
   useT(); // re-render on a language switch (5.4)
+  const navigate = useNavigate();
+  const { ask, askNode } = useAsk();
+  const optional = t('common.optional').toLowerCase();
   const { notify, toastNode } = useToast();
   const [data, setData] = useState(loadCounter);
   const [items, setItems] = useState<InvoiceItem[]>([]);
@@ -366,12 +371,15 @@ export function Pos() {
 
   /** R3-A4: an item "not available today" asks first; one with modifier groups opens the picker. */
   const day86 = todayInput();
-  const addPicked = (source: InvoiceItem, qty?: number) => {
-    if (source.unavailable_on === day86 && !window.confirm(rPosT('unavailable', { name: source.name }))) return;
+  /** Resolves true when the line went on the bill (false: the ask was declined, or the modifier picker opened). */
+  const addPicked = async (source: InvoiceItem, qty?: number): Promise<boolean> => {
+    // UXC-D (R8): the in-app confirm, not the browser's; the title is the question, the button names the act.
+    if (source.unavailable_on === day86 && !(await ask({ title: rPosT('unavailable', { name: source.name }), message: rPosT('unavailableText'), confirmLabel: rPosT('addAnyway') }))) return false;
     const gid = source.group_id ?? data.groupOf.get(source.name.trim().toLowerCase());
     const groups = data.modGroups.filter((g) => g.item_ids?.includes(source.id) || (gid && g.group_ids?.includes(gid)));
     if (groups.length) setModFor({ item: source, groups, qty });
     else addSource(source, qty);
+    return !groups.length;
   };
   const addWithModifiers = async (m: { item: InvoiceItem; groups: ModGroup[]; qty?: number }, picks: Record<string, string[]>) => {
     const { modifierLines } = await import('../lib/restaurant/modifiers');
@@ -520,9 +528,15 @@ export function Pos() {
     }
     const hit = hits[active] ?? hits[0];
     if (hit) {
-      addPicked(hit.row, e.loose ? pendingQty ?? undefined : qty);
+      // An item not available today asks first: "Added" is said only once it is on the bill (never for a declined ask).
+      const asks = hit.row.unavailable_on === day86;
+      const added = addPicked(hit.row, e.loose ? pendingQty ?? undefined : qty);
       setPendingQty(null);
       setActive(0);
+      if (asks) {
+        void added.then((ok) => ok && notify(posT('added', { name: hit.row.name }), 'success'));
+        return { ok: true, message: '' };
+      }
       return { ok: true, message: posT('added', { name: hit.row.name }) };
     }
     // Nothing matched: keep the text for a name search, and offer to create the item for a code.
@@ -655,6 +669,9 @@ export function Pos() {
     tender,
     upi_ref: upiRef,
     total: record.total,
+    // Loop 10: the prescription and its photo travel with the held cart (`pos_held` keeps the photo in use).
+    ...(rxPos?.rx ? { rx: rxPos.rx } : {}),
+    ...(rxPos?.att?.length ? { attachments: rxPos.att } : {}),
   });
 
   /** 8.148: WhatsApp a saved bill to its customer's phone; asks for a number when it has none. */
@@ -713,6 +730,7 @@ export function Pos() {
     setCustomerText('');
     setTender({ ...NO_TENDER, ...(c.tender ?? {}) });
     setUpiRef(c.upi_ref ?? '');
+    setRxPos(c.rx || c.attachments?.length ? { ...(c.rx ? { rx: c.rx } : {}), ...(c.attachments?.length ? { att: c.attachments } : {}), errors: [] } : null);
     setRedeemPts(0);
     setGvApplied([]);
     setErrors([]);
@@ -867,56 +885,22 @@ export function Pos() {
       title={posT('title')}
       subtitle={posT('subtitle', { doc: docLabel, business: sender?.companyName || posT('setUp') })}
       actions={
-        // QA-3 F26: on a phone the counter tools are one scrolling row, so the cart total and Save stay in view.
-        <div className={counter.tools} data-pos-tools>
-          {lastBill && (
-            <button type="button" className={controls.btnOutline} onClick={() => setPrinting(lastBill)}>
-              <Printer size={16} /> {posT('reprint', { number: lastBill.invoice_number })}
+        // UXC-D (R1 / R2): the shift visible, the counter's other tools in "More actions", so nothing clips at 375 px.
+        // Hold / recall and the last bill's actions sit by Save bill; every key hint stays (titles, the shortcuts list).
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnOutline} onClick={() => setShiftOpen(true)} data-pos-shift>
+              <Clock size={16} aria-hidden="true" /> {shift ? retailT('shiftN', { n: shift.number }) : retailT('shift')}
             </button>
-          )}
-          {lastBill && (posWhatsappHref(lastBill) ? (
-            <a className={controls.btnOutline} href={posWhatsappHref(lastBill) ?? undefined} target="_blank" rel="noopener noreferrer" data-pos-whatsapp>
-              <MessageCircle size={16} /> {retailT('whatsapp')}
-            </a>
-          ) : (
-            <button type="button" className={controls.btnOutline} onClick={() => sendWhatsapp(lastBill)} data-pos-whatsapp>
-              <MessageCircle size={16} /> {retailT('whatsapp')}
-            </button>
-          ))}
-          {lastBill && posSignable(lastBill) && (
-            <button type="button" className={controls.btnOutline} onClick={() => setSignFor(lastBill)} data-pos-signature>
-              <Pencil size={16} /> {posT('signature')}
-            </button>
-          )}
-          {lastShare && (
-            <button type="button" className={controls.btnOutline} onClick={() => setImageFor(lastShare)} data-pos-share-image>
-              <Camera size={16} /> {rPosT('shareImage')}
-            </button>
-          )}
-          <Link className={controls.btnOutline} to="/tables" data-pos-tables><Store size={16} /> {rPosT('tables')}</Link>
-          <button type="button" className={controls.btnOutline} onClick={() => setShiftOpen(true)} data-pos-shift>
-            <Clock size={16} /> {shift ? retailT('shiftN', { n: shift.number }) : retailT('shift')}
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={openDisplay} title={keys.display} data-pos-display-open>
-            <Monitor size={16} /> {retailT('display')}
-          </button>
-          <button type="button" className={controls.btnIcon} onClick={() => setSettingsOpen(true)} aria-label={retailT('setTitle')} title={retailT('setTitle')} data-pos-settings>
-            <Settings2 size={16} />
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={hold} disabled={items.length === 0} title="Shift+F8" data-pos-hold>
-            <Pause size={16} /> {posT('hold')}
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={() => act('held')} title="F1" data-pos-held>
-            <History size={16} /> {posT('heldBills')} {held.length > 0 && <span className={counter.badge}>{held.length}</span>}
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={() => setRetOpen(true)}>
-            <RotateCcw size={16} /> {returnsT('title')}
-          </button>
-          <Suspense fallback={null}><PosPrinterButton /></Suspense>
-          <button type="button" className={controls.btnOutline} onClick={() => setZOpen(true)}>
-            <ReceiptText size={16} /> {posT('zReport')}
-          </button>
-        </div>
+          }
+          more={[
+            { label: returnsT('title'), icon: <RotateCcw size={16} />, onSelect: () => setRetOpen(true), attrs: { 'data-pos-returns': true } },
+            { label: posT('zReport'), icon: <ReceiptText size={16} />, onSelect: () => setZOpen(true), attrs: { 'data-pos-zreport': true } },
+            { label: rPosT('tables'), icon: <Store size={16} />, onSelect: () => navigate('/tables'), attrs: { 'data-pos-tables': true } },
+            { label: retailT('display'), icon: <Monitor size={16} />, hint: keys.display, onSelect: openDisplay, attrs: { 'data-pos-display-open': true } },
+            { label: retailT('setTitle'), icon: <Settings2 size={16} />, onSelect: () => setSettingsOpen(true), separator: true, attrs: { 'data-pos-settings': true } },
+          ]}
+        />
       }
       className={styles.page}
       tier="bleed"
@@ -963,7 +947,11 @@ export function Pos() {
           </div>
 
           {items.length === 0 ? (
-            <p className={styles.empty}>{posT('empty')}</p>
+            <p className={styles.empty}>
+              {posT('empty')}
+              {/* loop10 flows: a new shop has no items to find, so the counter points to where they are added. */}
+              {!data.sources.length && <> <Link to="/inventory?new=1" className={controls.link} data-pos-add-items>{posT('addFirst')}</Link></>}
+            </p>
           ) : (
             <div className={styles.lines} role="table" aria-label={posT('lines')}>
               <div className={cn(styles.line, styles.lineHead)} role="row">
@@ -1142,19 +1130,28 @@ export function Pos() {
               {(isPackOn(settings, 'jewellery') || !!retailRs.require_pan) && <Suspense fallback={null}><PosJewel record={record} cash={devicesOn ? 0 : Math.max(summary.cash - summary.change, 0)} setItems={setItems} onChange={setJwPos} /></Suspense>}
               {party.client ? null : (
                 <>
-                  <Typeahead
-                    id="pos-customer"
-                    className={controls.input}
-                    value={customerText}
-                    onChange={setCustomerText}
-                    getSuggestions={clientSuggestions}
-                    onPick={(c) => chooseClient(c)}
-                    placeholder={posT('customerPh')}
-                    aria-label={posT('customerAria')}
-                  />
+                  {/* UXC-D (R12): a visible label above each field; the placeholder is only an example. */}
+                  <div className={controls.field}>
+                    <label className={controls.label} htmlFor="pos-customer">{posT('customerAria')}</label>
+                    <Typeahead
+                      id="pos-customer"
+                      className={controls.input}
+                      value={customerText}
+                      onChange={setCustomerText}
+                      getSuggestions={clientSuggestions}
+                      onPick={(c) => chooseClient(c)}
+                      placeholder={posT('customerPh')}
+                    />
+                  </div>
                   <div className={controls.row}>
-                    <input className={controls.input} value={party.name} onChange={(e) => setParty({ ...party, name: e.target.value })} placeholder={posT('namePh')} aria-label={posT('nameAria')} />
-                    <input className={controls.input} value={party.phone} inputMode="tel" onChange={(e) => setParty({ ...party, phone: e.target.value })} placeholder={posT('phonePh')} aria-label={posT('phoneAria')} />
+                    <div className={controls.field}>
+                      <label className={controls.label} htmlFor="pos-walkin-name">{posT('nameAria')} ({optional})</label>
+                      <input id="pos-walkin-name" className={controls.input} value={party.name} onChange={(e) => setParty({ ...party, name: e.target.value })} />
+                    </div>
+                    <div className={controls.field}>
+                      <label className={controls.label} htmlFor="pos-walkin-phone">{posT('phoneAria')} ({optional})</label>
+                      <input id="pos-walkin-phone" className={controls.input} value={party.phone} inputMode="tel" onChange={(e) => setParty({ ...party, phone: e.target.value })} />
+                    </div>
                   </div>
                 </>
               )}
@@ -1233,10 +1230,49 @@ export function Pos() {
               <button type="button" className={cn(controls.btnPrimary, controls.btnLg, controls.btnBlock)} onClick={() => save()} disabled={items.length === 0}>
                 <Save size={18} /> {posT('saveBill')} <kbd className={styles.kbdOn}>F9</kbd>
               </button>
-              <label className={controls.check}>
-                <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} /> {posT('autoPrint')}
-              </label>
-              <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={reset}>{posT('newBill')}</button>
+              <div className={counter.billTools}>
+                <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={hold} disabled={items.length === 0} title="Shift+F8" data-pos-hold>
+                  <Pause size={16} aria-hidden="true" /> {posT('hold')}
+                </button>
+                <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => act('held')} title="F1" data-pos-held>
+                  <History size={16} aria-hidden="true" /> {posT('heldBills')} {held.length > 0 && <span className={counter.badge}>{held.length}</span>}
+                </button>
+                <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={reset}>{posT('newBill')}</button>
+              </div>
+              <div className={counter.billTools}>
+                {/* UX-C R12: a setting that applies at once is a switch. */}
+                <Toggle checked={autoPrint} onChange={setAutoPrint} label={posT('autoPrint')} data-pos-autoprint />
+                <Suspense fallback={null}><PosPrinterButton /></Suspense>
+              </div>
+              {(lastBill || lastShare) && (
+                // UXC-D: the bill just saved: reprint, WhatsApp, signature, share image (were in the page head).
+                <div className={counter.billTools} data-pos-last>
+                  {lastBill && (
+                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setPrinting(lastBill)}>
+                      <Printer size={16} aria-hidden="true" /> {posT('reprint', { number: lastBill.invoice_number })}
+                    </button>
+                  )}
+                  {lastBill && (posWhatsappHref(lastBill) ? (
+                    <a className={cn(controls.btnOutline, controls.btnSm)} href={posWhatsappHref(lastBill) ?? undefined} target="_blank" rel="noopener noreferrer" data-pos-whatsapp>
+                      <MessageCircle size={16} aria-hidden="true" /> {retailT('whatsapp')}
+                    </a>
+                  ) : (
+                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => sendWhatsapp(lastBill)} data-pos-whatsapp>
+                      <MessageCircle size={16} aria-hidden="true" /> {retailT('whatsapp')}
+                    </button>
+                  ))}
+                  {lastBill && posSignable(lastBill) && (
+                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setSignFor(lastBill)} data-pos-signature>
+                      <Pencil size={16} aria-hidden="true" /> {posT('signature')}
+                    </button>
+                  )}
+                  {lastShare && (
+                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setImageFor(lastShare)} data-pos-share-image>
+                      <Camera size={16} aria-hidden="true" /> {rPosT('shareImage')}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 
@@ -1256,6 +1292,7 @@ export function Pos() {
       </div>
 
       {toastNode}
+      {askNode}
       <ConfirmDialog
         open={!!expiredAsk}
         destructive

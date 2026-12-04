@@ -9,7 +9,7 @@ export const bT = defineArea(
     'tab.folios': 'Folios', 'tab.cancel': 'Cancellations', 'tab.ota': 'OTA payouts',
     wp: 'A folio is not a tax document: GST is charged on the check-out invoice. Working paper: verify with your CA.',
     folio: 'Folio', payer: 'Payer', toBill: 'To bill', date: 'Date', desc: 'Description', qty: 'Qty', rate: 'Rate', gst: 'GST %',
-    house: 'House folio', client: 'Client', item: 'Catalogue item', post: 'Post charge', split: 'Split', transfer: 'Transfer', void: 'Void',
+    house: 'House folio', client: 'Customer', item: 'Catalogue item', post: 'Post charge', split: 'Split', transfer: 'Transfer', void: 'Void',
     window: 'Window', toFolio: 'To folio', moved: 'from {f}', pin: 'Owner PIN (above the void limit)', pinBad: 'Wrong PIN.',
     proforma: 'Pro-forma: not a tax invoice', 'bk.guest': 'Guest', 'bk.company': 'Company', 'bk.agent': 'Travel agent',
     routing: 'Window {w} kinds', tdsDefault: 'TDS deducted', commissionPct: 'Commission %', commission: 'Agent commission due {a} (194H): book it as a bill when the agent invoices, verify with your CA.', agentBill: 'Agent commission bill', agentDone: 'Commission bill draft saved with 194H: post it from the bill drafts.', // R16-C5

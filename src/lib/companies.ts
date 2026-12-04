@@ -8,12 +8,14 @@ import {
   DEFAULT_COMPANY_ID,
   DEFAULT_COMPANY_NAME,
   companyDbName,
+  lastBackupKeyOf,
   readRegistry,
   writeRegistry,
   type CompanyEntry,
   type CompanyRegistry,
 } from './company-registry';
-import { generateId, reloadAfterFlush, storageBackend } from './storage';
+import { generateId, reloadAfterFlush, removeRaw, storageBackend } from './storage';
+import { forgetCompanySync } from './sync-device';
 import { requireAccess } from './access';
 
 export type { CompanyEntry, CompanyRegistry };
@@ -94,19 +96,50 @@ export async function deleteCompany(id: string): Promise<boolean> {
       resolve(false);
     }
   });
-  if (ok) writeRegistry({ ...readRegistry(), list: readRegistry().list.filter((c) => c.id !== id) });
+  if (ok) {
+    writeRegistry({ ...readRegistry(), list: readRegistry().list.filter((c) => c.id !== id) });
+    forgetDeviceLeftovers(id);
+  }
   return ok;
 }
 
+/** UX-L1 `TIDY_MENU_KEY` (components/layout/TidyMenuCard.tsx): company ids that answered "Tidy my menu". */
+const TIDY_MENU_KEY = 'mrchartist_tidy_menu';
+
 /**
- * Forgot-PIN reset: delete every company's database except the open one (whose data the reset
- * itself wipes), so no other company's data stays behind once the registry is gone. Pass the
- * registry read before the reset (the reset clears it).
+ * Loop 10: what this device kept about a deleted company outside its database: its folder-sync prefs, its
+ * last-backup stamp and its "Tidy my menu" answer. Best effort, one by one (the company itself is already gone).
+ */
+function forgetDeviceLeftovers(id: string): void {
+  const steps: (() => void)[] = [
+    () => forgetCompanySync(id),
+    () => removeRaw(lastBackupKeyOf(id)),
+    () => {
+      const ids = (localStorage.getItem(TIDY_MENU_KEY) ?? '').split(',').filter(Boolean);
+      if (!ids.includes(id)) return;
+      const rest = ids.filter((x) => x !== id);
+      if (rest.length) localStorage.setItem(TIDY_MENU_KEY, rest.join(','));
+      else localStorage.removeItem(TIDY_MENU_KEY);
+    },
+  ];
+  for (const step of steps) {
+    try {
+      step();
+    } catch {
+      /* a leftover only wastes a few bytes */
+    }
+  }
+}
+
+/**
+ * Forgot-PIN reset: delete every company's database except this tab's open one (whose data the reset
+ * itself wipes; another tab may have switched the stored registry since), so no other company's data
+ * stays behind once the registry is gone. Pass the registry read before the reset (the reset clears it).
  */
 export async function eraseOtherCompanies(reg: CompanyRegistry = readRegistry()): Promise<void> {
   await Promise.all(
     reg.list
-      .filter((c) => c.id !== reg.active)
+      .filter((c) => c.id !== activeCompanyId())
       .map(
         (c) =>
           new Promise<void>((resolve) => {
@@ -119,4 +152,6 @@ export async function eraseOtherCompanies(reg: CompanyRegistry = readRegistry())
           }),
       ),
   );
+  // Loop 10: the whole device is being erased, so every company's device-local leftovers go too (this tab's included).
+  for (const c of reg.list) forgetDeviceLeftovers(c.id);
 }

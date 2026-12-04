@@ -1,23 +1,18 @@
-.tabs {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
-}
 
+/* UX-C (R5): one wrapping row: search, status .seg, selects, the date pair (kept together), Clear trailing. */
 .toolbar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--card-pad) var(--sp-3);
 }
 
-.toolbarRow {
+.dates {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .search {
@@ -43,14 +38,6 @@
   width: auto;
 }
 
-.count {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs);
-  opacity: 0.7;
-  margin-left: var(--sp-0-5);
-}
-
 @media (max-width: 52.0625em) {
   .search {
     max-width: none;
@@ -62,6 +49,9 @@
   }
   .dateField {
     flex: 1 1 140px;
+  }
+  .dates {
+    flex: 1 1 100%;
   }
 }
 

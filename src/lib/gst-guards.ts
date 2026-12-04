@@ -477,6 +477,8 @@ export interface SnapB2cs {
   igst: number;
   cgst: number;
   sgst: number;
+  /** Additive (loop 10): B2CS cess; absent on snapshots frozen before it was kept (cess then unknown). */
+  cess?: number;
 }
 
 export interface Gstr1Snapshot {
@@ -499,7 +501,7 @@ interface G1Like {
   cdnr: DocLike[];
   cdnur: DocLike[];
   exp: DocLike[];
-  b2cs: { supply: 'INTRA' | 'INTER'; pos: string; rate: number; txval: number; igst: number; cgst: number; sgst: number; etin?: string }[];
+  b2cs: { supply: 'INTRA' | 'INTER'; pos: string; rate: number; txval: number; igst: number; cgst: number; sgst: number; cess?: number; etin?: string }[];
 }
 
 function snapDocs(g1: G1Like): SnapDoc[] {
@@ -517,7 +519,7 @@ function snapDocs(g1: G1Like): SnapDoc[] {
 
 const b2csKey = (r: { supply: string; pos: string; rate: number; etin?: string }) => `${r.supply}|${r.pos}|${r.rate}|${r.etin ?? ''}`;
 const snapB2cs = (g1: G1Like): SnapB2cs[] =>
-  (g1.b2cs ?? []).map((r) => ({ key: b2csKey(r), supply: r.supply, pos: r.pos, rate: r.rate, txval: r2(r.txval), igst: r2(r.igst), cgst: r2(r.cgst), sgst: r2(r.sgst) }));
+  (g1.b2cs ?? []).map((r) => ({ key: b2csKey(r), supply: r.supply, pos: r.pos, rate: r.rate, txval: r2(r.txval), igst: r2(r.igst), cgst: r2(r.cgst), sgst: r2(r.sgst), cess: r2(r.cess ?? 0) }));
 
 /** Freeze the period's GSTR-1 (and 3B Table 3.2) as filed. Pure. */
 export function snapshotFromReport(g1: G1Like, t32: readonly { pos: string; taxable: number; igst: number }[], gstin: string, now = new Date()): Gstr1Snapshot {
@@ -588,7 +590,8 @@ export function gstr1aDiff(snap: Gstr1Snapshot, g1: G1Like, tolerance = 1): Gstr
   for (const [key, a] of nb) {
     const b = wb.get(key);
     if (!b) b2cs.push({ kind: 'added', key, after: a });
-    else if (Math.abs(a.txval - b.txval) > tolerance || Math.abs(a.igst + a.cgst + a.sgst - b.igst - b.cgst - b.sgst) > tolerance) b2cs.push({ kind: 'changed', key, before: b, after: a });
+    else if (Math.abs(a.txval - b.txval) > tolerance || Math.abs(a.igst + a.cgst + a.sgst - b.igst - b.cgst - b.sgst) > tolerance
+      || (b.cess !== undefined && Math.abs((a.cess ?? 0) - b.cess) > tolerance)) b2cs.push({ kind: 'changed', key, before: b, after: a });
   }
   for (const [key, b] of wb) if (!nb.has(key)) b2cs.push({ kind: 'removed', key, before: b });
   const order: Record<DiffKind, number> = { changed: 0, added: 1, removed: 2 };

@@ -12,8 +12,9 @@ import { CJS_IDS, ESM_IDS, PRELOAD_HELPER, cjsNames, importedNames, vendorEsm, v
 
 const cfg = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
 type Group = { name: string | ((id: string, ctx?: unknown) => string | null); test?: RegExp; tags?: string[]; priority?: number; maxModuleSize?: number };
+type Names = { entryFileNames: string; chunkFileNames: (c: { name: string }) => string; assetFileNames: (a: { names?: string[] }) => string };
 const config = (await import('../vite.config.ts')).default as {
-  build: { rolldownOptions: { output: { codeSplitting: { groups: Group[] } } } };
+  build: { rolldownOptions: { output: Names & { codeSplitting: { groups: Group[] } } } };
   css: { modules: { generateScopedName: (name: string, file: string, css: string) => string } };
 };
 const groups = config.build.rolldownOptions.output.codeSplitting.groups;
@@ -29,14 +30,16 @@ test('Vite 8 rolldown options with codeSplitting.groups, no manualChunks / rollu
 
 test('the groups, in order, with their priorities', () => {
   const families = [...cfg.matchAll(/safeFamilyGroup\(graph, '(f-[a-z]+)', familyRe\([^)]*\), (\d+)\)/g)].map((m) => [m[1], Number(m[2])]);
-  assert.deepEqual(families.map(([n]) => n), ['f-hotel', 'f-trade', 'f-retail', 'f-services', 'f-cn', 'f-agri', 'f-mfg', 'f-prof', 'f-travel', 'f-manpower', 'f-society', 'f-logistics', 'f-keys', 'f-fuel']); // R17-A: f-manpower; R18-A: f-society; R19-A: f-logistics; R20-A: f-keys; R21-A: f-fuel
+  assert.deepEqual(families.map(([n]) => n), ['f-hotel', 'f-trade', 'f-retail', 'f-services', 'f-cn', 'f-agri', 'f-mfg', 'f-prof', 'f-travel', 'f-manpower', 'f-society', 'f-logistics', 'f-keys', 'f-fuel', 'f-solar']); // R17-A: f-manpower; R18-A: f-society; R19-A: f-logistics; R20-A: f-keys; R21-A: f-fuel
   assert.ok(families.every(([, p]) => p === 12), 'families at priority 12');
   assert.match(cfg, /leafGroup\(graph, 'lazy-leaves', 9, \{ maxModuleSize: 3000 \}\)/);
-  assert.match(cfg, /leafGroup\(graph, 'lazy-leaves-ui', 8, \{ maxModuleSize: 2500, test: UI_LEAF, pure: true \}\)/, 'PERF-5, threshold raised in PERF-6 (lead-approved)');
+  assert.match(cfg, /leafGroup\(graph, 'lazy-leaves-ui', 8, \{ maxModuleSize: 2500, test: UI_LEAF, pure: true, shared: true \}\)/, 'PERF-5, threshold raised in PERF-6 (lead-approved), PERF-9 shared leaves only');
   assert.match(cfg, /cssMapGroup\(graph, 'css-maps', 7, \{ maxCssSize: 2500, minImporters: 2 \}\)/, 'PERF-6');
   const names = groups.map((g) => (typeof g.name === 'string' ? g.name : g.name.name));
   assert.deepEqual(names.slice(0, 4), ['vendor-react', 'vendor-ui', 'langChunkName', 'app-initial']);
-  assert.deepEqual(groups.map((g) => g.priority), [30, 30, 25, 20, ...families.map(() => 12), 9, 8, 7]);
+  assert.deepEqual(groups.map((g) => g.priority), [30, 30, 25, 20, ...families.map(() => 12), 13, 9, 8, 7]);
+  // UX-L3: the shared tab strip, its More menu and the tab styles travel together in one chunk.
+  assert.match(cfg, /name: 'ui-tabs', test: .*TabStrip\|tab-fit\|Menu\|HeaderActions.*priority: 13/, 'UX-L7: the header More menu joins it');
   assert.deepEqual(groups[3].tags, ['$initial']);
   assert.equal(groups[3].test, undefined, 'app-initial is selected by tag only');
   assert.equal(groups.at(-3)?.maxModuleSize, 3000);
@@ -70,8 +73,14 @@ test('PERF-4: qrcode.react is not a first-paint vendor (only lazy templates / PO
 });
 
 test('PERF-5: 7-character file hashes, first-paint files trimmed from the dynamic-import preload lists', () => {
-  for (const k of ['entryFileNames', 'chunkFileNames']) assert.match(cfg, new RegExp(`${k}: 'assets/\\[name\\]-\\[hash:7\\]\\.js'`));
-  assert.match(cfg, /assetFileNames: 'assets\/\[name\]-\[hash:7\]\[extname\]'/);
+  // PERF-10: every name still carries a 7-character hash; only vendor chunks and language packs keep their name.
+  const out = config.build.rolldownOptions.output;
+  assert.equal(out.entryFileNames, 'assets/c[hash:7].js');
+  for (const n of ['vendor-react', 'vendor-ui', 'lang-hi-core', 'lang-regional']) assert.equal(out.chunkFileNames({ name: n }), 'assets/[name]-[hash:7].js', n);
+  for (const n of ['Books', 'f-solar', 'lazy-leaves-ui', 'css-maps', 'rolldown-runtime']) assert.equal(out.chunkFileNames({ name: n }), 'assets/c[hash:7].js', n);
+  assert.equal(out.assetFileNames({ names: ['Books.css'] }), 'assets/c[hash:7][extname]');
+  assert.equal(out.assetFileNames({ names: ['vendor-ui.css'] }), 'assets/[name]-[hash:7][extname]');
+  assert.equal(out.assetFileNames({ names: ['logo.png'] }), 'assets/[name]-[hash:7][extname]', 'only stylesheets lose their name');
   assert.match(cfg, /modulePreload: \{ resolveDependencies: preload\.resolveDependencies \}/);
   const { plugin, resolveDependencies, firstPaint } = preloadTrim();
   type Chunk = { type: 'chunk'; fileName: string; isEntry: boolean; imports: string[] };
@@ -91,6 +100,47 @@ test('PERF-5: 7-character file hashes, first-paint files trimmed from the dynami
   const deps = ['assets/Lazy-d.js', 'assets/index-a.js', 'assets/shared-e.js', 'assets/vendor-react-c.js', 'assets/rolldown-runtime-b.js'];
   assert.deepEqual(resolveDependencies('assets/Lazy-d.js', deps, { hostId: 'assets/x.js', hostType: 'js' }), ['assets/Lazy-d.js', 'assets/shared-e.js']);
   assert.deepEqual(resolveDependencies('assets/index-a.js', deps, { hostId: 'index.html', hostType: 'html' }), deps, 'the HTML modulepreload links are untouched');
+});
+
+test('PERF-9: an import() preloads no JS file its own chunk already imports statically; CSS deps untouched', () => {
+  const { plugin, resolveDependencies } = preloadTrim();
+  type Chunk = { type: 'chunk'; fileName: string; isEntry: boolean; imports: string[] };
+  const chunk = (fileName: string, imports: string[] = [], isEntry = false): Chunk => ({ type: 'chunk', fileName, isEntry, imports });
+  const bundle: Record<string, Chunk> = {
+    'assets/index-a.js': chunk('assets/index-a.js', [], true),
+    'assets/Host-b.js': chunk('assets/Host-b.js', ['assets/index-a.js', 'assets/shared-c.js']),
+    'assets/shared-c.js': chunk('assets/shared-c.js', ['assets/deep-d.js']),
+    'assets/deep-d.js': chunk('assets/deep-d.js'),
+    'assets/Target-e.js': chunk('assets/Target-e.js', ['assets/shared-c.js', 'assets/other-f.js']),
+    'assets/other-f.js': chunk('assets/other-f.js'),
+    'assets/Host2-g.js': chunk('assets/Host2-g.js', ['assets/other-f.js']),
+  };
+  (plugin.generateBundle as { handler: (o: unknown, b: typeof bundle) => void }).handler({}, bundle);
+  const deps = ['assets/Target-e.js', 'assets/shared-c.js', 'assets/deep-d.js', 'assets/other-f.js'];
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/Host-b.js', hostType: 'js' }), ['assets/Target-e.js', 'assets/other-f.js'], 'shared-c and (through it) deep-d are loaded with the host');
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/Host2-g.js', hostType: 'js' }), ['assets/Target-e.js', 'assets/shared-c.js', 'assets/deep-d.js'], 'only the host\'s own closure');
+  assert.deepEqual(resolveDependencies('assets/Target-e.js', deps, { hostId: 'assets/unknown.js', hostType: 'js' }), deps, 'an unknown host trims nothing');
+});
+
+test('PERF-9: shared leaves only: one static importer and no import() stays in its importer\'s chunk', () => {
+  const g = graphOf({
+    'src/main.tsx': [],
+    'src/pages/A.tsx': ['src/components/one.ts', 'src/components/two.ts', 'src/components/dyn.ts'],
+    'src/pages/B.tsx': ['src/components/two.ts'],
+    'src/components/one.ts': [],
+    'src/components/two.ts': [],
+    'src/components/dyn.ts': [],
+    'src/components/lazyOnly.ts': [],
+  }, ['src/main.tsx']);
+  g.dynamic.add(P + 'src/components/dyn.ts');
+  g.dynamic.add(P + 'src/components/lazyOnly.ts');
+  const u = leafGroup(g, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, shared: true });
+  assert.equal(u.name(P + 'src/components/one.ts'), null, 'one static importer');
+  assert.equal(u.name(P + 'src/components/two.ts'), 'lazy-leaves-ui', 'two importers');
+  assert.equal(u.name(P + 'src/components/dyn.ts'), 'lazy-leaves-ui', 'also imported with import()');
+  assert.equal(u.name(P + 'src/components/lazyOnly.ts'), 'lazy-leaves-ui', 'import() only: its own chunk otherwise');
+  const all = leafGroup(g, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF });
+  assert.equal(all.name(P + 'src/components/one.ts'), 'lazy-leaves-ui', 'without `shared` every leaf joins');
 });
 
 test('PERF-5: CSS-module class names are `_<local>_<6-char file hash>` (no line number)', () => {
@@ -306,6 +356,12 @@ test('R21-A: the f-fuel family captures the engines, rules and areas; not the re
   const re = familyRe('fuel', 'fuel-rules', 'fuel-r21', 'fu-registry');
   assert.ok(re.test('/x/src/lib/fuel/fu-tank.ts') && re.test('/x/src/lib/fuel-rules.ts') && re.test('/x/src/i18n/areas/fuel-r21a.ts'));
   assert.ok(!re.test('/x/src/lib/fuel/fu-registry.ts') && !re.test('/x/src/i18n/areas/fuel-r21a-pick.ts'));
+});
+
+test('R22-A: the f-solar family captures the engines, rules and areas; not the registry or the -pick areas', () => {
+  const re = familyRe('solar', 'solar-rules', 'solar-r22', 'so-registry');
+  assert.ok(re.test('/x/src/lib/solar/so-split.ts') && re.test('/x/src/lib/solar-rules.ts') && re.test('/x/src/i18n/areas/solar-r22a.ts'));
+  assert.ok(!re.test('/x/src/lib/solar/so-registry.ts') && !re.test('/x/src/i18n/areas/solar-r22a-pick.ts'));
 });
 
 test('PERF-7: preload lists in the short form, same files for the same calls', () => {

@@ -429,7 +429,8 @@ compose them; they never restyle them.
   - **Filled** (default in sheets, cards and grouped lists): `--fill-3`, no edge, `--r-10`, 44px (touch) / 36px
     (pointer `compact`), text `--label`, placeholder `--label-3`.
   - **Bordered** (dense data entry: editor lines, Gateway vouchers, POS, tables in edit mode): `--bg-grouped-2`,
-    hairline `--field-edge`, `--r-8`.
+    hairline `--field-edge`, `--r-8`. (UX-C: drawn by the dense screens' own modules; the shared `.inputBordered`
+    had no user and was removed to pay for the filter-bar rules.)
 - Labels above the field: 13px / 500 `--label-2`, sentence case (no capitals; today `FROM`, `BILL TO`, `CLIENT NAME *` are
   capitals). Required = " (required)" in the label or the `*` plus `aria-required`; help text 12px `--label-2` under the
   field; error text `--sys-red-ink` with `AlertTriangle` 14px, and the field edge turns `--sys-red`.
@@ -457,6 +458,13 @@ compose them; they never restyle them.
   others `--label-2` 500, hairline under the strip. Never wraps (today Settings' 8-tab `.seg` wraps to two lines at
   1280px, `Settings.tsx:206`; Books' tabs are clipped at "Repo" with no fade).
 - On phones a tab strip with more than 4 tabs gets a trailing "More" item that opens a sheet list.
+- **UX-C R5 filter bar (Dec 2026)**: a list's filter row carries `data-filter-bar` (styled in `surface.module.css`): one
+  wrapping row in a fixed order: search (the field holding `input[type=search]` grows, with the glass, no label above;
+  row one on a phone), one `.seg` for status, selects (natural width), the From / To pair in `data-filter-dates` (never
+  split), then `data-filter-end` items (download, print) pushed trailing. Independent on / off filters are `.chip`s.
+  Table cells declare their kind with `data-col="date" | "id" | "num" | "name"`: date and id never wrap, num is right
+  aligned and tabular, name is one line with an ellipsis (give the cell a `title`). Only those four values are styled:
+  payroll grids use `data-col` for keyboard moves.
 
 ### 2.5 Navigation
 
@@ -507,6 +515,17 @@ compose them; they never restyle them.
   the text in `--label`, so colour is never alone; the Undo action is a `quiet` `.btn sm`. One toast at a time; a new one
   replaces the old with a cross-fade.
 - **Scrim**: `--scrim`, fade `--dur-2`, no blur.
+- **UX-C R11 (Dec 2026)**: one footer layout: Cancel (secondary) leading, the one primary trailing (`Modal.module.css`
+  puts a `.primary` or `.danger` button last whatever the markup order), a destructive act in `danger`; sizes only `sm` /
+  `md` / `lg` / `xl`; on phones the footer is the sticky bar. First focus: an `[autofocus]` / `[data-autofocus]` target
+  that is not destructive, else the first field, else the title (never a destructive button); closing returns focus to
+  the opener. Menus (and `RowActions`' "⋯"): ArrowDown / ArrowUp on the trigger open on the first / last item, arrows,
+  Home and End move (popover and phone action sheet), Escape closes and returns focus to the trigger. Phone page heads:
+  the actions wrap under the title and the primary takes the free width (R2), never a sideways-scrolling row.
+- **UX-C R3 slot order**: head, KPI tiles, tabs, filter bar, content. `<Page tiles={…} tabs={…}>` renders them in that
+  order (`tiles` sits between the header and the tabs); a page that builds its own tab strip puts the `TabStrip` as the
+  first child after the tiles, never inside a card. `HeaderActions` children (Payroll's month picker) wrap with the
+  buttons on a phone: a field child keeps its own width and the primary takes what is left of its row.
 
 ### 2.7 Badges and status pills
 
@@ -527,6 +546,10 @@ compose them; they never restyle them.
 - Optional sparkline 24px high, `--sys-<c>` 1.5px stroke, no axes.
 - Grid: `repeat(auto-fit, minmax(min(100%, 14rem), 1fr))` by container query: 1 column under 360px container width, 2
   to 600, 4 from 900, 6 from 1400 (never a lone orphan: 3 tiles on a 2-column phone grid make the third span both).
+- **UX-C R4 (Dec 2026)**: `.statGrid` (`surface.module.css`) is 2 columns from a 300px (18.75rem) container, so a 343px
+  phone frame shows 2 × 2 tiles and the list starts on the first screen; the figure scales with its tile
+  (`clamp(17px, 11cqi, 28px)`), so "₹12,04,756.00" fits a 150px tile; an odd last tile spans the row. At most 4 tiles
+  at rest, `StatCard` only, money with ₹ and no space, a zero never red or green.
 
 ### 2.9 Charts (Swift Charts look)
 

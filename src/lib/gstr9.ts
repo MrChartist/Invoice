@@ -47,8 +47,8 @@ import {
   buildGstReport,
   computeSetOff,
   normalizePurchase,
+  hsnLineQty,
   periodLabel,
-  toUqc,
   type BuildOptions,
   type Gstr1Report,
   type Gstr3bReport,
@@ -470,6 +470,18 @@ export function buildGstr9(invoices: InvoiceRecord[], rawPurchases: unknown[], o
   const t8F = zero();
   const t8G = zero();
   const inward = new Map<string, Gstr9HsnRow>();
+  // UQC / quantity as GSTR-1's HSN summary reads them (units master, base unit of an alternate-unit line, SAC = NA).
+  const addInward = (l: { name: string; hsn: string; unit: string; rate: number }, qty: number, factor: number, taxable: number, tax: { igst: number; cgst: number; sgst: number }, sign: 1 | -1) => {
+    const hq = hsnLineQty({ name: l.name, hsn: l.hsn, unit: l.unit, quantity: qty, unit_factor: factor }, opts);
+    const key = hsnKey({ hsn: l.hsn, uqc: hq.uqc, rate: l.rate });
+    const h = inward.get(key) ?? { hsn: l.hsn, description: l.name, uqc: hq.uqc, qty: 0, taxable: 0, rate: l.rate, igst: 0, cgst: 0, sgst: 0, cess: 0 };
+    h.qty = round2(h.qty + sign * (hq.uqc === 'NA' ? 0 : hq.qty));
+    h.taxable = round2(h.taxable + sign * taxable);
+    h.igst = round2(h.igst + sign * tax.igst);
+    h.cgst = round2(h.cgst + sign * tax.cgst);
+    h.sgst = round2(h.sgst + sign * tax.sgst);
+    inward.set(key, h);
+  };
   let bills = 0;
   let billsWithoutHsn = 0;
 
@@ -530,15 +542,20 @@ export function buildGstr9(invoices: InvoiceRecord[], rawPurchases: unknown[], o
     const weight = coded.reduce((s, l) => s + l.taxable * l.rate, 0);
     for (const l of coded) {
       const share = weight > 0 ? (l.taxable * l.rate) / weight : 0;
-      const uqc = toUqc(l.unit, l.hsn);
-      const key = hsnKey({ hsn: l.hsn, uqc, rate: l.rate });
-      const h = inward.get(key) ?? { hsn: l.hsn, description: l.name, uqc, qty: 0, taxable: 0, rate: l.rate, igst: 0, cgst: 0, sgst: 0, cess: 0 };
-      h.qty = round2(h.qty + (uqc === 'NA' ? 0 : num(l.quantity)));
-      h.taxable = round2(h.taxable + l.taxable);
-      h.igst = round2(h.igst + p.igst * share);
-      h.cgst = round2(h.cgst + p.cgst * share);
-      h.sgst = round2(h.sgst + p.sgst * share);
-      inward.set(key, h);
+      addInward(l, num(l.quantity), l.unitFactor, l.taxable, { igst: p.igst * share, cgst: p.cgst * share, sgst: p.sgst * share }, 1);
+    }
+  }
+  // Supplier notes of the FY net Table 18 like GSTR-1 Table 12 nets credit notes: a value-only note (no goods
+  // returned) takes off value and tax but no quantity.
+  for (const n of opts.purchaseNotes ?? []) {
+    if (!isLiveNote(n) || !inFy(n.date, fyStart)) continue;
+    const lines = (Array.isArray(n.lines) ? n.lines : [])
+      .map((l) => ({ name: String(l.name ?? ''), hsn: String(l.hsn ?? '').trim(), unit: String(l.unit ?? ''), quantity: num(l.quantity), rate: num(l.tax_rate), taxable: round2(Math.max(num(l.quantity) * num(l.rate), 0)) }))
+      .filter((l) => l.hsn && l.taxable > 0);
+    const weight = lines.reduce((s, l) => s + l.taxable * l.rate, 0);
+    for (const l of lines) {
+      const share = weight > 0 ? (l.taxable * l.rate) / weight : 0;
+      addInward(l, n.goods_returned ? l.quantity : 0, 1, l.taxable, { igst: num(n.igst) * share, cgst: num(n.cgst) * share, sgst: num(n.sgst) * share }, -1);
     }
   }
 

@@ -23,7 +23,7 @@ import { DEFAULT_BANK_ID, accountIdOf, type BankAccount } from './bank-accounts'
 import { round2, num, untaxedCharges } from './invoice-calc';
 import { inrRecord, inrValue } from './fx';
 import { supplierView } from './rcm';
-import { receiptInr } from './fx-gain';
+import { realisedFx, receiptInr } from './fx-gain';
 import { getTable, peekTable, setTable, generateId } from './storage';
 import { isoDay } from './dates';
 import { toCsv } from './csv';
@@ -31,9 +31,10 @@ import { isVoidStatus, readPurchase, selfAssessedCessOf, selfAssessedTaxOf, spli
 import type { InvoiceRecord, Payment } from '../types/invoice';
 import type { AdvanceRecord } from '../types/advances';
 import type { PurchaseReturn, VendorPayment } from '../types/purchases';
-import { booksReturnEffects } from './purchase-returns-gst';
+import { booksReturnEffects, isLiveNote, noteItc, noteTax } from './purchase-returns-gst';
 import { ADVANCES_TABLE, advanceMovements, isAdvanceAdjustment, movedNoCash } from './advance-tax'; // movedNoCash: no-cash.ts
 import { payrollBooksVouchers, payrollPnlEvents } from './payroll/books-link';
+import { DEPRECIATION_BLOCK_LABELS } from './tax-rules';
 
 /* ════════════════════════════════════════════════════════════════
    Types
@@ -124,6 +125,9 @@ export interface BooksData {
   payrollPaymentRows?: unknown[];
   /** Additive (QA6-1 F5): raw `vouchers` rows — their cash / bank lines are in the cash / bank book. Optional. */
   manualVouchers?: readonly ManualVoucherRow[];
+  /** Additive: raw `tds_challans` / `fixed_assets` rows — challan deposits and assets bought from cash / bank are cash out, as in the ledger. */
+  challanRows?: readonly unknown[];
+  assetRows?: readonly unknown[];
 }
 
 export const EMPTY_BOOKS: BooksData = {
@@ -383,6 +387,8 @@ export interface NormPurchase {
   itcEligible: boolean;
   /** Paid amount recorded on the row itself (fallback when no payment rows). */
   paidOnRow: number;
+  /** Additive: ITC reversed on the bill (Rules 37 / 42 / 43 …, at most its GST): a cost, not a credit (as the ledger books it). */
+  itcReversed?: number;
 }
 
 export function normalizePurchase(
@@ -413,6 +419,7 @@ export function normalizePurchase(
     ...(c.cess > 0 ? { cess: c.cess, selfCess: selfAssessedCessOf(c) } : {}),
     itcEligible: c.itcEligible,
     paidOnRow: c.paid,
+    ...(c.itcEligible && c.itcReversed > 0 && heads.tax > 0 ? { itcReversed: round2(Math.min(c.itcReversed, heads.tax)) } : {}),
   };
 }
 
@@ -421,14 +428,14 @@ function isCustomsIgst(raw: RawPurchase): boolean {
   return String((raw as { import_type?: unknown })?.import_type ?? '').toUpperCase() === 'GOODS';
 }
 
-/** Cost part of a purchase: taxable + GST (and cess, 7O) that cannot be claimed as ITC. */
+/** Cost part of a purchase: taxable + GST (and cess, 7O) that cannot be claimed as ITC, + ITC reversed on the bill. */
 export function purchaseCost(p: NormPurchase): number {
-  return round2(p.taxable + (p.itcEligible ? 0 : p.gst + (p.cess ?? 0)));
+  return round2(p.taxable + (p.itcEligible ? p.itcReversed ?? 0 : p.gst + (p.cess ?? 0)));
 }
 
-/** GST input credit of a bill (CGST + SGST + IGST; cess is `purchaseItcCess` — it offsets output cess only). */
+/** GST input credit of a bill (CGST + SGST + IGST, net of ITC reversed; cess is `purchaseItcCess` — it offsets output cess only). */
 export function purchaseItc(p: NormPurchase): number {
-  return p.itcEligible ? p.gst : 0;
+  return p.itcEligible ? round2(p.gst - (p.itcReversed ?? 0)) : 0;
 }
 
 /** 7O (7.90): cess input credit of a bill (Sec 11(2) Compensation Cess Act: pays cess only). */
@@ -600,6 +607,7 @@ export function buildVouchers(data: BooksData): Voucher[] {
 
   // QA6-1 F5: the cash / bank lines of manual vouchers (gift-voucher sales, donations, deposits, payouts, contras …).
   out.push(...manualCashVouchers(data.manualVouchers ?? [], data.transactions));
+  out.push(...challanAssetVouchers(data));
 
   return out.sort(
     (a, b) =>
@@ -608,6 +616,33 @@ export function buildVouchers(data: BooksData): Voucher[] {
       a.number.localeCompare(b.number) ||
       a.id.localeCompare(b.id),
   );
+}
+
+/**
+ * TDS / TCS challans (tax + interest + fee + others, `ledger/postings.ts` challanVoucher) and fixed assets bought from a cash /
+ * bank ledger (`paid_from`, assetVouchers): cash out on their day, so the cash / bank book agrees with the ledger.
+ */
+function challanAssetVouchers(data: BooksData): Voucher[] {
+  const out: Voucher[] = [];
+  const pay = (id: string, date: string, number: string, party: string, narration: string, amount: number, account: CashAccount, bank?: string) => {
+    if (date && amount > 0) out.push({ id, date, type: 'Payment', number, party, narration, debit: amount, credit: 0, method: account === 'cash' ? 'Cash' : 'Bank transfer', account, bank_account_id: bank, ...(id.startsWith('ch:') ? { link: '/tds?tab=challans' } : {}) });
+  };
+  for (const r of data.challanRows ?? []) {
+    const c = (r ?? {}) as Record<string, unknown>;
+    if (typeof c.id !== 'string' || !num(c.amount)) continue; // the ledger posts a challan only with tax on it
+    const acc = accountForMethod(c.method);
+    const kind = c.kind === 'TCS' ? 'TCS' : 'TDS';
+    pay(`ch:${c.id}`, toIsoDate(c.date), `${str(c.bsr_code)}/${str(c.challan_no)}`, `${kind} challan`, `${kind} challan (ITNS 281)`,
+      round2(Math.abs(num(c.amount)) + Math.abs(num(c.interest)) + Math.abs(num(c.fee)) + Math.abs(num(c.others))), acc, acc === 'bank' && c.bank_account_id ? str(c.bank_account_id) : undefined);
+  }
+  for (const r of data.assetRows ?? []) {
+    const a = (r ?? {}) as Record<string, unknown>;
+    const side = cashSideOf(str(a.paid_from));
+    // Same rows as `normalizeAssets` (ledger/assets.ts): a known block and a put-to-use day.
+    if (typeof a.id !== 'string' || !side || !Object.hasOwn(DEPRECIATION_BLOCK_LABELS, str(a.block)) || !toIsoDate(a.put_to_use)) continue;
+    pay(`fa:${a.id}`, toIsoDate(a.acquired_on) || toIsoDate(a.put_to_use), '', str(a.name) || 'Asset', `Fixed asset: ${str(a.name) || 'Asset'}`, round2(Math.max(num(a.cost), 0)), side.account, side.bank);
+  }
+  return out;
 }
 
 /** The fields of a stored manual voucher (`vouchers` table, `ledger/vouchers.ts`) the cash / bank book reads. */
@@ -918,11 +953,21 @@ export function pnlEvents(data: BooksData, basis: Basis): PnlEvent[] {
   // income was never recognised, so there is nothing to write off.
   if (basis === 'accrual') {
     for (const t of data.transactions) {
-      if (!t.write_off) continue;
+      // A write-off on a since-cancelled bill posts nothing (the ledger and Receivables leave it out).
+      if (!t.write_off || invById.get(t.invoice_id)?.status === 'Cancelled') continue;
       const date = toIsoDate(t.date);
       const amount = round2(Math.abs(inrValue(num(t.amount), invById.get(t.invoice_id))));
       if (date && amount) events.push({ date, kind: 'expense', amount, category: 'Bad debts written off', direct: false, ref: t.id });
     }
+  }
+
+  // Realised exchange difference on a foreign receipt (6.19): income / loss on the receipt day, either basis, as the
+  // ledger posts it to "Foreign exchange gain / loss". A row a manual voucher allocated is posted by that voucher.
+  for (const t of data.transactions) {
+    if (t.write_off || isAdvanceAdjustment(t) || (t as { voucher_id?: unknown }).voucher_id) continue;
+    const fx = realisedFx(t, invById.get(t.invoice_id));
+    const date = toIsoDate(t.date);
+    if (fx && fx.gain && date) events.push({ date, kind: 'expense', amount: -fx.gain, category: 'Foreign exchange (gain) / loss', direct: false, ref: t.id });
   }
 
   if (basis === 'cash') {
@@ -1130,6 +1175,14 @@ export interface GstSummary {
   itcCess?: number;
   rcmCess?: number;
   netCessPayable?: number;
+  /**
+   * Additive (loop 10 carry): GST (cess excluded) given back by supplier credit notes / purchase returns dated in the
+   * period: ITC reversed (`noteItc`) and reverse-charge tax reversed (`noteRcm`). `netPayable` stays gross of them
+   * (GSTR-9C reads it); `netPayableNet` = netPayable − noteRcm + noteItc is what screens show as "payable".
+   */
+  noteItc?: number;
+  noteRcm?: number;
+  netPayableNet?: number;
 }
 
 /** ITC including cess credit — the figure GSTR-3B 4C / GSTR-9 Table 6 / 9C Table 12 compare with. */
@@ -1169,6 +1222,15 @@ export function gstSummary(data: BooksData, period: Period): GstSummary {
     if (p.selfTax && !isCustomsIgst(raw)) rcm = round2(rcm + p.selfTax);
     if (p.selfCess && !isCustomsIgst(raw)) rcmCess = round2(rcmCess + p.selfCess);
   }
+  // Supplier notes in the period give ITC back (and reverse self-assessed tax), as the 3B tab nets them.
+  let noteItcGst = 0;
+  let noteRcm = 0;
+  for (const n of data.purchaseReturns ?? []) {
+    if (!isLiveNote(n) || !inPeriod(n.date, period)) continue;
+    const it = noteItc(n);
+    noteItcGst = round2(noteItcGst + it.total - it.cess);
+    if (n.reverse_charge || n.import_type === 'SERVICES') noteRcm = round2(noteRcm + noteTax(n));
+  }
   const outputTotal = round2(cgst + sgst + igst);
   return {
     outputCgst: cgst,
@@ -1183,6 +1245,9 @@ export function gstSummary(data: BooksData, period: Period): GstSummary {
     itcCess,
     rcmCess,
     netCessPayable: round2(cess + rcmCess - itcCess),
+    noteItc: noteItcGst,
+    noteRcm,
+    netPayableNet: round2(outputTotal + rcm - noteRcm - itc + noteItcGst),
   };
 }
 
@@ -1366,6 +1431,8 @@ export function loadBooksData(): BooksData {
     payrollRunRows: getTable<unknown>('payroll_runs'),
     payrollPaymentRows: getTable<unknown>('payroll_payments'),
     manualVouchers: peekTable<ManualVoucherRow>('vouchers'),
+    challanRows: peekTable('tds_challans'),
+    assetRows: peekTable('fixed_assets'),
   };
 }
 

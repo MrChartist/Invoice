@@ -413,7 +413,8 @@ test('R6-B2 sidebar: Manufacturing and Distribution entries; kirana hides featur
   const paths = [...nav.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
   assert.ok(paths.includes('/manufacturing') && paths.includes('/distribution'));
   assert.ok(paths.indexOf('/manufacturing') === paths.indexOf('/inventory') + 1, 'Manufacturing sits after Inventory');
-  assert.ok(paths.indexOf('/distribution') === paths.indexOf('/receivables') + 1, 'Distribution sits after Receivables');
+  // UX-L1: Stock group = Items & stock, Production, Routes & delivery.
+  assert.ok(paths.indexOf('/distribution') === paths.indexOf('/manufacturing') + 1, 'Distribution sits after Manufacturing');
   assert.ok(paths.length <= 26, `sidebar has ${paths.length} entries (Settings is pinned apart)`);
   const kirana = applyBusinessType('kirana');
   assert.ok(countHidden(paths, enabledModules(kirana), impliedPacks(kirana)) > 0);
@@ -422,8 +423,9 @@ test('R6-B2 sidebar: Manufacturing and Distribution entries; kirana hides featur
   // A transporter keeps Distribution (its pack's screen) although the preset has no inventory module.
   const transport = applyBusinessType('transport');
   assert.equal(isPathVisible('/distribution', enabledModules(transport), impliedPacks(transport)), true);
-  // The hint, F1, the route trail and the help-event listener are wired in the shell.
-  assert.match(layout, /\/settings\?tab=features/);
+  // UX-L1 "All tools" (the palette, pages only; it replaced the "N more features" hint), F1, the route trail and the
+  // help-event listener are wired in the shell.
+  assert.match(layout, /openPalette\(true\)/);
   assert.match(layout, /OPEN_HELP_EVENT/);
   assert.match(layout, /pushRoute\(location\)/);
   assert.match(layout, /f1:/);

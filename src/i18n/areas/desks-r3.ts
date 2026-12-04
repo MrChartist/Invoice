@@ -130,7 +130,7 @@ export const dkT = defineArea(
     'ev.verify': 'Working paper: verify with your CA.',
 
     // ── C6 practice desk ────────────────────────────────────────
-    'pr.title': 'Practice desk',
+    'pr.title': 'CA desk',
     'pr.subtitle': 'Every company on this device: returns due, books, checklist and DSC expiry.',
     'pr.board': 'All companies',
     'pr.caNote': 'Due dates as per the standard calendar; check notified extensions: verify with your CA.',
@@ -177,7 +177,7 @@ export const dkT = defineArea(
     'dsc.nUrgent': '{n} DSC(s) expire within {d} days: renew now',
     'dsc.nExpired': '{n} DSC(s) have expired',
     'dsc.nLine': '{holder}: {date}',
-    'dsc.nOpen': 'Open practice desk',
+    'dsc.nOpen': 'Open CA desk',
     'ck.title': 'Monthly checklist',
     'ck.progress': '{done} of {total} done',
     'ck.month': 'Month',
@@ -189,7 +189,7 @@ export const dkT = defineArea(
     'cmd.group': 'Compliance desks',
     'cmd.portal': 'GST portal files (GSTR-1 error report, downloaded GSTR-1)',
     'cmd.eway': 'e-Way desk (validity, expiry, bulk vehicle update)',
-    'cmd.practice': 'Practice desk (all companies, DSC register, checklist)',
+    'cmd.practice': 'CA desk (all companies, DSC register, checklist)',
   } as const,
   {
     close: 'बंद करें',
@@ -313,7 +313,7 @@ export const dkT = defineArea(
     'ev.differs': 'पोर्टल की तारीख़ {typed} अलग है: पोर्टल की तारीख़ मान्य है।',
     'ev.verify': 'वर्किंग पेपर: अपने CA से पुष्टि करें।',
 
-    'pr.title': 'प्रैक्टिस डेस्क',
+    'pr.title': 'CA डेस्क',
     'pr.subtitle': 'इस डिवाइस की हर कंपनी: बकाया रिटर्न, बहियाँ, चेकलिस्ट और DSC समाप्ति।',
     'pr.board': 'सभी कंपनियाँ',
     'pr.caNote': 'नियत तारीख़ें मानक कैलेंडर के अनुसार; अधिसूचित विस्तार जाँचें: अपने CA से पुष्टि करें।',
@@ -360,7 +360,7 @@ export const dkT = defineArea(
     'dsc.nUrgent': '{n} DSC {d} दिनों में समाप्त होंगे: अभी नवीनीकरण करें',
     'dsc.nExpired': '{n} DSC समाप्त हो चुके हैं',
     'dsc.nLine': '{holder}: {date}',
-    'dsc.nOpen': 'प्रैक्टिस डेस्क खोलें',
+    'dsc.nOpen': 'CA डेस्क खोलें',
     'ck.title': 'मासिक चेकलिस्ट',
     'ck.progress': '{total} में से {done} पूरे',
     'ck.month': 'महीना',
@@ -372,6 +372,6 @@ export const dkT = defineArea(
     'cmd.group': 'अनुपालन डेस्क',
     'cmd.portal': 'GST पोर्टल फ़ाइलें (GSTR-1 एरर रिपोर्ट, डाउनलोड किया GSTR-1)',
     'cmd.eway': 'ई-वे डेस्क (वैधता, समाप्ति, वाहन एक साथ बदलें)',
-    'cmd.practice': 'प्रैक्टिस डेस्क (सभी कंपनियाँ, DSC रजिस्टर, चेकलिस्ट)',
+    'cmd.practice': 'CA डेस्क (सभी कंपनियाँ, DSC रजिस्टर, चेकलिस्ट)',
   },
 );

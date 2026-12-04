@@ -22,6 +22,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './TallyImport.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const MAX_FILE_MB = 128;
 const ROWS = 300;
@@ -51,10 +52,12 @@ const STATUS_KEY: Record<PlannedVoucherStatus, 'stOk' | 'stDuplicate' | 'stLocke
 
 export function TallyImport({ open, onClose, notify }: TallyImportProps) {
   useT();
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const { can } = useCan();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [parsed, setParsed] = useState<TallyParsed | null>(null);
+  const [fileName, setFileName] = useState(''); // loop 10: recorded on the `import_runs` row
   const [booksBegin, setBooksBegin] = useState('');
   const [opts, setOpts] = useState({ includeOpenings: true, includeVouchers: true, includeStock: true });
   const [mapTo, setMapTo] = useState<Record<string, string>>({});
@@ -91,6 +94,7 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
       const text = decodeTallyBytes(new Uint8Array(await file.arrayBuffer()));
       const p = parseTallyXml(text, parseWithDom);
       setParsed(p);
+      setFileName(file.name);
       setBooksBegin(storedBooksBegin() || suggestBooksBegin(p, isoDay(new Date())));
     } catch (err) {
       setError(migT('readFailed', { msg: (err as Error).message }));
@@ -104,8 +108,8 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
     setBusy(true);
     setError('');
     try {
-      if (!(await saveSafetySnapshot('import')) && !window.confirm(migT('noUndoCopy'))) return;
-      const res = applyTallyImport(plan);
+      if (!(await saveSafetySnapshot('import')) && !(await ask({ title: `${vtT('importAnyway')}?`, message: vtT('noUndoCopy'), confirmLabel: vtT('importAnyway'), destructive: true }))) return;
+      const res = applyTallyImport(plan, { fileName });
       setResult({ res, check: openingCheck(plan, res.ledgerIds) });
       notify?.(migT('doneTitle'), 'success');
     } catch (err) {
@@ -317,6 +321,7 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
     <Modal open={open} onClose={close} size="xl" title={migT('impTitle')} subtitle={migT('impSubtitle')} footer={footer}>
       {(error || planError) && <p className={styles.errBox} role="alert">{error || planError}</p>}
       {body}
+      {askNode}
     </Modal>
   );
 }

@@ -59,7 +59,7 @@ export const vtT = defineArea(
     modeLabel: 'Entry mode',
     account: 'Account',
     accountHint: 'Cash or bank ledger the money moves through.',
-    particulars: 'Particulars',
+    particulars: 'Details',
     amount: 'Amount',
     singleNotPossible: 'This voucher cannot be shown in single-entry mode (it has more than one cash / bank line on one side).',
     billwise: 'Bill-wise details for: {party}',
@@ -84,10 +84,12 @@ export const vtT = defineArea(
 
     /* Import kinds (P1-21) */
     kStock: 'Stock items',
-    kStockText: 'Inventory items with group, unit, HSN, GST % and opening quantity / rate.',
+    kStockText: 'Stock items with group, unit, HSN, GST % and opening quantity / rate.',
     kVouchers: 'Vouchers (journal / payment / receipt / contra)',
     kVouchersText: 'Manual vouchers, one line per row, grouped by voucher number. Never invoices or bills.',
     undoHint: 'A safety copy is taken before the import: Settings → Data → "Undo last import" puts everything back in one step.',
+    importAnyway: 'Import anyway',
+    noUndoCopy: 'The undo copy could not be stored on this device.',
     undo: 'Undo this import',
     undone: 'The import was undone.',
 
@@ -170,10 +172,12 @@ export const vtT = defineArea(
     refNeedsBill: 'संदर्भ {n}: बिल चुनें।',
 
     kStock: 'स्टॉक आइटम',
-    kStockText: 'समूह, इकाई, HSN, GST % और प्रारंभिक मात्रा / दर के साथ इन्वेंटरी आइटम।',
+    kStockText: 'समूह, इकाई, HSN, GST % और प्रारंभिक मात्रा / दर के साथ स्टॉक आइटम।',
     kVouchers: 'वाउचर (जर्नल / भुगतान / प्राप्ति / कॉन्ट्रा)',
     kVouchersText: 'मैनुअल वाउचर, हर पंक्ति में एक लाइन, वाउचर संख्या से समूहित। कभी इनवॉइस या बिल नहीं।',
     undoHint: 'आयात से पहले सुरक्षा प्रति ली जाती है: सेटिंग्स → डेटा → "अंतिम आयात पूर्ववत करें" एक कदम में सब वापस कर देता है।',
+    importAnyway: 'फिर भी आयात करें',
+    noUndoCopy: 'इस डिवाइस पर वापसी की प्रति नहीं रखी जा सकी।',
     undo: 'यह आयात पूर्ववत करें',
     undone: 'आयात पूर्ववत किया गया।',
 

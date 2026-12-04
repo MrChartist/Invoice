@@ -33,6 +33,17 @@ export function creditsByBill(): Map<string, number> {
 }
 
 /**
+ * P2 sweep: the bulk "Remind" list. Each open bill with what is still due after receipts, TDS and its live credit
+ * notes (`amountDue`), so the list, the stage and the message agree; a bill its notes settle is not chased.
+ */
+export function remindRows(invoices: readonly InvoiceRecord[], credits: ReadonlyMap<string, number> = creditsByBill()): { inv: InvoiceRecord; due: number; credited: number }[] {
+  return invoices
+    .filter((i) => i.status !== 'Draft' && i.status !== 'Cancelled')
+    .map((inv) => ({ inv, credited: credits.get(inv.id) ?? 0, due: amountDue(inv, credits.get(inv.id)) }))
+    .filter((r) => r.due > 0.004);
+}
+
+/**
  * QA5 F2: what a write-off settles — the true amount due (receipts, TDS, linked credit notes and FCNs applied),
  * the same `amountDue` the receivables and the dialog show, never the gross `total − paid`.
  */

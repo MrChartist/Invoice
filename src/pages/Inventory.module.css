@@ -24,20 +24,24 @@
   padding-left: 2.25rem;
 }
 
+/* UXC-D: valuation settings, one quiet row under the tabs (no box of its own). */
 .settingsBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: var(--hairline) solid var(--sep);
-  background: var(--bg-grouped-3);
+  gap: 0.5rem 1.25rem;
+  padding: 0 0.25rem;
   font-size: var(--text-base);
+  color: var(--label-2);
 }
-.settingsBar label.inline {
+.inline {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+}
+.toggleRow {
+  min-height: 2.25rem;
+  font-size: var(--text-base);
 }
 .methodSelect {
   width: auto;
@@ -104,16 +108,10 @@
 }
 
 @media (max-width: 52.0625em) {
-  .toolbar,
-  .settingsBar {
+  .toolbar {
     padding: 0.875rem 1rem;
   }
   .methodSelect {
     width: 100%;
   }
-}
-
-/* Touch targets: segmented controls reach 40px on phones / coarse pointers. */
-@media (pointer: coarse), (max-width: 37.4375em) {
-  .touchSeg > button { min-height: 40px; }
 }

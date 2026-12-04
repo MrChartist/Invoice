@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CalendarClock, Download, Pencil, Printer, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CalendarClock, Download, Search, Wallet } from 'lucide-react';
 import {
   chequeSummary,
   chequesCsv,
@@ -20,6 +20,8 @@ import type { Cheque, ChequeDirection, ChequeStatus } from '../types/cheques';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeaderActions, RowActions } from '../components/ui/HeaderActions';
+import { dlT } from '../components/books/dl-words';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { ChequeFormModal } from '../components/cheques/ChequeFormModal';
@@ -113,30 +115,36 @@ export function Cheques() {
       title={chqT('title')}
       subtitle={chqT('subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} disabled={!all.length} onClick={() => downloadText(`cheque-register-${today}.csv`, chequesCsv(rows), 'text/csv')}>
-            <Download size={16} /> CSV
-          </button>
-          <button type="button" className={controls.btnOutline} onClick={() => setForm({ open: true, direction: 'issued', cheque: null })}>
-            <ArrowUpRight size={16} /> {chqT('issue')}
-          </button>
-          <button type="button" className={controls.btnPrimary} onClick={() => setForm({ open: true, direction: 'received', cheque: null })}>
-            <ArrowDownLeft size={16} /> {chqT('receivedBtn')}
-          </button>
-        </>
+        // UX-C (R1): one primary (Cheque received) + "More actions": issue a cheque, download the register.
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={() => setForm({ open: true, direction: 'received', cheque: null })}>
+              <ArrowDownLeft size={16} /> {chqT('receivedBtn')}
+            </button>
+          }
+          more={[
+            { label: chqT('issue'), icon: <ArrowUpRight size={16} />, onSelect: () => setForm({ open: true, direction: 'issued', cheque: null }) },
+            { label: dlT('csv'), icon: <Download size={16} />, separator: true, disabled: !all.length, onSelect: () => downloadText(`cheque-register-${today}.csv`, chequesCsv(rows), 'text/csv') },
+          ]}
+        />
       }
     >
 
       <div className={surface.statGrid}>
         <StatCard label={chqT('inHand')} icon={Wallet} value={inr(summary.inHand.amount)} hint={chqT('toDeposit', { n: summary.inHand.count })} />
-        <StatCard label={chqT('pdc')} icon={CalendarClock} tone="warning" value={inr(summary.postDatedIn.amount)} hint={chqT('pdcHint', { n: summary.postDatedIn.count })} />
+        <StatCard label={chqT('pdc')} icon={CalendarClock} tone={summary.postDatedIn.amount > 0 ? 'warning' : undefined} value={inr(summary.postDatedIn.amount)} hint={chqT('pdcHint', { n: summary.postDatedIn.count })} />
         <StatCard label={chqT('inClearing')} icon={Banknote} tone="brand" value={inr(summary.inClearing.amount)} hint={chqT('nDeposited', { n: summary.inClearing.count })} />
-        <StatCard label={chqT('issuedOpen')} icon={ArrowUpRight} tone="loss" value={inr(summary.issuedOpen.amount)} hint={summary.issuedOpen.count === 1 ? chqT('nChequesOne') : chqT('nChequesMany', { n: summary.issuedOpen.count })} />
+        <StatCard label={chqT('issuedOpen')} icon={ArrowUpRight} tone={summary.issuedOpen.amount > 0 ? 'loss' : undefined} value={inr(summary.issuedOpen.amount)} hint={summary.issuedOpen.count === 1 ? chqT('nChequesOne') : chqT('nChequesMany', { n: summary.issuedOpen.count })} />
         {summary.bounced.count > 0 && <StatCard label={chqT('bounced')} icon={AlertTriangle} tone="loss" value={inr(summary.bounced.amount)} hint={chqT('followUp', { n: summary.bounced.count })} />}
       </div>
 
       <section className={surface.card}>
-        <div className={styles.filters}>
+        {/* UX-C (R5): search first with the glass, then the direction .seg, then the status select. */}
+        <div className={styles.filters} data-filter-bar>
+          <label className={controls.search + ' ' + styles.search}>
+            <Search size={16} />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={chqT('searchPh')} aria-label={chqT('search')} />
+          </label>
           <div className={controls.segment} role="radiogroup" aria-label={chqT('direction')}>
             {(['all', 'received', 'issued'] as const).map((d) => (
               <button key={d} type="button" role="radio" aria-checked={direction === d} className={direction === d ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setParam('dir', d === 'all' ? '' : d)}>
@@ -144,21 +152,14 @@ export function Cheques() {
               </button>
             ))}
           </div>
-          <label className={controls.field}>
-            <span className={controls.label}>{chqT('show')}</span>
-            <SelectField className={controls.select} value={status} onChange={(e) => setParam('status', e.target.value === 'open' ? '' : e.target.value)}>
-              <option value="open">{chqT('open')}</option>
-              <option value="pdc">{chqT('pdcOnly')}</option>
-              <option value="all">{chqT('allCheques')}</option>
-              {(['received', 'deposited', 'cleared', 'bounced', 'issued', 'presented', 'cancelled'] as ChequeStatus[]).map((s) => (
-                <option key={s} value={s}>{chqT(`st.${s}`)}</option>
-              ))}
-            </SelectField>
-          </label>
-          <label className={`${controls.field} ${styles.search}`}>
-            <span className={controls.label}>{chqT('search')}</span>
-            <input className={controls.input} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={chqT('searchPh')} />
-          </label>
+          <SelectField className={controls.select} aria-label={chqT('show')} value={status} onChange={(e) => setParam('status', e.target.value === 'open' ? '' : e.target.value)}>
+            <option value="open">{chqT('open')}</option>
+            <option value="pdc">{chqT('pdcOnly')}</option>
+            <option value="all">{chqT('allCheques')}</option>
+            {(['received', 'deposited', 'cleared', 'bounced', 'issued', 'presented', 'cancelled'] as ChequeStatus[]).map((s) => (
+              <option key={s} value={s}>{chqT(`st.${s}`)}</option>
+            ))}
+          </SelectField>
         </div>
 
         {rows.length === 0 ? (
@@ -188,49 +189,52 @@ export function Cheques() {
                   const doc = docLabel(c);
                   const bounces = c.direction === 'received' ? bouncedParties.get(c.client_id || c.party_name.toLowerCase()) ?? 0 : 0;
                   const expired = c.status === 'received' && validUntil(c.cheque_date) < today;
+                  // Steps that undo nothing first ("Deposit", "Cleared"); "Bounced" / "Cancel" only in the menu.
+                  const steps = [...nextStatuses(c)].sort((x, y) => Number(x === 'bounced' || x === 'cancelled') - Number(y === 'bounced' || y === 'cancelled'));
+                  const soft = (x?: string) => !!x && x !== 'bounced' && x !== 'cancelled';
+                  const lead = soft(steps[0]) ? steps[0] : undefined;
+                  const locked = !!(c.payment_id || c.purchase_payment_id) && !missing.has(c.id);
                   return (
                     <tr key={c.id}>
-                      <td>
+                      <td data-col="date">
                         {formatDate(c.cheque_date)}
                         {pdc && <span className={`${surface.badge} ${styles.pdc}`} style={{ marginLeft: '0.375rem' }}>PDC</span>}
                         {expired && <span className={`${surface.badge} ${styles.flag}`} style={{ marginLeft: '0.375rem' }}>{chqT('expired')}</span>}
                         <span className={styles.sub}>{chqT('validTill', { dir: c.direction === 'received' ? chqT('received') : chqT('issued'), date: formatDate(validUntil(c.cheque_date)) })}</span>
                       </td>
-                      <td>
+                      <td data-col="id">
                         <span className={surface.mono}>{c.number}</span>
                         <span className={styles.sub}>{c.bank}{c.branch ? `, ${c.branch}` : ''}</span>
                       </td>
-                      <td>
+                      <td data-col="name" title={c.party_name}>
                         {c.party_name}
                         {bounces > 0 && <span className={`${surface.badge} ${styles.flag}`} style={{ marginLeft: '0.375rem' }} title={chqT('partyBounced')}>{chqT('nBounced', { n: bounces })}</span>}
                       </td>
                       <td>{doc ? (doc.to ? <Link to={doc.to}>{doc.text}</Link> : doc.text) : <span className={styles.sub}>-</span>}</td>
-                      <td className={styles.numeric}>{formatMoney(c.amount)}</td>
+                      <td className={styles.numeric} data-col="num">{formatMoney(c.amount)}</td>
                       <td>
                         <span className={`${surface.badge} ${STATUS_TONE[c.status]}`}>{chqT(`st.${c.status}`)}</span>
                         {c.status === 'bounced' && c.bounce_reason && <span className={styles.sub}>{c.bounce_reason}</span>}
                         {c.cleared_on && c.status === 'cleared' && <span className={styles.sub}>{chqT('clearedOn', { date: formatDate(c.cleared_on) })}</span>}
-                        {missing.has(c.id) && <span className={styles.sub} role="note">Linked payment no longer exists (its document was deleted)</span>}
+                        {missing.has(c.id) && <span className={styles.sub} role="note">{chqT('linkGone')}</span>}
                       </td>
                       <td>
-                        <div className={styles.actions}>
-                          {nextStatuses(c).map((to) => (
-                            <button key={to} type="button" className={`${to === 'bounced' || to === 'cancelled' ? controls.btnOutline : controls.btnPrimary} ${controls.btnSm}`} onClick={() => setAction({ cheque: c, to })} aria-label={chqT('actionAria', { action: actionLabel(to), number: c.number })}>
-                              {actionLabel(to)}
-                            </button>
-                          ))}
-                          {c.direction === 'issued' && c.status !== 'cancelled' && (
-                            <button type="button" className={controls.btnIcon} onClick={() => setPrinting(c)} aria-label={chqT('printOf', { number: c.number })} title={chqT('printCheque')}>
-                              <Printer size={15} />
+                        {/* UX-C (R7): the next step visible, the other steps, print, edit and delete in the row menu. */}
+                        <RowActions
+                          label={chqT('actions') + ': ' + c.number}
+                          primary={lead && (
+                            <button type="button" className="btn sm" onClick={() => setAction({ cheque: c, to: lead })} aria-label={chqT('actionAria', { action: actionLabel(lead), number: c.number })}>
+                              {actionLabel(lead)}
                             </button>
                           )}
-                          <button type="button" className={controls.btnIcon} onClick={() => setForm({ open: true, direction: c.direction, cheque: c })} aria-label={chqT('editOf', { number: c.number })} title={chqT('edit')}>
-                            <Pencil size={15} />
-                          </button>
-                          <button type="button" className={controls.btnDanger} disabled={!!(c.payment_id || c.purchase_payment_id) && !missing.has(c.id)} onClick={() => setDeleting(c)} aria-label={chqT('deleteOf', { number: c.number })} title={chqT('delete')}>
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+                          more={[
+                            ...steps.slice(lead ? 1 : 0).map((to) => ({ label: actionLabel(to), onSelect: () => setAction({ cheque: c, to }) })),
+                            c.direction === 'issued' && c.status !== 'cancelled' && { label: chqT('printCheque'), separator: steps.length > (lead ? 1 : 0), onSelect: () => setPrinting(c) },
+                            { label: chqT('edit'), onSelect: () => setForm({ open: true, direction: c.direction, cheque: c }) },
+                            // A cheque with a live payment is removed with that payment, so no Delete here (no dead item).
+                            !locked && { label: chqT('delete'), destructive: true, separator: true, onSelect: () => setDeleting(c) },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

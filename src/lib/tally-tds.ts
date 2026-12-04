@@ -28,7 +28,7 @@ type WithChallans = TallyBooksSource & { tdsChallanPostings?: ChallanPosting[] }
 /** Add the challan postings to an Export Center books source (reads the ledger; lazy-load friendly). */
 export async function withTdsChallans(src: TallyBooksSource): Promise<TallyBooksSource> {
   try {
-    const { loadLedger } = await import('./ledger/index');
+    const { loadLedger } = await import('./ledger/load');
     const postings = loadLedger().vouchers.filter((v) => v.id.startsWith('tdsch:')).map((v) => ({ id: v.id, date: v.date, number: v.number, narration: v.narration, lines: v.lines.map((l) => ({ account: l.account, dr: l.dr, cr: l.cr })) }));
     return Object.assign({}, src, { tdsChallanPostings: postings });
   } catch {

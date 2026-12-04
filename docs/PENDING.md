@@ -1,9 +1,10 @@
 # Pending work — consolidated backlog
 
-Swept 28 Oct 2026 on `claude/elegant-cannon-cwapiv` at `df085ff`, which is `origin/master` (`1fffeba`) plus the Round 19
-PRD. Everything listed here is still open on that commit. Each code item was checked against `src/` (grep for the
-function, screen or field) before it was listed. Items the source documents still call open but the code has closed are
-listed in §6 so nobody picks them up again.
+Re-swept 3 Dec 2026 on `claude/beautiful-keller-ynjsfx` (master `602da61` + the completion loop, [`LOOP.md`](LOOP.md)).
+Rounds 19, 20 and 21 are built and merged, and every §2.1 row is now closed in code (checked by grep, listed in §6).
+Round 22 A + B shipped in 3.3.0 on this branch (QA round 26 audited it); R22-C / D moved to Round 23 by the PRD stop
+rule. What is open in code is Round 23 plus the "skipped" / "partly done" rows of §2.2–§2.5, which are kept for their
+reasons. The 28 Oct sweep (`df085ff`) is the base of §2.2–§5; its figures in those sections are kept as history.
 
 Sources: [`ROADMAP.md`](ROADMAP.md) (rows marked ⏳ / 🟡), [`GAP_ANALYSIS.md`](GAP_ANALYSIS.md) (Partial / Open), the
 "Deviations", "cut", "not built", "not wired", "Known gaps" and "Open items" sections of every `docs/features/*.md`,
@@ -15,18 +16,17 @@ row in `src/lib/**`, `grep -rn "TODO\|FIXME\|XXX" src` (no real ones: the only h
 
 | Category | Open | Who can close it |
 |---|---|---|
-| Round 19 (logistics) — PRD drafted, nothing built | 1 round (4 packages) | Code |
-| Code work (bugs, cut / unwired features, follow-ups, docs) | 52 items in §2 | Code |
-| Waiting on the owner | 8 | Owner |
-| CA review pack (`CA_REVIEW.md`) | 685 items (172 ★), 0 answered; +44 `LG` items when R19 is accepted | CA |
-| Unverified statutory values (`verified: false`) | 144 flagged rows + 18 ITA 2025 section references + 9 pending-change notes | CA (then code appends dated rows) |
-| Rule files with no `verified` flag at all ("verify with your CA" by header) | ≈ 196 dated rows in 8 files | CA |
-| Bundle headroom | first paint **2.2 kB** left; core precache 104.7 kB left | Code (constraint on all of the above) |
+| Round 22 (solar installers, EPC, PM-KUSUM): R22-P, A, B built (3.3.0, QA26); C / D moved to Round 23 (stop rule, room < 15 kB) | Round 23 = R22-C + R22-D | Code, after a core-precache reclaim |
+| §2.1 top rows | 0 (all closed, §6) | — |
+| §2.2–§2.5 rows kept "skipped" / "partly done" | each with its reason in the row | Code after an owner / CA decision |
+| Waiting on the owner | 13 (§3) | Owner |
+| CA review pack (`CA_REVIEW.md`) | 821 items (207 ★), 0 answered | CA |
+| Rows marked `verified: false` in `src/lib/**` | 176 | CA (then code appends dated rows) |
+| Bundle headroom (4 Dec 2026, after the loop's QA batches and UX lanes) | first paint 4.4 kB left; core precache **18.3 kB** left (Round 23 needs a reclaim first); Hindi pack 1.6 kB left; `lazy-leaves-ui` 5.4 kB left | Code (constraint on all of the above) |
 
-**Bundle on `df085ff`** (`npx vite build`, `gen-precache`, `check-bundle-size`): initial JS 182.8 / 185 kB · entry
-88.8 / 100 kB · core precache 3,195.3 / 3,300 kB · Hindi pack 351.6 / 400 kB · regional pack 20.7 / 25 kB · Hindi in
-core 21.6 / 36 kB · `lazy-leaves` 17.4 / 20 kB · 4 initial files (budget 5). Any change that touches first paint needs a
-matching trim. Round 19 alone will take most of the 104.7 kB core headroom if it is the size of R17 / R18.
+**Bundle on `337d3fb`** (`npm run build`, `check:size`): initial JS 179.7 / 185 kB · entry 91.4 / 100 kB · core precache
+3,290.3 / 3,300 kB · Hindi pack 396.1 / 400 kB · regional pack 20.7 / 25 kB · Hindi in core 10.2 / 36 kB ·
+`lazy-leaves` 17.6 / 20 kB · `lazy-leaves-ui` 28.0 / 28 kB · 4 initial files (budget 5). (Base `4a24f8b`: core 3,273.3.)
 
 ## 2. Code work, ranked
 
@@ -37,14 +37,14 @@ figure, blocks a workflow or makes a vertical unusable at scale · **M** missing
 
 | # | Item | Impact | Size | Source | Checked in code |
 |---|---|---|---|---|---|
-| 1 | **Round 19: freight forwarders, customs brokers (CHA), courier franchises, 3PL** — job files (`JOB` series), house-bill margin, CHA disbursements, courier dockets, storage billing; adds `LG` to the three CA-id regexes in `tests/docs-links.test.ts` | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | no `src/lib/logistics` / `lg-*` |
-| 2 | **Society unit import (CSV / XLSX)** — cut 3 at the R18-A cap; units are typed one by one (a 300-unit society cannot onboard). Add an `import_runs` row of kind `society_units` | H | M | [`features/society-r18.md`](features/society-r18.md) R18-A deviations | `UnitsView.tsx` header says cut; no importer |
+| 1 | **Done** (Round 19 built: `src/lib/logistics/`, R19-A … D merged; `LG` in the CA-id regexes). Round 22 solar A + B built (3.3.0, [`features/solar-r22.md`](features/solar-r22.md)); **Round 23**: R22-C done (installation record, handover pack, CMC); **R22-D deferred** to the next round ([`prd/round-22.md`](prd/round-22.md), [`LOOP.md`](LOOP.md) §2) | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | `src/lib/logistics/` |
+| 2 | **Done** — society unit import (CSV / XLSX) (`society/hs-units-import.ts`, from `UnitsView`) | H | M | [`features/society-r18.md`](features/society-r18.md) | `hs-units-import.ts` |
 | 3 | **Done** (`storage.ts` row-level storage: chunks of 16 rows from 128 rows on, lazy atomic migration, head etag across tabs, DB v4; [`ARCHITECTURE.md`](ARCHITECTURE.md) → Row-level storage, `tests/storage-rows.test.ts`) — **Row-level storage of `invoices`** (rest of PERF-3) — every save / `payments.record` re-stringifies the whole table (≈ 0.5 s at 36 MB; 40–80 ms per payment at 5,000 invoices). `saveMany` fixed batches only | H (heavy users) | L | [`ROADMAP.md`](ROADMAP.md) PERF-3, [`prd/qa-round-19.md`](prd/qa-round-19.md) U6, [`prd/round-16.md`](prd/round-16.md) §1.3 | `storage.ts` `setTable` unchanged |
-| 4 | **Society unit delete** (through `setTable` on the watched table → recycle bin) | M | S | `society-r18.md` R18-A | no delete in `UnitsView` / `UnitForm` |
-| 5 | **Society billing bases `per_inlet` / `per_lifted_unit`** (water by inlets, lift charges) — typed per unit today; MH defaults fall back | M | S | `society-r18.md` R18-A cut 2 | only in `types/society-r18.ts` |
-| 6 | **"How your bill is worked out" footnote** on society bills (`hs.explain` declared, never printed) | M | S | `society-r18.md` R18-A cut 1 | no writer / reader of `hs.explain` |
-| 7 | **Manpower compliance proof attachments** — `site_compliance.attachments` is typed; wire the existing `AttachmentsPanel` | M | S | [`features/manpower-r17.md`](features/manpower-r17.md) R17-C | no attachment UI in `components/manpower/` |
-| 8 | **Deleting a travel cancellation's credit note leaves the booking cancelled** (P2, left as found) — refuse the delete, or un-cancel on delete | M | S | [`prd/qa-round-18.md`](prd/qa-round-18.md) §1 coverage | status still stored, no hook |
+| 4 | **Done** — society unit delete (`deleteUnit` in `hs-units-save.ts`, button on `UnitForm`) | M | S | `society-r18.md` R18-A | `UnitForm.tsx` |
+| 5 | **Done** — billing bases `per_inlet` / `per_lifted_unit` (`hs-tariff.ts`, inlets field on `UnitForm`) | M | S | `society-r18.md` R18-A | `hs-tariff.ts` |
+| 6 | **Done** — "How your bill is worked out" footnote (`explainLines` / `societyPaper` in `hs-print.ts`) | M | S | `society-r18.md` R18-A | `hs-print.ts` |
+| 7 | **Done** — manpower compliance proof attachments (`ComplianceView.tsx`, `attachFile` / `releaseAttachments`) | M | S | [`features/manpower-r17.md`](features/manpower-r17.md) R17-C | `ComplianceView.tsx` |
+| 8 | **Done** — a travel cancellation's credit note is guarded on delete (`localDb.ts` reads cancelled `travel_bookings` by `cancel.credit_note_id`) | M | S | [`prd/qa-round-18.md`](prd/qa-round-18.md) §1 | `localDb.ts` |
 | 9 | **Hotel check-out from Reservations / night audit only flips status** — billing happens on the folio; offer "Bill the folio" there | M | S | [`features/hotel-r7.md`](features/hotel-r7.md) R7-B | `FrontDesk.tsx` → `markCheckedOut` only |
 | 10 | **Agri e-Way hint in the editor** (`ewayHint`: exempt-only bill "may not be needed", taxable > ₹50,000 prompt) | M | S | [`features/agri-r12.md`](features/agri-r12.md) AG-C | `ewayHint` has no caller outside `ag-packing.ts` |
 | 11 | **Garments 5C e-Way "dispatch from"** button on the invoice e-Way dialog (`dispatchFrom` exists for the job-work e-Way only) | M | S | [`features/mfg-r13.md`](features/mfg-r13.md) MF-C | used only in `CmtView.tsx` |
@@ -128,6 +128,12 @@ folder sync on Chrome / Edge desktop only; PIN is a lock, not encryption.
 | O6 | Accept the Round 19 PRD so the lead copies LG1–LG44 into `CA_REVIEW.md` §19 (685 → 729) | [`prd/round-19.md`](prd/round-19.md) header |
 | O7 | Decide Round 15 §8 Q4-style trade-offs that need the owner: storage-contract change for row-level `invoices` (item 3) | Touches the storage contract in `AGENTS.md` |
 | O8 | Pending 57th GST Council changes (PF1–PF5, PF7, PF8) and HS2: when a notification is issued, tell the team the number so the dated rule row is appended and `notified` set | `src/lib/pending-changes.ts` (9 rows, all `notified: false`) |
+| O9 | Print the export invoice's shipping bill no. / date and port code (stored, not required by Rule 46) | `trade/exporter.ts` `exportPrintRows`; loop 10 paper lane |
+| O10 | Letterhead artwork band: when artwork is uploaded the header prints only title and number, so the supplier GSTIN depends on the artwork. Print the GSTIN line under it anyway? | `useHeaderBand`; loop 10 paper lane |
+| O11 | GSTR-3B Table 5 NONGST row: add a "non-GST supply" marker on purchase lines (e.g. petrol from the oil company) so the row fills | Needs a new purchase-line field; loop 10 carry lane |
+| O12 | Default terms text says "Payment due within 14 days" while the wizard sets 15 (services) / 30 (wholesale) due days: derive the text from the due days? | Changes what the wizard saves (`tests/onboarding-kinds.test.ts` deep-equal); loop 10 flows lane |
+| O13 | Purchase return of free units only: the line has rate 0 and is filtered out, so free units go back only by a stock adjustment. Allow it? | Loop 10 stock lane |
+| O14 | Marketplace "owed": should credit notes against a settled order reduce what the marketplace owes? Today they are ignored | Raised by the UX-C C / D / E review; changes the settlement figure, so it waits for the owner |
 
 ## 4. Waiting on a CA
 
@@ -436,7 +442,10 @@ Source documents still call these open; the code on `df085ff` has them.
   (Receivables → Interest).
 - `TODO` / `FIXME` / `XXX` in `src/`: none.
 
-### Closed after the sweep (§2.1 items 9–15)
+### Closed after the sweep (§2.1 items 1–15)
+
+- **#1–#8** closed in code by 3 Dec 2026 (see their §2.1 rows): Round 19 built, society import / delete / inlet
+  and lift bases / bill footnote, manpower compliance attachments, travel credit-note guard.
 
 - **#9** hotel check-out from Reservations / night audit bills through the folio (`folioToBill`, "Bill the folio &
   check out"; `tests/hotel-checkout-route.test.ts`).

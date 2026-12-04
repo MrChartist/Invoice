@@ -214,10 +214,11 @@ export function VouchersSheet({ onClose }: { onClose: () => void }) {
           }
         }}
       >
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const combo = comboFor(r, layout);
           return (
-            <button key={r.id} type="button" role="menuitem" className={s.item} onClick={() => pick(r.id)} data-testid={`vs-${r.id}`} aria-keyshortcuts={r.letter}>
+            // UX-C R11 focuses a dialog's title by default; the first item takes focus so the letter keys work at once.
+            <button key={r.id} type="button" role="menuitem" className={s.item} onClick={() => pick(r.id)} data-testid={`vs-${r.id}`} aria-keyshortcuts={r.letter} data-autofocus={i === 0 || undefined}>
               <span className={s.letter}>{r.letter}</span>
               <span className={s.itemText}>
                 {keysT(r.plain)}

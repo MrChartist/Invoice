@@ -113,7 +113,19 @@ export const jobAge = (j: Pick<ServiceJob, 'date'>, today: string): number => Ma
 
 /* ── Storage ── */
 
-export const loadJobs = (): ServiceJob[] => getTable<ServiceJob>(SERVICE_TABLE).filter((r) => r && typeof r.id === 'string').map((j) => ({ ...j, parts: j.parts ?? [], history: j.history ?? [] }));
+/**
+ * Loop 10: billed state follows the bill. A job whose bill was cancelled (or deleted) is unbilled again (edit it, bill it
+ * again or delete it); its warranty part issues stay (`warranty_move_ids`, never issued twice).
+ */
+export const loadJobs = (): ServiceJob[] => {
+  const rows = getTable<ServiceJob>(SERVICE_TABLE).filter((r) => r && typeof r.id === 'string');
+  const live = rows.some((j) => j.invoice_id) ? new Set(getTable<InvoiceRecord>('invoices').filter((i) => i?.id && i.status !== 'Cancelled').map((i) => i.id)) : undefined;
+  return rows.map((j) => {
+    const out = { ...j, parts: j.parts ?? [], history: j.history ?? [] };
+    if (j.invoice_id && !live!.has(j.invoice_id)) { delete out.invoice_id; delete out.invoice_number; delete out.billed_on; }
+    return out;
+  });
+};
 
 const write = (jobs: ServiceJob[]) => setTable(SERVICE_TABLE, jobs);
 const findJob = (jobs: readonly ServiceJob[], id: string): ServiceJob => {
@@ -230,7 +242,8 @@ export function billJob(id: string, date: string): InvoiceRecord | undefined {
   if (j.invoice_id) throw new Error(`${j.number} is already billed (${j.invoice_number}).`);
   if (j.billed_on) throw new Error(`${j.number} was already billed on ${j.billed_on} (nothing chargeable; warranty parts issued).`); // QA10 R9
   const lines = jobLines(j, date);
-  const issued = warrantyMoves(j, date);
+  // Loop 10: billed again after its bill was cancelled, the warranty parts already issued are not issued twice.
+  const issued = j.warranty_move_ids?.length ? [] : warrantyMoves(j, date);
   for (const m of issued) stockDb.addMove(m);
   let saved: InvoiceRecord | undefined;
   if (lines.length) {

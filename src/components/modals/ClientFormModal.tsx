@@ -23,6 +23,7 @@ import { AddressBookEditor } from '../clients/AddressBookEditor';
 import { normalizeAddresses, normalizeContacts } from '../../lib/contacts';
 import { s2T } from '../../i18n/areas/sales-r2';
 import { SelectField } from '../ui/SelectField';
+import { Field } from '../ui/TypedInput';
 
 // R2-A: payment term + reminder mode fields, loaded with their own strings.
 const ReminderModeField = lazy(() => import('../collections/ReminderModeField'));
@@ -139,6 +140,10 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
     }
   };
 
+  // UX-C R9: a field's own problem shows under it; anything else above the form.
+  const errAt = (key: 'cf.errName' | 'cf.errGstin' | 'cf.errEmail' | 'cf.errPan' | 'cf.errTan') => (error && error === salesT(key) ? error : undefined);
+  const inline = !!(errAt('cf.errName') || errAt('cf.errGstin') || errAt('cf.errEmail') || errAt('cf.errPan') || errAt('cf.errTan'));
+
   return (
     <Modal
       open={open}
@@ -158,7 +163,7 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
       }
     >
       <form id="client-form" onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-        {error && (
+        {error && !inline && (
           <p className={controls.error} role="alert" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })}>
             {error}
           </p>
@@ -178,29 +183,24 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
           />
         )}
         <div className={controls.row}>
-          <label className={controls.field}>
-            <span className={controls.label}>{salesT('cf.name')}</span>
-            <input className={controls.input} value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Aarav Mehta" aria-invalid={error === salesT('cf.errName') || undefined} autoFocus />
-          </label>
-          <label className={controls.field}>
-            <span className={controls.label}>{salesT('cf.company')}</span>
+          <Field label={salesT('cf.name')} error={errAt('cf.errName')}>
+            <input className={controls.input} value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Aarav Mehta" autoFocus />
+          </Field>
+          <Field label={salesT('cf.company')} optional>
             <input className={controls.input} value={form.company ?? ''} onChange={(e) => set('company', e.target.value)} placeholder="Mehta Traders Pvt. Ltd." />
-          </label>
+          </Field>
         </div>
         <div className={controls.row}>
-          <label className={controls.field}>
-            <span className={controls.label}>{salesT('cf.email')}</span>
+          <Field label={salesT('cf.email')} optional error={errAt('cf.errEmail')}>
             <input className={controls.input} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="accounts@company.com" />
-          </label>
-          <label className={controls.field}>
-            <span className={controls.label}>{salesT('cf.phone')}</span>
+          </Field>
+          <Field label={salesT('cf.phone')} optional>
             <input className={controls.input} type="tel" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} placeholder="+91 98765 43210" />
-          </label>
+          </Field>
         </div>
-        <label className={controls.field}>
-          <span className={controls.label}>{salesT('cf.address')}</span>
+        <Field label={salesT('cf.address')} optional>
           <textarea className={controls.textarea} rows={2} value={form.address} onChange={(e) => set('address', e.target.value)} placeholder={salesT('cf.addressPh')} />
-        </label>
+        </Field>
         <div className={controls.row3}>
           <label className={controls.field}>
             <span className={controls.label}>{salesT('cf.city')}</span>
@@ -228,6 +228,7 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
           </label>
           <GstinInput id="client-gstin" value={form.gstin ?? ''} onChange={(v) => set('gstin', v)} onStateCode={setStateCode} />
           <span className={controls.hint}>{salesT('cf.gstinHint')}</span>
+          {errAt('cf.errGstin') && <span className={controls.error} role="alert">{error}</span>}
         </div>
         <label className={controls.field}>
           <span className={controls.label}>{salesT('cf.regType')}</span>
@@ -251,6 +252,7 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
             ) : (
               <span className={controls.hint}>{salesT('cf.panHint')}</span>
             )}
+            {errAt('cf.errPan') && <span className={controls.error} role="alert">{error}</span>}
           </label>
           <label className={controls.field}>
             <span className={controls.label}>{salesT('cf.tan')}</span>
@@ -258,6 +260,7 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
               onChange={(e) => set('tan', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="AAAA99999A"
               aria-invalid={(!!form.tan && !isValidTan(form.tan)) || undefined} />
             <span className={controls.hint}>{salesT('cf.tanHint')}</span>
+            {errAt('cf.errTan') && <span className={controls.error} role="alert">{error}</span>}
           </label>
         </div>
         <fieldset className={controls.field} style={{ border: 0, padding: 0, margin: 0 }}>

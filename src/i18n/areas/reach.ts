@@ -61,11 +61,11 @@ export const reachT = defineArea(
     showingAll: 'All features are shown.',
     applyPreset: 'Use the preset for this type',
     saved: 'Shop mode saved',
-    'mod.pos': 'POS counter',
+    'mod.pos': 'Counter (POS)',
     'mod.recurring': 'Recurring invoices',
     'mod.time': 'Time & mileage',
     'mod.purchases': 'Purchases & expenses',
-    'mod.inventory': 'Inventory & manufacturing',
+    'mod.inventory': 'Items & stock, production',
     'mod.accounts': 'Books & Gateway',
     'mod.banking': 'Bank reconcile & cheques',
     'mod.tds': 'TDS & TCS',
@@ -74,7 +74,7 @@ export const reachT = defineArea(
     'mod.gst': 'GST reports & exports',
     'mod.loans': 'Loans & EMIs',
     'mod.design': 'Design studio',
-    coreNote: 'Invoices, clients, receivables, the Dashboard and Settings are always shown.',
+    coreNote: 'Invoices, customers, receivables, the Dashboard and Settings are always shown.',
     // Message language (Client form)
     msgLang: 'Message language',
     msgLangDefault: 'Same as the app',
@@ -107,7 +107,7 @@ export const reachT = defineArea(
     'qa.row': 'Quick actions',
     'qa.sale': 'Sale invoice',
     'qa.pos': 'POS bill',
-    'qa.payment': '₹ Payment in',
+    'qa.payment': 'Payment in',
     'qa.expense': 'Expense',
     'qa.bill': 'Purchase bill',
     'qa.quote': 'Quotation',
@@ -116,14 +116,14 @@ export const reachT = defineArea(
     'ck.head': 'Get set up',
     'ck.doneOf': '{done} of {total} done',
     'ck.profile': 'Add your business & payment details',
-    'ck.client': 'Add your first client',
+    'ck.client': 'Add your first customer',
     'ck.item': 'Add your first item',
     'ck.invoice': 'Create your first invoice',
     'ck.whatsapp': 'Send an invoice on WhatsApp',
     'ck.payment': 'Record a payment',
     'ck.backup': 'Take a backup',
     'ck.opening': 'Enter opening balances',
-    'ck.import': 'Import your clients, items or openings',
+    'ck.import': 'Import your customers, items or openings',
     'ck.posbill': 'Make your first POS bill',
     'ck.gstPeriod': 'Download or mark your first GST return',
     'ck.pack.transport': 'Make your first LR (consignment note)',
@@ -251,7 +251,7 @@ export const reachT = defineArea(
     'pack.practice': 'Professional practice',
     'packDesc.practice': 'Matters, engagements and letters, conflict checks, pre-bill with write-downs, WIP, realisation and utilisation.',
     'pack.cafirm': 'CA / CS / CMA firm',
-    'packDesc.cafirm': 'Compliance billing from the practice desk and the UDIN register.',
+    'packDesc.cafirm': 'Compliance billing from the CA desk and the UDIN register.',
     'pack.legal': 'Advocates / law firm',
     'packDesc.legal': 'Legal-services RCM or exemption, fee memos and the client-money ledger.',
     'pack.design': 'Architects / interior designers',
@@ -264,13 +264,14 @@ export const reachT = defineArea(
     'packDesc.partners': 'Capital and current accounts, remuneration within Sec 40(b), 194T, presumptive paper.',
     // R15 (R15-B1): travel packs
     'pack.travel': 'Travel & tours', 'packDesc.travel': 'Trip files, bookings, costing and margin, 5 % / 18 % / agent regimes.',
-    'pack.events': 'Events', 'packDesc.events': 'Event files with vendors and budgets on the Trips desk.',
+    'pack.events': 'Events', 'packDesc.events': 'Event files with suppliers and budgets on the Trips desk.',
     // R17 (R17-A1): manpower packs
     'pack.manpower': 'Manpower supply', 'packDesc.manpower': 'Sites, posts and rates; reverse charge / exempt / 18 % per bill.',
     'pack.security': 'Security agency', 'packDesc.security': 'PSARA licences and guard licences on the Deploy desk.',
     'pack.society': 'Housing society', 'packDesc.society': 'The Society desk on Recurring.', // R18-A1
     'pack.logistics': 'Freight forwarding', 'packDesc.logistics': 'Shipments desk.', 'pack.customs': 'Customs broker (CHA)', 'packDesc.customs': 'Duty deposits per job.', 'pack.courier': 'Courier franchise', 'packDesc.courier': 'Courier manifests.', 'pack.warehouse': 'Warehouse / 3PL', 'packDesc.warehouse': 'Storage billing.', // R19-A1
-    'pack.fuel': 'Petrol pump / CNG', 'packDesc.fuel': 'Fuel desk on Inventory.', 'pack.lpg': 'LPG distributor', 'packDesc.lpg': 'LPG view of the fuel desk.', // R21-A1
+    'pack.fuel': 'Petrol pump / CNG', 'packDesc.fuel': 'Fuel desk on Items & stock.', 'pack.lpg': 'LPG distributor', 'packDesc.lpg': 'LPG view of the fuel desk.', // R21-A1
+    'pack.solar': 'Solar installer / EPC', 'packDesc.solar': 'Solar desk on Time.', 'pack.kusum': 'PM-KUSUM solar pumps', 'packDesc.kusum': 'KUSUM view of the solar desk.', // R22-A1
     'ck.workCentres': 'Add your work centres (machines and their hour rates)',
     'ck.udyam': 'Add your Udyam number (printed on invoices)',
     'ck.firstDrawing': 'Add your first drawing',
@@ -281,16 +282,16 @@ export const reachT = defineArea(
     'ck.fssai': 'Add your FSSAI number (printed on invoices)',
     'ck.shelfLife': 'Set shelf-life days on your products',
     'ck.firstMatter': 'Open your first matter', 'ck.staffCapacity': 'Add your timekeepers (capacity and rates)', 'ck.enrolment': 'Add your enrolment no. and Bar Council', 'ck.conflictCheck': 'Run your first conflict check', // R14 (PS-A1)
-    'ck.feeSchedule': 'Set your fee schedule', 'ck.linkCompanies': 'Link your clients\' companies on this device', 'ck.partners': 'Add your partners and the deed terms', // R14 (PS-D)
+    'ck.feeSchedule': 'Set your fee schedule', 'ck.linkCompanies': "Link your customers' companies on this device", 'ck.partners': 'Add your partners and the deed terms', // R14 (PS-D)
     'ck.clientMoneyBank': 'Mark your client-money bank account', 'ck.stageTemplate': 'Set the stage fees of your first project', // R14 (PS-B)
     'ck.lut': 'Record your LUT for exports', 'ck.edf': 'Prepare your first EDF', // R14 (PS-C)
     'ck.firstTrip': 'Open your first trip', 'ck.firstSupplier': 'Add your first supplier booking', 'ck.regime': 'Choose your GST regime', 'ck.firstStatement': 'Import your first supplier statement', 'ck.firstEvent': 'Open your first event', // R15-B1
-    'ck.firstSite': 'Add your first site with its posts', 'ck.firstBill': 'Make your first manpower bill', 'ck.firstMuster': 'Fill your first duty register (muster)', 'ck.siteProof': 'Record a site\'s PF / ESI proof for its client', 'ck.licence': 'Add your PSARA / contract-labour licence and its renewal date', // R17-A1; R17-B; R17-C
+    'ck.firstSite': 'Add your first site with its posts', 'ck.firstBill': 'Make your first manpower bill', 'ck.firstMuster': 'Fill your first duty register (muster)', 'ck.siteProof': "Record a site's PF / ESI proof for its customer", 'ck.licence': 'Add your PSARA / contract-labour licence and its renewal date', // R17-A1; R17-B; R17-C
     'ck.societyUnits': 'Add your flats and members', 'ck.societyTariff': 'Set your maintenance tariff', // R18-A1
     'ck.societyRun': 'Run your first maintenance bills', // R18-B
     'ck.societyFunds': 'Map the sinking and repair funds', // R18-D
     'ck.societyAudit': 'Note this year\'s audit', // R18-D
-    'ck.lgHeads': 'Set your freight charge heads', 'ck.lgJob': 'Open your first job file', 'ck.lgBill': 'Bill your first job', 'ck.lgDeposit': 'Record a client\'s duty deposit', // R19-A1, R19-C
+    'ck.lgHeads': 'Set your freight charge heads', 'ck.lgJob': 'Open your first job file', 'ck.lgBill': 'Bill your first job', 'ck.lgDeposit': "Record a customer's duty deposit", // R19-A1, R19-C
     'ck.lgManifest': 'Import your first courier dockets', // R19-D
   } as const,
   {
@@ -350,7 +351,7 @@ export const reachT = defineArea(
     showingAll: 'सभी फ़ीचर दिख रहे हैं।',
     applyPreset: 'इस प्रकार का प्रीसेट लगाएँ',
     saved: 'शॉप मोड सेव हुआ',
-    'mod.pos': 'POS काउंटर',
+    'mod.pos': 'काउंटर (POS)',
     'mod.recurring': 'आवर्ती इनवॉइस',
     'mod.time': 'समय और माइलेज',
     'mod.purchases': 'खरीद और खर्च',
@@ -391,7 +392,7 @@ export const reachT = defineArea(
     'qa.row': 'झटपट काम',
     'qa.sale': 'बिक्री इनवॉइस',
     'qa.pos': 'POS बिल',
-    'qa.payment': '₹ भुगतान आया',
+    'qa.payment': 'भुगतान आया',
     'qa.expense': 'खर्च',
     'qa.bill': 'खरीद बिल',
     'qa.quote': 'कोटेशन',
@@ -531,7 +532,7 @@ export const reachT = defineArea(
     'pack.practice': 'पेशेवर प्रैक्टिस',
     'packDesc.practice': 'मामले, नियुक्ति और नियुक्ति पत्र, हितों का टकराव जाँच, कटौती के साथ प्री-बिल, अबिल्ड कार्य, वसूली दर और उपयोग दर।',
     'pack.cafirm': 'CA / CS / CMA फ़र्म',
-    'packDesc.cafirm': 'प्रैक्टिस डेस्क से अनुपालन बिलिंग और यूडीआईएन रजिस्टर।',
+    'packDesc.cafirm': 'CA डेस्क से अनुपालन बिलिंग और यूडीआईएन रजिस्टर।',
     'pack.legal': 'वकील / लॉ फ़र्म',
     'packDesc.legal': 'कानूनी सेवाओं पर RCM या छूट, फ़ीस मेमो और क्लाइंट का पैसा खाता।',
     'pack.design': 'आर्किटेक्ट / इंटीरियर डिज़ाइनर',
@@ -543,12 +544,13 @@ export const reachT = defineArea(
     'pack.partners': 'साझेदार (फ़र्म / LLP)',
     'packDesc.partners': 'पूंजी खाता और चालू खाता, धारा 40(b) में पारिश्रमिक, 194T, अनुमानित आय।',
     'pack.travel': 'यात्रा और टूर', 'packDesc.travel': 'यात्रा फ़ाइल, बुकिंग, लागत और मार्जिन, 5 % / 18 % / एजेंट व्यवस्था।',
-    'pack.events': 'इवेंट', 'packDesc.events': 'ट्रिप डेस्क पर वेंडर और बजट के साथ इवेंट फ़ाइल।',
+    'pack.events': 'इवेंट', 'packDesc.events': 'ट्रिप डेस्क पर सप्लायर और बजट के साथ इवेंट फ़ाइल।',
     'pack.manpower': 'मानव-शक्ति आपूर्ति', 'packDesc.manpower': 'साइट, पोस्ट और दरें; हर बिल पर रिवर्स चार्ज / छूट / 18 %।',
     'pack.security': 'सुरक्षा एजेंसी', 'packDesc.security': 'तैनाती डेस्क पर PSARA लाइसेंस और गार्ड लाइसेंस।',
     'pack.society': 'आवास सोसाइटी', 'packDesc.society': 'आवर्ती पर सोसाइटी डेस्क।',
     'pack.logistics': 'फ्रेट फ़ॉरवर्डिंग', 'packDesc.logistics': 'शिपमेंट डेस्क।', 'pack.customs': 'कस्टम ब्रोकर (CHA)', 'packDesc.customs': 'हर जॉब पर ड्यूटी जमा।', 'pack.courier': 'कूरियर फ़्रैंचाइज़ी', 'packDesc.courier': 'कूरियर मैनिफ़ेस्ट।', 'pack.warehouse': 'वेयरहाउस / 3PL', 'packDesc.warehouse': 'भंडारण बिलिंग।',
-    'pack.fuel': 'पेट्रोल पंप / CNG', 'packDesc.fuel': 'इन्वेंटरी पर ईंधन डेस्क।', 'pack.lpg': 'LPG वितरक', 'packDesc.lpg': 'ईंधन डेस्क का LPG दृश्य।',
+    'pack.fuel': 'पेट्रोल पंप / CNG', 'packDesc.fuel': 'माल / स्टॉक पर ईंधन डेस्क।', 'pack.lpg': 'LPG वितरक', 'packDesc.lpg': 'ईंधन डेस्क का LPG दृश्य।',
+    'pack.solar': 'सोलर इंस्टॉलर / EPC', 'packDesc.solar': 'टाइम पर सोलर डेस्क।', 'pack.kusum': 'PM-KUSUM सोलर पंप', 'packDesc.kusum': 'सोलर डेस्क का KUSUM दृश्य।',
     'ck.workCentres': 'अपने कार्य केंद्र जोड़ें (मशीनें और उनकी घंटे की दर)',
     'ck.udyam': 'अपना उद्यम पंजीकरण नंबर जोड़ें (इनवॉइस पर छपता है)',
     'ck.firstDrawing': 'पहली ड्रॉइंग जोड़ें',
@@ -559,7 +561,7 @@ export const reachT = defineArea(
     'ck.fssai': 'अपना FSSAI नंबर जोड़ें (इनवॉइस पर छपता है)',
     'ck.shelfLife': 'उत्पादों पर शेल्फ़ लाइफ़ दिन दर्ज करें',
     'ck.firstMatter': 'पहला मामला खोलें', 'ck.staffCapacity': 'टाइमकीपर जोड़ें (क्षमता और दरें)', 'ck.enrolment': 'नामांकन नंबर और बार काउंसिल जोड़ें', 'ck.conflictCheck': 'पहली हितों का टकराव जाँच करें',
-    'ck.feeSchedule': 'अपनी फ़ीस सूची बनाएँ', 'ck.linkCompanies': 'इस डिवाइस पर क्लाइंट की कंपनियाँ जोड़ें', 'ck.partners': 'साझेदार और साझेदारी विलेख की शर्तें जोड़ें',
+    'ck.feeSchedule': 'अपनी फ़ीस सूची बनाएँ', 'ck.linkCompanies': 'इस डिवाइस पर ग्राहक की कंपनियाँ जोड़ें', 'ck.partners': 'साझेदार और साझेदारी विलेख की शर्तें जोड़ें',
     'ck.clientMoneyBank': 'क्लाइंट-पैसे का बैंक खाता चिह्नित करें', 'ck.stageTemplate': 'पहली परियोजना के चरण शुल्क तय करें',
     'ck.lut': 'निर्यात के लिए LUT दर्ज करें', 'ck.edf': 'पहला EDF तैयार करें',
     'ck.firstTrip': 'पहली यात्रा फ़ाइल खोलें', 'ck.firstSupplier': 'पहली आपूर्तिकर्ता बुकिंग जोड़ें', 'ck.regime': 'अपनी GST व्यवस्था चुनें', 'ck.firstStatement': 'पहला आपूर्तिकर्ता विवरण इम्पोर्ट करें', 'ck.firstEvent': 'पहला इवेंट खोलें',

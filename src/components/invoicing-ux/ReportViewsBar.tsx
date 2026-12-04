@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { History, Download, Package, Trash2 } from 'lucide-react';
 import { deleteView, loadPackSchedule, loadViews, previousMonth, savePackSchedule, saveView, type PackSchedule, type SavedView } from '../../lib/report-views';
-import type { Period, PeriodPreset } from '../../lib/books';
+import { periodForPreset, type Period, type PeriodPreset } from '../../lib/books';
 import type { ReportPrefs } from '../../lib/report-prefs';
 import { localDayOf } from '../../lib/dates';
 import { downloadBlob } from '../../lib/download';
-import { cn } from '../../lib/utils';
+import { cn, formatDate } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { uxT } from '../../i18n/areas/invoicing-ux';
 import controls from '../../styles/controls.module.css';
-import surface from '../../styles/surface.module.css';
 import ux from './ux.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const isFolderBackupSupported = () => typeof window !== 'undefined' && typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
 
@@ -29,7 +30,16 @@ export interface ViewState {
  * (one ZIP of P&L, balance sheet, ageing and GSTR-1 / 3B papers; optional monthly schedule that the
  * bell offers — and writes to the backup folder — on the first open after the chosen day).
  */
-export function ReportViewsBar({ current, onApply, initialViewId, openPacks, initialMonth }: { current: ViewState; onApply: (v: SavedView) => void; initialViewId?: string | null; openPacks?: boolean; initialMonth?: string | null }) {
+export function ReportViewsBar({ current, onApply, initialViewId, openPacks, initialMonth, open, onClose }: {
+  current: ViewState;
+  onApply: (v: SavedView) => void;
+  initialViewId?: string | null;
+  openPacks?: boolean;
+  initialMonth?: string | null;
+  /** UX-C: the views live in a dialog opened from "More actions → Saved views"; nothing sits on the page at rest. */
+  open: boolean;
+  onClose: () => void;
+}) {
   useT();
   const [views, setViews] = useState<SavedView[]>(() => loadViews());
   const [name, setName] = useState('');
@@ -56,6 +66,13 @@ export function ReportViewsBar({ current, onApply, initialViewId, openPacks, ini
     } catch (err) {
       setMsg((err as Error).message);
     }
+  };
+  // UX-C R8: deleting a saved view asks first (the in-app confirm, the act named on the button).
+  const { ask, askNode } = useAsk();
+  const remove = async (v: SavedView) => {
+    const act = uxT('rvDelete', { name: v.name });
+    const p = v.period ?? periodForPreset(v.preset);
+    if (await ask({ title: `${act}?`, message: `${formatDate(p.start)} – ${formatDate(p.end)}`, confirmLabel: act, destructive: true })) setViews(deleteView(v.id));
   };
   const download = async (kind: 'zip' | 'pdf' = 'zip') => {
     setBusy(true);
@@ -85,15 +102,13 @@ export function ReportViewsBar({ current, onApply, initialViewId, openPacks, ini
   };
 
   return (
-    <section className={surface.card} aria-label={uxT('rvTitle')} data-report-views>
+    <Modal open={open} onClose={onClose} title={<><History size={16} aria-hidden="true" /> {uxT('rvTitle')}</>} size="md" dialogProps={{ 'data-report-views': true }}>
       <div className={ux.box}>
         <div className={ux.row}>
-          <History size={16} aria-hidden="true" />
-          <strong>{uxT('rvTitle')}</strong>
           {mine.map((v) => (
             <span key={v.id} className={ux.chip}>
-              <button type="button" className={ux.linkBtn} onClick={() => onApply(v)} title={v.preset === 'custom' && v.period ? `${v.period.start} – ${v.period.end}` : v.preset}>{v.name}</button>
-              <button type="button" className={controls.btnIcon} aria-label={uxT('rvDelete', { name: v.name })} onClick={() => setViews(deleteView(v.id))}><Trash2 size={12} /></button>
+              <button type="button" className={ux.linkBtn} onClick={() => { onApply(v); onClose(); }} title={v.preset === 'custom' && v.period ? `${v.period.start} – ${v.period.end}` : v.preset}>{v.name}</button>
+              <button type="button" className={cn(controls.btnIcon, controls.btnSm)} aria-label={uxT('rvDelete', { name: v.name })} onClick={() => void remove(v)} data-view-delete><Trash2 size={14} /></button>
             </span>
           ))}
           <input className={cn(controls.input, ux.narrow)} value={name} onChange={(e) => setName(e.target.value)} placeholder={uxT('rvName')} aria-label={uxT('rvName')} onKeyDown={(e) => e.key === 'Enter' && name.trim() && save()} />
@@ -129,7 +144,8 @@ export function ReportViewsBar({ current, onApply, initialViewId, openPacks, ini
         )}
         {msg && <p className={ux.muted} role="status">{msg}</p>}
       </div>
-    </section>
+      {askNode}
+    </Modal>
   );
 }
 

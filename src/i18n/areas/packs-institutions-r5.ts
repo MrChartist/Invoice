@@ -9,7 +9,7 @@ export const iT = defineArea(
   {
     packOff: 'This industry pack is off (Settings → Defaults → Industry packs).',
     verify: 'Working paper: verify with your CA.',
-    save: 'Save', saved: 'Saved', edit: 'Edit', remove: 'Remove', cancel: 'Cancel', confirm: 'Confirm', open: 'Open', csv: 'CSV', print: 'Print', copy: 'Copy reminders', undo: 'Undo', post: 'Post',
+    save: 'Save', saved: 'Saved', edit: 'Edit', remove: 'Remove', cancel: 'Cancel', confirm: 'Confirm', open: 'Open', csv: 'Download CSV', print: 'Print', copy: 'Copy reminders', undo: 'Undo', post: 'Post',
     name: 'Name', amount: 'Amount', date: 'Date', from: 'From', to: 'To', value: 'Value', reason: 'Reason', kind: 'Kind', total: 'Total', number: 'No.', address: 'Address', state: 'State',
     phone: 'Phone', purpose: 'Purpose', ref: 'Reference', description: 'Description', status: 'Status', days: 'days', due: 'Due', month: 'Month', all: 'All', nDone: '{n} done',
     'err.input': 'Check the values entered.', 'err.name': 'Give a name.',     'err.shares': 'Shares must add up to 100.', 'err.inUse': 'In use; cannot delete.', 'err.plan': 'Choose the plan and start date.',     'err.nothing': 'Nothing to do.', 'err.posted': 'Already posted.', 'err.amount': 'Enter an amount and date.',
@@ -71,7 +71,7 @@ export const iT = defineArea(
   {
     packOff: 'यह इंडस्ट्री पैक बंद है (Settings → Defaults → Industry packs)।',
     verify: 'कार्य-पत्र: verify with your CA.',
-    save: 'सहेजें', saved: 'सहेजा गया', edit: 'बदलें', remove: 'हटाएँ', cancel: 'रद्द करें', confirm: 'पुष्टि', open: 'खोलें', csv: 'CSV', print: 'प्रिंट', copy: 'रिमाइंडर कॉपी', undo: 'पूर्ववत', post: 'पोस्ट करें',
+    save: 'सहेजें', saved: 'सहेजा गया', edit: 'बदलें', remove: 'हटाएँ', cancel: 'रद्द करें', confirm: 'पुष्टि', open: 'खोलें', csv: 'CSV डाउनलोड', print: 'प्रिंट', copy: 'रिमाइंडर कॉपी', undo: 'पूर्ववत', post: 'पोस्ट करें',
     name: 'नाम', amount: 'राशि', date: 'तारीख', from: 'से', to: 'को', value: 'मान', reason: 'कारण', kind: 'प्रकार', total: 'कुल', number: 'नं.', address: 'पता', state: 'राज्य',
     phone: 'फ़ोन', purpose: 'उद्देश्य', ref: 'संदर्भ', description: 'विवरण', status: 'स्थिति', days: 'दिन', due: 'बकाया', month: 'महीना', all: 'सभी', nDone: '{n} पूरे',
     'err.input': 'भरे गए मान जाँचें।', 'err.name': 'नाम दें।',     'err.shares': 'हिस्से कुल 100 हों।', 'err.inUse': 'उपयोग में; हटा नहीं सकते।', 'err.plan': 'प्लान और तारीख चुनें।',     'err.nothing': 'कुछ करना नहीं।', 'err.posted': 'पहले पोस्ट हो चुका।', 'err.amount': 'राशि और तारीख दें।',

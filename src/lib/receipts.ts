@@ -17,18 +17,20 @@ import { round2 } from './invoice-calc';
 import { receivableTotal } from './rcm';
 import { escHtml as esc } from './html-esc';
 import { PRINT_FONT, PRINT_FONT_FACE } from './print-fonts';
+import { peekTable } from './storage';
 
 export function receiptNumber(
   payment: Pick<Payment, 'id' | 'date'> & Partial<Pick<Payment, 'receipt_number'>>,
-  all: readonly (Pick<Payment, 'id' | 'date' | 'advance_id'> & Partial<Pick<Payment, 'receipt_number'>>)[],
+  all: readonly (Pick<Payment, 'id' | 'date' | 'advance_id'> & Partial<Pick<Payment, 'receipt_number' | 'write_off'>>)[],
 ): string {
   const stamped = payment.receipt_number || all.find((p) => p.id === payment.id)?.receipt_number;
   if (stamped) return stamped;
   const fy = getIndianFY(payment.date);
   // An advance adjusted against an invoice (5.3) is not new money: it already has its own
-  // receipt voucher (ADV/…), so it takes no RCPT number. Stamped rows are numbered already.
+  // receipt voucher (ADV/…), so it takes no RCPT number; nor does a bad-debt write-off (no money).
+  // Stamped rows are numbered already.
   const sameYear = all
-    .filter((p) => !p.advance_id && !p.receipt_number && getIndianFY(p.date).label === fy.label)
+    .filter((p) => !p.advance_id && !p.write_off && !p.receipt_number && getIndianFY(p.date).label === fy.label)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
   const seq = Math.max(1, sameYear.findIndex((p) => p.id === payment.id) + 1);
   return `RCPT/FY${fy.label}/${String(seq).padStart(4, '0')}`;
@@ -58,7 +60,26 @@ export interface ReceiptData {
   notes?: string[];
 }
 
-export function buildReceipt(invoice: InvoiceRecord, payment: Payment, allPayments: readonly Payment[]): ReceiptData {
+/** A credit note settling part of the bill (its issue date and receivable amount). */
+export interface ReceiptCredit { date: string; amount: number }
+
+/** Live credit notes linked to `invoiceId` (`doc_links`, relation `credit_note`), read from storage. */
+export function receiptCreditsFor(invoiceId: string): ReceiptCredit[] {
+  const ids = new Set(peekTable<{ from_id?: string; to_id?: string; relation?: string }>('doc_links')
+    .filter((l) => l.relation === 'credit_note' && l.from_id === invoiceId).map((l) => String(l.to_id)));
+  if (!ids.size) return [];
+  return peekTable<InvoiceRecord>('invoices')
+    .filter((n) => ids.has(n.id) && n.doc_type === 'CREDIT_NOTE' && n.status !== 'Draft' && n.status !== 'Cancelled')
+    .map((n) => ({ date: String(n.issue_date ?? '').slice(0, 10), amount: receivableTotal(n) || 0 }));
+}
+
+/**
+ * `credits`: live credit notes linked to the bill (default: read from storage); those dated on or before the
+ * payment lower the "Balance after this payment", as they lower what the customer owes.
+ */
+export function buildReceipt(invoice: InvoiceRecord, payment: Payment, allPayments: readonly Payment[], credits: readonly ReceiptCredit[] = receiptCreditsFor(invoice.id)): ReceiptData {
+  const payDay = String(payment.date ?? '').slice(0, 10);
+  const credited = credits.reduce((s, c) => (c.date && c.date <= payDay ? s + (Number(c.amount) || 0) : s), 0);
   const mine = allPayments
     .filter((p) => p.invoice_id === invoice.id)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
@@ -82,7 +103,7 @@ export function buildReceipt(invoice: InvoiceRecord, payment: Payment, allPaymen
     against: invoice.invoice_number,
     // Reverse charge: the recipient's GST is never part of what the receipt settles (src/lib/rcm.ts).
     invoiceTotal: receivableTotal(invoice) || 0,
-    balanceAfter: Math.max(round2((receivableTotal(invoice) || 0) - tds - paidSoFar), 0),
+    balanceAfter: Math.max(round2((receivableTotal(invoice) || 0) - tds - paidSoFar - credited), 0),
     ...forLineOf(invoice),
   };
 }

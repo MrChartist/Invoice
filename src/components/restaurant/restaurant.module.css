@@ -10,6 +10,9 @@
   .layout { grid-template-columns: minmax(0, 1fr) minmax(23.75rem, 28.75rem); align-items: start; }
 }
 
+/* P2 sweep: on a phone the header's three actions wrap instead of scrolling sideways (page.module.css scrolls them). */
+.page [data-page-head] > :last-child { flex-wrap: wrap; overflow-x: visible; }
+
 .tabs { composes: seg from global; margin-bottom: var(--sp-3); }
 .tab { composes: seg-item from global; }
 .tabOn { composes: seg-item on from global; }

@@ -96,6 +96,9 @@ export const TABLE_MEANING: Readonly<Record<string, string>> = {
   stock_groups: 'Stock groups.',
   stock_categories: 'Stock categories.',
   units: 'Units of measure.',
+  book_opening: 'Cash / bank opening balances of the books (one row per account).',
+  bank_statements: 'Imported bank statements for reconciliation (statement lines and their matches inside).',
+  tds_certificates: 'TDS certificates (Form 16A) received from customers, one row per deductor and quarter.',
   voucher_types: 'User voucher types (P1-13): base type, numbering prefix / suffix / restart, print title and defaults.',
   fx_bank_moves: 'Foreign-currency bank entries.',
   epay_batches: 'e-Payment batches.',
@@ -167,7 +170,7 @@ export const TABLE_MEANING: Readonly<Record<string, string>> = {
   trips: 'Trip sheets.',
   ra_measurements: 'RA bill measurements per BOQ line.',
   boq_coefficients: 'Material per BOQ unit (theoretical consumption).',
-  import_runs: 'One row per import of suppliers, ledgers or opening balances (R6-C3), stock items and vouchers (7Q); kinds include supplier statements (R15) and site musters (`muster`, R17) and society units (`society_units`, R18).',
+  import_runs: 'One row per import of suppliers, ledgers or opening balances (R6-C3), stock items and vouchers (7Q); kinds include supplier statements (R15), site musters (`muster`, R17), society units (`society_units`, R18) and Tally XML imports (`tally`).',
   // R7: hotel pack
   hotel_room_types: 'Hotel room types.', hotel_rooms: 'Hotel rooms with housekeeping status.', hotel_rate_plans: 'Hotel rate plans.',
   hotel_reservations: 'Hotel reservations (RES/FY…) with room lines and nightly price snapshots.', hotel_folios: 'Hotel folios (running accounts; not tax documents).',
@@ -306,6 +309,10 @@ export const TABLE_MEANING: Readonly<Record<string, string>> = {
   fuel_shifts: 'Pump shifts: date, shift, attendants, meter readings, testing, collections (R21).',
   fuel_tank_logs: 'Tank logs: dips, water dips, density, tank-lorry receipts (R21).',
   fuel_slips: 'Credit slips: slip no., customer, vehicle, product, litres, amount (R21).',
+  // R22
+  solar_settings: 'Solar settings: SAC / HSN, price basis, milestones, CMC terms (R22).',
+  solar_jobs: 'Solar jobs: customer, site, DISCOM and consumer no., scheme, kWp, grid, stage dates, subsidy (CFA) expected and credited, loan (R22).',
+  solar_work_orders: 'PM-KUSUM work orders: agency, pumps, shares, deductions (R22).',
   society_runs: 'Society billing runs: period, bill / due date, batch, units, counts by document type, totals by charge head, special levy, undone (R18).',
   travel_bookings: 'Travel bookings: trip / event file (cost centre), component, supplier, PNR / ref., dates, cost (currency, rate), sell, pure agent, status, supplier bill, invoice line once billed (R15).',
   // R15-C

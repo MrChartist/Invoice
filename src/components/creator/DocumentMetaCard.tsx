@@ -32,6 +32,8 @@ const VoucherTypeSelect = lazy(() => import('../voucher-types/VoucherTypeSelect'
 const TermsPicker = lazy(() => import('../collections/TermsPicker'));
 // R11 (CN-A3): Contract & RA bill panel — only with the works pack on or a document carrying the construction snapshot.
 const ContractPanel = lazy(() => import('./ContractPanel'));
+// R22-A4: Solar contract (70:30 split) — only with the solar pack on or a document carrying `so`.
+const SolarContractPanel = lazy(() => import('../solar/SolarContractPanel'));
 
 const DOC_TYPES = Object.keys(DOCUMENT_LABELS) as DocumentType[];
 
@@ -41,7 +43,7 @@ interface Props {
   saveTick: number;
 }
 
-/** "1 · Document": type, number (with the GST Rule 46 uniqueness/gap check), dates, currency, status. */
+/** "Document": type, number (with the GST Rule 46 uniqueness/gap check), dates, currency, status. */
 export function DocumentMetaCard({ editing, saveTick }: Props) {
   const { t } = useT();
   // R11: the works pack (explicit list, else implied by the contractor business type) — inline, no pack module here.
@@ -49,8 +51,9 @@ export function DocumentMetaCard({ editing, saveTick }: Props) {
     const st = localDb.settings.get();
     return Array.isArray(st.industry_packs) ? st.industry_packs.includes('works') : st.business_type === 'contractor';
   }, []);
+  const solarOn = useMemo(() => !!localDb.settings.get().industry_packs?.includes('solar'), []);
   const s = useInvoiceStore(
-    useShallow((st) => pick(st, ['balance_due', 'branch_id', 'voucher_type_id', 'cost_centre_id', 'currency', 'doc_type', 'due_date', 'id', 'invoice_number', 'issue_date', 'patch', 'payment_terms', 'po_number', 'reverse_charge', 'sender', 'boq_terms', 'ra_no', 'setCurrency', 'setDates', 'setDocType', 'setInvoiceNumber', 'setReverseCharge', 'setStatus', 'status'])),
+    useShallow((st) => pick(st, ['balance_due', 'branch_id', 'voucher_type_id', 'cost_centre_id', 'currency', 'doc_type', 'due_date', 'id', 'invoice_number', 'issue_date', 'patch', 'payment_terms', 'po_number', 'reverse_charge', 'sender', 'boq_terms', 'ra_no', 'setCurrency', 'setDates', 'setDocType', 'setInvoiceNumber', 'setReverseCharge', 'setStatus', 'status', 'so'])),
   );
 
   const nextNumber = useMemo(
@@ -230,6 +233,7 @@ export function DocumentMetaCard({ editing, saveTick }: Props) {
         <ForexFields />
         <TransportFields />
         {(s.boq_terms?.cn || s.ra_no || worksOn) && <Suspense fallback={null}><ContractPanel /></Suspense>}
+        {(s.so || solarOn) && <Suspense fallback={null}><SolarContractPanel /></Suspense>}
       </div>
     </section>
   );

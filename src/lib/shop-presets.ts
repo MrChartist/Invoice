@@ -66,6 +66,16 @@ export function applyBusinessType(type: BusinessType): ShopModeSettings {
 }
 
 
+/**
+ * UX-L1 "Tidy my menu": the settings patch that tailors a company created before shop mode (no `modules`) to its
+ * business type. A company with a GSTIN keeps its GST screens even when the preset has none (kirana, restaurant).
+ */
+export function tidyPatch(type: Exclude<BusinessType, 'full'>, registered: boolean): ShopModeSettings {
+  const modules = [...PRESETS[type]];
+  if (registered && !modules.includes('gst')) modules.push('gst');
+  return { business_type: type, modules };
+}
+
 /** Starting defaults per business type (8H wizard): due days, invoice design and the first screen after setup. */
 export interface BusinessDefaults {
   defaultDueDays: number;
@@ -542,4 +552,26 @@ export function applyFuelKind(kind: FuelKindId, opts: { currentPacks?: readonly 
   const modules = [...new Set<ModuleId>([...PRESETS.kirana, 'accounts', 'banking', 'gst', 'tds', 'payroll'])];
   const packs: PackId[] = kind === 'lpg' ? ['lpg'] : kind === 'pump_lpg' ? ['fuel', 'lpg'] : ['fuel'];
   return { business_type: 'kirana', modules, fuel_kind: kind, industry_packs: [...new Set<PackId>([...(opts.currentPacks ?? []), ...packs])] };
+}
+
+/* ── R22 (R22-A1): solar profile — a wizard card, not a business type (the R12 / R13 / R18 / R19 / R21 pattern) ── */
+
+/** The solar picker's choices (stored as `settings.solar_kind`). */
+export const SOLAR_KINDS = ['rooftop', 'epc', 'pumps', 'multi'] as const;
+export type SolarKindId = (typeof SOLAR_KINDS)[number];
+export const isSolarKind = (v: unknown): v is SolarKindId => typeof v === 'string' && (SOLAR_KINDS as readonly string[]).includes(v);
+/** Where a kind lands after setup: the Solar desk on Time (jobs; a pump vendor the KUSUM view). */
+export const solarLanding = (kind: SolarKindId): string => `/time?tab=solar&view=${kind === 'pumps' ? 'kusum' : 'jobs'}`;
+
+/**
+ * Settings patch for a solar profile: business type `contractor` with EXPLICIT modules = the contractor preset ∪
+ * `recurring` (the CMC tile and reminders), and an EXPLICIT pack list so the `works` pack implied by `contractor` is on
+ * only for EPC (`epc`, `multi`): the company's other packs ∪ `solar` (+ `works`, + `kusum` for pumps or when ticked).
+ * Changing the profile deletes nothing.
+ */
+export function applySolarKind(kind: SolarKindId, opts: { pumps?: boolean; currentPacks?: readonly PackId[] } = {}): ShopModeSettings & { solar_kind: SolarKindId; industry_packs: PackId[] } {
+  const modules = [...new Set<ModuleId>([...PRESETS.contractor, 'recurring'])];
+  const own: PackId[] = ['solar', ...(kind === 'epc' || kind === 'multi' ? (['works'] as const) : []), ...(kind === 'pumps' || (kind === 'multi' && opts.pumps) ? (['kusum'] as const) : [])];
+  const keep = (opts.currentPacks ?? []).filter((p) => p !== 'solar' && p !== 'works' && p !== 'kusum');
+  return { business_type: 'contractor', modules, solar_kind: kind, industry_packs: [...new Set<PackId>([...keep, ...own])] };
 }

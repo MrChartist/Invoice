@@ -6,35 +6,30 @@ import { ImageSlot } from '../settings/ProfileEditor';
 import { TEMPLATES } from '../templates/registry';
 import { INDIAN_STATES } from '../../lib/india-states';
 import { localDb } from '../../lib/localDb';
-import { WIZARD_STEPS, answersFrom, applyAnswers, stepProblem, wizardDraft, type WizardAnswers } from '../../lib/onboarding';
+import { WIZARD_STEPS, answersFrom, stepProblem, wizardDraft, type WizardAnswers } from '../../lib/onboarding';
+import { ACCOUNTANT_CARD, GROUP_CARDS, WIZARD_GROUPS, cardOf, groupOf, kindStateFrom, pickCard, pickKind, wizardSettings, type CardId, type KindPick, type KindState, type Picked, type SearchEntry, type WizardGroup } from '../../lib/onboarding-kinds'; // UX-L5
+import { SEARCH_AREAS, entryLabel, searchKinds } from './kind-search';
 import { LANGUAGES, isLang, setLanguage, useT } from '../../i18n';
 import { setupT } from '../../i18n/areas/setup';
 import { reachT } from '../../i18n/areas/reach';
+import { frT } from '../../i18n/areas/first-run';
 import { SHOP_MODE_EVENT, type BusinessType } from '../../lib/shop-mode';
-import { BUSINESS_DEFAULTS, BUSINESS_TYPES, CONSTRUCTION_PROFILES, RETAIL_PROFILES, SERVICE_PROFILES, TRADE_PROFILES, applyBusinessDefaults, applyConstructionKind, applyRetailKind, applyServiceKind, applyTradeKind, isConstructionKind, isRetailKind, isServiceKind, isTradeKind, type ConstructionKindId, type RetailKindId, type ServiceKindId, type TradeKindId } from '../../lib/shop-presets';
+import { PROF_PROFILES } from '../../lib/shop-presets';
 import { ServiceKindPicker } from '../services-r10/ServiceKindPicker'; // R10 (SV-A1)
 import { AgriKindPicker } from '../agri/AgriKindPicker'; // R12 (AG-A1)
 import { agPickT } from '../../i18n/areas/agri-r12-pick';
-import { AGRI_PROFILES, applyAgriKind, isAgriKind, type AgriKindId } from '../../lib/shop-presets';
-import { MfgKindPicker, type UdyamValue } from '../mfg/MfgKindPicker'; // R13 (MF-A1)
+import { MfgKindPicker } from '../mfg/MfgKindPicker'; // R13 (MF-A1)
 import { mfPickT } from '../../i18n/areas/mfg-r13a-pick';
-import { MFG_PROFILES, applyMfgKind, isMfgKind, type MfgKindId } from '../../lib/shop-presets';
-import { PROF_PROFILES, applyProfKind, isProfKind, type ProfKindId } from '../../lib/shop-presets'; // R14 (PS-A1)
-import { ProfKindPicker } from '../prof/ProfKindPicker';
-import { TRAVEL_LANDING, applyTravelKind, isTravelKind, type TravelKindId } from '../../lib/shop-presets'; // R15-B1
-import { TravelKindPicker } from '../travel/TravelKindPicker';
-import { MANPOWER_LANDING, applyManpowerKind, isManpowerKind, type ManpowerKindId } from '../../lib/shop-presets'; // R17-A1
-import { ManpowerKindPicker } from '../manpower/ManpowerKindPicker';
-import { societyLanding, applySocietyKind, isSocietyKind, type SocietyKindId } from '../../lib/shop-presets'; // R18-A1
-import { SocietyKindPicker } from '../society/SocietyKindPicker';
+import { ProfKindPicker } from '../prof/ProfKindPicker'; // R14 (PS-A1)
+import { TravelKindPicker } from '../travel/TravelKindPicker'; // R15-B1
+import { ManpowerKindPicker } from '../manpower/ManpowerKindPicker'; // R17-A1
+import { SocietyKindPicker } from '../society/SocietyKindPicker'; // R18-A1
 import { hsPickT } from '../../i18n/areas/society-r18a-pick';
-import { logisticsLanding, applyLogisticsKind, isLogisticsKind } from '../../lib/shop-presets'; // R19-A1
-import { LogisticsKindPicker, type LgPick } from '../logistics/LogisticsKindPicker';
+import { LogisticsKindPicker } from '../logistics/LogisticsKindPicker'; // R19-A1
 import { lgPickT } from '../../i18n/areas/logistics-r19a-pick';
-import { applyFuelKind, fuelLanding, isFuelKind, type FuelKindId } from '../../lib/shop-presets'; import { FuelKindPicker } from '../fuel/FuelKindPicker'; // R21-A1
-import type { ProfIds } from '../../lib/prof/ps-profile';
-import { normalizeUdyam, validateUdyam } from '../../lib/msme';
-import { activePacks } from '../../lib/industry-packs';
+import { FuelKindPicker } from '../fuel/FuelKindPicker'; // R21-A1
+import { SolarKindPicker } from '../solar/SolarKindPicker'; // R22-A1
+import { validateUdyam } from '../../lib/msme';
 import { svPickT } from '../../i18n/areas/services-r10-pick';
 import { ConstructionKindPicker } from '../construction/ConstructionKindPicker'; // R11 (CN-A1)
 import { cnPickT } from '../../i18n/areas/construction-r11-pick';
@@ -54,98 +49,39 @@ import { SelectField } from '../ui/SelectField';
 /** Suggested starting designs (the full gallery stays in the editor and Design Studio). */
 const PICKS = ['classic_orange', 'corporate_navy', 'minimal_clean', 'modern_teal', 'freelancer_light', 'tech_startup', 'retail_receipt', 'gst_tax_invoice'];
 
+const KIND_STEP = WIZARD_STEPS.indexOf('kind');
+const BUSINESS_STEP = WIZARD_STEPS.indexOf('business');
+
 export interface SetupWizardProps {
   open: boolean;
   /** `finished` = saved (true, or the route to open next, e.g. '/pos' for a kirana counter); false = skipped. */
   onClose: (finished: boolean | string) => void;
 }
 
-/** First-run setup: four short steps that fill the active sender profile. */
+/**
+ * First-run setup: what you do (UX-L5: six group cards + search, then the kinds under the chosen group), then four
+ * short steps that fill the active sender profile. The choice of kind is pure (`lib/onboarding-kinds.ts`).
+ */
 export function SetupWizard({ open, onClose }: SetupWizardProps) {
   const [step, setStep] = useState(0);
   const [a, setA] = useState<WizardAnswers>(() => answersFrom(localDb.settings.activeProfile(), localDb.template.get()));
   const [error, setError] = useState('');
   const [tally, setTally] = useState<boolean | null>(null); // R20-D4: "Have you used Tally before?"
-  // Shop mode (8H): what the business does; "full" keeps every module (the default).
-  const [business, setBusiness] = useState<BusinessType>(() => localDb.settings.get().business_type ?? 'full');
-  // R8-C (TR-C5): the trade under "Wholesale" (business type stays `wholesale`).
-  const [tradeKind, setTradeKind] = useState<TradeKindId | ''>(() => (isTradeKind(localDb.settings.get().trade_kind) ? (localDb.settings.get().trade_kind as TradeKindId) : ''));
-  // R9 (RT-A1): the shop under "Kirana / retail shop" (business type stays `kirana`).
-  const [retailKind, setRetailKind] = useState<RetailKindId | ''>(() => (isRetailKind(localDb.settings.get().retail_kind) ? (localDb.settings.get().retail_kind as RetailKindId) : ''));
-  const pickRetail = (k: RetailKindId | '') => {
-    setRetailKind(k);
-    if (k) setA((prev) => ({ ...prev, templateId: RETAIL_PROFILES[k].templateId }));
-  };
-  // R11 (CN-A1): the construction business under "Contractor" (business type stays `contractor`).
-  const [cnKind, setCnKind] = useState<ConstructionKindId | ''>(() => (isConstructionKind(localDb.settings.get().construction_kind) ? (localDb.settings.get().construction_kind as ConstructionKindId) : ''));
-  const [cnGov, setCnGov] = useState(false);
-  const pickConstruction = (k: ConstructionKindId | '') => {
-    setCnKind(k);
-    if (k) setA((prev) => ({ ...prev, templateId: CONSTRUCTION_PROFILES[k].templateId }));
-  };
-  // R10 (SV-A1): the service business under "Services" (business type stays `services`).
-  const [svKind, setSvKind] = useState<ServiceKindId | ''>(() => (isServiceKind(localDb.settings.get().service_kind) ? (localDb.settings.get().service_kind as ServiceKindId) : ''));
-  const [svPharmacy, setSvPharmacy] = useState(false);
-  const pickService = (k: ServiceKindId | '') => {
-    setSvKind(k);
-    if (k) setA((prev) => ({ ...prev, templateId: SERVICE_PROFILES[k].templateId }));
-  };
-  // R14 (PS-A1): the professional's kind under Services → Professional (business type stays `services`).
-  const [pfKind, setPfKind] = useState<ProfKindId | ''>(() => (isProfKind(localDb.settings.get().prof_kind) ? (localDb.settings.get().prof_kind as ProfKindId) : ''));
-  const [pfSub, setPfSub] = useState<string>(() => localDb.settings.get().prof_sub ?? '');
-  const [pfForm, setPfForm] = useState('proprietorship');
-  const [pfIds, setPfIds] = useState<ProfIds>({});
-  const pickProf = (k: ProfKindId | '') => {
-    setPfKind(k);
-    const t = k ? PROF_PROFILES[k].templateId : undefined;
-    if (t) setA((prev) => ({ ...prev, templateId: t }));
-  };
-  // R15-B1: the travel kind under Services → Travel, tours and events (business type stays `services`).
-  const [tvKind, setTvKind] = useState<TravelKindId | ''>(() => (isTravelKind(localDb.settings.get().travel_kind) ? (localDb.settings.get().travel_kind as TravelKindId) : ''));
-  const [tvBsp, setTvBsp] = useState(false);
-  const [tvAlso, setTvAlso] = useState(false);
-  // R17-A1: the manpower kind under Services → Security, housekeeping and manpower supply, and the firm form (entry 14).
-  const [mpKind, setMpKind] = useState<ManpowerKindId | ''>(() => (isManpowerKind(localDb.settings.get().manpower_kind) ? (localDb.settings.get().manpower_kind as ManpowerKindId) : ''));
-  const [mpForm, setMpForm] = useState('proprietorship');
-  // R12 (AG-A1): the "Farm, dairy & food processing" card is not a business type: its kind writes one (or none).
-  const [agOn, setAgOn] = useState(() => isAgriKind(localDb.settings.get().agri_kind));
-  const [agKind, setAgKind] = useState<AgriKindId | ''>(() => (isAgriKind(localDb.settings.get().agri_kind) ? (localDb.settings.get().agri_kind as AgriKindId) : ''));
-  const [agMill, setAgMill] = useState<string>(() => localDb.settings.get().mill_kind ?? 'rice');
-  const pickAgri = (k: AgriKindId | '') => {
-    setAgKind(k);
-    const p = k ? AGRI_PROFILES[k] : undefined;
-    if (p?.type) setBusiness(p.type);
-    if (p?.templateId) setA((prev) => ({ ...prev, templateId: p.templateId! }));
-  };
-  // R13 (MF-A1): the "Factory / manufacturing" card is not a business type: its kind writes `manufacturer` (or none).
-  const [mfOn, setMfOn] = useState(() => isMfgKind(localDb.settings.get().mfg_kind));
-  const [mfKind, setMfKind] = useState<MfgKindId | ''>(() => (isMfgKind(localDb.settings.get().mfg_kind) ? (localDb.settings.get().mfg_kind as MfgKindId) : ''));
-  const [mfSub, setMfSub] = useState<string>(() => localDb.settings.get().mfg_sub ?? '');
-  const [mfUdyam, setMfUdyam] = useState<UdyamValue>({ no: '', category: 'MICRO' });
-  const pickMfg = (k: MfgKindId | '') => {
-    setMfKind(k);
-    const p = k ? MFG_PROFILES[k] : undefined;
-    if (p?.type) setBusiness(p.type);
-    if (p?.templateId) setA((prev) => ({ ...prev, templateId: p.templateId! }));
-  };
-  // R18-A1: the "Housing society / apartment association / RWA" card is not a business type: its kind writes one.
-  const [hsOn, setHsOn] = useState(() => isSocietyKind(localDb.settings.get().society_kind));
-  const [hsKind, setHsKind] = useState<SocietyKindId | ''>(() => (isSocietyKind(localDb.settings.get().society_kind) ? (localDb.settings.get().society_kind as SocietyKindId) : ''));
-  // R19-A1: the "Freight forwarding, customs clearance, courier or warehouse" card is not a business type: its kind writes `transport`.
-  const [lgOn, setLgOn] = useState(() => isLogisticsKind(localDb.settings.get().logistics_kind));
-  const [lgPick, setLgPick] = useState<LgPick>(() => ({ kind: isLogisticsKind(localDb.settings.get().logistics_kind) ? localDb.settings.get().logistics_kind! : '', extra: [], lorries: false }));
-  const [fu, setFu] = useState(() => { const k = localDb.settings.get().fuel_kind; return { on: isFuelKind(k), kind: (isFuelKind(k) ? k : '') as FuelKindId | '' }; }); // R21-A1: the fuel card (`kirana` + `fuel_kind`)
+  // Shop mode (8H) and every profile picker (R8-C … R22-A1): one state holding the old wizard's fields.
+  const [k, setK] = useState<KindState>(() => kindStateFrom(localDb.settings.get()));
+  // UX-L5: the step-1 group (null = none yet, or the accountant link) and the search box.
+  const [group, setGroup] = useState<WizardGroup | null>(() => groupOf(cardOf(k)));
+  const [query, setQuery] = useState('');
+  const [, setLoaded] = useState(0);
   const { lang } = useT();
-  const pickBusiness = (b: BusinessType) => {
-    setAgOn(false); // R12
-    setMfOn(false); // R13
-    setHsOn(false); // R18
-    setLgOn(false); // R19
-    setFu({ on: false, kind: '' }); // R21
-    setBusiness(b);
-    // The design follows the business type until the user picks one on the last step.
-    set({ templateId: BUSINESS_DEFAULTS[b].templateId });
+  const upd = (patch: Partial<KindState>) => setK((s) => ({ ...s, ...patch }));
+  const apply = (p: Picked) => {
+    setK(p.state);
+    if (p.templateId) setA((prev) => ({ ...prev, templateId: p.templateId! }));
+    setError('');
   };
+  const choose = (pk: KindPick) => apply(pickKind(k, pk));
+  const card = cardOf(k);
   const [demoBusy, setDemoBusy] = useState(false);
   // "Explore with sample data instead": a separate Demo company (when this browser supports companies).
   const exploreDemo = () => {
@@ -170,55 +106,66 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
     setError('');
   };
 
+  /** "I am an accountant, show everything": CA / full accounting, straight to the business details. */
+  const accountant = () => {
+    apply(pickCard(k, ACCOUNTANT_CARD));
+    setGroup(null);
+    setQuery('');
+    setStep(BUSINESS_STEP);
+  };
+  const openGroup = (g: WizardGroup) => {
+    setGroup(g);
+    setError('');
+    setStep(KIND_STEP);
+  };
+  /** A search hit: its card (and kind) exactly as if clicked, then the kinds screen with it chosen. */
+  const pickEntry = (e: SearchEntry) => {
+    const g = groupOf(e.card);
+    if (!g) return accountant();
+    const p = pickCard(k, e.card);
+    const q = e.kind ? pickKind(p.state, e as KindPick) : p;
+    apply({ state: q.state, templateId: q.templateId ?? p.templateId });
+    setQuery('');
+    openGroup(g);
+  };
+  const onQuery = (v: string) => {
+    setQuery(v);
+    // Hindi typed on an English device: fetch the Hindi labels once, then search them too.
+    if (/[ऀ-ॿ]/.test(v)) void Promise.all(SEARCH_AREAS.map((t) => t.load())).then(() => setLoaded((n) => n + 1)).catch(() => undefined);
+  };
+  const hits = current === 'start' && query.trim() ? searchKinds(query) : [];
+
+  const back = () => {
+    setError('');
+    setStep((s) => (current === 'business' && !group ? 0 : s - 1));
+  };
+
   const next = () => {
+    if (current === 'start') {
+      if (!group) return setError(frT('pickGroup'));
+      return openGroup(group);
+    }
+    if (current === 'kind' && (!group || !GROUP_CARDS[group].includes(card))) return setError(frT('pickCard'));
     const problem = stepProblem(current, a);
     if (problem) return setError(problem);
     if (!last) return setStep((s) => s + 1);
     try {
-      const lgk = lgOn && lgPick.kind ? lgPick.kind : null; // R19-A1: the logistics profile, like the society card
-      const soc = !lgk && hsOn && hsKind ? hsKind : null; // R18-A1: the society profile, like the agri / manufacturing cards
-      const mfg = !lgk && !soc && mfOn && mfKind ? mfKind : null; // R13 (MF-A1): the manufacturing profile, like the agri card
-      const agri = !lgk && !soc && !mfg && agOn && agKind ? agKind : null; // R12 (AG-A1): the agri profile wins over the type's own picker
-      if (mfg && mfUdyam.no.trim() && validateUdyam(mfUdyam.no)) return setError(validateUdyam(mfUdyam.no));
-      const trade = !lgk && !soc && !agri && !mfg && business === 'wholesale' && tradeKind ? tradeKind : null; // R8-C
-      const retail = !lgk && !soc && !agri && !mfg && business === 'kirana' && retailKind ? retailKind : null; // R9 (RT-A1)
-      const cons = !lgk && !soc && !agri && !mfg && business === 'contractor' && cnKind ? cnKind : null; // R11 (CN-A1)
-      const svc = !lgk && !soc && !agri && !mfg && business === 'services' && svKind ? svKind : null; // R10 (SV-A1)
-      const prof = svc === 'professional' && pfKind ? pfKind : null; // R14 (PS-A1)
-      const travel = svc === 'travel' && tvKind ? tvKind : null; // R15-B1
-      const manpower = svc === 'manpower' && mpKind ? mpKind : null; // R17-A1
-      const fuk = fu.on && fu.kind && business === 'kirana' && !agOn && !mfOn && !hsOn && !lgOn ? fu.kind : null; // R21-A1: the fuel profile wins over the retail picker
-      const saved = {
-        ...applyBusinessDefaults(applyAnswers(localDb.settings.get(), a), business),
-        ...(trade ? { ...applyTradeKind(trade), defaultDueDays: TRADE_PROFILES[trade].defaultDueDays } : {}),
-        ...(retail ? { ...applyRetailKind(retail, { registered: a.gstRegistered }), defaultDueDays: RETAIL_PROFILES[retail].defaultDueDays } : {}),
-        ...(cons ? { ...applyConstructionKind(cons, { registered: a.gstRegistered }), defaultDueDays: CONSTRUCTION_PROFILES[cons].defaultDueDays } : {}),
-        ...(svc ? { ...applyServiceKind(svc, { registered: a.gstRegistered, pharmacy: svPharmacy }), defaultDueDays: SERVICE_PROFILES[svc].defaultDueDays } : {}),
-        ...(travel ? applyTravelKind(travel, { registered: a.gstRegistered, alsoTravel: tvAlso, currentPacks: activePacks(localDb.settings.get()) }) : {}),
-        ...(manpower ? applyManpowerKind(manpower, { registered: a.gstRegistered, currentPacks: activePacks(localDb.settings.get()) }) : {}),
-        ...(prof ? { ...applyProfKind(prof, { registered: a.gstRegistered, sub: pfSub, firmForm: pfForm, currentPacks: activePacks(localDb.settings.get()) }), defaultDueDays: PROF_PROFILES[prof].defaultDueDays } : {}),
-        ...(agri ? { ...applyAgriKind(agri, { registered: a.gstRegistered, mill_kind: agMill, currentPacks: activePacks(localDb.settings.get()) }), ...(AGRI_PROFILES[agri].defaultDueDays !== undefined ? { defaultDueDays: AGRI_PROFILES[agri].defaultDueDays } : {}) } : {}),
-        ...(lgk ? applyLogisticsKind(lgk, { registered: a.gstRegistered, ownLorries: lgPick.lorries, extra: lgPick.extra, currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}),
-        ...(soc ? applySocietyKind(soc, { registered: a.gstRegistered, currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}),
-        ...(mfg ? { ...applyMfgKind(mfg, { registered: a.gstRegistered, sub: mfSub, currentPacks: activePacks(localDb.settings.get()) }), ...(MFG_PROFILES[mfg].defaultDueDays !== undefined ? { defaultDueDays: MFG_PROFILES[mfg].defaultDueDays } : {}) } : {}),
-        ...(fuk ? applyFuelKind(fuk, { currentPacks: Array.isArray(localDb.settings.get().industry_packs) ? activePacks(localDb.settings.get()) : [] }) : {}), // R21-A1
-      };
-      // R13 (MF-A1): the Udyam number and category go on the active sender profile (snapshotted on every document).
-      const udyam = mfg && normalizeUdyam(mfUdyam.no);
-      localDb.settings.save(udyam ? { ...saved, profiles: saved.profiles.map((p) => (p.id === saved.activeProfileId ? { ...p, msme_udyam: udyam, msme_category: mfUdyam.category as 'MICRO' } : p)) } : saved);
-      if (mfg) void import('../../lib/mfg/mf-profile').then((m) => m.applyMfgSwitches(mfg, mfSub || undefined)).catch(() => undefined);
+      const { saved, landing, r } = wizardSettings(localDb.settings.get(), a, k);
+      const { mfg, agri, svc, prof, travel, manpower, cons, retail } = r;
+      if (mfg && k.mfUdyam.no.trim() && validateUdyam(k.mfUdyam.no)) return setError(validateUdyam(k.mfUdyam.no));
+      localDb.settings.save(saved);
+      if (mfg) void import('../../lib/mfg/mf-profile').then((m) => m.applyMfgSwitches(mfg, k.mfSub || undefined)).catch(() => undefined);
       if (agri) void import('../../lib/agri/ag-profile').then((m) => m.applyAgriSwitches(agri)).catch(() => undefined);
       if (svc) void import('../../lib/services/sv-profile').then((m) => m.applyServiceSwitches(svc)).catch(() => undefined);
-      if (prof) void import('../../lib/prof/ps-profile').then((m) => { m.applyProfSwitches(prof, pfSub || undefined, pfIds); m.writeFirmForm(pfForm as 'proprietorship'); }).catch(() => undefined);
-      if (travel) void import('../../lib/travel/tv-profile').then((m) => m.applyTravelSwitches(travel, tvBsp)).catch(() => undefined);
-      if (manpower) void Promise.all([import('../../lib/manpower/mp-settings'), import('../../lib/prof/ps-profile')]).then(([m, p]) => { m.applyManpowerDefaults(manpower); p.writeFirmForm(mpForm as 'proprietorship'); }).catch(() => undefined);
-      if (cons) void import('../../lib/construction/cn-profile').then((m) => m.applyConstructionSwitches(cons, { government: cnGov })).catch(() => undefined);
+      if (prof) void import('../../lib/prof/ps-profile').then((m) => { m.applyProfSwitches(prof, k.pfSub || undefined, k.pfIds); m.writeFirmForm(k.pfForm as 'proprietorship'); }).catch(() => undefined);
+      if (travel) void import('../../lib/travel/tv-profile').then((m) => m.applyTravelSwitches(travel, k.tvBsp)).catch(() => undefined);
+      if (manpower) void Promise.all([import('../../lib/manpower/mp-settings'), import('../../lib/prof/ps-profile')]).then(([m, p]) => { m.applyManpowerDefaults(manpower); p.writeFirmForm(k.mpForm as 'proprietorship'); }).catch(() => undefined);
+      if (cons) void import('../../lib/construction/cn-profile').then((m) => m.applyConstructionSwitches(cons, { government: k.cnGov })).catch(() => undefined);
       if (retail) void import('../../lib/retail/rt-profile').then((m) => m.applyRetailSwitches(retail)).catch(() => undefined);
       window.dispatchEvent(new Event(SHOP_MODE_EVENT));
       localDb.template.set(a.templateId);
       applyTallyAnswer(tally);
-      if (fuk) return onClose(fuelLanding(fuk)); // R21-A1
-      onClose(lgk ? logisticsLanding(lgk) : soc ? societyLanding(soc) : mfg ? MFG_PROFILES[mfg].landing : agri ? AGRI_PROFILES[agri].landing : trade ? TRADE_PROFILES[trade].landing : retail ? RETAIL_PROFILES[retail].landing : cons ? CONSTRUCTION_PROFILES[cons].landing : prof ? PROF_PROFILES[prof].landing : travel ? TRAVEL_LANDING[travel] : manpower ? MANPOWER_LANDING[manpower] : svc ? SERVICE_PROFILES[svc].landing : BUSINESS_DEFAULTS[business].landing);
+      onClose(landing);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -233,12 +180,33 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
     onClose(false);
   };
 
+  /** One old card on the kinds screen (its click is the old step 1's). */
+  const renderCard = (c: CardId) => {
+    const radio = (label: string, hint: string, data?: Record<string, string>) => (
+      <button key={c} type="button" role="radio" aria-checked={card === c} className={styles.shopCard} onClick={() => apply(pickCard(k, c))} {...data}>
+        <strong>{label}</strong>
+        <span>{hint}</span>
+      </button>
+    );
+    switch (c) {
+      case 'agri': return radio(agPickT('card'), agPickT('cardHint'), { 'data-wizard-agri-card': '' }); // R12 (AG-A1): not a business type, its kind writes one
+      case 'mfg': return radio(mfPickT('card'), mfPickT('cardHint'), { 'data-wizard-mfg-card': '' }); // R13 (MF-A1): its kind writes `manufacturer`
+      case 'society': return radio(hsPickT('card'), hsPickT('cardHint')); // R18-A1: its kind writes `nonprofit` (or `services` for an agency)
+      case 'logistics': return radio(lgPickT('card'), lgPickT('cardHint'), { 'data-wizard-logistics-card': '' }); // R19-A1: its kind writes `transport`
+      case 'fuel': return <FuelKindPicker key={c} card={{ on: card === 'fuel', pick: () => apply(pickCard(k, 'fuel')) }} value={k.fu.kind} onPick={(v) => upd({ fu: { on: true, kind: v } })} cardClass={styles.shopCard} />; // R21-A1: its kind writes `kirana`
+      case 'solar': return <SolarKindPicker key={c} card={{ on: card === 'solar', pick: () => apply(pickCard(k, 'solar')) }} value={k.so} onPick={(v) => upd({ so: { on: true, ...v } })} cardClass={styles.shopCard} />; // R22-A1: its kind writes `contractor`
+      default: return radio(reachT(`type.${c as BusinessType}`), reachT(`hint.${c as BusinessType}`));
+    }
+  };
+  /** A kind picker shows under its card while that card is chosen on this group's screen. */
+  const under = (c: CardId) => card === c && !!group && GROUP_CARDS[group].includes(c);
+
   return (
     <Modal
       open={open}
       onClose={skip}
       size="md"
-      title={current === 'start' ? reachT('title.shop') : setupT(`title.${current}`)}
+      title={current === 'start' ? reachT('title.shop') : current === 'kind' ? frT('title.kind') : setupT(`title.${current}`)}
       subtitle={setupT('stepOf', { n: step + 1, total: WIZARD_STEPS.length })}
       footer={
         <div className={styles.footer}>
@@ -247,7 +215,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
           </button>
           <span className={styles.spacer} />
           {step > 0 && (
-            <button type="button" className={controls.btnOutline} onClick={() => setStep((s) => s - 1)}>
+            <button type="button" className={controls.btnOutline} onClick={back}>
               <ArrowLeft size={16} /> {setupT('back')}
             </button>
           )}
@@ -267,6 +235,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
         className={styles.body}
         onSubmit={(e) => {
           e.preventDefault();
+          if (hits.length) return pickEntry(hits[0]); // Enter in the search box takes the best match
           next();
         }}
       >
@@ -311,100 +280,109 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
                 {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.native}</option>)}
               </SelectField>
             </label>
-            <p className={controls.hint}>{reachT('shopLede')}</p>
-            <div className={styles.shopGrid} role="radiogroup" aria-label={reachT('title.shop')}>
-              {BUSINESS_TYPES.map((b) => (
-                <button key={b} type="button" role="radio" aria-checked={business === b && !agOn && !mfOn && !hsOn && !lgOn} className={styles.shopCard} onClick={() => pickBusiness(b)}>
-                  <strong>{reachT(`type.${b}`)}</strong>
-                  <span>{reachT(`hint.${b}`)}</span>
+            {/* UX-L5: the search jumps to the right kind ("pharmacy", "petrol pump", "society", "CA" …, Hindi words too) */}
+            <label className={controls.field}>
+              <span className={controls.label}>{frT('find')}</span>
+              <input className={controls.input} type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder={frT('findPh')} autoComplete="off" data-wizard-search />
+            </label>
+            {query.trim() && (hits.length ? (
+              <ul className={styles.hits} data-wizard-hits>
+                {hits.map((e) => {
+                  const [t, key] = entryLabel(e);
+                  const g = groupOf(e.card);
+                  return (
+                    <li key={e.id}>
+                      <button type="button" className={styles.shopCard} onClick={() => pickEntry(e)} data-wizard-hit={e.id}>
+                        <strong>{t(key)}</strong>
+                        <span>{g ? frT(`group.${g}`) : frT('accountant')}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className={controls.hint} role="status">{frT('noMatch')}</p>)}
+            <div className={styles.groupGrid} role="radiogroup" aria-label={reachT('title.shop')}>
+              {WIZARD_GROUPS.map((g) => (
+                <button key={g} type="button" role="radio" aria-checked={group === g} className={styles.groupCard} onClick={() => openGroup(g)} data-wizard-group={g}>
+                  <strong>{frT(`group.${g}`)}</strong>
+                  <span>{frT(`groupHint.${g}`)}</span>
                 </button>
               ))}
-              {/* R12 (AG-A1): not a business type — its kind writes one */}
-              <button type="button" role="radio" aria-checked={agOn} className={styles.shopCard} onClick={() => { setAgOn(true); setMfOn(false); setHsOn(false); setLgOn(false); }} data-wizard-agri-card>
-                <strong>{agPickT('card')}</strong>
-                <span>{agPickT('cardHint')}</span>
-              </button>
-              {/* R13 (MF-A1): not a business type — its kind writes `manufacturer` */}
-              <button type="button" role="radio" aria-checked={mfOn} className={styles.shopCard} onClick={() => { setMfOn(true); setAgOn(false); setHsOn(false); setLgOn(false); }} data-wizard-mfg-card>
-                <strong>{mfPickT('card')}</strong>
-                <span>{mfPickT('cardHint')}</span>
-              </button>
-              {/* R18-A1: not a business type — its kind writes `nonprofit` (or `services` for an agency) */}
-              <button type="button" role="radio" aria-checked={hsOn} className={styles.shopCard} onClick={() => { setHsOn(true); setAgOn(false); setMfOn(false); setLgOn(false); }}>
-                <strong>{hsPickT('card')}</strong>
-                <span>{hsPickT('cardHint')}</span>
-              </button>
-              {/* R19-A1: not a business type — its kind writes `transport` */}
-              <button type="button" role="radio" aria-checked={lgOn} className={styles.shopCard} onClick={() => { setLgOn(true); setHsOn(false); setAgOn(false); setMfOn(false); setBusiness('transport'); set({ templateId: 'gst_tax_invoice' }); }} data-wizard-logistics-card>
-                <strong>{lgPickT('card')}</strong>
-                <span>{lgPickT('cardHint')}</span>
-              </button>
-              <FuelKindPicker card={{ on: fu.on && business === 'kirana' && !agOn && !mfOn && !hsOn && !lgOn, pick: () => { pickBusiness('kirana'); setRetailKind(''); setFu({ on: true, kind: '' }); } }} value={fu.kind} onPick={(k) => setFu({ on: true, kind: k })} cardClass={styles.shopCard} />{/* R21-A1: not a business type — its kind writes `kirana` */}
             </div>
-            {lgOn && (
+            <p className={styles.links}>
+              <button type="button" className={controls.link} onClick={accountant} data-wizard-accountant>{frT('accountant')}</button>
+            </p>
+            {/* QA-3 F20: the demo choice belongs on the first step, before any required field (UX-L5: one short line). */}
+            <p className={styles.links}>
+              <button type="button" className={controls.link} onClick={exploreDemo} disabled={demoBusy} data-wizard-demo>{frT('demo')}</button>
+              <span className={controls.hint}>{frT('demoHint')}</span>
+            </p>
+          </>
+        )}
+
+        {current === 'kind' && group && (
+          <>
+            <p className={controls.hint}>{frT('kindLede')}</p>
+            <div className={styles.shopGrid} role="radiogroup" aria-label={frT(`group.${group}`)} data-wizard-cards={group}>
+              {GROUP_CARDS[group].map(renderCard)}
+            </div>
+            {under('logistics') && (
               <div className={controls.field} data-wizard-logistics>
                 <span className={controls.label}>{lgPickT('title')}</span>
-                <LogisticsKindPicker value={lgPick} onPick={setLgPick} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <LogisticsKindPicker value={k.lgPick} onPick={(v) => upd({ lgPick: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {hsOn && (
+            {under('society') && (
               <div className={controls.field}>
                 <span className={controls.label}>{hsPickT('title')}</span>
-                <SocietyKindPicker value={hsKind} onPick={setHsKind} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <SocietyKindPicker value={k.hsKind} onPick={(v) => upd({ hsKind: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {mfOn && (
+            {under('mfg') && (
               <div className={controls.field} data-wizard-mfg>
                 <span className={controls.label}>{mfPickT('title')}</span>
                 <span className={controls.hint}>{mfPickT('lede')}</span>
-                <MfgKindPicker value={mfKind} onPick={pickMfg} sub={mfSub} onSub={setMfSub} udyam={mfUdyam} onUdyam={setMfUdyam} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <MfgKindPicker value={k.mfKind} onPick={(v) => (v ? choose({ card: 'mfg', kind: v }) : upd({ mfKind: '' }))} sub={k.mfSub} onSub={(v) => upd({ mfSub: v })} udyam={k.mfUdyam} onUdyam={(v) => upd({ mfUdyam: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {agOn && (
+            {under('agri') && (
               <div className={controls.field} data-wizard-agri>
                 <span className={controls.label}>{agPickT('title')}</span>
                 <span className={controls.hint}>{agPickT('lede')}</span>
-                <AgriKindPicker value={agKind} onPick={pickAgri} mill={agMill} onMill={setAgMill} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <AgriKindPicker value={k.agKind} onPick={(v) => (v ? choose({ card: 'agri', kind: v }) : upd({ agKind: '' }))} mill={k.agMill} onMill={(v) => upd({ agMill: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {!agOn && !mfOn && !hsOn && !lgOn && business === 'wholesale' && (
+            {under('wholesale') && (
               <div className={controls.field} data-wizard-trade>
                 <span className={controls.label}>{trT('tradeTitle')}</span>
                 <span className={controls.hint}>{trT('tradeLede')}</span>
-                <TradeKindPicker value={tradeKind} onPick={setTradeKind} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <TradeKindPicker value={k.tradeKind} onPick={(v) => upd({ tradeKind: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {!agOn && !mfOn && !hsOn && !lgOn && business === 'kirana' && (
+            {under('kirana') && (
               <div className={controls.field} data-wizard-retail>
                 <span className={controls.label}>{pickT('retailTitle')}</span>
                 <span className={controls.hint}>{pickT('retailLede')}</span>
-                <RetailKindPicker value={retailKind} onPick={pickRetail} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <RetailKindPicker value={k.retailKind} onPick={(v) => (v ? choose({ card: 'kirana', kind: v }) : upd({ retailKind: '' }))} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {!agOn && !mfOn && !hsOn && !lgOn && business === 'contractor' && (
+            {under('contractor') && (
               <div className={controls.field} data-wizard-construction>
                 <span className={controls.label}>{cnPickT('title')}</span>
                 <span className={controls.hint}>{cnPickT('lede')}</span>
-                <ConstructionKindPicker value={cnKind} onPick={pickConstruction} government={cnGov} onGovernment={setCnGov} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                <ConstructionKindPicker value={k.cnKind} onPick={(v) => (v ? choose({ card: 'contractor', kind: v }) : upd({ cnKind: '' }))} government={k.cnGov} onGovernment={(v) => upd({ cnGov: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
               </div>
             )}
-            {!agOn && !mfOn && !hsOn && !lgOn && business === 'services' && (
+            {under('services') && (
               <div className={controls.field} data-wizard-service>
                 <span className={controls.label}>{svPickT('title')}</span>
                 <span className={controls.hint}>{svPickT('lede')}</span>
-                <ServiceKindPicker value={svKind} onPick={pickService} pharmacy={svPharmacy} onPharmacy={setSvPharmacy} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
-                {svKind === 'professional' && <ProfKindPicker value={pfKind} onPick={pickProf} sub={pfSub} onSub={setPfSub} form={pfForm} onForm={setPfForm} ids={pfIds} onIds={setPfIds} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
-                {svKind === 'travel' && <TravelKindPicker value={tvKind} onPick={setTvKind} bsp={tvBsp} onBsp={setTvBsp} alsoTravel={tvAlso} onAlsoTravel={setTvAlso} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
-                {svKind === 'manpower' && <ManpowerKindPicker value={mpKind} onPick={setMpKind} form={mpForm} onForm={setMpForm} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
+                <ServiceKindPicker value={k.svKind} onPick={(v) => (v ? choose({ card: 'services', kind: v }) : upd({ svKind: '' }))} pharmacy={k.svPharmacy} onPharmacy={(v) => upd({ svPharmacy: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />
+                {k.svKind === 'professional' && <ProfKindPicker value={k.pfKind} onPick={(v) => { upd({ pfKind: v }); const t = v ? PROF_PROFILES[v].templateId : undefined; if (t) set({ templateId: t }); }} sub={k.pfSub} onSub={(v) => upd({ pfSub: v })} form={k.pfForm} onForm={(v) => upd({ pfForm: v })} ids={k.pfIds} onIds={(v) => upd({ pfIds: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
+                {k.svKind === 'travel' && <TravelKindPicker value={k.tvKind} onPick={(v) => upd({ tvKind: v })} bsp={k.tvBsp} onBsp={(v) => upd({ tvBsp: v })} alsoTravel={k.tvAlso} onAlsoTravel={(v) => upd({ tvAlso: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
+                {k.svKind === 'manpower' && <ManpowerKindPicker value={k.mpKind} onPick={(v) => upd({ mpKind: v })} form={k.mpForm} onForm={(v) => upd({ mpForm: v })} gridClass={styles.shopGrid} cardClass={styles.shopCard} />}
               </div>
             )}
-            {/* QA-3 F20: the demo choice belongs on the first step, before any required field. */}
-            <div className={controls.field}>
-              <button type="button" className={controls.btnOutline} onClick={exploreDemo} disabled={demoBusy} data-wizard-demo>
-                {reachT('demoCta')}
-              </button>
-              <span className={controls.hint}>{reachT('demoHint')}</span>
-            </div>
           </>
         )}
 

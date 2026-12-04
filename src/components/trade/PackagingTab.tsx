@@ -20,6 +20,7 @@ import controls from '../../styles/controls.module.css';
 import own from '../distribution/dist.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk, useAskText } from '../ui/ConfirmDialog';
 
 const F = ({ label, children }: { label: string; children: ReactNode }) => (
   <label className={controls.field}>
@@ -30,6 +31,8 @@ const F = ({ label, children }: { label: string; children: ReactNode }) => (
 const n = (v: string) => Number(v) || 0;
 
 export default function PackagingTab({ onDone }: { onDone: (msg: string, error?: boolean) => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   useT();
   const navigate = useNavigate();
   const [tick, setTick] = useState(0);
@@ -113,8 +116,8 @@ export default function PackagingTab({ onDone }: { onDone: (msg: string, error?:
                 <td className={own.num}>{b.aged}{b.oldest ? ` (${b.oldest})` : ''}</td><td className={own.num}>{formatCurrency(b.deposit)}</td>
                 <td>
                   {b.party_kind === 'client' && b.balance > 0 && (
-                    <button type="button" className={controls.btnGhost} onClick={() => {
-                      const q = Number(window.prompt(aT('chargeAsk', { n: b.balance }), String(b.aged || b.balance)));
+                    <button type="button" className={controls.btnGhost} onClick={async () => {
+                      const q = Number(await askText({ title: `${aT('charge')} · ${b.party}`, label: aT('chargeAsk', { n: b.balance }), value: String(b.aged || b.balance), confirmLabel: aT('charge') }));
                       if (q > 0) run(() => { const r = chargeUnreturned(b, q, todayInput()); navigate(`/invoice/${r.invoice.id}`); return aT('charged', { no: r.invoice.invoice_number || aT('draft') }); });
                     }}>{aT('charge')}</button>
                   )}
@@ -133,7 +136,7 @@ export default function PackagingTab({ onDone }: { onDone: (msg: string, error?:
               {[...moves].reverse().slice(0, 100).map((x: PackagingMove) => (
                 <tr key={x.id}>
                   <td>{x.date}</td><td>{x.party_name}</td><td>{typeName(x.type_id)}</td><td className={own.num}>{x.out ? `−${x.out}` : ''}{x.in ? ` +${x.in}` : ''}</td><td>{x.doc_no ?? ''}</td><td className={own.num}>{x.deposit ? formatCurrency(x.deposit) : ''}</td>
-                  <td>{(!x.charge_invoice_id || orphanCharge(x, peekTable<InvoiceRecord>('invoices'))) && <button type="button" className={controls.btnGhost} onClick={() => window.confirm(aT('deleteAsk')) && run(() => { removePackMove(x.id); return aT('deleted'); })}>{aT('delete')}</button>}</td>
+                  <td>{(!x.charge_invoice_id || orphanCharge(x, peekTable<InvoiceRecord>('invoices'))) && <button type="button" className={controls.btnGhost} onClick={async () => (await ask({ title: aT('deleteAsk'), message: [x.date, x.party_name, x.doc_no].filter(Boolean).join(' · '), confirmLabel: aT('delete'), destructive: true })) && run(() => { removePackMove(x.id); return aT('deleted'); })}>{aT('delete')}</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -141,6 +144,8 @@ export default function PackagingTab({ onDone }: { onDone: (msg: string, error?:
         </div>
       </details>
       <p className={own.muted}>{aT('packNote')}</p>
+      {askNode}
+      {askTextNode}
     </div>
   );
 }

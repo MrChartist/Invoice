@@ -12,7 +12,7 @@ import { clientMH, createViaStore, installSettings } from './helpers/world.ts';
 import { localDb } from '../src/lib/localDb.ts';
 import { purchasesDb } from '../src/lib/purchases.ts';
 import { billUnbilled, liveInvoiceIds, PURE_AGENT_NOTE, unbilledFor, expenseLine } from '../src/lib/timesheets.ts';
-import { buildGstReport } from '../src/lib/gst-reports.ts';
+import { buildGstReport, periodForDate } from '../src/lib/gst-reports.ts';
 import { preflightEInvoice, preflightEway } from '../src/lib/einvoice-validate.ts';
 import { isPureAgentLine } from '../src/lib/trade/pure-agent.ts';
 import { withCharges } from '../src/lib/trade/tr-charges.ts';
@@ -52,7 +52,7 @@ test('B1 regression: a timesheet pure-agent line is not a supply in GSTR-1 / e-I
   assert.equal(l.charge_head_id, 'rule33', 'the line key survives save / load');
   assert.ok(isPureAgentLine(l));
   assert.equal(rec.total, 2450);
-  const r = buildGstReport([rec], [], { period: { kind: 'month', fyStart: 2026, month: 10 } });
+  const r = buildGstReport([rec], [], { period: periodForDate('month', rec.issue_date) }); // the bill's own month (billUnbilled dates it today)
   assert.deepEqual(r.gstr1.nil, [], 'was reported as a nil-rated supply before the fix');
   assert.deepEqual(r.gstr1.hsn, []);
   assert.ok(r.issues.some((i: { code: string }) => i.code === 'PURE_AGENT'));
@@ -71,7 +71,7 @@ test('B1: e-Invoice keeps the reimbursement in OthChrg next to a fee line', () =
   assert.equal(e.payload!.ItemList.length, 1);
   assert.equal(e.payload!.ValDtls.AssVal, 20000);
   assert.equal(e.payload!.ValDtls.OthChrg, 2450);
-  const r = buildGstReport([rec], [], { period: { kind: 'month', fyStart: 2026, month: 10 } });
+  const r = buildGstReport([rec], [], { period: periodForDate('month', rec.issue_date) }); // the bill's own month (billUnbilled dates it today)
   assert.deepEqual(r.gstr1.hsn.map((h: { hsn: string; taxable: number }) => [h.hsn, h.taxable]), [['998211', 20000]]);
   assert.equal(feeTdsBase(rec), 20000, 'TDS base: fees only, no GST, no pure-agent recovery');
 });

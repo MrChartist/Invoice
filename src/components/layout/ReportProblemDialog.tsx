@@ -9,6 +9,7 @@ import { Copy, MessageSquare, RefreshCw, Share2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { buildDiagnostics } from '../../lib/diagnostics';
 import { APP_VERSION } from '../../lib/app-version';
+import { lastBackupKey } from '../../lib/company-registry';
 import { recentRoutes } from '../../lib/route-trail';
 import {
   FEEDBACK_DRAFT_KEY,
@@ -27,7 +28,7 @@ import { helpIndex } from '../../lib/help/registry';
 import { recentErrors } from '../../lib/error-ring';
 import { assessStorage, measureStorage } from '../../lib/storage-health';
 import { isIosSafari, isStandalone } from '../../lib/pwa';
-import { DB_PREFIX, readRaw, storageBackend, storageFailure, vaultEnabled, writeRaw } from '../../lib/storage';
+import { readRaw, storageBackend, storageFailure, vaultEnabled, writeRaw } from '../../lib/storage';
 import { getLanguage, useT } from '../../i18n';
 import { betaT } from '../../i18n/areas/beta';
 import controls from '../../styles/controls.module.css';
@@ -59,7 +60,7 @@ async function storageEstimate(): Promise<{ persisted: boolean | null; quota: nu
 async function collect(): Promise<string> {
   const [buildId, est] = await Promise.all([precacheBuild(), storageEstimate()]);
   const backend = storageBackend();
-  const lastRaw = readRaw(`${DB_PREFIX}last_backup`);
+  const lastRaw = readRaw(lastBackupKey());
   const lastBackupIso = lastRaw && !Number.isNaN(Date.parse(lastRaw)) ? lastRaw : null;
   const measured = measureStorage();
   const health = assessStorage({

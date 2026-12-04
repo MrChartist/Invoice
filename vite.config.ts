@@ -35,6 +35,18 @@ const VENDOR_UI = /node_modules[\\/](lucide-react|zustand|clsx)[\\/]/
 const graph = createGraph({ vendor: [VENDOR_REACT, VENDOR_UI], root: fileURLToPath(new URL('.', import.meta.url)) })
 // PERF-5: first-paint files (always loaded before any import()) left out of the dynamic-import preload lists.
 const preload = preloadTrim()
+// PERF-10: chunk / CSS file names. Only the vendor chunks (long-term caching) and the language packs (`lang-*`, checked by
+// name in check-bundle-size) keep their name; every other chunk and stylesheet is `c<hash>` (the `c` keeps a file from
+// starting with `-` / `_`, which some static hosts hide). A file name is repeated in ~9,500 import statements and
+// preload lists, each chunk gzipped on its own, so the names cost ≈ 53 kB gz of core. build-meta/chunks.json still maps
+// every file to its group name and modules.
+const KEEP_NAME = /^(?:vendor-(?:react|ui)(?:\.css)?$|lang-)/
+const SHORT_JS = 'assets/c[hash:7].js'
+const chunkFileName = (c: { name: string }) => (KEEP_NAME.test(c.name) ? 'assets/[name]-[hash:7].js' : SHORT_JS)
+const assetFileName = (a: { names?: string[] }) => {
+  const name = a.names?.[0] ?? ''
+  return name.endsWith('.css') && !KEEP_NAME.test(name) ? 'assets/c[hash:7][extname]' : 'assets/[name]-[hash:7][extname]'
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -66,9 +78,10 @@ export default defineConfig({
         // PERF-5: 7-character hashes (default 8): every file name is repeated in ~10,000 import statements and
         // preload lists, and a hash character does not compress (−10 kB core). 7 is rolldown's minimum while a build
         // has fewer than 4,096 chunks (it fails the build, never silently, if that is ever not enough).
-        entryFileNames: 'assets/[name]-[hash:7].js',
-        chunkFileNames: 'assets/[name]-[hash:7].js',
-        assetFileNames: 'assets/[name]-[hash:7][extname]',
+        // PERF-10: short names (KEEP_NAME above).
+        entryFileNames: SHORT_JS,
+        chunkFileNames: chunkFileName,
+        assetFileNames: assetFileName,
         // Long-term-cacheable vendor chunks. Do NOT add a manual chunk for the PDF
         // stack (jspdf/html2canvas/html-to-image/dompurify): rolldown hoists shared
         // CJS interop helpers into it, which makes vendor-react import it and defeats
@@ -102,11 +115,16 @@ export default defineConfig({
             safeFamilyGroup(graph, 'f-logistics', familyRe('logistics', 'logistics-rules', 'logistics-r19', 'lg-registry'), 12), // R19-A: the registry stays a lazy leaf (sync / recycle bin)
             safeFamilyGroup(graph, 'f-keys', familyRe('keys', null, 'keys-r20'), 12), // R20-A: the key engine, registry, cheat-sheet helpers and labels
             safeFamilyGroup(graph, 'f-fuel', familyRe('fuel', 'fuel-rules', 'fuel-r21', 'fu-registry'), 12), // R21-A: the registry stays a lazy leaf (sync / recycle bin)
+            safeFamilyGroup(graph, 'f-solar', familyRe('solar', 'solar-rules', 'solar-r22', 'so-registry'), 12), // R22-A: the registry stays a lazy leaf (sync / recycle bin)
+            // UX-L3: the shared tab strip, its More menu (Menu) and the underline-strip class map in ONE chunk (one preload name, not four).
+            // UX-L7: the page header's "More actions" menu (HeaderActions) joins it (every page with tabs loads Menu already).
+            { name: 'ui-tabs', test: /[\\/]src[\\/](?:components[\\/]ui[\\/](?:TabStrip|tab-fit|Menu|HeaderActions)\.|styles[\\/]tabs\.module\.css)/, priority: 13 },
             // R16-A2: small lazy src/lib leaves (imports all first-paint / vendor) in one chunk.
             leafGroup(graph, 'lazy-leaves', 9, { maxModuleSize: 3000 }),
             // PERF-5: the same for small leaves of src/components, store, hooks and i18n areas (one chunk, no CSS).
             // PERF-6: up to 2,500 bytes (was 1,500; cap 28 kB in check-bundle-size), modules with a load effect left out.
-            leafGroup(graph, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, pure: true }),
+            // PERF-9: shared leaves only (a module with one static importer and no import() stays in that importer's chunk).
+            leafGroup(graph, 'lazy-leaves-ui', 8, { maxModuleSize: 2500, test: UI_LEAF, pure: true, shared: true }),
             // PERF-6: class maps of small shared CSS modules whose every rule is local (no :global, element or @page rules).
             cssMapGroup(graph, 'css-maps', 7, { maxCssSize: 2500, minImporters: 2 }),
           ],

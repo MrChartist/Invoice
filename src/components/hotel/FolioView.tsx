@@ -32,6 +32,7 @@ import { cancelCharge, chargeCancellation } from '../../lib/hotel/cancellation';
 import { payoutCandidates, payoutPlan, postPayout } from '../../lib/hotel/ota-payout';
 import { B, errText, printHtml } from '../transport/shared';
 import styles from './hotel.module.css';
+import { useAskText } from '../ui/ConfirmDialog';
 
 type Rec = Record<string, unknown>;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -74,6 +75,7 @@ function Folios({ ctx }: { ctx: Ctx }) {
 }
 
 function Panel({ ctx, f, all, clients, out0 = '' }: { ctx: Ctx; f: Folio; all: Folio[]; clients: readonly (readonly [string, string])[]; out0?: string }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const res = f.reservation_id ? hotelDb.reservation(f.reservation_id) : undefined;
   const items = useMemo(() => localDb.items.getAll(), []);
   const [pick, setPick] = useState<string[]>([]);
@@ -95,7 +97,7 @@ function Panel({ ctx, f, all, clients, out0 = '' }: { ctx: Ctx; f: Folio; all: F
       ctx.refresh();
     } catch (e) {
       if (!(e instanceof VoidPinRequired) || ownerOk) return ctx.notify(errText(e), 'error');
-      const pin = window.prompt(bT('pin'));
+      const pin = await askText({ title: bT('void'), label: bT('pin'), confirmLabel: bT('void') });
       if (pin && (await checkPinWithGuard(pin)).ok) return doVoid(true);
       ctx.notify(bT('pinBad'), 'error');
     }
@@ -133,6 +135,7 @@ function Panel({ ctx, f, all, clients, out0 = '' }: { ctx: Ctx; f: Folio; all: F
         <button type="button" className={B.p} onClick={() => setOut('final')} data-folio-checkout><ReceiptText size={16} aria-hidden="true" /> {hT('checkOut')}</button>
       </Row>
       {out && <Checkout ctx={ctx} f={f} res={res} interim={out === 'interim'} close={() => setOut('')} />}
+      {askTextNode}
     </div>
   );
 }
@@ -196,7 +199,7 @@ function Checkout({ ctx, f, res, interim, close }: { ctx: Ctx; f: Folio; res?: R
   };
   return (
     <Modal open size="lg" onClose={close} title={`${interim ? bT('interim') : hT('checkOut')} · ${f.name}`}
-      footer={<>{!done.length && <button type="button" className={B.p} onClick={save} data-checkout-save><ReceiptText size={16} aria-hidden="true" /> {bT('saveInvoices')}</button>}<button type="button" className={B.o} onClick={close}>{hT('close')}</button></>}>
+      footer={<><button type="button" className={B.o} onClick={close}>{hT('close')}</button>{!done.length && <button type="button" className={B.p} onClick={save} data-checkout-save><ReceiptText size={16} aria-hidden="true" /> {bT('saveInvoices')}</button>}</>}>
       <div className={styles.stack}>
         {!done.length && toPost.length > 0 && res && f.line_id && <Row>
           <span className={styles.warn} data-nights-to-post={toPost.length}>{bT('toPost', { n: toPost.length, d: toPost.join(', ') })}</span>

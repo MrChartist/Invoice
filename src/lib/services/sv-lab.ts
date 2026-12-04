@@ -22,6 +22,7 @@ import { num, round2 } from '../invoice-calc';
 import { localDb } from '../localDb';
 import { senderStateCode } from '../../store/invoice-defaults';
 import { computePurchaseTotals, purchasesDb } from '../purchases';
+import { isVoidStatus } from '../purchase-normalize';
 import { clinicDraft, clinicLine, liveInvoice, patientClient } from './sv-patients';
 import { SV_SERIES, SV_TABLES } from './sv-shared';
 
@@ -219,11 +220,14 @@ export function billOrder(id: string, date?: string): InvoiceRecord {
   });
 }
 
-/** Outsourced costs not yet billed, by reference lab, for orders dated in [from, to]. */
-export function outsourcedDue(orders: readonly LabOrder[], from: string, to: string): { vendor: string; vendor_id?: string; cost: number; orders: string[] }[] {
+/** Loop 10: a purchase bill that still stands (a deleted or void bill frees its orders to be booked again). */
+const liveBill = (id: string): boolean => getTable<PurchaseRecord>('purchases').some((p) => p?.id === id && !isVoidStatus((p as { status?: unknown }).status));
+
+/** Outsourced costs not yet billed (on a live bill), by reference lab, for orders dated in [from, to]. */
+export function outsourcedDue(orders: readonly LabOrder[], from: string, to: string, billed: (billId: string) => boolean = liveBill): { vendor: string; vendor_id?: string; cost: number; orders: string[] }[] {
   const by = new Map<string, { vendor: string; vendor_id?: string; cost: number; orders: string[] }>();
   for (const o of orders) {
-    if (o.outsourced_bill_id || o.date < from || o.date > to) continue;
+    if ((o.outsourced_bill_id && billed(o.outsourced_bill_id)) || o.date < from || o.date > to) continue;
     for (const t of o.tests) {
       if (!t.outsourced || !(num(t.outsourced.cost) > 0)) continue;
       const vendor = t.outsourced.vendor_name || 'Reference lab';

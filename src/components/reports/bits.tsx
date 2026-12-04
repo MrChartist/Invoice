@@ -4,7 +4,7 @@ import { downloadCsv } from '../books/download';
 import controls from '../../styles/controls.module.css';
 import styles from './reports.module.css';
 import { useT } from '../../i18n';
-import { repT } from '../../i18n/areas/reports';
+import { dlT } from '../books/dl-words';
 
 /** Inline % bar + number, for the "share of sales" columns. */
 export function Share({ value }: { value: number }) {
@@ -37,7 +37,7 @@ export function ExportButton({ filename, csv }: { filename: string; csv: () => s
   useT();
   return (
     <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(filename, csv())}>
-      <Download size={16} /> {repT('exportCsv')}
+      <Download size={16} /> {dlT('csv')}
     </button>
   );
 }

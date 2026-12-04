@@ -85,6 +85,18 @@ export const GST_TAB_GROUPS: readonly { id: GstTabGroupId; tabs: readonly GstTab
 /** Tab ids in on-screen order (arrow-key navigation walks this list). */
 export const GST_TAB_ORDER: readonly GstTabId[] = GST_TAB_GROUPS.flatMap((g) => g.tabs);
 
+/**
+ * UX-L3 (tab rule: 5 + More): the primary slots of the GST strip. "GSTR-1" and "GSTR-3B" stand for their group (a second
+ * row lists the group's sections); every tab, in its group, is also under "More". Ids and `?tab=` links are unchanged.
+ */
+export type GstPrimarySlot = GstTabId | { group: GstTabGroupId; tabs: readonly GstTabId[] };
+export const GST_PRIMARY: readonly GstPrimarySlot[] = [
+  'overview',
+  { group: 'gstr1', tabs: GST_TAB_GROUPS[0].tabs.filter((t) => t !== 'overview') },
+  { group: 'gstr3b', tabs: GST_TAB_GROUPS[1].tabs },
+  'gstr2b',
+];
+
 export const isGstTab = (t: unknown): t is GstTabId => typeof t === 'string' && GST_TABS.some((x) => x.id === t);
 
 /** `?tab=` → tab id, or null for a missing / unknown value. */

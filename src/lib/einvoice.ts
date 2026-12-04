@@ -165,7 +165,8 @@ export interface EInvoicePayload {
   BuyerDtls: EInvParty;
   ItemList: EInvItem[];
   ValDtls: EInvValDtls;
-  PrecDocDtls?: { InvNo: string; InvDt: string }[];
+  /** NIC schema 1.1: the original invoice(s) of a credit / debit note sit inside RefDtls, not at the top level. */
+  RefDtls?: { PrecDocDtls: { InvNo: string; InvDt: string }[] };
   ExpDtls?: EInvExpDtls;
   DispDtls?: EInvDispDtls;
   ShipDtls?: EInvShipDtls;
@@ -496,8 +497,10 @@ export function buildEInvoice(record: InvoiceRecord, options: EInvoiceOptions = 
   const agentLines = calc.lines.filter((l) => agentIds.has(l.id));
   const agentTotal = round2(agentLines.reduce((t, l) => t + l.total, 0));
   const agentTaxable = round2(agentLines.reduce((t, l) => t + l.taxable, 0));
+  // calc.lines leaves out unselected optional / alternative lines, so match the source line by id, not by index.
+  const rawById = new Map((record.items ?? []).map((x) => [x.id, x]));
   const items: EInvItem[] = calc.lines.map((l, i) => {
-    const raw = (record.items ?? [])[i];
+    const raw = rawById.get(l.id);
     const description = clean(raw?.name) || clean(raw?.description) || `Item ${i + 1}`;
     const rate = noTax ? 0 : l.tax_rate;
     const advol = round2(l.taxable * (l.cess_rate / 100));
@@ -557,7 +560,10 @@ export function buildEInvoice(record: InvoiceRecord, options: EInvoiceOptions = 
     RndOffAmt: calc.round_off,
     TotInvVal: calc.total,
   };
-  if (othChrg !== 0) valDtls.OthChrg = othChrg;
+  // The schema allows neither a negative OthChrg nor a negative Disc: a net deduction (negative other
+  // charges) is an invoice-level discount, so TotInvVal = items + OthChrg - Disc + RndOffAmt still holds.
+  if (othChrg > 0) valDtls.OthChrg = othChrg;
+  else if (othChrg < 0) valDtls.Disc = -othChrg;
 
   const docTyp = eInvoiceDocType(record, options.docType) ?? 'INV';
   const payload: EInvoicePayload = {
@@ -580,10 +586,12 @@ export function buildEInvoice(record: InvoiceRecord, options: EInvoiceOptions = 
   };
 
   if (options.preceding?.length) {
-    payload.PrecDocDtls = options.preceding.map((p) => ({
-      InvNo: clean(p.no).toUpperCase(),
-      InvDt: p.date.includes('-') ? toNicDate(p.date) : p.date,
-    }));
+    payload.RefDtls = {
+      PrecDocDtls: options.preceding.map((p) => ({
+        InvNo: clean(p.no).toUpperCase(),
+        InvDt: p.date.includes('-') ? toNicDate(p.date) : p.date,
+      })),
+    };
   }
 
   // ── Additive (WP-6): DispDtls / ShipDtls / PayDtls / EwbDtls ──

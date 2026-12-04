@@ -179,6 +179,7 @@ function RestaurantFloor() {
 
   return (
     <Page
+      className={styles.page}
       title={rT('title')}
       subtitle={rT('subtitle')}
       actions={

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../../lib/utils';
-import { formatPlaceOfSupply, stateByCode } from '../../../lib/india-states';
+import { stateByCode } from '../../../lib/india-states';
 import { DOCUMENT_LABELS, type InvoiceRecord } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
 import styles from '../invoice-paper.module.css';
 import { AttentionLine } from './AttentionLine';
+import { posText } from '../paper-helpers';
 
 interface PartyPanelProps {
   invoice: InvoiceRecord;
@@ -29,7 +30,7 @@ export function PartyPanel({ invoice, plain, skipDates }: PartyPanelProps) {
   const { t, date, show } = usePaper();
   const c = invoice.client;
   const isQuote = invoice.doc_type === 'QUOTATION';
-  const placeOfSupply = formatPlaceOfSupply(invoice.place_of_supply);
+  const placeOfSupply = posText(invoice.place_of_supply);
   const cityLine = [c.city, c.zip].filter(Boolean).join(' ');
   const ship = invoice.ship_to && (invoice.ship_to.address || invoice.ship_to.name) ? invoice.ship_to : null;
   const shipState = ship?.state_code ? stateByCode(ship.state_code)?.name : '';
@@ -125,7 +126,7 @@ export function PartyPanel({ invoice, plain, skipDates }: PartyPanelProps) {
         {!skipDates && (
           <>
             <MetaRow label={isQuote ? t('quoteDate') : t('issueDate')} value={date(invoice.issue_date)} />
-            <MetaRow label={isQuote ? t('validUntil') : invoice.doc_type === 'SALES_ORDER' ? t('deliveryBy') : t('dueDate')} value={date(invoice.due_date)} />
+            {invoice.doc_type !== 'CREDIT_NOTE' && <MetaRow label={isQuote ? t('validUntil') : invoice.doc_type === 'SALES_ORDER' ? t('deliveryBy') : t('dueDate')} value={date(invoice.due_date)} />}
           </>
         )}
         <MetaRow label={t('poRef')} value={invoice.po_number || undefined} />

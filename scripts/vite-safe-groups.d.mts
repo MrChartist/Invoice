@@ -3,6 +3,8 @@ export interface Graph {
   vendor: RegExp[];
   root: string;
   imports: Map<string, string[]>;
+  /** PERF-9: modules some import() loads. */
+  dynamic: Set<string>;
   entries: Set<string>;
   initial: Set<string> | null;
   importers: Map<string, number> | null;
@@ -17,7 +19,7 @@ export declare function safeSet(g: Graph, member: (id: string) => boolean): Set<
 export declare function isLeaf(g: Graph, id: string): boolean;
 export declare function safeFamilyGroup(g: Graph, name: string, re: RegExp, priority: number): SafeGroup;
 export declare const UI_LEAF: RegExp;
-export declare function leafGroup(g: Graph, name: string, priority: number, opts: { maxModuleSize: number; test?: RegExp; pure?: boolean; read?: (id: string) => string }): SafeGroup;
+export declare function leafGroup(g: Graph, name: string, priority: number, opts: { maxModuleSize: number; test?: RegExp; pure?: boolean; shared?: boolean; read?: (id: string) => string }): SafeGroup;
 /** PERF-6: every rule of a CSS module is local (a class in every selector; no :global, element, @page …). */
 export declare function cssIsLocal(css: string): boolean;
 /** PERF-6: top-level statements that may do something at load (empty = none). */

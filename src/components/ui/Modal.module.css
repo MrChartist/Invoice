@@ -69,6 +69,11 @@
   margin: 0;
 }
 
+/* The title takes the first focus when the dialog has no field (Modal.tsx); it is not a Tab stop. */
+.title:focus {
+  outline: none;
+}
+
 .subtitle {
   font-size: var(--text-sm);
   color: var(--label-2);
@@ -104,6 +109,13 @@
   flex-wrap: wrap;
 }
 
+/* UX-C R11: Cancel leading, the one primary (or destructive) act trailing, whatever order the markup has. */
+.foot > :is(:global(.primary), :global(.danger):not(:global(.quiet))) {
+  order: 1;
+}
+/* UX-C lane F: a quiet destructive act (Bounce, Write off, Delete for good) trails too. */
+.foot > :global(.danger.quiet) { order: 1; }
+
 /* The footer's hairline shows only while the body scrolls under it. */
 .footRule {
   border-top-color: var(--sep);
@@ -134,7 +146,6 @@
 .alert .foot {
   padding: 0 var(--sp-4) var(--sp-4);
   gap: var(--sp-2);
-  flex-wrap: wrap;
 }
 
 .alert .foot > * {

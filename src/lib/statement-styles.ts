@@ -84,9 +84,13 @@ export function stripBucket(daysPastDue: number): AgeingStripLabel {
 export function ageingStrip(party: PartyReceivable, asOf: string): Record<AgeingStripLabel, number> {
   const out = Object.fromEntries(AGEING_STRIP.map((b) => [b, 0])) as Record<AgeingStripLabel, number>;
   for (const b of party.bills) {
-    const days = asOf && b.dueDate ? dayNum(asOf) - dayNum(b.dueDate) : 0;
+    // R5-B5: the part of an RA bill held back (retention, GST TDS, cess) is not due yet, as in Receivables.
+    const held = Math.min(Math.max(b.held ?? 0, 0), b.outstanding);
+    const due = round2(b.outstanding - held);
+    const days = due > 0.004 && asOf && b.dueDate ? dayNum(asOf) - dayNum(b.dueDate) : 0;
     const k = stripBucket(days);
-    out[k] = round2(out[k] + b.outstanding);
+    out[k] = round2(out[k] + due);
+    if (held > 0) out.Current = round2(out.Current + held);
   }
   return out;
 }

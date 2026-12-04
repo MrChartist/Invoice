@@ -26,6 +26,7 @@ import type { Cheque } from '../types/cheques';
 import { amountDue, linkedCredits, type CreditLinkRow, type CreditMap } from './amount-due';
 import { COLLECTION_NOTES_TABLE, promiseNotices, receiptsByParty, type CollectionNote, type PartyReceipt } from './collections';
 import { localDayOf } from './dates';
+import { lastBackupKey } from './company-registry';
 
 /* ── Types ──────────────────────────────────────────────────── */
 
@@ -517,13 +518,13 @@ export function saveNotifState(states: NotifState[]): void {
 }
 
 export function getLastBackup(): string | null {
-  return readRaw(LAST_BACKUP_KEY);
+  return readRaw(lastBackupKey()); // 6.20: per company
 }
 
 /** Call after a successful backup download so the "no backup" notice clears. */
 export function recordBackup(now: Date = new Date()): void {
   try {
-    writeRaw(LAST_BACKUP_KEY, now.toISOString());
+    writeRaw(lastBackupKey(), now.toISOString());
   } catch {
     /* ignore */
   }

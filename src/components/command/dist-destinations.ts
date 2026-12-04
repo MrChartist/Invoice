@@ -4,8 +4,8 @@ import type { StaticEntry } from '../../lib/search';
 import { defineArea } from '../../i18n/area';
 
 const pT = defineArea(
-  { dist: 'Distribution (beats, salesmen, van, credit control)', pad: 'Order pad (salesman mode)', expiry: 'Breakage / expiry (pharma)', group: 'Distribution' } as const,
-  { dist: 'वितरण (बीट, सेल्समैन, वैन, क्रेडिट नियंत्रण)', pad: 'ऑर्डर पैड (सेल्समैन मोड)', expiry: 'टूट-फूट / एक्सपायरी (फ़ार्मा)', group: 'वितरण' },
+  { dist: 'Routes & delivery (beats, salesmen, van, credit control)', pad: 'Order pad (salesman mode)', expiry: 'Breakage / expiry (pharma)', group: 'Routes & delivery' } as const,
+  { dist: 'रूट और डिलीवरी (बीट, सेल्समैन, वैन)', pad: 'ऑर्डर पैड (सेल्समैन मोड)', expiry: 'टूट-फूट / एक्सपायरी (फ़ार्मा)', group: 'रूट और डिलीवरी' },
 );
 
 export function distDestinations(): StaticEntry[] {

@@ -17,6 +17,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './books.module.css';
 import { useT } from '../../i18n';
 import { booksT } from '../../i18n/areas/books';
+import { dlT } from './dl-words';
 
 export function ProfitLossTab({ data, period }: { data: BooksData; period: Period }) {
   useT();
@@ -24,6 +25,8 @@ export function ProfitLossTab({ data, period }: { data: BooksData; period: Perio
   const pnl = useMemo(() => profitAndLoss(data, period, basis), [data, period, basis]);
   const trend = useMemo(() => monthlyTrend(data, period, basis), [data, period, basis]);
   const gst = useMemo(() => gstSummary(data, period), [data, period]);
+  // Net of supplier credit notes / purchase returns (the gross `netPayable` is what GSTR-9C reads).
+  const netGst = gst.netPayableNet ?? gst.netPayable;
 
   const cls = (n: number) => {
     const t = tone(n);
@@ -57,7 +60,7 @@ export function ProfitLossTab({ data, period }: { data: BooksData; period: Perio
           className={controls.btnOutline}
           onClick={() => downloadCsv(`profit-loss-${basis}-${period.start}_to_${period.end}.csv`, profitLossCsv(pnl))}
         >
-          <Download size={16} /> {booksT('exportCsv')}
+          <Download size={16} /> {dlT('csv')}
         </button>
       </div>
 
@@ -167,11 +170,11 @@ export function ProfitLossTab({ data, period }: { data: BooksData; period: Perio
             <ul className={styles.statement}>
               <li className={styles.stmtRow}><span>{booksT('outputGst')}</span><span className={styles.amt}>{formatMoney(gst.outputTotal)}</span></li>
               <li className={styles.stmtSub}><span>CGST / SGST / IGST</span><span className={styles.amt}>{formatMoney(gst.outputCgst)} / {formatMoney(gst.outputSgst)} / {formatMoney(gst.outputIgst)}</span></li>
-              <li className={styles.stmtRow}><span>{booksT('lessItc')}</span><span className={styles.amt}>{formatMoney(gst.itc)}</span></li>
+              <li className={styles.stmtRow}><span>{booksT('lessItc')}</span><span className={styles.amt}>{formatMoney(gst.itc - (gst.noteItc ?? 0))}</span></li>
               <li className={styles.stmtSub}><span>{booksT('blockedGst')}</span><span className={styles.amt}>{formatMoney(gst.blockedGst)}</span></li>
               <li className={styles.stmtTotal}>
-                <span>{gst.netPayable >= 0 ? booksT('netGstPayable') : booksT('itcCarry')}</span>
-                <span className={styles.amt}>{formatMoney(Math.abs(gst.netPayable))}</span>
+                <span>{netGst >= 0 ? booksT('netGstPayable') : booksT('itcCarry')}</span>
+                <span className={styles.amt}>{formatMoney(Math.abs(netGst))}</span>
               </li>
             </ul>
           </div>

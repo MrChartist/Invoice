@@ -92,7 +92,7 @@ export function rxRequiredErrors(doc: { doc_type?: string; status?: string; item
 
 /* ── 8F sale limits: non-saleable godowns and the batch MRP ceiling ── */
 
-interface LimitLine { name: string; quantity?: number; rate?: number; discount_percent?: number; tax_rate?: number; unit_factor?: number; godown_id?: string; batch_no?: string; arrival_id?: string }
+interface LimitLine { name: string; optional?: boolean; alt_group?: string; selected?: boolean; quantity?: number; rate?: number; discount_percent?: number; tax_rate?: number; unit_factor?: number; godown_id?: string; batch_no?: string; arrival_id?: string }
 
 /** Tax-inclusive selling price per base unit of a line (rate after the line discount, GST added). */
 export function linePricePerBase(l: LimitLine): number {
@@ -116,6 +116,7 @@ export function saleLimitGate<T extends Issues>(
   const errors: string[] = [];
   for (const l of doc.items) {
     if (!l.name?.trim() || !((Number(l.quantity) || 0) > 0)) continue;
+    if ((l.optional || (l.alt_group ?? '').trim()) && !l.selected) continue; // Loop 10: an unselected optional / alternative line is not sold
     // R8-C (TR-C1): an agency line sells its principal's lot from a consignment godown; our own lines may not.
     if (l.godown_id && opts.nonSaleable.has(l.godown_id) && !(l.arrival_id && opts.agencyOk?.has(l.godown_id))) errors.push(`${l.name}: ${opts.godownName(l.godown_id)} holds non-saleable (expired / breakage) stock, sell from another godown.`);
     if (settings.enabled && settings.block_above_mrp && opts.mrpOf) {

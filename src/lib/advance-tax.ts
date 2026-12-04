@@ -165,7 +165,7 @@ export function advanceMovements(
     };
     out.push({
       ...base, kind: 'received', sourceId: adv.id, date, gross: amount,
-      taxable: round2(amount - heads.igst - heads.cgst - heads.sgst), ...heads, method: adv.method, ref: adv.reference,
+      taxable: round2(amount * (t.share ?? 1) - heads.igst - heads.cgst - heads.sgst), ...heads, method: adv.method, ref: adv.reference,
       bank_account_id: adv.bank_account_id,
     });
 
@@ -194,7 +194,7 @@ export function advanceMovements(
       const sgst = round2(after.sgst - before.sgst);
       out.push({
         ...base, kind: m.kind, sourceId: m.id, date: m.date, gross: m.amount,
-        taxable: round2(m.amount - igst - cgst - sgst), igst, cgst, sgst,
+        taxable: round2(m.amount * (t.share ?? 1) - igst - cgst - sgst), igst, cgst, sgst,
         invoiceId: m.inv?.id, invoiceNumber: m.inv?.invoice_number, ref: m.ref, method: m.method,
         bank_account_id: m.bank_account_id,
       });

@@ -14,7 +14,9 @@
 }
 .wrap[open] > .summary::after { transform: rotate(180deg); }
 .summary:focus-visible, .field:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-@media (pointer: coarse) { .field { height: 2.75rem; font-size: var(--text-xl); } .check { min-height: 2.75rem; } }
+@media (pointer: coarse) { .field { height: 2.75rem; font-size: var(--text-xl); } .grow { flex: 1 1 8rem; min-width: 0; }
+.grow > .field { flex: none; width: 100%; }
+.check { min-height: 2.75rem; } }
 .body { display: grid; gap: var(--sp-3); padding: var(--sp-1) var(--sp-3) var(--sp-3); }
 .group { display: grid; gap: var(--sp-2); }
 .groupTitle { font-size: var(--text-sm); color: var(--label-2); font-weight: 500; }

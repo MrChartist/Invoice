@@ -233,7 +233,7 @@ function CashRefundsView({ period, gstin, g1, g3, notify }: Gst7rPanelProps) {
             <tbody>
               {transfers.filter((t) => !gstin || !t.gstin || t.gstin === gstin).map((t) => (
                 <tr key={t.id}>
-                  <td>{formatDate(t.date)}</td>
+                  <td data-col="date">{formatDate(t.date)}</td>
                   <td>{GST_HEAD_LABELS[t.from.head]} · {MINOR_HEAD_LABELS[t.from.minor]}</td>
                   <td>{GST_HEAD_LABELS[t.to.head]} · {MINOR_HEAD_LABELS[t.to.minor]}</td>
                   <td>{formatMoney(t.amount)}</td>
@@ -270,7 +270,7 @@ function CashRefundsView({ period, gstin, g1, g3, notify }: Gst7rPanelProps) {
               return (
                 <tr key={r.id} data-refund-status={r.status}>
                   <td>{r7T(CATEGORY_KEY[r.category])}</td>
-                  <td>{formatDate(r.period_from)} – {formatDate(r.period_to)}</td>
+                  <td data-col="date">{formatDate(r.period_from)} – {formatDate(r.period_to)}</td>
                   <td>{r.arn ?? '-'}</td>
                   <td>{formatMoney(headsTotal(r.claimed))}</td>
                   <td>{r.sanctioned ? formatMoney(headsTotal(r.sanctioned)) : '-'}</td>
@@ -482,7 +482,7 @@ function IsdView({ period, gstin, invoices, notify }: Gst7rPanelProps) {
             {list.map((d) => (
               <tr key={d.id} data-isd-kind={d.kind}>
                 <td>{d.kind === 'INWARD' ? r7T('isdKindInward') : d.kind === 'DISTRIBUTION' ? r7T('isdKindDist') : r7T('isdKindReceived')}{d.credit_note ? ` · ${r7T('isdCreditNote')}` : ''}</td>
-                <td>{formatDate(d.date)}</td>
+                <td data-col="date">{formatDate(d.date)}</td>
                 <td>{d.number}</td>
                 <td>{d.party_gstin}{d.party_name ? ` · ${d.party_name}` : ''}</td>
                 {h4(d)}

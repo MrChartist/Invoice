@@ -37,6 +37,7 @@ import controls from '../../styles/controls.module.css';
 import books from '../books/books.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { dlT } from '../books/dl-words';
 
 type Notify = (m: string, tone?: 'success' | 'error') => void;
 const inr = (n: number) => `₹${formatMoney(n)}`;
@@ -84,8 +85,8 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
       <div className={`${books.toolbar} no-print`}>
         <p className={books.muted}>{r7T('q27Intro')}</p>
         <div className={books.toolbarGroup}>
-          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, form27QCsv(paper), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
-          <button type="button" className={controls.btnOutline} onClick={() => void xlsx()}><Download size={16} /> {tdsT('xlsx')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, form27QCsv(paper), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => void xlsx()}><Download size={16} /> {dlT('excel')}</button>
         </div>
       </div>
       <p className={books.notice}>{FORM27Q_NOTE}</p>
@@ -256,7 +257,7 @@ export function TracesTab({ data, canEdit, notify }: { data: TdsData; canEdit: b
               {open.skipped ? ` · ${r7T('jSkipped', { n: open.skipped })}` : ''}{open.truncated ? ` · ${r7T('jTruncated')}` : ''}
             </span>
             <div className={books.toolbarGroup}>
-              <button type="button" className={controls.btnOutline} onClick={() => downloadText(`traces-justification-${open.imported_on}.csv`, justificationCsv(open), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
+              <button type="button" className={controls.btnOutline} onClick={() => downloadText(`traces-justification-${open.imported_on}.csv`, justificationCsv(open), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
               {canEdit && <button type="button" className={controls.btnGhost} aria-label={r7T('jDelete')} onClick={() => act(() => deleteJustification(open.id))}><Trash2 size={16} /></button>}
             </div>
           </div>

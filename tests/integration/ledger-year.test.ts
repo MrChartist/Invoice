@@ -143,11 +143,10 @@ test('full year: balanced vouchers, trial balance, Schedule III tie-out and AS 3
   const bookBank = cashBook(bv, books.openings, 'bank', FY);
   const ledgerCash = accountStatement(ledger, A.cash, FY)!;
   const ledgerBank = accountStatement(ledger, A.bank, FY)!;
-  // Books' cash/bank books carry manual vouchers' cash / bank lines (QA6-1 F5) but not assets; strip those out to compare.
-  const manualMove = (acc: string) =>
-    ledger.vouchers.filter((v) => v.kind === 'Fixed Asset').reduce((s, v) => s + v.lines.filter((l) => l.account === acc).reduce((x, l) => x + l.dr - l.cr, 0), 0);
-  assert.equal((ledgerCash.closing - manualMove(A.cash)) / 100, bookCash.closing);
-  assert.equal((ledgerBank.closing - manualMove(A.bank)) / 100, bookBank.closing);
+  // Books' cash/bank books carry manual vouchers' cash / bank lines (QA6-1 F5) and, since loop10-books, assets bought
+  // from cash / bank, so they equal the ledger outright.
+  assert.equal(ledgerCash.closing / 100, bookCash.closing);
+  assert.equal(ledgerBank.closing / 100, bookBank.closing);
   assert.equal(cf.closingCash, ledgerCash.closing + ledgerBank.closing);
   assert.equal(cf.closingCash - cf.openingCash, cf.netChange);
 
@@ -159,8 +158,8 @@ test('full year: balanced vouchers, trial balance, Schedule III tie-out and AS 3
 
   // Indicative Books balance sheet: same cash, bank and (TDS aside) receivables.
   const ind = balanceSheet(books, FY.end);
-  assert.equal((ledgerBank.closing - manualMove(A.bank)) / 100, ind.assets.bank);
-  assert.equal((ledgerCash.closing - manualMove(A.cash)) / 100, ind.assets.cash);
+  assert.equal(ledgerBank.closing / 100, ind.assets.bank);
+  assert.equal(ledgerCash.closing / 100, ind.assets.cash);
 });
 
 test('ledger P&L = Books P&L once manual entries and depreciation are set aside', () => {

@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BellRing, Download, FileUp, Globe, Mail, MapPin, MessageCircle, Pencil, Phone, Plus, Scale, Search, Send, Trash2, UserPlus, Users } from 'lucide-react';
 import { ImportWizard } from '../components/import/ImportWizard';
 import { Page } from '../components/ui/Page';
 import page from '../styles/page.module.css';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
@@ -38,6 +39,7 @@ import { loadQuietSettings, quietCustomers } from '../lib/quiet-customers';
 import { DOC_DEFAULT_COLUMNS, docDefaultsToCells } from '../lib/party-defaults'; // R3-B5 CSV columns
 import { useListKeys } from '../lib/keys/use-list-keys'; // R20-D5
 import { SelectField } from '../components/ui/SelectField';
+import { defineArea } from '../i18n/area';
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
 const UndoDeleted = lazy(() => import('../components/trust/UndoDeleted'));
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
@@ -50,9 +52,13 @@ const PartyPicker = lazy(() => import('../components/khata/PartyPicker'));
 // R3-B7: customers gone quiet (chip + report).
 const QuietCustomers = lazy(() => import('../components/clients/QuietCustomers'));
 
+/** UX-C lane B: words new to this page. */
+const clT = defineArea({ sortBy: 'Sort by' } as const, { sortBy: 'क्रम' });
+
 export function Clients() {
   const { notify, toastNode } = useToast();
   const { t } = useT();
+  const navigate = useNavigate();
   // Local roles (6.21): a viewer can look clients up but not change them.
   const edit = can('master.edit');
   const canReceive = can('payment.record');
@@ -166,20 +172,23 @@ export function Clients() {
       title={salesT('cl.title')}
       subtitle={salesT('cl.subtitle', { n: clients.length })}
       actions={
-        edit ? (
-          <>
-            <button type="button" className={controls.btnOutline} onClick={() => setImportOpen(true)}>
-              <FileUp size={16} /> {salesT('cl.import')}
-            </button>
-            {/* R2-B4: client list with the first contact / address columns (the import reads them back). */}
-            <button type="button" className={controls.btnOutline} disabled={!clients.length} onClick={() => downloadText('clients.csv', clientsCsv(clients, { headers: DOC_DEFAULT_COLUMNS, cells: (c) => docDefaultsToCells(c.doc_defaults) }), 'text/csv')} data-clients-csv>
-              <Download size={16} /> {s2T('exportCsv')}
-            </button>
+        // UX-L7: one primary (Add customer) + "More actions" for import, the CSV list and (UX-C B3) the reminders.
+        <HeaderActions
+          primary={edit && (
             <button type="button" className={controls.btnPrimary} onClick={openAdd}>
               <Plus size={16} /> {salesT('cl.add')}
             </button>
-          </>
-        ) : undefined
+          )}
+          more={[
+            clients.length > 0 && { label: khataT('remindAll'), icon: <BellRing size={16} />, onSelect: () => setQueue('overdue'), disabled: totals.overdueParties === 0,
+              title: totals.overdueParties ? khataT('overdueParties', { n: totals.overdueParties, amount: formatCurrency(totals.overdue, 'INR') }) : khataT('noOverdue'), attrs: { 'data-remind-all': true } },
+            clients.length > 0 && { label: khataT('sendBalances'), icon: <Send size={16} />, onSelect: () => setQueue('balance'), disabled: totals.youGet <= 0, attrs: { 'data-send-balances': true } },
+            edit && { label: salesT('cl.import'), icon: <FileUp size={16} />, onSelect: () => setImportOpen(true), separator: clients.length > 0 },
+            // R2-B4: client list with the first contact / address columns (the import reads them back).
+            edit && { label: s2T('exportCsv'), icon: <Download size={16} />, disabled: !clients.length, attrs: { 'data-clients-csv': true },
+              onSelect: () => downloadText('clients.csv', clientsCsv(clients, { headers: DOC_DEFAULT_COLUMNS, cells: (c) => docDefaultsToCells(c.doc_defaults) }), 'text/csv') },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="clients" /></Suspense>}
     >
@@ -189,21 +198,12 @@ export function Clients() {
           <div className={styles.totals}>
             <div className={styles.total}>
               <span className={styles.totalLabel}>{khataT('youGet')}</span>
-              <strong className={styles.get} data-you-get>{formatCurrency(totals.youGet, 'INR')}</strong>
+              <strong className={totals.youGet > 0.004 ? styles.get : styles.zero} data-you-get>{formatCurrency(totals.youGet, 'INR')}</strong>
             </div>
             <div className={styles.total}>
               <span className={styles.totalLabel}>{khataT('youGive')}</span>
-              <strong className={styles.give}>{formatCurrency(totals.youGive, 'INR')}</strong>
+              <strong className={totals.youGive > 0.004 ? styles.give : styles.zero} data-you-give>{formatCurrency(totals.youGive, 'INR')}</strong>
             </div>
-          </div>
-          <div className={styles.khataActions}>
-            <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`} onClick={() => setQueue('overdue')} disabled={totals.overdueParties === 0}
-              title={totals.overdueParties ? khataT('overdueParties', { n: totals.overdueParties, amount: formatCurrency(totals.overdue, 'INR') }) : khataT('noOverdue')}>
-              <BellRing size={14} /> {khataT('remindAll')}
-            </button>
-            <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={() => setQueue('balance')} disabled={totals.youGet <= 0}>
-              <Send size={14} /> {khataT('sendBalances')}
-            </button>
           </div>
         </section>
       )}
@@ -215,7 +215,8 @@ export function Clients() {
       )}
 
       <section className={surface.card}>
-        <div className={styles.toolbar}>
+        {/* UX-C R5: search, the on / off chips, then the labelled sort. */}
+        <div className={styles.toolbar} data-filter-bar>
           <label className={styles.search}>
             <Search size={16} />
             <input
@@ -234,8 +235,8 @@ export function Clients() {
               {svcT('quiet')}{quietCount > 0 ? ` · ${quietCount}` : ''}
             </button>
             <label className={styles.sort}>
-              <span className={surface.srOnly}>{khataT('sort')}</span>
-              <SelectField className={controls.select} value={sort} onChange={(e) => setSort(e.target.value as KhataSort)} aria-label={khataT('sort')}>
+              <span className={styles.sortLabel}>{clT('sortBy')}</span>
+              <SelectField className={controls.select} value={sort} onChange={(e) => setSort(e.target.value as KhataSort)}>
                 <option value="balance">{khataT('sortBalance')}</option>
                 <option value="overdue">{khataT('sortOverdue')}</option>
                 <option value="name">{khataT('sortName')}</option>
@@ -250,11 +251,18 @@ export function Clients() {
             title={t('list.clientsEmptyTitle')}
             text={t('list.clientsEmptyText')}
             action={
-              edit ? (
-                <button type="button" className={controls.btnPrimary} onClick={openAdd}>
-                  <Plus size={16} /> {t('list.clientsAddFirst')}
-                </button>
-              ) : undefined
+              <EmptyActions help="clients" data-clients-empty>
+                {edit && (
+                  <button type="button" className={controls.btnPrimary} onClick={openAdd}>
+                    <Plus size={16} /> {t('list.clientsAddFirst')}
+                  </button>
+                )}
+                {edit && (
+                  <button type="button" className={controls.btnOutline} onClick={() => setImportOpen(true)}>
+                    <FileUp size={16} /> {salesT('cl.import')}
+                  </button>
+                )}
+              </EmptyActions>
             }
           />
         ) : filtered.length === 0 ? (
@@ -280,7 +288,7 @@ export function Clients() {
                   const waHref = row.party ? whatsappLink(c.phone, buildWhatsAppStatement({ sender, party: row.party, lang: messageLangOf(c) })) : null;
                   return (
                     <tr key={c.id ?? c.name} data-client-row={c.name} {...list.row(i)}>
-                      <td className={styles.cWho}>
+                      <td className={styles.cWho} data-col="name">
                         <div className={styles.who}>
                           <Avatar name={c.name} size={34} square />
                           <div>
@@ -320,13 +328,13 @@ export function Clients() {
                           <span className={styles.sub}>-</span>
                         )}
                       </td>
-                      <td className={`${surface.mono} ${styles.cGst}`} data-priority="3" data-empty={!c.gstin && !c.pan && !c.tan ? 'true' : undefined}>
+                      <td className={`${surface.mono} ${styles.cGst}`} data-priority="3" data-col="id" data-empty={!c.gstin && !c.pan && !c.tan ? 'true' : undefined}>
                         {c.gstin || (!c.pan && !c.tan && <span className={styles.sub}>-</span>)}
                         {(c.pan || c.tan) && (
                           <div className={styles.sub}>{[c.pan && `PAN ${c.pan}`, c.tan && `TAN ${c.tan}`].filter(Boolean).join(' · ')}</div>
                         )}
                       </td>
-                      <td className={`${surface.numeric} ${styles.cBilled}`}>
+                      <td className={`${surface.numeric} ${styles.cBilled}`} data-col="num">
                         <span className={row.kind === 'collect' ? styles.collect : row.kind === 'advance' ? styles.advance : styles.settled} data-balance={row.net}>
                           {row.kind === 'collect'
                             ? khataT('toCollect', { amount: formatCurrency(row.net, 'INR') })
@@ -356,44 +364,24 @@ export function Clients() {
                         )}
                       </td>
                       <td className={styles.cAct}>
-                        <div className={`${surface.rowActions} ${styles.acts}`}>
-                          {canReceive && (
-                            <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm} ${styles.money}`}
+                        {/* UX-C R7: "₹ Received" stays in the row; the rest sits in the "⋯" menu, Delete last and red. */}
+                        <RowActions
+                          label={`${salesT('actions')}: ${c.name}`}
+                          primary={canReceive && (
+                            <button type="button" className={`btn sm ${styles.money}`}
                               onClick={() => setEntry({ mode: 'received', row })} aria-label={khataT('receivedFrom', { name: c.name })} title={khataT('receivedFrom', { name: c.name })}>
                               {khataT('received')}
                             </button>
                           )}
-                          {canGive && (
-                            <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm} ${styles.money}`}
-                              onClick={() => setEntry({ mode: 'given', row })} aria-label={khataT('givenTo', { name: c.name })} title={khataT('givenTo', { name: c.name })}>
-                              {khataT('given')}
-                            </button>
-                          )}
-                          {waHref && (
-                            <a href={waHref} target="_blank" rel="noopener noreferrer" className={controls.btnIcon} data-wa-statement
-                              aria-label={khataT('waStatementFor', { name: c.name })} title={khataT('waStatement')}>
-                              <MessageCircle size={16} />
-                            </a>
-                          )}
-                          <Link to={`/receivables?tab=statements&party=${encodeURIComponent(row.key)}`} className={controls.btnIcon} aria-label={salesT('cl.statementFor', { name: c.name })} title={salesT('cl.statement')}>
-                            <Scale size={16} />
-                          </Link>
-                          {row.party && (
-                            <Link to={`/receivables?tab=statements&party=${encodeURIComponent(row.key)}&web=1`} className={controls.btnIcon} aria-label={khataT('webPageFor', { name: c.name })} title={khataT('webPage')} data-statement-web-row>
-                              <Globe size={16} />
-                            </Link>
-                          )}
-                          {edit && (
-                            <>
-                              <button type="button" className={controls.btnIcon} onClick={() => openEdit(c)} aria-label={salesT('cl.editOf', { name: c.name })} title={salesT('edit')}>
-                                <Pencil size={16} />
-                              </button>
-                              <button type="button" className={controls.btnDanger} onClick={() => setDeleting(c)} aria-label={salesT('cl.deleteOf', { name: c.name })} title={salesT('delete')}>
-                                <Trash2 size={16} />
-                              </button>
-                            </>
-                          )}
-                        </div>
+                          more={[
+                            canGive && { label: khataT('given'), onSelect: () => setEntry({ mode: 'given', row }), title: khataT('givenTo', { name: c.name }) },
+                            !!waHref && { label: khataT('waStatement'), icon: <MessageCircle size={16} />, onSelect: () => void window.open(waHref, '_blank', 'noopener,noreferrer'), attrs: { 'data-wa-statement': waHref } },
+                            { label: salesT('cl.statement'), icon: <Scale size={16} />, onSelect: () => navigate(`/receivables?tab=statements&party=${encodeURIComponent(row.key)}`) },
+                            !!row.party && { label: khataT('webPage'), icon: <Globe size={16} />, onSelect: () => navigate(`/receivables?tab=statements&party=${encodeURIComponent(row.key)}&web=1`), attrs: { 'data-statement-web-row': true } },
+                            edit && { label: salesT('edit'), icon: <Pencil size={16} />, onSelect: () => openEdit(c), separator: true },
+                            edit && { label: salesT('delete'), icon: <Trash2 size={16} />, destructive: true, onSelect: () => setDeleting(c), attrs: { 'data-row-delete': true } },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

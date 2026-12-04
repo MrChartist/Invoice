@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const cbT = defineArea(
   {
     contract: 'Contract', noContract: 'No contract yet', newContract: 'New contract', nameOfWork: 'Name of work', agreementNo: 'Agreement no.', agreementDate: 'Agreement date',
-    tenderRef: 'Tender ref.', clientOffice: 'Client office', engineer: 'Engineer-in-charge', siteAddress: 'Site address', siteState: 'Site State code', start: 'Start', completion: 'Completion',
+    tenderRef: 'Tender ref.', clientOffice: 'Customer office', engineer: 'Engineer-in-charge', siteAddress: 'Site address', siteState: 'Site State code', start: 'Start', completion: 'Completion',
     deviationPct: 'Deviation %', retentionPct: 'Retention %', sdPct: 'SD %', waterPct: 'Water %', powerPct: 'Electricity %', ldPct: 'LD % / week', ldCap: 'LD cap %', jvName: 'JV', jvShare: 'JV share %',
     billed: 'Billed', ldExposure: 'LD exposure', delayDays: '{n} days late', daysLeft: '{n} days left', eots: 'Extensions of time', withLd: 'With LD',
     closure: 'Closure', 'cl.final_bill': 'Final bill', 'cl.completion': 'Completion date', 'cl.dlp': 'DLP over', 'cl.retention': 'Retention released', 'cl.sd': 'SD / EMD released',
@@ -22,7 +22,7 @@ export const cbT = defineArea(
     'bgs.live': 'live', 'bgs.extended': 'extended', 'bgs.released': 'released', 'bgs.invoked': 'invoked', bgNo: 'BG no.', commission: 'Commission', extend: 'Extend', invoked: 'Invoked',
     extendTo: 'Extend to', bank: 'Bank', issuedOn: 'Issued', claimUntil: 'Claim until', fdRef: 'Margin FD', fdAmount: 'FD amount', commissionPct: 'Commission %',
     bgHint: 'Book commission as bank charges and the FD as a deposit where paid: verify with your CA.', emdSd: 'EMD / SD paid', linkDeposit: 'Link', emdHint: 'Record deposits in Recurring → Leases → Deposits.',
-    recoveries: 'Recoveries on this bill', 'rk.secured_advance': 'Secured advance used', 'rk.material_recovery': 'Client material', 'rk.hire_charges': 'Client plant hire', 'rk.withheld': 'Withheld',
+    recoveries: 'Recoveries on this bill', 'rk.secured_advance': 'Secured advance used', 'rk.material_recovery': 'Customer material', 'rk.hire_charges': 'Customer plant hire', 'rk.withheld': 'Withheld',
     'rk.ld': 'Liquidated damages', 'rk.other': 'Other', 'w.issued': 'Issued', 'w.theory': 'Theoretical', 'w.add': 'Wastage {amt}',
     recoveriesHint: 'Free-issue material is quantity only; LD is not a supply (Circular 178/10/2022). Verify with your CA.',
   } as const,

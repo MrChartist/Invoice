@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowRightLeft, Layers, Minus, Plus, Printer, ReceiptText, RotateCcw, Send, Split, Trash2, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { NumberInput } from '../ui/NumberInput';
@@ -324,7 +325,11 @@ export function OrderPanel(p: OrderPanelProps) {
         )}
 
         {!order.lines.length ? (
-          <p className={styles.muted}>{rT('noItems')}</p>
+          <p className={styles.muted}>
+            {rT('noItems')}
+            {/* loop10 flows: a new restaurant has no menu yet, so the panel points to where items are added. */}
+            {!p.menu.length && <> <Link to="/inventory?new=1" className={controls.link} data-order-add-items>{rT('addItems')}</Link></>}
+          </p>
         ) : (
           <div className={styles.lines} role="list" aria-label={rT('addItems')}>
             {order.lines.map((l, n) => {
@@ -536,7 +541,7 @@ export function OrderPanel(p: OrderPanelProps) {
           footer={
             <>
               <button type="button" className={controls.btnOutline} onClick={() => setPending(null)}>{rT('cancel')}</button>
-              <button type="button" className={controls.btnDanger} onClick={() => confirmPending()} data-cancel-confirm>{rT('confirm')}</button>
+              <button type="button" className={controls.btnDestructive} onClick={() => confirmPending()} data-cancel-confirm>{pending.kind === 'void' ? rT('void') : rT('confirm')}</button>
             </>
           }
         >

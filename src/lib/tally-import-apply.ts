@@ -26,12 +26,13 @@ import { loadVouchers, saveVoucher, type ManualVoucherLine } from './ledger/vouc
 import { localDb } from './localDb';
 import { saveOpeningBillsFor, type OpeningBillDraft } from './opening-bills';
 import { getLockUntil } from './period-lock';
-import { DB_PREFIX, SYNC_META_KEYS, collectAppData, generateId, getTable, readRaw, writeRaw } from './storage';
+import { DB_PREFIX, SYNC_META_KEYS, collectAppData, generateId, getTable, readRaw, setTable, writeRaw } from './storage';
 import { DEVICE_LOCAL_KEYS } from './auth';
 import { stateCodeOf, type ExistingBooks, type ImportPlan, type PlannedLedger } from './tally-import';
 import { vendorsDb } from './vendors';
 import { isValidGstin } from './gstin';
 import type { Client } from '../types/invoice';
+import type { ImportRun } from './import-openings';
 
 /** Snapshot of what the books already hold, for `planTallyImport` (reads storage, fail-soft). */
 export function loadExistingBooks(): ExistingBooks {
@@ -89,7 +90,7 @@ function localBackupCopy(): Record<string, string> {
  * Write the plan. Throws (after putting the previous data back) only on an unexpected failure;
  * individual refusals are listed in `failed`.
  */
-export function applyTallyImport(plan: ImportPlan): ImportResult {
+export function applyTallyImport(plan: ImportPlan, opts: { fileName?: string } = {}): ImportResult {
   requireAccess('data.restore');
   const before = localBackupCopy();
   const result: ImportResult = {
@@ -133,7 +134,26 @@ export function applyTallyImport(plan: ImportPlan): ImportResult {
       { field: 'Refused', from: null, to: String(result.failed.length) },
     ],
   });
+  recordTallyRun(result, opts.fileName);
   return result;
+}
+
+/**
+ * Loop 10: one `import_runs` row (kind `tally`) per finished import, like the CSV / XLSX wizard's `recordImportRun`, so
+ * the setup checklist's import step closes. Written here (not through `import-openings.ts`) to keep that module out of
+ * this chunk. Fail-soft: the record of a run never undoes the run.
+ */
+function recordTallyRun(r: ImportResult, fileName?: string): void {
+  try {
+    const created = r.groups + r.accounts + r.clients + r.vendors + r.stockItems + r.godowns + r.costCentres + r.vouchers;
+    const row: ImportRun = {
+      id: generateId(), at: new Date().toISOString(), kind: 'tally', ...(fileName ? { file_name: fileName.slice(0, 200) } : {}),
+      created, updated: 0, skipped: 0, errors: r.failed.length,
+    };
+    setTable('import_runs', [...getTable<ImportRun>('import_runs'), row]);
+  } catch {
+    /* best effort */
+  }
 }
 
 function run(plan: ImportPlan, result: ImportResult): void {

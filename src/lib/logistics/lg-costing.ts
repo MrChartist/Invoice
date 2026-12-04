@@ -42,13 +42,16 @@ export interface PnlFns {
 }
 export interface JobPnl { job: LgJob; revenue: number; cost: number; margin: number; pct: number | null; docs: number; unbilled: boolean; uncosted: boolean; low: boolean }
 
+const REVENUE = new Set(['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY', 'DEBIT_NOTE']);
+
 /** Every job's P&L: documents and bills are indexed by job once (a job reads only its own). */
 export function pnlRows(jobs: readonly LgJob[], docs: readonly InvoiceRecord[], bills: readonly CostBill[], f: PnlFns, alertPct?: number): JobPnl[] {
   const rev = new Map<string, { v: number; n: number }>();
   for (const d of docs) {
     const id = d.lg?.job_id;
-    if (!id || d.status === 'Cancelled' || d.note_kind === 'financial') continue;
-    const sign = d.doc_type === 'CREDIT_NOTE' ? -1 : 1;
+    // Live documents only: a draft, a quotation / proforma / challan is not revenue (and does not bill the job).
+    const sign = d.status === 'Draft' || d.status === 'Cancelled' ? 0 : d.doc_type === 'CREDIT_NOTE' ? -1 : REVENUE.has(d.doc_type ?? 'INVOICE') ? 1 : 0;
+    if (!id || !sign || d.note_kind === 'financial') continue;
     const r = rev.get(id) ?? { v: 0, n: 0 };
     r.v += sign * (f.inr(Number(d.taxable_value) || 0, d) - f.inr(f.recovery(d), d));
     r.n += sign > 0 ? 1 : 0;

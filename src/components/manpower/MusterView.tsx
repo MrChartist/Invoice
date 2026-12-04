@@ -23,6 +23,7 @@ import { Field, type MpViewProps } from './mp-ui';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
+import { previewPush, pushAttendance } from '../../lib/manpower/mp-payroll-io'; // R22-P: static, the chunk already loads it (no namespace object).
 const bar = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.5rem 0' } as const;
 const sm = `${controls.btnOutline} ${controls.btnSm}`;
 
@@ -60,12 +61,10 @@ export default function MusterView({ notify }: MpViewProps) {
     } catch (e) { notify((e as Error).message, 'error'); }
   };
   const preview = async () => {
-    const io = await import('../../lib/manpower/mp-payroll-io');
-    run(() => setPush({ rows: io.previewPush(month), missing: unlockedSites(sites, month, musters).map((s) => s.mp.code).join(', ') }));
+    run(() => setPush({ rows: previewPush(month), missing: unlockedSites(sites, month, musters).map((s) => s.mp.code).join(', ') }));
   };
   const send = async () => {
-    const io = await import('../../lib/manpower/mp-payroll-io');
-    run(() => { notify(mbT('pushed', { n: io.pushAttendance(month) })); setPush(null); });
+    run(() => { notify(mbT('pushed', { n: pushAttendance(month) })); setPush(null); });
   };
   return (
     <section data-mp-muster={m?.status ?? 'new'}>

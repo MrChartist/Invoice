@@ -8,8 +8,8 @@ export const keysT = defineArea(
   {
     // rows — this app
     palette: 'Command palette', search: 'Search', keys: 'Keyboard cheat sheet', help: 'Help for this screen', back: 'Back / close',
-    save: 'Save', print: 'Preview / print', pos: 'POS counter', repeat: "Repeat the party's last bill", undo: 'Undo',
-    goDash: 'Go to Dashboard', goNew: 'Go to New invoice', goInv: 'Go to Invoices', goCli: 'Go to Clients', goSet: 'Go to Settings',
+    save: 'Save', print: 'Preview / print', pos: 'Counter (POS)', repeat: "Repeat the party's last bill", undo: 'Undo',
+    goDash: 'Go to Dashboard', goNew: 'Go to New invoice', goInv: 'Go to Invoices', goCli: 'Go to Customers', goSet: 'Go to Settings',
     // going places
     goto: 'Go to any screen', switch: 'Switch to a screen', date: 'Change date', period: 'Change period', vouchers: 'List of vouchers',
     // vouchers
@@ -64,7 +64,7 @@ export const keysT = defineArea(
   } as const,
   {
     palette: 'कमांड पैलेट', search: 'खोजें', keys: 'कीबोर्ड कुंजी सूची', help: 'इस स्क्रीन की मदद', back: 'वापस / बंद करें',
-    save: 'सेव करें', print: 'प्रीव्यू / प्रिंट', pos: 'POS काउंटर', repeat: 'पार्टी का पिछला बिल दोहराएँ', undo: 'पूर्ववत करें',
+    save: 'सेव करें', print: 'प्रीव्यू / प्रिंट', pos: 'काउंटर (POS)', repeat: 'पार्टी का पिछला बिल दोहराएँ', undo: 'पूर्ववत करें',
     goDash: 'डैशबोर्ड पर जाएँ', goNew: 'नए इनवॉइस पर जाएँ', goInv: 'इनवॉइस सूची पर जाएँ', goCli: 'ग्राहकों पर जाएँ', goSet: 'सेटिंग्स पर जाएँ',
     goto: 'कोई भी स्क्रीन खोलें', switch: 'स्क्रीन बदलें', date: 'तिथि बदलें', period: 'अवधि बदलें', vouchers: 'वाउचरों की सूची',
     contra: 'बैंक ↔ नकद', payment: 'भुगतान किया (पैसा गया)', receipt: 'पैसा मिला (प्राप्ति)', journal: 'समायोजन', sales: 'नया इनवॉइस',

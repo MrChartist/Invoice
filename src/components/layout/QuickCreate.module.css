@@ -52,6 +52,80 @@
   border-color: var(--brand);
 }
 
+/* UX-L2: the phone "More" sheet (MoreSheet.tsx); rows are 44px tap targets */
+.moreSearch {
+  min-height: 2.75rem;
+  margin-bottom: var(--sp-3);
+}
+
+.moreGroup + .moreGroup {
+  margin-top: var(--sp-3);
+}
+
+.moreTitle {
+  margin: 0 0 var(--sp-1);
+  color: var(--label-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.moreFoot {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: var(--hairline) solid var(--sep);
+}
+
+.moreRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.75rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--hairline) solid var(--sep);
+  border-radius: var(--r-12);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.moreIcon {
+  flex: none;
+  color: var(--label-2);
+}
+
+.moreRow:focus-visible,
+.moreOn {
+  border-color: var(--tint);
+}
+
+@media (hover: hover) {
+  .moreRow:hover {
+    border-color: var(--tint);
+  }
+}
+
+.moreOn,
+.moreOn .moreIcon {
+  color: var(--tint);
+}
+
+.moreNone {
+  color: var(--label-2);
+  font-size: var(--text-md);
+}
+
 .sample {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, RotateCcw, XCircle } from 'lucide-react';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -41,12 +41,14 @@ export function OrderFulfilment({
   // R2-B5: back-to-back purchase orders raised from this order.
   const pos = useMemo(() => posForSalesOrder(order.id, getTable<PurchaseOrder>('purchase_orders')), [order, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [err, setErr] = useState(''); // UX-C R9: a refused close / reopen is inline text, not a browser alert
   const setClosed = (closed: boolean) => {
     try {
       localDb.invoices.setOrderClosed(order.id, closed ? localDayOf(new Date()) : undefined);
+      setErr('');
       onChanged();
-    } catch (err) {
-      window.alert((err as Error).message);
+    } catch (e) {
+      setErr((e as Error).message);
     }
   };
 
@@ -67,6 +69,7 @@ export function OrderFulfilment({
           </button>
         )}
       </div>
+      {err && <p className={controls.error} role="alert">{err}</p>}
       <div className={styles.tableScroll}>
         <table className={styles.table}>
           <thead>

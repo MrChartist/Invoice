@@ -17,6 +17,7 @@ import { formatDate } from '../../lib/utils';
 import type { Employee } from '../../types/payroll';
 import { Modal } from '../ui/Modal';
 import { EmptyState } from '../ui/EmptyState';
+import { EmptyActions, RowActions } from '../ui/HeaderActions';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { payrollT as pT } from '../../i18n/areas/payroll';
 import controls from '../../styles/controls.module.css';
@@ -29,6 +30,11 @@ interface Props {
   version: number;
   refresh: () => void;
   notify: (msg: string, tone?: 'success' | 'error') => void;
+  /** UXC-D: the page head asked for a new employee. */
+  adding?: boolean;
+  onAddClose?: () => void;
+  /** UX-C R10: the empty state's one ink action opens the same form as the head's "Add employee". */
+  onAdd?: () => void;
 }
 
 const blank = (code: string): EmployeeInput => ({ code, name: '', tax_regime: 'new', pf: true, esi: true, pt: true, active: true });
@@ -38,13 +44,20 @@ function nextCode(list: readonly Employee[]): string {
   return `E${String(n).padStart(3, '0')}`;
 }
 
-export function EmployeesTab({ version, refresh, notify }: Props) {
+export function EmployeesTab({ version, refresh, notify, adding, onAddClose, onAdd }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const employees = useMemo(() => loadEmployees(), [version]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const groups = useMemo(() => loadGroups(), [version]);
   const centres = useMemo(() => loadCostCentres(), []);
   const [editing, setEditing] = useState<EmployeeInput | null>(null);
+  // UXC-D: the page head's "Add employee" (owned by Payroll) opens the same form.
+  const blankDraft = useMemo(() => blank(nextCode(employees)), [employees]);
+  const draft = editing ?? (adding ? blankDraft : null);
+  const closeForm = () => {
+    setEditing(null);
+    onAddClose?.();
+  };
   const [deleting, setDeleting] = useState<Employee | null>(null);
   const [groupName, setGroupName] = useState('');
 
@@ -63,12 +76,13 @@ export function EmployeesTab({ version, refresh, notify }: Props) {
       <section className={surface.card}>
         <div className={styles.toolbar}>
           <h2 className={styles.h2}>{pT('employees.title')}</h2>
-          <button type="button" className={controls.btnPrimary} onClick={() => setEditing(blank(nextCode(employees)))}>
-            <Plus size={16} /> {pT('employees.add')}
-          </button>
         </div>
         {employees.length === 0 ? (
-          <EmptyState icon={UserRound} title={pT('employees.emptyTitle')} text={pT('employees.emptyText')} />
+          // R10: one ink action (the head's "Add employee" form) and "Learn more".
+          <EmptyState icon={UserRound} title={pT('employees.emptyTitle')} text={pT('employees.emptyText')}
+            action={<EmptyActions help="payroll:employees" data-pay-empty>
+              {onAdd && <button type="button" className={controls.btnPrimary} onClick={onAdd}><Plus size={16} aria-hidden="true" /> {pT('employees.add')}</button>}
+            </EmptyActions>} />
         ) : (
           <div className={surface.tableWrap}>
             <table className={surface.table}>
@@ -102,13 +116,11 @@ export function EmployeesTab({ version, refresh, notify }: Props) {
                       </span>
                     </td>
                     <td>
+                      {/* UXC-D (R7): Edit visible, Delete in the row menu (last, red). */}
                       <div className={styles.rowActions}>
-                        <button type="button" className={controls.btnIcon} aria-label={pT('employees.edit', { name: e.name })} title={pT('edit')} onClick={() => setEditing({ ...e })}>
-                          <Pencil size={15} />
-                        </button>
-                        <button type="button" className={controls.btnDanger} aria-label={pT('employees.delete', { name: e.name })} title={pT('delete')} onClick={() => setDeleting(e)}>
-                          <Trash2 size={15} />
-                        </button>
+                        <RowActions label={`${pT('actions')}: ${e.name}`}
+                          primary={<button type="button" className="btn sm" aria-label={pT('employees.edit', { name: e.name })} onClick={() => setEditing({ ...e })}><Pencil size={15} aria-hidden="true" /> {pT('edit')}</button>}
+                          more={[{ label: pT('delete'), icon: <Trash2 size={16} />, destructive: true, onSelect: () => setDeleting(e) }]} />
                       </div>
                     </td>
                   </tr>
@@ -152,17 +164,17 @@ export function EmployeesTab({ version, refresh, notify }: Props) {
         </div>
       </section>
 
-      {editing && (
+      {draft && (
         <EmployeeModal
-          initial={editing}
+          initial={draft}
           employees={employees}
           groups={groups}
           centres={centres}
-          onClose={() => setEditing(null)}
+          onClose={closeForm}
           onSave={(input) => {
             try {
               const row = saveEmployee(input);
-              setEditing(null);
+              closeForm();
               refresh();
               notify(pT('employees.saved', { name: row.name }));
             } catch (err) {

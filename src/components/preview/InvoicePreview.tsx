@@ -18,6 +18,7 @@ import { canShareFiles, invoiceSummaryText, invoiceUpiLink, shareFile } from '..
 import { buildClientCopyHtml } from '../../lib/client-copy';
 import { responseLinks } from '../../lib/quote-acceptance';
 import { FOCUSABLE } from '../ui/Modal';
+import { escOwnedByControl, isShown, isTopModal, pushModal } from '../../lib/modal-stack';
 import controls from '../../styles/controls.module.css';
 import styles from './InvoicePreview.module.css';
 import { receivableBalance } from '../../lib/rcm';
@@ -110,10 +111,15 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
     setError('');
     // Modal dialog: move focus inside, keep Tab inside, give focus back on close.
     const opener = document.activeElement as HTMLElement | null;
-    const focusables = () => Array.from(overlayRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    const focusables = () => Array.from(overlayRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(isShown);
     focusables()[0]?.focus({ preventScroll: true });
+    // In the dialog stack like Modal: `html[data-modal]` keeps floating banners under it, and a dialog opened over
+    // the preview gets Escape / Tab first.
+    const token = {};
+    const unstack = pushModal(token);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return onClose();
+      if (!isTopModal(token)) return;
+      if (e.key === 'Escape') return escOwnedByControl(e.target) ? undefined : onClose();
       if (e.key !== 'Tab') return;
       const items = focusables();
       if (!items.length) return;
@@ -133,6 +139,7 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      unstack();
       document.body.style.overflow = prev;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };

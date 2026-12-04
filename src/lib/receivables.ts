@@ -456,8 +456,20 @@ export function buildReceivables(input: BuildInput, opts: BuildOptions = {}): Re
   // Payments grouped by invoice; invoice-less receipts are on-account advances.
   const paidByInvoice = new Map<string, ReceiptRow[]>();
   const onAccount: ReceiptRow[] = [];
+  // Money received on a bill cancelled later stays with the party (cancelling neither refunds nor deletes it, and the
+  // books keep it credited to the debtor): held on account. An advance adjustment goes back to its advance instead
+  // (`liveAdjustments`), and a write-off moved no money.
+  const cancelledById = new Map(input.invoices
+    .filter((i) => i.status === 'Cancelled' && REVENUE_TYPES.includes(i.doc_type || 'INVOICE') && (i.currency || 'INR').toUpperCase() === currency)
+    .map((i) => [i.id, i]));
+  const onCancelled: { p: ReceiptRow; inv: InvoiceRecord }[] = [];
   for (const p of input.payments) {
     if (!(num(p.amount) > 0)) continue;
+    const cancelled = p.invoice_id ? cancelledById.get(p.invoice_id) : undefined;
+    if (cancelled) {
+      if (!p.advance_id && !p.write_off) onCancelled.push({ p, inv: cancelled });
+      continue;
+    }
     if (p.invoice_id && (docById.has(p.invoice_id) || openingById.has(p.invoice_id))) {
       const list = paidByInvoice.get(p.invoice_id) ?? [];
       list.push(p);
@@ -611,6 +623,17 @@ export function buildReceivables(input: BuildInput, opts: BuildOptions = {}): Re
         opening: true,
       });
     }
+  }
+
+  for (const { p, inv } of onCancelled) {
+    const a = acc(keyOf(inv.client), inv.client?.name ?? '', inv.client?.id);
+    const amt = round2(num(p.amount));
+    a.entries.push({
+      date: dateKey(p.date) || dateKey(inv.issue_date), kind: 'advance', ref: p.reference || inv.invoice_number,
+      particulars: `Receipt – ${p.method || 'Payment'} (against ${inv.invoice_number}, since cancelled: held on account)`,
+      debit: 0, credit: amt, balance: 0, invoiceId: inv.id,
+    });
+    a.advances = round2(a.advances + amt);
   }
 
   for (const p of onAccount) {
@@ -859,10 +882,12 @@ export function buildStatementText(input: StatementTextInput): string {
   lines.push(`Received / credited: ${m(ledger.totalCredit)}`);
   lines.push(`*Closing balance: ${m(ledger.closing)}${dir(ledger.closing)}*`);
 
-  if (ledger.entries.length) {
+  // An advance adjustment moves nothing (debit = credit = 0): it is not a line of money.
+  const moved = ledger.entries.filter((x) => x.debit > 0 || x.credit > 0);
+  if (moved.length) {
     lines.push('');
     lines.push('Recent entries:');
-    for (const e of ledger.entries.slice(-max)) {
+    for (const e of moved.slice(-max)) {
       const amt = e.debit > 0 ? `+${m(e.debit)}` : `-${m(e.credit)}`;
       lines.push(`• ${formatDate(e.date)} ${e.ref} ${amt}`);
     }

@@ -17,7 +17,7 @@ import type { InvoiceItem, InvoiceRecord } from '../types/invoice';
 import { heldStockGate, pharmaGate, readPharmaSettings, saleLimitGate } from './pharma-gate';
 import { MAIN_GODOWN_ID, type Godown, type StockTransfer, type StockTransferLine } from '../types/stock';
 import type { AppNotification } from './notifications';
-import { num, round2 } from './invoice-calc';
+import { isExcludedLine, num, round2 } from './invoice-calc';
 import { shiftDay } from './dates';
 import {
   buildItemIndex, cleanSerials, collectEvents, invoiceEffect, liveInputs, loadSettings,
@@ -399,6 +399,7 @@ export function docTrackingIssues(
 
   for (const line of doc.items ?? []) {
     if (line.arrival_id) continue; // R8-C (TR-C1): an agency line sells a principal's lot, not our stock
+    if (isExcludedLine(line)) continue; // Loop 10: an unselected optional / alternative line is not supplied
     const item = index.find(line.name, line.hsn);
     const q = num(line.quantity) * lineFactor(line); // base units (WP-8 alternate units)
     if (!item || q <= 0) continue;
@@ -531,7 +532,7 @@ export function transferIssues(
  * leave the bill being edited out of `purchases`.
  */
 export function billTrackingIssues(
-  lines: readonly { name: string; hsn?: string; quantity: number; batch_no?: string; mfg_date?: string; expiry_date?: string; serials?: string[] }[],
+  lines: readonly { name: string; hsn?: string; quantity: number; batch_no?: string; mfg_date?: string; expiry_date?: string; serials?: string[]; item_id?: string; unit_factor?: number }[],
   input: StockInputs,
   /** Bill date: when given, a serial is checked as of that day and against later receipts. */
   date?: string,
@@ -541,9 +542,11 @@ export function billTrackingIssues(
   let tracking: TrackingMap | null = null;
   let events: Map<string, StockEvent[]> | null = null;
   const seen = new Set<string>();
+  const byId = new Map(input.items.filter((i) => i.track_stock).map((i) => [i.id, i]));
   for (const l of lines) {
-    const item = index.find(l.name, l.hsn);
-    const q = num(l.quantity);
+    // Loop 10: the picked stock item first, then name + HSN; units in the item's base unit (as the stock engine reads the bill).
+    const item = (l.item_id ? byId.get(l.item_id) : undefined) ?? index.find(l.name, l.hsn);
+    const q = num(l.quantity) * lineFactor(l);
     if (!item || q <= 0) continue;
     if (item.track_batches) {
       if (!l.batch_no?.trim()) errors.push(`${item.name}: enter the batch number.`);
@@ -808,7 +811,7 @@ export function liveDocTrackingIssues(doc: DocInput): TrackingIssues {
     const tracked = agriExpiryGate(pharmaGate(docTrackingIssues(doc, sharedTrackingInputs(), multi, pre), doc)); // 7U pharma pack (off by default); R12 (AG-D4) expired seeds / pesticides
     if (doc.status === 'Draft' || doc.status === 'Cancelled') return tracked;
     // QA8 T15: an agency line may not oversell its lot or sell a cancelled one.
-    const lots = (doc.items ?? []).some((l) => l?.arrival_id) ? lotIssues(doc, getTable<InvoiceRecord>('invoices'), getTable<Arrival>('arrivals')) : [];
+    const lots = (doc.items ?? []).some((l) => l?.arrival_id) ? lotIssues(doc, getTable<InvoiceRecord>('invoices'), getTable<Arrival>('arrivals'), sharedTrackingInputs().links) : [];
     const issues = lots.length ? { ...tracked, errors: [...tracked.errors, ...lots], lots } : tracked;
     // 8F: no sale from an expiry godown; optional batch-MRP ceiling (tracking computed only when that is on).
     const pharma = readPharmaSettings();

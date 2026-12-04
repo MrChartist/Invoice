@@ -7,6 +7,7 @@
  * Pure above "Browser". `html-to-image` and the ZIP writer load on demand.
  */
 import { pageSlices, paperSize, type DesignPrefs } from './design-prefs';
+import { breakSlices, keepRanges } from './page-breaks';
 
 export const MAX_IMAGE_PAGES = 5;
 
@@ -50,7 +51,8 @@ export async function renderBillImages(node: HTMLElement, invoiceNumber: string,
     style: { transform: 'none', transformOrigin: 'top left' },
   });
   const kind = imageKind(design);
-  const slices = imageSlices(height, design);
+  // LOOP paper walk: page images break between rows, like the PDF (a roll is one image).
+  const slices = size.autoHeight ? imageSlices(height, design) : breakSlices(height, size.height, keepRanges(node)).slice(0, MAX_IMAGE_PAGES);
   const files: File[] = [];
   for (let i = 0; i < slices.length; i++) {
     const s = slices[i];

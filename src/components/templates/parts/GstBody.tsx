@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react';
+import { lutLine } from './lut-line';
 import { QRCodeCanvas } from 'qrcode.react';
 import { cn, currencySymbol, formatQuantity } from '../../../lib/utils';
 import { amountInWords } from '../../../lib/amount-in-words';
-import { formatPlaceOfSupply, stateByCode } from '../../../lib/india-states';
+import { stateByCode } from '../../../lib/india-states';
 import type { CalcTotals } from '../../../lib/invoice-calc';
 import { DOCUMENT_LABELS, type InvoiceRecord, type SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
 import { AddressLines, Logo } from './PaperHeader';
-import { buildUpiUrl, isRcmTotals, isTaxed, pharmacistText, raDocTitle, svDocTitle, svRegText, trackingText, worksLineText, mfSellerText } from '../paper-helpers';
+import { buildUpiUrl, isRcmTotals, isTaxed, pharmacistText, posText, raDocTitle, svDocTitle, svRegText, trackingText, worksLineText, mfSellerText } from '../paper-helpers';
 import styles from '../invoice-paper.module.css';
 import { formatCustomValue, printableValues } from '../../../lib/custom-fields';
 import { ItemCustomLine } from './CustomFieldsBlock';
 import { transportRows } from '../../../lib/transport';
 import { AttentionLine } from './AttentionLine';
+import { ACT_WORDS_PRINT, sectionText } from '../../../lib/ita2025';
 
 interface Props {
   invoice: InvoiceRecord;
@@ -23,6 +25,12 @@ interface Props {
   /** R11 (CN-A3): the contract-particulars box, printed under the parties (construction documents only). */
   works?: ReactNode;
 }
+
+/** The number cell's label per document (Rule 49 bill of supply / Rule 55 challan carry their own serial, not an invoice no.). */
+const NO_LABEL: Partial<Record<InvoiceRecord['doc_type'], string>> = {
+  QUOTATION: 'Quotation No.', SALES_ORDER: 'Order No.', CREDIT_NOTE: 'Credit Note No.', DEBIT_NOTE: 'Debit Note No.',
+  BILL_OF_SUPPLY: 'Bill No.', DELIVERY_CHALLAN: 'Challan No.', PROFORMA: 'Proforma No.',
+};
 
 function Cell({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
@@ -56,7 +64,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
   const showUnit = col.unit;
   const showDisc = col.discount && totals.line_discount_total > 0;
   const upiUrl = buildUpiUrl(sender);
-  const place = formatPlaceOfSupply(invoice.place_of_supply);
+  const place = posText(invoice.place_of_supply);
   const totalQty = lines.reduce((s, l) => s + l.quantity, 0);
   const cityLine = [c.city, c.zip].filter(Boolean).join(' ');
   const hsnRows = taxed ? totals.hsn_rows : [];
@@ -108,9 +116,9 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
           </div>
         </div>
         <div className={styles.gMeta}>
-          <Cell label={isQuote ? 'Quotation No.' : invoice.doc_type === 'SALES_ORDER' ? 'Order No.' : 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
+          <Cell label={NO_LABEL[invoice.doc_type] ?? 'Invoice No.'}>{invoice.invoice_number || 'DRAFT'}</Cell>
           <Cell label="Dated">{date(invoice.issue_date)}</Cell>
-          <Cell label={isQuote ? 'Valid until' : invoice.doc_type === 'SALES_ORDER' ? 'Delivery by' : 'Due date'}>{date(invoice.due_date) || '-'}</Cell>
+          {invoice.doc_type !== 'CREDIT_NOTE' && <Cell label={isQuote ? 'Valid until' : invoice.doc_type === 'SALES_ORDER' ? 'Delivery by' : 'Due date'}>{date(invoice.due_date) || '-'}</Cell>}
           <Cell label="Buyer's Ref / PO">{invoice.po_number || '-'}</Cell>
           {show.place && <Cell label="Place of supply">{place || '-'}</Cell>}
           <Cell label="Reverse charge">{invoice.reverse_charge ? 'Yes' : 'No'}</Cell>
@@ -265,6 +273,18 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
             <td colSpan={1 + (showUnit ? 1 : 0) + (showDisc ? 1 : 0)} />
             <td className={cn(styles.right, styles.num)}>{currency(totals.total, cur)}</td>
           </tr>
+          {totals.tds_amount > 0 && !invoice.ra_deductions?.length && ( // R11: a works bill prints IT TDS in its deductions block
+            <tr className={styles.gLedger}>
+              <td colSpan={spanBefore} className={styles.right}>Less: TDS{invoice.tds_section && invoice.tds_section !== 'CUSTOM' ? ` (${sectionText(invoice.tds_section, invoice.issue_date, ACT_WORDS_PRINT)})` : ''}</td>
+              <td className={cn(styles.right, styles.num)}>-{money(totals.tds_amount, cur)}</td>
+            </tr>
+          )}
+          {(totals.amount_paid > 0 || (totals.tds_amount > 0 && !invoice.ra_deductions?.length)) && (
+            <tr className={styles.gTotal}>
+              <td colSpan={spanBefore} className={styles.right}>Balance due</td>
+              <td className={cn(styles.right, styles.num)}>{money(totals.balance_due, cur)}</td>
+            </tr>
+          )}
         </tfoot>
       </table>
 
@@ -274,6 +294,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
           <b>{amountInWords(totals.total, cur)}</b>
         </div>
       )}
+      {lutLine(invoice, date) && <div className={styles.gWords} data-lut-line>{lutLine(invoice, date)}</div>}
 
       {taxed && hsnRows.length > 0 && (
         <table className={styles.gHsn}>
@@ -391,7 +412,7 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
         </div>
       </div>
 
-      <div className={styles.gFoot}>{footerText || 'This is a computer generated invoice'}</div>
+      <div className={styles.gFoot}>{footerText || `This is a computer generated ${invoice.doc_type === 'INVOICE' || invoice.doc_type === 'TAX_INVOICE' ? 'invoice' : 'document'}`}</div>
     </div>
   );
 }

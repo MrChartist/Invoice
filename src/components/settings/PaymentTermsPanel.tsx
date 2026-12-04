@@ -15,6 +15,7 @@ import surface from '../../styles/surface.module.css';
 import styles from '../collections/collections.module.css';
 import { errText } from '../../i18n/lib-msg';
 import { SelectField } from '../ui/SelectField';
+import { Fold } from './Fold';
 
 // R13 (MF-A5): Udyam category, print switch and FSSAI number (lazy row beside the Udyam number).
 const MfProfileRow = lazy(() => import('../mfg/MfProfileRow'));
@@ -31,7 +32,7 @@ const blankRows = (): TermInstalment[] => [
  * edit / deactivate), the seller's Udyam number for the MSME 45-day note, and the settlement discount options
  * (GST variant, clerk cap, short-payment account).
  */
-export function PaymentTermsPanel({ notify }: { notify: (m: string, tone?: 'success' | 'error' | 'info') => void }) {
+export function PaymentTermsPanel({ notify}: { notify: (m: string, tone?: 'success' | 'error' | 'info') => void }) {
   useT();
   const [terms, setTerms] = useState<PaymentTerm[]>(loadPaymentTerms);
   const [edit, setEdit] = useState<PaymentTerm | null>(null);
@@ -87,6 +88,7 @@ export function PaymentTermsPanel({ notify }: { notify: (m: string, tone?: 'succ
     setEdit((e) => (e ? { ...e, instalments: (e.instalments ?? []).map((r, k) => (k === i ? { ...r, ...patch } : r)) } : e));
 
   return (
+    <Fold id="terms" title={colT('ptTitle')}>
     <section className={surface.card} data-payment-terms-panel>
       <div className={surface.cardHead}>
         <span className={surface.cardHeadIcon}><CalendarClock size={16} /> {colT('ptTitle')}</span>
@@ -249,6 +251,7 @@ export function PaymentTermsPanel({ notify }: { notify: (m: string, tone?: 'succ
         )}
       </div>
     </section>
+    </Fold>
   );
 }
 

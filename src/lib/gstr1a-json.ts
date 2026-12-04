@@ -40,10 +40,12 @@ export function buildGstr1aJson(paper: Gstr1aPaper, g1: Gstr1Report): Gstr1aJson
     const b = r.before;
     const x = a ?? b!;
     const d = (k: 'txval' | 'igst' | 'cgst' | 'sgst') => round2((a?.[k] ?? 0) - (b?.[k] ?? 0));
-    const row: B2csRow = { supply: x.supply, pos: x.pos, rate: x.rate, txval: d('txval'), igst: d('igst'), cgst: d('cgst'), sgst: d('sgst'), cess: 0 };
+    // Loop 10: cess moves with the row; a snapshot frozen before cess was kept leaves it unknown (0, as before).
+    const cess = b && b.cess === undefined ? 0 : round2((a?.cess ?? 0) - (b?.cess ?? 0));
+    const row: B2csRow = { supply: x.supply, pos: x.pos, rate: x.rate, txval: d('txval'), igst: d('igst'), cgst: d('cgst'), sgst: d('sgst'), cess };
     const etin = x.key.split('|')[3];
     if (etin) row.etin = etin;
-    if (row.txval || row.igst || row.cgst || row.sgst) b2cs.push(row);
+    if (row.txval || row.igst || row.cgst || row.sgst || row.cess) b2cs.push(row);
   }
   const sub: Gstr1Report = {
     ...g1,

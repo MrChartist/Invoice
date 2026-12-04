@@ -126,7 +126,7 @@ function VoucherTable({ vouchers, ledger }: { vouchers: LedgerVoucher[]; ledger:
             <tbody id={nav.bodyId}>
               {col.rows.map((r, i) => (
                 <tr key={r.voucher.id} {...nav.row(i)}>
-                  <td>{formatDate(r.voucher.date)}</td>
+                  <td data-col="date">{formatDate(r.voucher.date)}</td>
                   <td>{r.voucher.party || r.voucher.narration || r.voucher.kind}</td>
                   <td className={surface.mono}>{r.voucher.number || '-'}</td>
                   {columnar ? r.values.map((v, k) => <td key={k} className={surface.numeric}>{drCr(v)}</td>) : <td className={surface.numeric}>{money(r.amount)}</td>}
@@ -260,7 +260,7 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={i}>
                 <td>{o.party}</td>
                 <td className={surface.mono}>{o.number}</td>
-                <td>{formatDate(o.dueDate)} · {reportsT('exDaysOverdue', { days: o.daysOverdue })}</td>
+                <td data-col="date">{formatDate(o.dueDate)} · {reportsT('exDaysOverdue', { days: o.daysOverdue })}</td>
                 <td className={surface.numeric}>{money(o.outstanding)}</td>
               </tr>
             ))}
@@ -272,7 +272,7 @@ function ExceptionsView({ period, data, today, positions }: Props) {
           <tbody>
             {ex.postDated.map((v) => (
               <tr key={v.id}>
-                <td>{formatDate(v.date)}</td>
+                <td data-col="date">{formatDate(v.date)}</td>
                 <td><button type="button" className={styles.rowButton} onClick={() => openVoucher(v)}>{v.kind} {v.number}</button></td>
                 <td>{v.narration}</td>
               </tr>
@@ -287,7 +287,7 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={`${d.a.id}-${d.b.id}`}>
                 <td>{d.b.vendor_name}</td>
                 <td className={surface.mono}>{d.a.bill_number || '-'} / {d.b.bill_number || '-'}</td>
-                <td>{formatDate(d.a.date)} / {formatDate(d.b.date)} · {d.kind === 'exact' ? capT('exDupExact') : capT('exDupNear')}</td>
+                <td data-col="date">{formatDate(d.a.date)} / {formatDate(d.b.date)} · {d.kind === 'exact' ? capT('exDupExact') : capT('exDupNear')}</td>
                 <td className={surface.numeric}>{money(Math.round(d.b.total * 100))}</td>
               </tr>
             ))}
@@ -393,7 +393,7 @@ function InterestView({ period }: { period: Period }) {
             <table className={surface.table}>
               <caption className={surface.srOnly}>{r.account.name}</caption>
               <thead><tr><th scope="col">{reportsT('date')}</th><th scope="col">{reportsT('to')}</th><th scope="col" className={surface.numeric}>{reportsT('intDays')}</th><th scope="col" className={surface.numeric}>{reportsT('intBalance')}</th><th scope="col" className={surface.numeric}>{reportsT('intReport')}</th></tr></thead>
-              <tbody>{r.slices.map((x) => <tr key={x.from}><td>{formatDate(x.from)}</td><td>{formatDate(x.to)}</td><td className={surface.numeric}>{x.days}</td><td className={surface.numeric}>{drCr(x.balance)}</td><td className={surface.numeric}>{x.interest ? money(x.interest) : ''}</td></tr>)}</tbody>
+              <tbody>{r.slices.map((x) => <tr key={x.from}><td data-col="date">{formatDate(x.from)}</td><td data-col="date">{formatDate(x.to)}</td><td className={surface.numeric}>{x.days}</td><td className={surface.numeric}>{drCr(x.balance)}</td><td className={surface.numeric}>{x.interest ? money(x.interest) : ''}</td></tr>)}</tbody>
             </table>
           </div>
         </div>

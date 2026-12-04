@@ -1,6 +1,8 @@
 import { Suspense, lazy, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { Page } from '../components/ui/Page';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
 import { EmployeesTab } from '../components/payroll/EmployeesTab';
 import { PayHeadsTab } from '../components/payroll/PayHeadsTab';
@@ -26,8 +28,8 @@ import { useT } from '../i18n';
 import { payrollT as pT } from '../i18n/areas/payroll';
 import controls from '../styles/controls.module.css';
 import styles from '../components/payroll/Payroll.module.css';
-import tabs from '../styles/tabs.module.css';
-import { PAYROLL_TABS, type PayrollTab } from './page-tabs'; // R6-B1
+import { PAYROLL_PRIMARY, PAYROLL_TABS, type PayrollTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { DateField } from '../components/ui/DateField';
 
 const TABS = PAYROLL_TABS; // R6-B1: list in payroll-tabs.ts
@@ -57,6 +59,7 @@ export function Payroll() {
   const monthParam = params.get('month') ?? '';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : thisMonth();
   const [version, setVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
   const { notify, toastNode } = useToast();
   const refresh = () => setVersion((v) => v + 1);
   const set = (k: string, v: string) => {
@@ -71,25 +74,29 @@ export function Payroll() {
       title={pT('title')}
       subtitle={pT('subtitle')}
       actions={
-        MONTH_TABS.includes(tab) ? (
-          <label className={controls.field}>
-            <span className={controls.label}>{pT('month')}</span>
-            <DateField className={controls.input} mode="month" value={month} onChange={(e) => e.target.value && set('month', e.target.value)} />
-          </label>
-        ) : undefined
+        // UXC-D (R1): "Add employee" is the page's one primary, in the head (it opens the form on the Employees tab).
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={() => { setAdding(true); if (tab !== 'employees') set('tab', 'employees'); }} data-pay-add>
+              <Plus size={16} aria-hidden="true" /> {pT('employees.add')}
+            </button>
+          }
+        >
+          {MONTH_TABS.includes(tab) && (
+            <label className={controls.field}>
+              <span className={controls.label}>{pT('month')}</span>
+              <DateField className={controls.input} mode="month" value={month} onChange={(e) => e.target.value && set('month', e.target.value)} />
+            </label>
+          )}
+        </HeaderActions>
       }
       notices={<Suspense fallback={null}><ScreenTip id="payroll" /></Suspense>}
     >
-      <div className={`${tabs.tabStrip} ${styles.tabs}`} role="tablist" aria-label={pT('title')}>
-        {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} className={tabs.tabItem} onClick={() => set('tab', t)}>
-            {pT(TAB_KEY[t])}
-          </button>
-        ))}
-      </div>
+      <TabStrip className={styles.tabs} label={pT('title')} idPrefix="pay" items={TABS.map((t) => ({ id: t, label: pT(TAB_KEY[t]) }))}
+        primary={PAYROLL_PRIMARY} value={tab} onChange={(t) => set('tab', t)} />
       <Suspense fallback={null}><AboutStrip /></Suspense>
-      <div role="tabpanel">
-        {tab === 'employees' && <EmployeesTab {...common} />}
+      <div role="tabpanel" id={`pay-panel-${tab}`} aria-labelledby={`pay-tab-${tab}`}>
+        {tab === 'employees' && <EmployeesTab {...common} adding={adding} onAddClose={() => setAdding(false)} onAdd={() => setAdding(true)} />}
         {tab === 'heads' && <PayHeadsTab {...common} />}
         {tab === 'structures' && <StructuresTab {...common} />}
         {tab === 'attendance' && <AttendanceTab month={month} {...common} />}

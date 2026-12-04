@@ -5,9 +5,11 @@ import { Download, FilePlus2, Landmark, PiggyBank, Receipt, ScanLine, Search, Ta
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { ConfirmDialog, useAsk } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
+import { defineArea } from '../i18n/area';
 import '../i18n/en-pages'; // page strings (5.4)
 import { purT, purCategory, purStatus } from '../i18n/areas/purchases';
 import { capT } from '../i18n/areas/capture';
@@ -49,9 +51,11 @@ import controls from '../styles/controls.module.css';
 import surface from '../styles/surface.module.css';
 import styles from './Expenses.module.css';
 import { errText } from '../i18n/lib-msg';
-import { EXPENSES_TABS, type ExpensesTab } from './page-tabs'; // R6-B1
+import { EXPENSES_PRIMARY, EXPENSES_TABS, type ExpensesTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
+import { dlT } from '../components/books/dl-words';
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
 const UndoDeleted = lazy(() => import('../components/trust/UndoDeleted'));
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
@@ -71,15 +75,19 @@ const InboxTab = lazy(() => import('../components/capture/InboxTab'));
 const ScanBillDialog = lazy(() => import('../components/capture/ScanBillDialog'));
 const TAB_PARAMS: readonly Tab[] = EXPENSES_TABS; // R6-B1: list in expenses-tabs.ts ('bills' is the default)
 
-const KINDS: { id: NonNullable<PurchaseFilter['kind']>; label: 'kindAll' | 'kindBills' | 'kindExpenses' }[] = [
-  { id: 'ALL', label: 'kindAll' },
+const KINDS: { id: NonNullable<PurchaseFilter['kind']>; label: 'all' | 'kindBills' | 'kindExpenses' }[] = [
+  { id: 'ALL', label: 'all' },
   { id: 'PURCHASE', label: 'kindBills' },
   { id: 'EXPENSE', label: 'kindExpenses' },
 ];
 
+/** UX-C (R5): the kind select's "all" choice. */
+const expT = defineArea({ allKinds: 'Bills and expenses' } as const, { allKinds: 'बिल और खर्च' });
+
 /** Expenses & purchases: supplier bills, quick expenses, payables and vendors. */
 export function Expenses() {
   const { notify, toastNode } = useToast();
+  const { ask, askNode } = useAsk();
   const { t } = useT();
   const [version, setVersion] = useState(0);
   const [params] = useSearchParams();
@@ -178,14 +186,17 @@ export function Expenses() {
     notify(purT(rows.length === 1 ? 'exportedOne' : 'exportedMany', { n: rows.length }));
   };
 
-  const remove = (p: PurchaseRecord, confirmStock = false) => {
+  const remove = async (p: PurchaseRecord, confirmStock = false): Promise<void> => {
     try {
       purchasesDb.remove(p.id, { confirmStock });
       reload();
       notify(purT('entryDeleted'));
     } catch (err) {
       // Later sales used this bill's stock: ask before letting it go negative (serial conflicts never confirm).
-      if (isStockDependencyError(err) && err.confirmable && window.confirm(`${err.message}\n\nDelete the bill anyway?`)) return remove(p, true);
+      if (isStockDependencyError(err) && err.confirmable) {
+        if (await ask({ title: purT('deleteTitle'), message: err.message, confirmLabel: purT('deleteAnyway'), destructive: true })) return remove(p, true);
+        return;
+      }
       notify(errText(err), 'error');
     }
   };
@@ -198,25 +209,20 @@ export function Expenses() {
       title={purT('title')}
       subtitle={purT('subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} onClick={exportCsv} disabled={tab !== 'bills' || rows.length === 0}>
-            <Download size={16} /> {purT('exportCsv')}
-          </button>
-          {/* Local roles (6.21): a viewer cannot record bills; the data layer refuses it too. */}
-          {can('books.edit') && (
-            <>
-              <button type="button" className={controls.btnOutline} onClick={() => setExpenseOpen(true)}>
-                <Zap size={16} /> {purT('quickExpense')}
-              </button>
-              <button type="button" className={controls.btnOutline} onClick={() => setScanOpen(true)} data-testid="scan-bill">
-                <ScanLine size={16} aria-hidden /> {bsT('scanBill')}
-              </button>
-              <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
-                <FilePlus2 size={16} /> {purT('addBill')}
-              </button>
-            </>
+        // UX-L7: one primary (Add bill) + "More actions": quick expense, scan bill, CSV.
+        // Local roles (6.21): a viewer cannot record bills; the data layer refuses it too.
+        <HeaderActions
+          primary={can('books.edit') && (
+            <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
+              <FilePlus2 size={16} /> {purT('addBill')}
+            </button>
           )}
-        </>
+          more={[
+            can('books.edit') && { label: purT('quickExpense'), icon: <Zap size={16} />, onSelect: () => setExpenseOpen(true) },
+            can('books.edit') && { label: bsT('scanBill'), icon: <ScanLine size={16} />, onSelect: () => setScanOpen(true), attrs: { 'data-testid': 'scan-bill' } },
+            { label: dlT('csv'), icon: <Download size={16} />, onSelect: exportCsv, disabled: tab !== 'bills' || rows.length === 0 },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="expenses" /></Suspense>}
     >
@@ -255,25 +261,14 @@ export function Expenses() {
 
       <MsmeCard purchases={purchases} vendors={vendors} payments={payments} today={today} />
 
-      <div className={styles.tabs}>
-        <div className={`${controls.segment} ${styles.touchSeg}`} role="tablist" aria-label={purT('section')}>
-          <button type="button" role="tab" aria-selected={tab === 'bills'} className={tab === 'bills' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('bills')}>
-            {purT('tabBills')} <span className={styles.count}>{purchases.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'orders'} className={tab === 'orders' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('orders')}>
-            {purT('tabOrders')} <span className={styles.count}>{orders.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'vendors'} className={tab === 'vendors' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('vendors')}>
-            {purT('tabVendors')} <span className={styles.count}>{vendors.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'returns'} className={tab === 'returns' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('returns')}>
-            {purT('tabReturns')}
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'inbox'} className={tab === 'inbox' ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab('inbox')} data-testid="tab-inbox">
-            {capT('tabInbox')} {inboxCount > 0 && <span className={styles.count}>{inboxCount}</span>}
-          </button>
-        </div>
-      </div>
+      <TabStrip label={purT('section')} value={tab} onChange={setTab} primary={EXPENSES_PRIMARY}
+        items={[
+          { id: 'bills', label: purT('tabBills'), count: purchases.length },
+          { id: 'orders', label: purT('tabOrders'), count: orders.length },
+          { id: 'vendors', label: purT('tabVendors'), count: vendors.length },
+          { id: 'returns', label: purT('tabReturns') },
+          { id: 'inbox', label: capT('tabInbox'), count: inboxCount, attrs: { 'data-testid': 'tab-inbox' } },
+        ]} />
 
       {tab === 'inbox' ? (
         <Suspense fallback={null}>
@@ -336,47 +331,44 @@ export function Expenses() {
         />
       ) : (
         <section className={surface.card}>
-          <div className={styles.toolbar}>
-            <div className={styles.toolbarRow}>
-              <label className={styles.search}>
-                <Search size={16} />
-                <input
-                  type="search"
-                  value={filter.query ?? ''}
-                  onChange={(e) => patch({ query: e.target.value })}
-                  placeholder={purT('searchPlaceholder')}
-                  aria-label={purT('searchLabel')}
-                />
-              </label>
-              <div className={`${controls.segment} ${styles.touchSeg}`} role="tablist" aria-label={purT('filterType')}>
-                {KINDS.map((k) => (
-                  <button
-                    key={k.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={filter.kind === k.id}
-                    className={filter.kind === k.id ? controls.segmentBtnActive : controls.segmentBtn}
-                    onClick={() => patch({ kind: k.id })}
-                  >
-                    {purT(k.label)}
-                  </button>
-                ))}
-              </div>
+          {/* UX-C (R5): one filter bar: search, status (.seg), kind and category selects, branch, the date pair. */}
+          <div className={styles.toolbar} data-filter-bar>
+            <label className={styles.search}>
+              <Search size={16} />
+              <input
+                type="search"
+                value={filter.query ?? ''}
+                onChange={(e) => patch({ query: e.target.value })}
+                placeholder={purT('searchPlaceholder')}
+                aria-label={purT('searchLabel')}
+              />
+            </label>
+            <div className={`${controls.segment} ${styles.touchSeg}`} role="group" aria-label={purT('filterStatus')} data-pur-status>
+              {(['ALL', ...PURCHASE_STATUSES] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={filter.status === s}
+                  className={filter.status === s ? controls.segmentBtnActive : controls.segmentBtn}
+                  onClick={() => patch({ status: s })}
+                >
+                  {s === 'ALL' ? purT('all') : purStatus(s)}
+                </button>
+              ))}
             </div>
-            <div className={styles.toolbarRow}>
-              <SelectField className={`${controls.select} ${styles.filterSelect}`} value={filter.status} onChange={(e) => patch({ status: e.target.value as PurchaseFilter['status'] })} aria-label={purT('filterStatus')}>
-                <option value="ALL">{purT('allStatuses')}</option>
-                {PURCHASE_STATUSES.map((s) => (
-                  <option key={s} value={s}>{purStatus(s)}</option>
-                ))}
-              </SelectField>
-              <SelectField className={`${controls.select} ${styles.filterSelect}`} value={filter.category} onChange={(e) => patch({ category: e.target.value })} aria-label={purT('filterCategory')}>
-                <option value="ALL">{purT('allCategories')}</option>
-                {PURCHASE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{purCategory(c)}</option>
-                ))}
-              </SelectField>
-              <BranchFilter value={branch} onChange={setBranch} className={`${controls.select} ${styles.filterSelect}`} testId="pur-branch" />
+            <SelectField className={`${controls.select} ${styles.filterSelect}`} value={filter.kind} onChange={(e) => patch({ kind: e.target.value as PurchaseFilter['kind'] })} aria-label={purT('filterType')}>
+              {KINDS.map((k) => (
+                <option key={k.id} value={k.id}>{k.id === 'ALL' ? expT('allKinds') : purT(k.label)}</option>
+              ))}
+            </SelectField>
+            <SelectField className={`${controls.select} ${styles.filterSelect}`} value={filter.category} onChange={(e) => patch({ category: e.target.value })} aria-label={purT('filterCategory')}>
+              <option value="ALL">{purT('allCategories')}</option>
+              {PURCHASE_CATEGORIES.map((c) => (
+                <option key={c} value={c}>{purCategory(c)}</option>
+              ))}
+            </SelectField>
+            <BranchFilter value={branch} onChange={setBranch} className={`${controls.select} ${styles.filterSelect}`} testId="pur-branch" />
+            <span className={styles.dates} data-filter-dates>
               <label className={styles.dateField}>
                 {purT('from')}
                 <DateField className={controls.input} value={filter.from ?? ''} max={filter.to || undefined} onChange={(e) => patch({ from: e.target.value })} />
@@ -385,12 +377,12 @@ export function Expenses() {
                 {purT('to')}
                 <DateField className={controls.input} value={filter.to ?? ''} min={filter.from || undefined} onChange={(e) => patch({ to: e.target.value })} />
               </label>
-              {hasFilters && (
-                <button type="button" className={controls.btnGhost} onClick={() => setFilter({ kind: 'ALL', status: 'ALL', category: 'ALL' })}>
-                  {purT('clear')}
-                </button>
-              )}
-            </div>
+            </span>
+            {hasFilters && (
+              <button type="button" className={controls.btnGhost} data-filter-end onClick={() => setFilter({ kind: 'ALL', status: 'ALL', category: 'ALL' })}>
+                {purT('clear')}
+              </button>
+            )}
           </div>
 
           {purchases.length === 0 ? (
@@ -399,9 +391,19 @@ export function Expenses() {
               title={t('list.expEmptyTitle')}
               text={t('list.expEmptyText')}
               action={
-                <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
-                  <FilePlus2 size={16} /> {t('list.expAddFirst')}
-                </button>
+                <EmptyActions help="expenses" data-exp-empty>
+                  {can('books.edit') && (
+                    <button type="button" className={controls.btnPrimary} onClick={() => setBillOpen(true)}>
+                      <FilePlus2 size={16} /> {t('list.expAddFirst')}
+                    </button>
+                  )}
+                  {/* UX-L7: the importer of bills is Scan bill (a photo or PDF into a draft). */}
+                  {can('books.edit') && (
+                    <button type="button" className={controls.btnOutline} onClick={() => setScanOpen(true)}>
+                      <ScanLine size={16} aria-hidden /> {bsT('scanBill')}
+                    </button>
+                  )}
+                </EmptyActions>
               }
             />
           ) : rows.length === 0 ? (
@@ -445,9 +447,10 @@ export function Expenses() {
         title={purT('deleteTitle')}
         message={purT('deleteMessage', { name: `${deleting?.vendor_name ?? ''}${deleting?.bill_number ? ` (${deleting.bill_number})` : ''}` })}
         confirmLabel={purT('delete')}
-        onConfirm={() => deleting && remove(deleting)}
+        onConfirm={() => { if (deleting) void remove(deleting); }}
         onClose={() => setDeleting(null)}
       />
+      {askNode}
       {toastNode}
       <Suspense fallback={null}><UndoDeleted /></Suspense>
     </Page>

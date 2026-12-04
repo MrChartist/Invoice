@@ -103,6 +103,7 @@ export function recordDeductionRow(invoiceId: string, kind: ClearingKind, opts: 
   requireAccess('payment.record');
   const inv = localDb.invoices.getById(invoiceId);
   if (!inv) throw new Error('RA bill not found.');
+  if (inv.status === 'Cancelled') throw new Error('This RA bill is cancelled.');
   const d = (inv.ra_deductions ?? []).filter((x) => x.kind === kind);
   if (!d.length) throw new Error('This deduction is not on the RA bill.');
   const already = getTable<Payment>('transactions').filter((p) => p.invoice_id === invoiceId && p.ra_kind === kind).reduce((s, p) => s + num(p.amount), 0);

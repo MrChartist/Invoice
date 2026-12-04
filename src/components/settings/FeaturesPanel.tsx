@@ -1,13 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, Store } from 'lucide-react';
 import type { AppSettings } from '../../lib/localDb';
-import { ALL_MODULES, type ModuleId } from '../../lib/shop-mode';
+import { ALL_MODULES, type BusinessType, type ModuleId } from '../../lib/shop-mode';
 import { PACK_IDS, activePacks, type PackId } from '../../lib/industry-packs';
 import { FEATURE_ROWS, featureState, type FeatureRow, type FeatureSection } from '../../lib/features-catalog';
 import { featureText } from './feature-text';
 import { TradeKindPicker } from '../trade/TradeKindPicker'; // R8-C (TR-C5)
-import { applyConstructionKind, applyRetailKind, applyServiceKind, applyTradeKind } from '../../lib/shop-presets';
+import { BUSINESS_TYPES, applyBusinessType, applyConstructionKind, applyRetailKind, applyServiceKind, applyTradeKind, isBusinessType } from '../../lib/shop-presets';
 import { ServiceKindPicker } from '../services-r10/ServiceKindPicker'; // R10 (SV-A1)
 import { AgriKindPicker } from '../agri/AgriKindPicker'; // R12 (AG-A1)
 import { agPickT } from '../../i18n/areas/agri-r12-pick';
@@ -33,6 +33,9 @@ import { lgPickT } from '../../i18n/areas/logistics-r19a-pick';
 import { applyFuelKind } from '../../lib/shop-presets'; // R21-A1
 import { FuelKindPicker } from '../fuel/FuelKindPicker';
 import { fuPickT } from '../../i18n/areas/fuel-r21a-pick';
+import { applySolarKind } from '../../lib/shop-presets'; // R22-A1
+import { SolarKindPicker } from '../solar/SolarKindPicker';
+import { soPickT } from '../../i18n/areas/solar-r22a-pick';
 import { ConstructionKindPicker } from '../construction/ConstructionKindPicker'; // R11 (CN-A1)
 const ConstructionSettingsForm = lazy(() => import('../construction/ConstructionSettingsForm')); // R11 (CN-A1, PENDING #22)
 import { DB_PREFIX, getJson } from '../../lib/storage';
@@ -43,6 +46,12 @@ import { trT } from '../../i18n/areas/trade-r8c';
 import { can } from '../../lib/access';
 import { useT } from '../../i18n';
 import { discoverT } from '../../i18n/areas/discover-r6';
+import { reachT } from '../../i18n/areas/reach';
+import { setT } from '../../i18n/areas/settings';
+import { SelectField } from '../ui/SelectField';
+import { Fold } from './Fold';
+import styles from './Settings.module.css';
+import shop from './ShopModePanel.module.css'; // 8H shop-mode row layout (shared with Loans)
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 
@@ -60,8 +69,10 @@ const SECTIONS: { id: FeatureSection; title: DKey }[] = [
 ];
 
 /**
- * Settings → Features (R6-B5): every module, industry pack and advanced option with who needs it, whether it is on,
- * and a switch (modules, packs — saved with the page's Save bar — and the pharma flag) or a link to where it is set.
+ * Settings → What I use (R6-B5, UX-L4): the single home of the business type (8H shop mode, formerly also under
+ * Defaults), its kind pickers, and every module, industry pack and advanced option with who needs it, whether it is
+ * on, and a switch (modules, packs — saved with the page's Save bar — and the pharma flag) or a link to where it is set.
+ * On a phone the kind pickers and the three lists start folded.
  */
 export default function FeaturesPanel({ settings, onChange }: Props) {
   useT();
@@ -77,6 +88,11 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
   const packsOn = activePacks(settings);
   const toggleModule = (m: ModuleId) => onChange({ modules: ALL_MODULES.filter((x) => (x === m ? !modulesOn.has(m) : modulesOn.has(x))) });
   const togglePack = (p: PackId) => onChange({ industry_packs: PACK_IDS.filter((x) => (x === p ? !packsOn.includes(p) : packsOn.includes(x))) });
+  // 8H: the business type and its preset (moved here from Defaults → Shop mode).
+  const pickType = (v: string) => {
+    if (!v) return onChange({ business_type: undefined, modules: undefined });
+    if (isBusinessType(v)) onChange(applyBusinessType(v as BusinessType));
+  };
 
   const rows = useMemo(() => {
     void tick;
@@ -111,10 +127,11 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
   };
 
   return (
-    <section className={surface.card} aria-labelledby="features-title" data-features-panel>
+    <div className={styles.panel} data-features-panel>
+    <section className={surface.card} id="shop-mode">
       <div className={surface.cardHead}>
-        <span className={surface.cardHeadIcon} id="features-title">
-          <SlidersHorizontal size={16} aria-hidden="true" /> {discoverT('featTitle')}
+        <span className={surface.cardHeadIcon}>
+          <Store size={16} aria-hidden="true" /> {reachT('businessType')}
         </span>
         {owner && Array.isArray(settings.modules) && (
           <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => onChange({ modules: undefined })}>
@@ -123,8 +140,27 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
         )}
       </div>
       <div className={surface.cardBody}>
-        <p className={surface.sectionNote}>{discoverT('featSub')}</p>
+        <p className={surface.sectionNote}>{reachT('panelSub')}</p>
         {!owner && <p className={controls.hint} role="note">{discoverT('featReadOnly')}</p>}
+        <div className={controls.row}>
+          <label className={controls.field}>
+            <span className={controls.label}>{reachT('businessType')}</span>
+            <SelectField className={controls.select} value={settings.business_type ?? ''} disabled={!owner} onChange={(e) => pickType(e.target.value)}>
+              <option value="">{reachT('notSet')}</option>
+              {BUSINESS_TYPES.map((b) => (
+                <option key={b} value={b}>{reachT(`type.${b}`)}</option>
+              ))}
+            </SelectField>
+          </label>
+          {owner && settings.business_type && settings.business_type !== 'full' && (
+            <div className={shop.actions}>
+              <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => onChange(applyBusinessType(settings.business_type!))}>
+                {reachT('applyPreset')}
+              </button>
+            </div>
+          )}
+        </div>
+        <Fold id="kinds" title={setT('kinds')} flat>
         {settings.business_type === 'wholesale' && (
           <div className={controls.field} data-features-trade>
             <span className={controls.label}>{trT('tradeTitle')}</span>
@@ -290,6 +326,18 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
             <FuelKindPicker value={settings.fuel_kind ?? ''} custom disabled={!owner} onPick={(k) => onChange(k ? (applyFuelKind(k, { currentPacks: (Array.isArray(settings.industry_packs) ? packsOn : []).filter((p) => p !== 'fuel' && p !== 'lpg') }) as Partial<typeof settings>) : { fuel_kind: undefined })} />
           </div>
         )}
+        {/* R22-A1: "Solar profile" for every contractor company (+ Custom); the packs follow the kind; changing it deletes nothing */}
+        {(settings.business_type === 'contractor' || !!settings.solar_kind) && (
+          <div className={controls.field} data-features-solar>
+            <span className={controls.label}>{soPickT('title')}</span>
+            <SolarKindPicker
+              value={{ kind: settings.solar_kind ?? '', pumps: packsOn.includes('kusum') }}
+              custom
+              disabled={!owner}
+              onPick={(v) => onChange(v.kind ? (applySolarKind(v.kind, { pumps: v.pumps, currentPacks: Array.isArray(settings.industry_packs) ? packsOn : [] }) as Partial<typeof settings>) : { solar_kind: undefined })}
+            />
+          </div>
+        )}
         {/* R12 (AG-A1): "Agriculture profile" for every company (a trader may add cold storage, a kirana inputs) */}
         <div className={controls.field} data-features-agri>
           <span className={controls.label}>{agPickT('title')}</span>
@@ -326,6 +374,18 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
             }}
           />
         </div>
+        </Fold>
+      </div>
+    </section>
+
+    <section className={surface.card} aria-labelledby="features-title">
+      <div className={surface.cardHead}>
+        <span className={surface.cardHeadIcon} id="features-title">
+          <SlidersHorizontal size={16} aria-hidden="true" /> {discoverT('featTitle')}
+        </span>
+      </div>
+      <div className={surface.cardBody}>
+        <p className={surface.sectionNote}>{discoverT('featSub')}</p>
         <label className={controls.field} style={{ maxWidth: 360 }}>
           <span className={controls.label}>
             <Search size={14} aria-hidden="true" /> {discoverT('featSearch')}
@@ -337,9 +397,9 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
           const list = rows.filter((r) => r.row.section === sec.id);
           if (!list.length) return null;
           return (
-            <div key={sec.id} className={surface.tableWrap} style={{ marginTop: '1rem' }}>
-              <table className={surface.table}>
-                <caption style={{ textAlign: 'left', fontWeight: 600, padding: '0.5rem 0' }}>{discoverT(sec.title)}</caption>
+            <Fold key={sec.id} id={sec.id} title={`${discoverT(sec.title)} (${list.length})`} flat open={q.trim() ? true : undefined}>
+            <div className={surface.tableWrap}>
+              <table className={surface.table} aria-label={discoverT(sec.title)}>
                 <tbody>
                   {list.map(({ row, title, who }) => {
                     const on = state(row);
@@ -362,9 +422,11 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
                 </tbody>
               </table>
             </div>
+            </Fold>
           );
         })}
       </div>
     </section>
+    </div>
   );
 }

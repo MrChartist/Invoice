@@ -40,7 +40,7 @@ export const wireT = defineArea(
     pGrn: 'Receipt note (GRN)',
     pMfg: 'Manufacturing journal',
     pReturnExchange: 'POS return / exchange',
-    pGateway: 'Gateway of Tally',
+    pGateway: 'Tally screen (Gateway of Tally)',
 
     nApprovals: '{n} document(s) waiting for your approval',
     nApprovalsDetail: '{list}. Clerks saved these as drafts until you approve.',
@@ -85,7 +85,7 @@ export const wireT = defineArea(
     pGrn: 'प्राप्ति नोट (GRN)',
     pMfg: 'निर्माण जर्नल',
     pReturnExchange: 'POS वापसी / बदलाव',
-    pGateway: 'Gateway of Tally',
+    pGateway: 'टैली स्क्रीन',
 
     nApprovals: '{n} दस्तावेज़ आपकी स्वीकृति की प्रतीक्षा में',
     nApprovalsDetail: '{list}। आपकी स्वीकृति तक क्लर्क ने इन्हें ड्राफ़्ट के रूप में सहेजा है।',

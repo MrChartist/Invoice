@@ -7,7 +7,7 @@ import { PartyPanel } from './parts/PartyPanel';
 import { CustomFieldsBlock } from './parts/CustomFieldsBlock';
 import { PaperItemsTable } from './parts/PaperItemsTable';
 import { ChallanQtyTable } from './parts/ChallanQtyTable';
-import { NotesBlock, PaymentBlock, TaxSummary, TotalsBlock } from './parts/FooterBlocks';
+import { NotesBlock, PaymentBlock, SignatureBlock, TaxSummary, TotalsBlock } from './parts/FooterBlocks';
 import { GstBody } from './parts/GstBody';
 import { ReceiptBody } from './parts/ReceiptBody';
 import { StatusStamp } from './parts/StatusStamp';
@@ -60,6 +60,8 @@ const LazySocietyBlock = lazy(() => import('./parts/SocietyBlock'));
 const LazyLogisticsBlock = lazy(() => import('./parts/LogisticsBlock'));
 // R21-A4: pump particulars per fuel line (only with `fu`; every layout).
 const LazyFuelLines = lazy(() => import('./parts/FuelLines'));
+// R22-A4: the 70:30 sentence of a solar contract (only with `so.split`; every layout).
+const LazySolarSplit = lazy(() => import('./parts/SolarSplit'));
 // R11 (CN-A3 … A5): construction paper parts — one lazy chunk, loaded only for documents with the construction snapshot.
 const worksPaper = () => import('./parts/WorksPaper');
 const LazyWorksHeader = lazy(() => worksPaper().then((m) => ({ default: m.WorksHeaderBlock })));
@@ -108,7 +110,12 @@ const SKIN: Partial<Record<TemplateLayout, string | undefined>> = {
 export function TemplateEngine({ invoice, sender, totals, templateId, design, pageRule, einvoiceMeta, copyLabel }: TemplateEngineProps) {
   const meta = templateById(templateId);
   const layout: TemplateLayout = design?.paper === 'thermal80' ? 'receipt' : meta.layout;
-  const cfg = useMemo(() => buildPaperConfig(design, layout, layout === 'bilingual'), [design, layout]);
+  // LOOP output check: a credit note is not paid by the customer, so it never prints the bank block or a "Scan to pay" QR.
+  const noPay = invoice.doc_type === 'CREDIT_NOTE';
+  const cfg = useMemo(() => {
+    const c = buildPaperConfig(design, layout, layout === 'bilingual');
+    return noPay ? { ...c, show: { ...c.show, qr: false, bank: false } } : c;
+  }, [design, layout, noPay]);
   const effMeta = layout === meta.layout ? meta : { ...meta, layout };
 
   const accent = design?.accent ?? meta.accent;
@@ -157,6 +164,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
   const societyBlock = invoice.hs && layout !== 'receipt' && <Suspense fallback={null}><LazySocietyBlock invoice={invoice} /></Suspense>; // R18-A4
   const logisticsBlock = invoice.lg && layout !== 'receipt' && <Suspense fallback={null}><LazyLogisticsBlock invoice={invoice} /></Suspense>; // R19-A4
   const fuelLines = invoice.fu?.lines && <Suspense fallback={null}><LazyFuelLines invoice={invoice} /></Suspense>; // R21-A4
+  const solarSplit = invoice.so?.split && <Suspense fallback={null}><LazySolarSplit invoice={invoice} /></Suspense>; // R22-A4
   const psDecl = psDeclaration(invoice); // R14 (PS-A5): '' without `ps`
   // R12 (AG-A5): the agri box after the parties (before the GST grid); never on receipt paper unless it is a dealer bill.
   const agriBlock = invoice.ag && (layout !== 'receipt' || invoice.ag.kind === 'inputs') && <Suspense fallback={null}><LazyAgriBlock invoice={invoice} /></Suspense>;
@@ -188,6 +196,9 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
 
   const layoutBody = (() => {
     // R2-B3: proposal sections and optional items wrap the ruled GST grid / the receipt.
+    // On the receipt roll a challan printed without amounts keeps the roll body, quantities only (the A4 header
+    // does not fit 80 mm).
+    if (layout === 'receipt' && hideAmounts) return <ReceiptBody invoice={invoice} sender={sender} totals={totals} qtyOnly />;
     if ((layout === 'gst' || layout === 'receipt') && !hideAmounts) {
       return (
         <>
@@ -200,6 +211,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
           {societyBlock}
           {logisticsBlock}
           {fuelLines}
+          {solarSplit}
           {layout === 'gst' ? <GstBody invoice={invoice} sender={sender} totals={totals} skipEway={irn?.ewayNo} works={worksHead} /> : <ReceiptBody invoice={invoice} sender={sender} totals={totals} />}
           {worksDeds}
           {exportBlock}
@@ -232,6 +244,7 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
         {societyBlock}
         {logisticsBlock}
         {fuelLines}
+        {solarSplit}
         {exportBlock}
         <CustomFieldsBlock invoice={invoice} />
         <TransportBlock invoice={invoice} skipEway={irn?.ewayNo} />
@@ -242,11 +255,15 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
         <ProposalSections invoice={invoice} place="after" />
 
         <div className={cn(styles.footer, styles.keepTogether)}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {!hideAmounts && <PaymentBlock sender={sender} />}
-            <NotesBlock invoice={invoice} />
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignSelf: 'stretch' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {!hideAmounts && <PaymentBlock sender={sender} />}
+              <NotesBlock invoice={invoice} />
+            </div>
+            {/* Rule 46(q) / 55: at the foot of the left column, level with the balance, so a one-page bill stays one page. */}
+            <SignatureBlock sender={sender} />
           </div>
-          {!hideAmounts && <TotalsBlock invoice={invoice} sender={sender} totals={totals} />}
+          {!hideAmounts && <TotalsBlock invoice={invoice} totals={totals} />}
         </div>
         {!hideAmounts && worksDeds}
 
@@ -286,16 +303,16 @@ export function TemplateEngine({ invoice, sender, totals, templateId, design, pa
           {body}
           {irn && <IrnBlock model={irn} />}
           {declaration && <SupplyDeclaration text={declaration} />}
-          {rcmNote && <SupplyDeclaration text={rcmNote} />}
-          {cdNote && <SupplyDeclaration text={cdNote} />}
+          {rcmNote && !hideAmounts && <SupplyDeclaration text={rcmNote} />}
+          {cdNote && !hideAmounts && <SupplyDeclaration text={cdNote} />}
           {bis && <SupplyDeclaration text={bis} />}
-          {exch && <SupplyDeclaration text={exch} />}
+          {exch && !hideAmounts && <SupplyDeclaration text={exch} />}
           {agDecl && <SupplyDeclaration text={agDecl} />}
           {mfDecl && <SupplyDeclaration text={mfDecl} />}
           {psDecl && <SupplyDeclaration text={psDecl} />}
           {returnNote && <SupplyDeclaration text={returnNote} />}
-          {/* 8.5: "Previous balance + This bill = Total due" from the bill's own snapshot (off by default). */}
-          <PartyBalanceBlock invoice={invoice} compact={layout === 'receipt'} />
+          {/* 8.5: "Previous balance + This bill = Total due" from the bill's own snapshot (off by default; never on a challan printed without amounts). */}
+          {!hideAmounts && <PartyBalanceBlock invoice={invoice} compact={layout === 'receipt'} />}
           <PaymentScheduleBlock invoice={invoice} compact={layout === 'receipt'} />
           {/* 8G: payment schedule + quote acceptance snapshot (from the document only). */}
           <AcceptanceBlock invoice={invoice} compact={layout === 'receipt'} />

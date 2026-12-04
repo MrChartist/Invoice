@@ -2,7 +2,7 @@
  * R17-D2 TDS receivable by client (pure): per client × FY quarter (by the bill date) — manpower bills and arrears notes
  * (documents with `mp.month`), their taxable value, the expected client TDS snapshotted on each (`mp.tds`, B4: the
  * contractor limb from 1 Apr 2026, a client's typed 194J before it accepted without alarm), TDS booked on the bill
- * (`tds_amount`) and the difference. Credit notes and cancelled bills are left out. The Form 16A / Form 131 chase list
+ * (`tds_amount`) and the difference. Credit notes and cancelled bills are left out; drafts stay (an arrears debit note is raised as a draft, QA20 V6). The Form 16A / Form 131 chase list
  * is R14's (`TdsChasePanel`). Working papers — verify with your CA (MP14, MP15, MP42).
  */
 import type { InvoiceRecord } from '../../types/invoice';

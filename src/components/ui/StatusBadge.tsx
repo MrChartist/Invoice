@@ -14,10 +14,17 @@ const TONE_CLASS: Record<string, string> = {
   cancelled: styles.badgeCancelled,
 };
 
-/** Invoice status badge; pass `tone` for other labels (e.g. a quotation's Accepted / Expired). */
-export function StatusBadge({ status, tone, className }: { status: InvoiceStatus | string; tone?: string; className?: string }) {
+/**
+ * Status pill (UX-C R15): sentence case with a dot. An invoice status picks its own tone; any other label passes
+ * `tone` (e.g. a quotation's Accepted / Expired), and an unknown tone falls back to the neutral gray dot.
+ * `label` shows other words for the same status.
+ */
+export function StatusBadge({ status, tone, label, className }: { status: InvoiceStatus | string; tone?: string; label?: string; className?: string }) {
   useT(); // re-render on a language switch (5.4)
+  const text = label ?? statusLabel(status);
   return (
-    <span className={cn(styles.badge, TONE_CLASS[tone ?? statusTone(status as InvoiceStatus)], className)}>{statusLabel(status)}</span>
+    <span className={cn(styles.badge, TONE_CLASS[tone ?? statusTone(status as InvoiceStatus)] ?? styles.badgeDraft, className)}>
+      {text.charAt(0).toUpperCase() + text.slice(1)}
+    </span>
   );
 }

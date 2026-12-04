@@ -42,7 +42,6 @@ export const kn: Catalogue = {
     'nav.payroll': 'ವೇತನ',
     'nav.settings': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
     'nav.groupSales': 'ಮಾರಾಟ',
-    'nav.groupPurchases': 'ಖರೀದಿ ಮತ್ತು ಸ್ಟಾಕ್',
     'nav.groupAccounts': 'ಲೆಕ್ಕಗಳು ಮತ್ತು GST',
     'shell.search': 'ಹುಡುಕಿ',
     'shell.lock': 'ಆ್ಯಪ್ ಲಾಕ್ ಮಾಡಿ',

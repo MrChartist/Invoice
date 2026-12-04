@@ -21,6 +21,7 @@ import { DB_PREFIX, DEVICE_DRAFT_KEYS, SYNC_META_KEYS, collectAppData, readRaw, 
 import { idbDel, idbGet, idbSet } from './idb-kv';
 import { LATEST_SCHEMA_VERSION, SCHEMA_VERSION_KEY } from './migrations';
 import { DEVICE_LOCAL_KEYS } from './auth';
+import { backupFileTag, lastBackupKey } from './company-registry';
 import { requireAccess } from './access';
 import { ASSET_TABLE, SNAPSHOT_TABLES, parseAssets, referencedAssets } from './assets';
 import { checkBackupAttachments } from './attachments';
@@ -200,13 +201,13 @@ export function backupTextParts(file: BackupFile): string[] {
 }
 
 export function backupFilename(now: Date = new Date(), encrypted = false): string {
-  return `mrchartist-invoice-backup-${localDayOf(now)}${encrypted ? '.encrypted' : ''}.json`;
+  return `mrchartist-invoice-backup-${backupFileTag()}${localDayOf(now)}${encrypted ? '.encrypted' : ''}.json`;
 }
 
 /** Records that a backup was just exported. Call it after the file has been handed to the user. */
 export function markBackupDone(now: Date = new Date()): void {
   try {
-    writeRaw(LAST_BACKUP_KEY, now.toISOString());
+    writeRaw(lastBackupKey(), now.toISOString());
   } catch {
     /* a failed bookkeeping write must never fail the export */
   }
@@ -214,7 +215,7 @@ export function markBackupDone(now: Date = new Date()): void {
 
 /** ISO timestamp of the last export, or null. */
 export function getLastBackup(): string | null {
-  const raw = readRaw(LAST_BACKUP_KEY);
+  const raw = readRaw(lastBackupKey());
   return raw && !Number.isNaN(Date.parse(raw)) ? raw : null;
 }
 
@@ -532,8 +533,12 @@ const RECORD_TABLES = [
   'lg_manifests',
   // R21: fuel tables (A registers every package's: nozzles, prices; B shifts; C tank logs; D credit slips)
   'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips',
+  // R22: solar jobs (A) and KUSUM work orders (D; A registers every package's)
+  'solar_jobs', 'solar_work_orders',
   // Voucher types master (P1-13, 7Q)
   'voucher_types',
+  // Books opening balances, bank statements (reconciliation) and TDS certificates received: lists too
+  'book_opening', 'bank_statements', 'tds_certificates',
 ];
 /** R4-C6: the record tables, for the open-format export's schema guard. */
 export const BACKUP_RECORD_TABLES: readonly string[] = RECORD_TABLES;
@@ -662,6 +667,8 @@ const ID_TABLES = new Set([
   'lg_manifests',
   // R21: fuel tables (A registers every package's: nozzles, prices; B shifts; C tank logs; D credit slips)
   'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips',
+  // R22: solar jobs (A) and KUSUM work orders (D; A registers every package's)
+  'solar_jobs', 'solar_work_orders',
   'voucher_types',
 ]);
 

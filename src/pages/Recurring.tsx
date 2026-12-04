@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarClock, Pause, Plus, Repeat, TrendingUp } from 'lucide-react';
+import { CalendarClock, Pause, Plus, Repeat, Search, TrendingUp } from 'lucide-react';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
@@ -25,14 +26,14 @@ import { RECURRING_RAN_EVENT, RECURRING_RUN_EVENT } from '../hooks/useRecurringR
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Recurring.module.css';
-import tabs from '../styles/tabs.module.css';
+import { TabStrip } from '../components/ui/TabStrip';
 import { useT } from '../i18n';
 import { recT } from '../i18n/areas/recurring';
 import { s2T } from '../i18n/areas/sales-r2';
 import { defineArea } from '../i18n/area';
 import { visibleTabs, type PackId } from '../lib/industry-packs'; // R5-C
 import { localDb } from '../lib/localDb';
-import { RECURRING_TABS, type RecurringTab } from './page-tabs'; // R6-B1
+import { RECURRING_PRIMARY, RECURRING_TABS, type RecurringTab } from './page-tabs'; // R6-B1; UX-L3
 
 // R2-B1: batch invoices (one template, many parties), loaded on demand.
 const BatchTab = lazy(() => import('../components/recurring/BatchTab').then((m) => ({ default: m.BatchTab })));
@@ -52,6 +53,13 @@ const TAB_LABEL: Record<RecTab, () => string> = {
   society: () => r5cTabT('society'), // R18-A
 };
 const REC_TABS: { id: RecTab; label: () => string; pack?: PackId }[] = RECURRING_TABS.map((t) => ({ ...t, label: TAB_LABEL[t.id] }));
+// UX-C R5: the schedules' filter bar (search, then status as one .seg).
+const recUxT = defineArea({ search: 'Search schedule or customer', all: 'All', actions: 'Actions: {name}' } as const,
+  { search: 'शेड्यूल या ग्राहक खोजें', all: 'सभी', actions: 'विकल्प: {name}' });
+type StatusFilter = 'all' | 'active' | 'paused' | 'ended';
+const STATUS_FILTERS: StatusFilter[] = ['all', 'active', 'paused', 'ended'];
+/** "active" → "Active" (R15: pills and choices in sentence case). */
+const sentence = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export interface RecurringPageProps {
   /** Open the create modal prefilled from this saved invoice. */
@@ -66,7 +74,7 @@ type Confirm =
   | null;
 
 export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
-  useT(); // re-render on a language switch (5.4)
+  const { t } = useT(); // re-render on a language switch (5.4)
   const [params, setParams] = useSearchParams();
   const queryFrom = params.get('from') ?? undefined;
   const prefillId = fromInvoiceId ?? queryFrom;
@@ -77,6 +85,8 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
   const [editing, setEditing] = useState<RecurringSchedule | undefined>();
   const [prefill, setPrefill] = useState<string | undefined>(prefillId);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [query, setQuery] = useState('');
+  const [show, setShow] = useState<StatusFilter>('all');
   const { notify, toastNode } = useToast();
 
   const reload = useCallback(() => setSchedules(recurringDb.getAll()), []);
@@ -100,6 +110,17 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
     const mrr = live.reduce((sum, s) => sum + monthlyValue(s), 0);
     return { active: live.length, paused, next, mrr };
   }, [schedules]);
+
+  const counts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { all: schedules.length, active: 0, paused: 0, ended: 0 };
+    for (const s of schedules) c[scheduleStatus(s)] += 1;
+    return c;
+  }, [schedules]);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return schedules.filter((s) => (show === 'all' || scheduleStatus(s) === show)
+      && (!q || [s.name, s.template.client?.name].some((f) => f?.toLowerCase().includes(q))));
+  }, [schedules, query, show]);
 
   const guard = (fn: () => void) => {
     try {
@@ -196,21 +217,21 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
       title={recT('title')}
       subtitle={recT('subtitle')}
       actions={
-        <button type="button" className={controls.btnPrimary} onClick={openCreate}>
-          <Plus size={16} aria-hidden="true" /> {recT('newSchedule')}
-        </button>
+        // UX-C R1: the page's one primary through HeaderActions, as on Invoices and Customers.
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={openCreate}>
+              <Plus size={16} aria-hidden="true" /> {recT('newSchedule')}
+            </button>
+          }
+        />
       }
     >
 
       {/* R2-B1: Schedules | Batch invoices */}
-      <div className={tabs.tabStrip} role="tablist" aria-label={recT('title')}>
-        {visibleTabs(REC_TABS, localDb.settings.get(), tab).map(({ id: k, label }) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tabs.tabItem}
-            onClick={() => { const next = new URLSearchParams(params); next.delete('view'); if (k !== 'schedules') next.set('tab', k); else next.delete('tab'); setParams(next, { replace: true }); }}>
-            {label()}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={recT('title')} items={visibleTabs(REC_TABS, localDb.settings.get(), tab).map(({ id, label }) => ({ id, label: label() }))}
+        primary={RECURRING_PRIMARY} value={tab}
+        onChange={(k) => { const next = new URLSearchParams(params); next.delete('view'); if (k !== 'schedules') next.set('tab', k); else next.delete('tab'); setParams(next, { replace: true }); }} />
 
       {tab === 'batch' || tab === 'fees' || tab === 'leases' || tab === 'society' ? (
         <Suspense fallback={null}>
@@ -232,18 +253,40 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
             title={recT('emptyTitle')}
             text={recT('emptyText')}
             action={
-              <button type="button" className={controls.btnPrimary} onClick={openCreate}>
-                <Plus size={16} /> {recT('newSchedule')}
-              </button>
+              <EmptyActions help="recurring">
+                <button type="button" className={controls.btnPrimary} onClick={openCreate}>
+                  <Plus size={16} /> {recT('newSchedule')}
+                </button>
+              </EmptyActions>
             }
           />
         </div>
       ) : (
+        <>
+        <div className={styles.toolbar} data-filter-bar>
+          <label className={controls.search}>
+            <Search size={16} aria-hidden="true" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={recUxT('search')} aria-label={recUxT('search')} />
+          </label>
+          <div className={controls.segment} role="group" aria-label={t('dash.colStatus')}>
+            {STATUS_FILTERS.map((f) => (
+              <button key={f} type="button" aria-pressed={show === f} className={show === f ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setShow(f)}>
+                {f === 'all' ? recUxT('all') : sentence(recT(`status.${f}`))} {counts[f]}
+              </button>
+            ))}
+          </div>
+        </div>
+        {shown.length === 0 ? (
+          <div className={surface.card}>
+            <EmptyState icon={Search} title={t('common.noMatches')} text={t('common.tryOtherSearchFilter')} />
+          </div>
+        ) : (
         <div className={styles.grid}>
-          {schedules.map((s) => (
+          {shown.map((s) => (
             <ScheduleCard
               key={s.id}
               schedule={s}
+              menuLabel={recUxT('actions', { name: s.name })}
               onEdit={openEdit}
               onRunNow={onRunNow}
               onPause={(x) => guard(() => { pauseSchedule(x.id); notify(recT('pausedToast'), 'info'); })}
@@ -254,6 +297,8 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
             />
           ))}
         </div>
+        )}
+        </>
       )}
 
       </>

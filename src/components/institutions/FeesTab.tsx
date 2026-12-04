@@ -16,11 +16,13 @@ import { EnrolmentsPanel } from './EnrolmentsPanel';
 import { DuesPanel } from './DuesPanel';
 import { B, S, Shell, T } from './Views';
 import { attempt, feeCtx, rs, today, useView, type Notify } from './ui';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const VIEWS = ['plans', 'students', 'bill', 'dues', 'batches', 'attendance', 'refunds'] as const; // R10 (SV-C): coaching views
 const FeesR10Views = lazy(() => import('../services-r10/FeesR10Views'));
 
 export default function FeesTab({ notify }: { notify: Notify }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   useT();
   const [view, go] = useView(VIEWS);
   const [tick, setTick] = useState(0);
@@ -72,13 +74,14 @@ export default function FeesTab({ notify }: { notify: Notify }) {
           {runs.map((r) => (
             <div key={r.id} className={styles.line}>
               <span>{r.date} · {nameOf(r.plan_id, r.instalment)} · {r.student_ids.length}</span>
-              <B g sm l={iT('undo')} on={() => { const why = window.prompt(iT('reason')); if (why) attempt(notify, () => { undoFeeRun(r.id, why); refresh(); }, iT('saved')); }} />
+              <B g sm l={iT('undo')} on={async () => { const why = await askText({ title: iT('undo'), label: iT('reason'), confirmLabel: iT('undo') }); if (why) attempt(notify, () => { undoFeeRun(r.id, why); refresh(); }, iT('saved')); }} />
             </div>
           ))}
         </div>
       )}
       {view === 'dues' && <DuesPanel plans={plans} notify={notify} tick={tick} refresh={refresh} />}
       {(view === 'batches' || view === 'attendance' || view === 'refunds') && <Suspense fallback={null}><FeesR10Views view={view} notify={notify} /></Suspense>}
+      {askTextNode}
     </Shell>
   );
 }

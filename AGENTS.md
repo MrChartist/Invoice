@@ -37,7 +37,8 @@
   Chunking (R15-A / R16-A): `codeSplitting.groups` = vendor-react, vendor-ui, app-initial (`$initial`), nine "safe" family
   groups `f-*`, `lazy-leaves` and `lazy-leaves-ui` (`scripts/vite-safe-groups.mjs` — a module joins only if nothing it imports
   can be dragged in; PERF-5 `lazy-leaves-ui` = small script leaves outside `src/lib`, never a stylesheet). PERF-5 also: `[hash:7]`
-  file names, first-paint files trimmed from preload lists (`scripts/vite-preload-trim.mjs`), `pako` aliased to
+  file names (PERF-10: `c[hash:7]`; only `vendor-react` / `vendor-ui` / `lang-*` keep their name, `build-meta/chunks.json`
+  maps files to groups), first-paint files trimmed from preload lists (`scripts/vite-preload-trim.mjs`), `pako` aliased to
   `src/lib/stubs/pako-fflate.ts`, CSS-module names `_<local>_<file hash>` (`docs/qa/performance.md`). Hindi strings are split out at build time (`scripts/vite-hi-split.mjs`): every `defineArea(en, hi)` must pass a
   literal Hindi object; Hindi lives in `lang-hi-*` packs (plus `lang-regional`) listed under `langs` in
   `dist/lang-manifest.json`, precached only on devices set to that language. PERF-6 (R21-P): the help topics' / glossary's /
@@ -115,6 +116,7 @@ keys listed in `DEVICE_LOCAL_KEYS`, and `theme`). Never use `localStorage` direc
   (practice-desk default checklist, R3-C); `mrchartist_pos_branch` (POS "This counter is branch", R4-B).
   `mrchartist_ageing_prefs` (Receivables Aging tab: age by due / bill date, user slabs, interest column; PENDING 34).
   iOS PL: `mrchartist_sidebar` (`rail` / `full`: the tablet-and-up sidebar collapsed to its icon rail).
+  UX-L1: `mrchartist_tidy_menu` (company ids that answered the one-time "Tidy my menu" card, comma-separated).
   Round 20 (R20-A): `mrchartist_tally_keys` (`off` / `on` / `on:collapsed` — the "Tally keys" switch; absent → decided once:
   off on a fresh device, on for a device used before) and `mrchartist_tally_layout` (`prime` / `erp9` key layout). Key
   rows live in ONE registry `src/lib/keys/registry.ts` (labels in `keys-r20a`); screens handle rows with
@@ -299,6 +301,24 @@ keys listed in `DEVICE_LOCAL_KEYS`, and `theme`). Never use `localStorage` direc
   only first-paint modules, `fuel-rules.ts` and each other; shared lazy code goes through bridges `fu-*-io.ts` (≤ 4). Rule
   values in `src/lib/fuel-rules.ts` (lazy only, date-keyed, `tests/fu-rules.test.ts`; MDG rows are dealer-contract hints,
   never blocks). CA ids `FU1`–`FU30`. Notes: `docs/features/fuel-r21.md`.
+- Round 22 (solar rooftop installers, EPC contractors & PM-KUSUM pump vendors) company data: names in
+  `src/lib/solar/so-shared.ts` (R22-A table `solar_jobs` (`doc.create`, dated by the booking `date`), object
+  `solar_settings` (`settings.manage`, audited on save, a singleton; absent = nothing solar — `soDefaultsFor`); D reserves
+  `solar_work_orders`), all backed up and synced. Settings `solar_kind` (`rooftop` / `epc` / `pumps` / `multi`): a wizard
+  card, not a business type — business type `contractor` with EXPLICIT `modules` and `industry_packs` ∪ `solar` (+ `works`,
+  `kusum`). Desk tab `solar` on `/time` (`alsoPacks` `kusum`), views mounted by file name through `import.meta.glob` over
+  `components/solar/*View.tsx` (views, never tabs). Billed / received state of a job is derived from live documents with
+  `so.job_id`, never stored. Rights and audit labels are registered at runtime by `src/lib/solar/so-registry.ts`: **every
+  module that writes a Round 22 table must `import './so-registry'`**, and so do `sync-engine.ts` and
+  `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Round 22 invoice snapshots live under ONE record key `so`
+  (`R22_RECORD_KEYS`, spread into `R9_RECORD_KEYS`) — never add keys. Build group `f-solar`. Rule values in
+  `src/lib/solar-rules.ts` (lazy only, date-keyed, `verified` per row, `tests/so-rules.test.ts`). CA ids `SO1`–`SO37`.
+  Shipped in 3.3.0: A (jobs, quote, 70:30 contract via `so-split.ts`, the editor's `SolarContractPanel`, paper part
+  `SolarSplit`) and B (Money / Subsidy views); C (installation record `so-install.ts`, handover pack `so-handover.ts`, 5-year CMC on `amc_contracts` linked
+  to the job, optional CMC provision, off by default) shipped in Round 23; D moved on. One bridge `so-issue-io.ts` (quotation, "Bill job"
+  through ONE `saveMany` then `applyAdvance`, job advances). A job advance is taxed on the service share only:
+  `AdvanceInput.share` → `AdvanceTax.share`, and `advanceMovements` reports the taxable value of that share (11A / 11B).
+  Notes: `docs/features/solar-r22.md`.
 - 8H company data: `business_type` / `modules` on the settings object (shop mode, absent = full), tables `business_loans`
   and `currency_rates`; finer user rights live on the device-local user record (`rights`, never backed up).
 - Rounds 2–5 company data (backed up and synced; each registered in `backup.ts`, `access.ts` `TABLE_ACTIONS`,

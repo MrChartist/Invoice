@@ -23,6 +23,7 @@ import controls from '../../styles/controls.module.css';
 import own from '../distribution/dist.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const VIEWS = ['arrivals', 'pattis', 'indents'] as const;
 type View = (typeof VIEWS)[number];
@@ -88,6 +89,7 @@ type Run = (fn: () => string) => void;
 const blankArrival = (): ArrivalInput => ({ date: todayInput(), principal_id: '', principal_name: '', principal_kind: 'agriculturist', lot_no: '', item_name: '', unit: 'QTL', packages: 0, package_kind: 'BAG', qty: 0, advance: 0, advance_account_id: A.cash, produce: 'agricultural' });
 
 function Arrivals({ data, run }: { data: Data; run: Run }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const [a, setA] = useState<ArrivalInput>(blankArrival);
   const set = (p: Partial<ArrivalInput>) => setA((x) => ({ ...x, ...p }));
   const vendors = vendorsDb.all();
@@ -156,7 +158,7 @@ function Arrivals({ data, run }: { data: Data; run: Run }) {
                 <td>{r.status === 'cancelled' ? trT('cancelled') : trT('open')}</td>
                 <td>
                   {r.status !== 'cancelled' && (
-                    <button type="button" className={controls.btnGhost} onClick={() => { const why = window.prompt(trT('cancelReason')); if (why) run(() => `${cancelArrival(r.id, why, data.invoices).number}: ${trT('cancelled')}`); }}>
+                    <button type="button" className={controls.btnGhost} onClick={async () => { const why = await askText({ title: `${trT('cancel')} ${r.number}?`, label: trT('cancelReason'), confirmLabel: `${trT('cancel')} ${r.number}` }); if (why) run(() => `${cancelArrival(r.id, why, data.invoices).number}: ${trT('cancelled')}`); }}>
                       {trT('cancel')}
                     </button>
                   )}
@@ -167,6 +169,7 @@ function Arrivals({ data, run }: { data: Data; run: Run }) {
         </table>
         {!data.lots.length && <p className={own.muted}>{trT('none')}</p>}
       </div>
+      {askTextNode}
     </>
   );
 }
@@ -181,6 +184,7 @@ const DEDUCTIONS: DeductionInput[] = [
 const DED_KEYS = ['ded.aadat', 'ded.marketFee', 'ded.hamali', 'ded.tulai', 'ded.freight'] as const;
 
 function Pattis({ data, run }: { data: Data; run: Run }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const [date, setDate] = useState(todayInput);
   const [principal, setPrincipal] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -241,7 +245,7 @@ function Pattis({ data, run }: { data: Data; run: Run }) {
                   <button type="button" className={controls.btnGhost} onClick={() => setShown(p.id === shown ? '' : p.id)} data-patti-view>{trT('view')}</button>
                   {p.status === 'draft' && <button type="button" className={controls.btnGhost} onClick={() => run(() => `${postPatti(p.id).number}: ${trT('posted')}`)} data-patti-post>{trT('post')}</button>}
                   {p.status !== 'cancelled' && (
-                    <button type="button" className={controls.btnGhost} onClick={() => { const why = window.prompt(trT('cancelReason')); if (why) run(() => `${cancelPatti(p.id, why).number}: ${trT('cancelled')}`); }}>{trT('cancel')}</button>
+                    <button type="button" className={controls.btnGhost} onClick={async () => { const why = await askText({ title: `${trT('cancel')} ${p.number}?`, label: trT('cancelReason'), confirmLabel: `${trT('cancel')} ${p.number}` }); if (why) run(() => `${cancelPatti(p.id, why).number}: ${trT('cancelled')}`); }}>{trT('cancel')}</button>
                   )}
                 </td>
               </tr>
@@ -260,6 +264,7 @@ function Pattis({ data, run }: { data: Data; run: Run }) {
           </div>
         </div>
       )}
+      {askTextNode}
     </>
   );
 }
@@ -267,6 +272,7 @@ function Pattis({ data, run }: { data: Data; run: Run }) {
 const blankIndent = (): IndentInput => ({ date: todayInput(), buyer_name: '', principal_id: '', principal_name: '', item: '', qty: 0, rate: 0, commission_basis: 'percent', commission_rate: 0 });
 
 function Indents({ data, run }: { data: Data; run: Run }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const [x, setX] = useState<IndentInput>(blankIndent);
   const [picked, setPicked] = useState<string[]>([]);
   const set = (p: Partial<IndentInput>) => setX((v) => ({ ...v, ...p }));
@@ -319,10 +325,10 @@ function Indents({ data, run }: { data: Data; run: Run }) {
                   <td>{i.number}</td><td>{i.date}</td><td>{i.buyer_name}</td><td>{i.principal_name}</td><td>{i.item} · {i.qty}{i.unit ? ` ${i.unit}` : ''}</td>
                   <td className={own.num}>{money(commissionOf(i))}</td><td>{trT(`ist.${st}`)}</td>
                   <td>
-                    {st === 'placed' && <button type="button" className={controls.btnGhost} onClick={() => { const ref = window.prompt(trT('principalInvoice')) ?? ''; run(() => markIndent(i.id, 'dispatched', { date: todayInput(), ref }).number); }}>{trT('markDispatched')}</button>}
+                    {st === 'placed' && <button type="button" className={controls.btnGhost} onClick={async () => { const ref = await askText({ title: trT('markDispatched'), label: trT('principalInvoice'), confirmLabel: trT('markDispatched'), optional: true }); if (ref !== null) run(() => markIndent(i.id, 'dispatched', { date: todayInput(), ref }).number); }}>{trT('markDispatched')}</button>}
                     {st === 'dispatched' && <button type="button" className={controls.btnGhost} onClick={() => run(() => markIndent(i.id, 'paid', { date: todayInput() }).number)}>{trT('markPaid')}</button>}
                     {st !== 'billed' && st !== 'cancelled' && (
-                      <button type="button" className={controls.btnGhost} onClick={() => { const why = window.prompt(trT('cancelReason')); if (why) run(() => markIndent(i.id, 'cancelled', { date: todayInput(), ref: why }).number); }}>{trT('cancel')}</button>
+                      <button type="button" className={controls.btnGhost} onClick={async () => { const why = await askText({ title: `${trT('cancel')} ${i.number}?`, label: trT('cancelReason'), confirmLabel: `${trT('cancel')} ${i.number}` }); if (why) run(() => markIndent(i.id, 'cancelled', { date: todayInput(), ref: why }).number); }}>{trT('cancel')}</button>
                     )}
                   </td>
                 </tr>
@@ -337,6 +343,7 @@ function Indents({ data, run }: { data: Data; run: Run }) {
           {trT('billCommission')}
         </button>
       </div>
+      {askTextNode}
     </>
   );
 }

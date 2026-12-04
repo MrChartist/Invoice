@@ -17,17 +17,17 @@ export const tabsT = defineArea(
     'page.books': 'Books',
     'page.gst': 'GST reports',
     'page.tds': 'TDS & TCS',
-    'page.mfg': 'Manufacturing',
+    'page.mfg': 'Production',
     'page.payroll': 'Payroll',
-    'page.expenses': 'Expenses',
-    'page.receivables': 'Receivables',
+    'page.expenses': 'Purchases & expenses',
+    'page.receivables': 'To collect',
     'page.reports': 'Reports',
-    'page.inventory': 'Inventory',
-    'page.distribution': 'Distribution',
-    'page.time': 'Time',
-    'page.recurring': 'Recurring',
+    'page.inventory': 'Items & stock',
+    'page.distribution': 'Routes & delivery',
+    'page.time': 'Time & projects',
+    'page.recurring': 'Repeat bills',
     'page.settings': 'Settings',
-    'page.reconcile': 'Reconcile',
+    'page.reconcile': 'Bank',
     // Books
     'books.day': 'Day book',
     'books.cash': 'Cash & bank book',
@@ -122,14 +122,14 @@ export const tabsT = defineArea(
     'payroll.fnf': 'Full & final settlement',
     'payroll.reports': 'Payroll reports (PF, ESI, PT, Form 16)',
     'payroll.more': 'Form 10E · Rule 3 · actuarial',
-    // Expenses
+    // Purchases & expenses
     'expenses.bills': 'Bills & expenses',
     'expenses.orders': 'Purchase orders',
-    'expenses.vendors': 'Vendors (suppliers)',
-    'expenses.returns': 'Purchase returns & GRN',
+    'expenses.vendors': 'Suppliers',
+    'expenses.returns': 'Purchase returns & goods received',
     'expenses.inbox': 'Documents inbox',
-    // Receivables
-    'receivables.aging': 'Receivables ageing',
+    // To collect (formerly Receivables)
+    'receivables.aging': 'Who owes (ageing)',
     'receivables.statements': 'Party statements',
     'receivables.followups': 'Follow-ups',
     'receivables.collections': 'Collections trend',
@@ -148,7 +148,7 @@ export const tabsT = defineArea(
     'reports.expenses': 'Expense report',
     'reports.profit': 'Item profit',
     'reports.party': 'Party profit',
-    // Inventory
+    // Items & stock
     'inventory.summary': 'Stock summary',
     'inventory.movement': 'Stock movement',
     'inventory.dead': 'Dead stock',
@@ -162,7 +162,7 @@ export const tabsT = defineArea(
     'inventory.analysis': 'Fast / slow moving · ABC',
     'inventory.depth': 'Variants, kits & bins',
     'inventory.expiry': 'Breakage / expiry',
-    // Distribution
+    // Routes & delivery
     'distribution.masters': 'Areas, beats & routes',
     'distribution.reports': 'Salesman reports',
     'distribution.plan': 'Beat plan',
@@ -201,7 +201,8 @@ export const tabsT = defineArea(
     // R10: service desks (also "Industry packs" rows)
     'time.matters': 'Matters, engagements, conflict checks, letters', 'time.exportsvc': 'Exports of services: Sec 2(6) check, EDF, realisation, refund, platforms', 'time.wip': 'WIP, pre-bill, realisation, utilisation, year end', // R14 (PS-A)
     'time.trips': 'Trips: trip and event files, bookings, costing, margin, tour GST regimes, air tickets, supplier statements (BSP, bed bank), cancellations, overseas tour TCS, event budgets, commission invoices, ticket re-issue', // R15-B; R15-C, R15-D, R16-C appended
-    'time.deploy': 'Deploy: security / housekeeping / manpower sites, posts and rates, reverse charge on guards, school exemption; duty register (muster), payroll attendance, bills from the muster, client TDS; client PF / ESI compliance pack (TRRN, ESI challan, hold), minimum-wage and Labour Code checks, site P&L; wage-revision arrears debit notes, TDS receivable, PSARA / licence renewals', // R17-A (B–D append); R17-B; R17-C; R17-D
+    'time.deploy': 'Deploy: security / housekeeping / manpower sites, posts and rates, reverse charge on guards, school exemption; duty register (muster), payroll attendance, bills from the muster, customer TDS; customer PF / ESI compliance pack (TRRN, ESI challan, hold), minimum-wage and Labour Code checks, site P&L; wage-revision arrears debit notes, TDS receivable, PSARA / licence renewals', // R17-A (B–D append); R17-B; R17-C; R17-D
+    'time.solar': 'Solar: rooftop, EPC and pump jobs, stages, DISCOM, subsidy expected, 70:30 contract bills', // R22-A
     'time.shipments': 'Shipments: freight job files, chargeable weight, charge heads, job billing, job margin, overseas agents, courier manifests, reports', // R19-A (B–D append)
     'time.firm': 'Firm: partners, appropriation, 194T, presumptive paper, 194J', 'time.cadesk': 'CA desk: compliance work to bill, fee schedule, UDIN register', // R14 (PS-D)
     'time.clientmoney': 'Client money: trust ledger, three-way reconciliation, statements', // R14 (PS-B)
@@ -213,15 +214,17 @@ export const tabsT = defineArea(
     'recurring.leases': 'Leases',
     'recurring.society': 'Society: units, members and maintenance tariff; maintenance bills (billing run, Bill of Supply, ₹7,500 test), GST turnover and registration check; dues, arrears interest, NOC and transfer of membership; sinking / repair funds, member registers (Form J), audit and income tax', // R18-A (B–D append); R18-B; R18-C; R18-D
     // Settings
-    'settings.business': 'Business profiles',
-    'settings.items': 'Items & rates',
+    'settings.business': 'My business (profiles)',
+    'settings.items': 'Items & prices',
     'settings.fields': 'Custom fields',
-    'settings.defaults': 'Defaults & shop mode',
-    'settings.features': 'Features (modules, packs, options)',
-    'settings.data': 'Data & backup',
+    'settings.defaults': 'Invoice defaults',
+    'settings.features': 'What I use (modules, packs, options)',
+    'settings.data': 'Backup & companies',
     'settings.activity': 'Activity log',
-    'settings.security': 'Security, users & display',
-    // Reconcile
+    'settings.security': 'Users & security',
+    'settings.display': 'Display & language',
+    'settings.advanced': 'Advanced (fields, rates, Tally keys, log)',
+    // Bank
     'reconcile.reconcile': 'Bank reconcile',
     'reconcile.brs': 'BRS statement',
     'reconcile.statements': 'Bank statements',
@@ -240,12 +243,12 @@ export const tabsT = defineArea(
     'page.tds': 'TDS और TCS',
     'page.mfg': 'उत्पादन',
     'page.payroll': 'पेरोल',
-    'page.expenses': 'खर्च',
-    'page.receivables': 'वसूली',
+    'page.expenses': 'खरीद और खर्च',
+    'page.receivables': 'लेना बाकी',
     'page.reports': 'रिपोर्ट',
-    'page.inventory': 'स्टॉक',
-    'page.distribution': 'वितरण',
-    'page.time': 'समय',
+    'page.inventory': 'माल / स्टॉक',
+    'page.distribution': 'रूट और डिलीवरी',
+    'page.time': 'समय और प्रोजेक्ट',
     'page.recurring': 'आवर्ती बिल',
     'page.settings': 'सेटिंग्स',
     'page.reconcile': 'बैंक मिलान',
@@ -339,8 +342,8 @@ export const tabsT = defineArea(
     'payroll.more': 'Form 10E · नियम 3 · बीमांकिक',
     'expenses.bills': 'बिल और खर्च',
     'expenses.orders': 'खरीद ऑर्डर',
-    'expenses.vendors': 'विक्रेता (सप्लायर)',
-    'expenses.returns': 'खरीद वापसी और GRN',
+    'expenses.vendors': 'सप्लायर',
+    'expenses.returns': 'खरीद वापसी और प्राप्त माल',
     'expenses.inbox': 'दस्तावेज़ इनबॉक्स',
     'receivables.aging': 'बकाया एजिंग',
     'receivables.statements': 'पार्टी खाता विवरण',
@@ -407,6 +410,7 @@ export const tabsT = defineArea(
     'time.matters': 'मामले, नियुक्तियाँ, हितों का टकराव जाँच, नियुक्ति पत्र', 'time.exportsvc': 'सेवाओं का निर्यात: धारा 2(6) जाँच, EDF, वसूली, रिफंड, प्लेटफ़ॉर्म', 'time.wip': 'अबिल्ड कार्य, प्री-बिल, वसूली दर, उपयोग दर, वर्ष अंत',
     'time.trips': 'यात्रा फ़ाइल: यात्रा और इवेंट, बुकिंग, लागत, मार्जिन, टूर GST व्यवस्था, हवाई टिकट, आपूर्तिकर्ता विवरण, रद्दीकरण, विदेशी टूर TCS, इवेंट बजट, कमीशन बिल, टिकट री-इश्यू',
     'time.deploy': 'तैनाती: सुरक्षा / हाउसकीपिंग / मानव-शक्ति साइट, पोस्ट और दरें, गार्ड सेवा पर रिवर्स चार्ज, स्कूल छूट; ड्यूटी रजिस्टर (मस्टर), पेरोल हाज़िरी, मस्टर से बिल, ग्राहक TDS; ग्राहक PF / ESI अनुपालन पैक (TRRN, ESI चालान, रोक), न्यूनतम वेतन और श्रम संहिता जाँच, साइट का लाभ-हानि; वेतन संशोधन बकाया डेबिट नोट, TDS प्राप्य, PSARA / लाइसेंस नवीनीकरण',
+    'time.solar': 'सोलर: रूफ़टॉप, EPC और पंप जॉब, चरण, डिस्कॉम, अपेक्षित सब्सिडी, 70:30 अनुबंध बिल',
     'time.shipments': 'शिपमेंट: भाड़ा जॉब फ़ाइलें, देय वज़न, शुल्क शीर्ष, जॉब बिलिंग, जॉब मार्जिन, विदेशी एजेंट, कूरियर मैनिफ़ेस्ट, रिपोर्ट',
     'time.firm': 'फ़र्म: साझेदार, लाभ विभाजन, 194T, अनुमानित आय, 194J', 'time.cadesk': 'CA डेस्क: बिल करने वाला काम, फ़ीस सूची, यूडीआईएन रजिस्टर',
     'time.clientmoney': 'क्लाइंट का पैसा: ट्रस्ट खाता, त्रि-पक्षीय मिलान, विवरण',
@@ -416,14 +420,16 @@ export const tabsT = defineArea(
     'recurring.fees': 'फ़ीस',
     'recurring.leases': 'लीज़',
     'recurring.society': 'सोसाइटी: यूनिट, सदस्य और रखरखाव शुल्क सूची; रखरखाव बिल (बिलिंग रन, आपूर्ति बिल, ₹7,500 जाँच), GST टर्नओवर और पंजीकरण जाँच; बकाया, ब्याज, NOC और सदस्यता हस्तांतरण; सिंकिंग / मरम्मत निधि, सदस्य रजिस्टर (फ़ॉर्म J), लेखा परीक्षा और आयकर',
-    'settings.business': 'बिज़नेस प्रोफ़ाइल',
-    'settings.items': 'आइटम और दरें',
+    'settings.business': 'मेरा कारोबार',
+    'settings.items': 'आइटम और दाम',
     'settings.fields': 'कस्टम फ़ील्ड',
-    'settings.defaults': 'डिफ़ॉल्ट और शॉप मोड',
-    'settings.features': 'सुविधाएँ (मॉड्यूल, पैक, विकल्प)',
-    'settings.data': 'डेटा और बैकअप',
+    'settings.defaults': 'इनवॉइस डिफ़ॉल्ट',
+    'settings.features': 'मेरी सुविधाएँ',
+    'settings.data': 'बैकअप और कंपनियाँ',
     'settings.activity': 'गतिविधि लॉग',
-    'settings.security': 'सुरक्षा, यूज़र और डिस्प्ले',
+    'settings.security': 'यूज़र और सुरक्षा',
+    'settings.display': 'डिस्प्ले और भाषा',
+    'settings.advanced': 'उन्नत (फ़ील्ड, दरें, Tally कुंजियाँ, लॉग)',
     'reconcile.reconcile': 'बैंक मिलान',
     'reconcile.brs': 'BRS विवरण',
     'reconcile.statements': 'बैंक स्टेटमेंट',

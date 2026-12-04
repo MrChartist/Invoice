@@ -8,8 +8,8 @@ import type { SenderProfile } from '../types/invoice';
 import { checkGstin } from './gstin';
 import { isValidIfsc, isValidUpi } from './validators';
 
-/** `start` (8H): language + "What do you do?" (business type, applied with `shop-presets.ts`). */
-export const WIZARD_STEPS = ['start', 'business', 'gst', 'payment', 'look'] as const;
+/** `start` (8H): language + "What do you do?" (UX-L5: six group cards + search); `kind`: the cards and kinds of the chosen group (`onboarding-kinds.ts`). */
+export const WIZARD_STEPS = ['start', 'kind', 'business', 'gst', 'payment', 'look'] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 export interface WizardAnswers {
@@ -76,6 +76,7 @@ export function stepProblem(step: WizardStep, a: WizardAnswers): string {
       if (a.accountNumber && !/^\d{6,18}$/.test(a.accountNumber.replace(/\s/g, ''))) return 'An account number has 6 to 18 digits.';
       return '';
     case 'start':
+    case 'kind':
     case 'look':
       return '';
   }

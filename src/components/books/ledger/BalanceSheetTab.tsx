@@ -214,7 +214,7 @@ function BalanceSheetRoot({ ledger, asOf, period, stock, assets, today, onChange
                     <tr key={a.id}>
                       <td>{a.name}</td>
                       <td>{DEPRECIATION_BLOCK_LABELS[a.block]}</td>
-                      <td>{formatDate(a.put_to_use)}</td>
+                      <td data-col="date">{formatDate(a.put_to_use)}</td>
                       <td className={surface.numeric}>{money(Math.round(a.cost * 100))}</td>
                       <td className={surface.numeric}>{row ? `${row.ratePct}%${row.halfRate ? ledgerT('half') : ''}` : '-'}</td>
                       <td className={surface.numeric}>{row ? money(row.depreciation) : '-'}</td>

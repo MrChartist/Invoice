@@ -25,6 +25,7 @@ import { nextSeriesNumberFor, recordSeries } from '../series-counters';
 import { assertUnlocked } from '../period-lock';
 import { withTablesRollback } from '../table-txn';
 import { localDb } from '../localDb';
+import { linkedCredits, type CreditLinkRow } from '../amount-due';
 import { paymentsDb, purchasesDb } from '../purchases';
 import { vendorsDb } from '../vendors';
 import { A, chartOf, loadUserAccounts, saveUserAccount, type PrimaryGroupId } from '../ledger/accounts';
@@ -120,6 +121,7 @@ export function closeCycle(id: string, centreName?: string): FarmerCycle {
   const lines = settleLines(c.lines);
   const t = cycleTotals({ lines });
   const invoices = getTable<InvoiceRecord>('invoices');
+  const credits = linkedCredits(getTable<CreditLinkRow>('doc_links'), invoices);
   return withTablesRollback([T, 'purchases', 'purchase_payments', 'transactions', 'invoices', 'vendors', VOUCHERS_TABLE, 'accounts', 'series_counters'], () => {
     const vendor = pooledVendor(centreName, c.source);
     const pl = purchaseLines(lines, c.source);
@@ -137,8 +139,11 @@ export function closeCycle(id: string, centreName?: string): FarmerCycle {
       if (d.kind === 'feed' || d.kind === 'input') {
         const inv = invoices.find((i) => i.id === d.ref_id);
         if (!inv) throw new Error(`${l.name ?? 'A farmer'}: the invoice of a feed / input deduction was not found.`);
+        // Loop 10: a bill cancelled since the draft is owed no more (the farmer would pay for goods he does not owe).
+        if (inv.status === 'Cancelled' || inv.status === 'Draft') throw new Error(`${l.name ?? 'A farmer'}: ${inv.invoice_number || 'a feed / input invoice'} is ${inv.status === 'Draft' ? 'a draft' : 'cancelled'}, make the draft again.`);
         // QA13 G8: the draft's set-off may be stale (paid since, or set off by another cycle): never above what is open now.
-        const open = round2(num(inv.total) - getTable<Payment>('transactions').filter((x) => x.invoice_id === inv.id).reduce((s, x) => s + num(x.amount), 0));
+        // Loop 10: nor above what live credit notes against it leave open.
+        const open = round2(num(inv.total) - getTable<Payment>('transactions').filter((x) => x.invoice_id === inv.id).reduce((s, x) => s + num(x.amount), 0) - (credits.get(inv.id) ?? 0));
         if (num(d.amount) > open + 0.004) throw new Error(`${l.name ?? 'A farmer'}: ${inv.invoice_number ?? 'a feed / input invoice'} has only ${open.toFixed(2)} left to set off (paid or set off since the draft), make the draft again.`);
         const r = localDb.payments.record({ invoiceId: inv.id, amount: d.amount, method: SET_OFF_METHOD, date: c.period_to, reference: c.number, note: `Set off against milk / produce money (${c.number})` });
         setTable('transactions', getTable<Payment>('transactions').map((x) => (x.id === r.id ? { ...x, exchange_purchase_id: bill.id } : x)));

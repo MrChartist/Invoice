@@ -11,6 +11,7 @@ import { PACK_TABS, activePacks, type PackId } from './industry-packs';
 import { enabledModules, type ModuleId } from './shop-mode';
 import { DB_PREFIX, KEYS, getJson, peekTable, readRaw, setJson } from './storage';
 import { currentActor, currentRole, requireAccess } from './access';
+import { lastBackupKey } from './company-registry';
 import { localDb } from './localDb';
 
 export type StepKind =
@@ -84,6 +85,8 @@ export interface ChecklistCtx {
 
 export interface ChecklistFactsV3 {
   profileReady: boolean;
+  /** UX-L5: the setup wizard was finished with a business name (its answers count: the profile step is done, payment details being optional there). */
+  wizardDone?: boolean;
   clients: number;
   items: number;
   invoices: number;
@@ -336,7 +339,7 @@ function stepsOf(kind: StepKind, f: ChecklistFactsV3, ctx: ChecklistCtx): Omit<C
   const one = (done: boolean, to: string) => [{ key: kind, kind, done, to }];
   const inventory = moduleOn(ctx, 'inventory');
   switch (kind) {
-    case 'profile': return one(f.profileReady, '/settings');
+    case 'profile': return one(f.profileReady || !!f.wizardDone, '/settings');
     case 'opening': return one((f.openings ?? 0) > 0, '/books?tab=coa&m=opening-tb');
     case 'import': return one((f.importRuns ?? 0) > 0, '/settings?tab=data&import=1');
     case 'client': return one(f.clients > 0, '/clients?new=1');
@@ -403,6 +406,9 @@ export function cardSteps(all: readonly ChecklistStepV3[]): ChecklistStepV3[] {
 /** The card shows while a step is open, the card is not hidden and the role may act. */
 export const showCard = (steps: readonly ChecklistStepV3[], progress: SetupProgress, role: ChecklistRole): boolean =>
   role !== 'viewer' && !progress.hidden_at && steps.some((s) => !s.done);
+
+/** UX-L5: the one highlighted "Next step": the first open step in catalogue order (skipped steps count as done). */
+export const nextStep = <S extends { done: boolean }>(steps: readonly S[]): S | undefined => steps.find((s) => !s.done);
 
 /* ── Storage (company object `setup_progress`) ─────────────────────────────── */
 
@@ -581,12 +587,13 @@ export function readChecklistInputs(): { facts: ChecklistFactsV3; ctx: Checklist
   const lgKind = typeof settings.logistics_kind === 'string' ? settings.logistics_kind : undefined; // R19-A1
   const facts: ChecklistFactsV3 = {
     profileReady: !!settings.onboarded && Boolean(profile?.companyName?.trim()) && Boolean(profile?.upiId || profile?.accountNumber),
+    wizardDone: !!settings.onboarded && Boolean(profile?.companyName?.trim()),
     clients: peekTable(KEYS.clients).length,
     items: peekTable(KEYS.items).length,
     invoices: invoices.length,
     messagesSent: peekTable<{ channel?: string }>('reminders').filter((r) => r && r.channel !== 'snooze').length,
     payments: peekTable(KEYS.transactions).length,
-    lastBackup: readRaw(`${DB_PREFIX}last_backup`) ?? '',
+    lastBackup: readRaw(lastBackupKey()) ?? '',
     openings: peekTable('ledger_openings').length + peekTable('opening_bills').length,
     importRuns: peekTable(IMPORT_RUNS_TABLE).length,
     stockItems: peekTable('stock_items').length,

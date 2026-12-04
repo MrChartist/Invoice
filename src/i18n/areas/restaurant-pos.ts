@@ -5,7 +5,9 @@ export const rPosT = defineArea(
   {
     tables: 'Tables',
     shareImage: 'Share as image',
-    unavailable: '{name} is marked not available today. Add it anyway?',
+    unavailable: 'Add {name} anyway?',
+    unavailableText: 'Marked not available today.',
+    addAnyway: 'Add anyway',
     copyImage: 'Copy image',
     imageHint: 'JPG / PNG for WhatsApp',
     imageCopied: 'Bill image copied',
@@ -14,7 +16,9 @@ export const rPosT = defineArea(
   {
     tables: 'टेबल',
     shareImage: 'इमेज के रूप में भेजें',
-    unavailable: '{name} आज उपलब्ध नहीं के रूप में चिह्नित है। फिर भी जोड़ें?',
+    unavailable: 'फिर भी {name} जोड़ें?',
+    unavailableText: 'आज उपलब्ध नहीं के रूप में चिह्नित।',
+    addAnyway: 'फिर भी जोड़ें',
     copyImage: 'इमेज कॉपी करें',
     imageHint: 'WhatsApp के लिए JPG / PNG',
     imageCopied: 'बिल की इमेज कॉपी हुई',

@@ -1,6 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, CalendarRange, FileUp, History } from 'lucide-react';
 import {
   buildVouchers,
   loadBooksData,
@@ -30,10 +30,13 @@ import controls from '../styles/controls.module.css';
 import { defineArea } from '../i18n/area';
 import { visiblePackTabs } from '../lib/industry-packs'; // R5-C; R18-A: shared rows (funds also for society)
 import { localDb } from '../lib/localDb';
-import { BOOKS_TABS, type BooksTab } from './page-tabs'; // R6-B1
+import { BOOKS_PRIMARY, BOOKS_TABS, type BooksTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { LearnMore, booksEmpty } from '../components/discover';
 import { discoverT } from '../i18n/areas/discover-r6';
+import { uxT } from '../i18n/areas/invoicing-ux';
 
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
@@ -76,8 +79,9 @@ export function Books() {
   const [viewTick, setViewTick] = useState(0);
   const [data, setData] = useState<BooksData>(() => loadBooksData());
   const [openingOpen, setOpeningOpen] = useState(false);
+  // UX-C: saved views are a dialog behind "More actions"; a linked `?view=` still applies on arrival.
+  const [viewsOpen, setViewsOpen] = useState(false);
   const { notify, toastNode } = useToast();
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   // R5-C: pack tabs show only with their pack on (one opened by URL stays listed while shown).
   const shown = useMemo(() => visiblePackTabs(TABS, localDb.settings.get(), tab), [tab]);
   const { can } = useCan();
@@ -141,20 +145,6 @@ export function Books() {
     [params, setParams],
   );
 
-  const onTabKey = (e: React.KeyboardEvent, index: number) => {
-    const target: Record<string, number> = {
-      ArrowRight: (index + 1) % shown.length,
-      ArrowLeft: (index - 1 + shown.length) % shown.length,
-      Home: 0,
-      End: shown.length - 1,
-    };
-    const next = target[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    selectTab(shown[next].id);
-    tabRefs.current[shown[next].id]?.focus();
-  };
-
   const saveOpenings = (values: Record<CashAccount, { amount: number; as_of: string }>) => {
     try {
       saveOpening('cash', values.cash.amount, values.cash.as_of);
@@ -172,14 +162,14 @@ export function Books() {
       title={booksT('title')}
       subtitle={booksT('subtitle')}
       actions={
-        <>
-          {can('books.edit') && (
-            <button type="button" className={controls.btnOutline} onClick={() => setWizard('yearend')}>{wireT('startNewYear')}</button>
-          )}
-          {can('data.restore') && (
-            <button type="button" className={controls.btnGhost} onClick={() => setWizard('tally')}>{wireT('importTally')}</button>
-          )}
-        </>
+        // UX-L7: no everyday action here (vouchers are on their tab); the yearly ones sit in "More actions".
+        <HeaderActions
+          more={[
+            { label: uxT('rvTitle'), icon: <History size={16} />, onSelect: () => setViewsOpen(true), attrs: { 'data-saved-views': true } },
+            can('books.edit') && { label: wireT('startNewYear'), icon: <CalendarRange size={16} />, onSelect: () => setWizard('yearend') },
+            can('data.restore') && { label: wireT('importTally'), icon: <FileUp size={16} />, onSelect: () => setWizard('tally') },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="books" /></Suspense>}
     >
@@ -194,8 +184,11 @@ export function Books() {
       )}
 
       <div className="no-print">
+      {(viewsOpen || params.get('view')) && (
       <Suspense fallback={null}>
         <ReportViewsBar
+          open={viewsOpen}
+          onClose={() => setViewsOpen(false)}
           current={{ route: '/books', tab, preset, period, prefs: getAllReportPrefs() }}
           initialViewId={params.get('view')}
           onApply={(v) => {
@@ -206,6 +199,7 @@ export function Books() {
           }}
         />
       </Suspense>
+      )}
 
       <PeriodBar
         preset={preset}
@@ -215,27 +209,15 @@ export function Books() {
       </div>
 
       <div className={page.sideNav}>
-      <div className={`${styles.tabs} no-print`} role="tablist" aria-label={booksT('tablist')}>
-        {shown.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            id={`books-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`books-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab}
-            onClick={() => selectTab(t.id)}
-            onKeyDown={(e) => onTabKey(e, i)}
-          >
-            {t.id === 'defer' ? br2T('tabDefer') : t.id === 'funds' ? fundsTabT('tab') : booksT(t.label as Parameters<typeof booksT>[0])}
-          </button>
-        ))}
-      </div>
+      <TabStrip
+        side
+        label={booksT('tablist')}
+        idPrefix="books"
+        items={shown.map((t) => ({ id: t.id, label: t.id === 'defer' ? br2T('tabDefer') : t.id === 'funds' ? fundsTabT('tab') : booksT(t.label as Parameters<typeof booksT>[0]) }))}
+        primary={BOOKS_PRIMARY}
+        value={tab}
+        onChange={selectTab}
+      />
 
       {empty && (
         <EmptyState

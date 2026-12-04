@@ -7,6 +7,8 @@ import type { DemoDataset, DemoExtras, DemoProfile } from '../demo-data';
 import type { SocietySettings } from '../../types/society-r18';
 import type { LogisticsSettings } from '../../types/logistics-r19';
 
+import { manpowerExtras } from './profile-manpower'; // R22-P: static, the chunk already loads it (no namespace object).
+import { societyExtras } from './profile-society';
 export interface ProfileContext {
   /** Local day the dataset is anchored on (YYYY-MM-DD). */
   today: string;
@@ -28,9 +30,9 @@ export async function demoExtras(profile: DemoProfile, ctx: ProfileContext): Pro
   // R15: a travel Demo company (pack `travel` / `events`) adds its rows (`profile-travel.ts`, by pack; trip cost centres appended).
   const travel = ctx.packs.some((p) => p === 'travel' || p === 'events') ? (await import('./profile-travel')).travelExtras(ctx) : {};
   // R17: a manpower Demo company (pack `manpower` / `security`) adds its sites (`profile-manpower.ts`; cost centres appended).
-  const manpower = ctx.packs.some((p) => p === 'manpower' || p === 'security') ? (await import('./profile-manpower')).manpowerExtras(ctx) : {};
+  const manpower = ctx.packs.some((p) => p === 'manpower' || p === 'security') ? manpowerExtras(ctx) : {};
   // R18: a society Demo company (pack `society`) adds its units (`profile-society.ts`) and its tariff (written by fillDemo).
-  const society = ctx.packs.includes('society') ? (await import('./profile-society')).societyExtras(ctx) : undefined;
+  const society = ctx.packs.includes('society') ? societyExtras(ctx) : undefined;
   // R19: a logistics Demo company (pack `logistics`) adds its job and agent (`profile-logistics.ts`) and its heads (written by fillDemo).
   const logistics = ctx.packs.includes('logistics') ? (await import('./profile-logistics')).logisticsExtras(ctx) : undefined;
   if (!agri.tables && !mfg.tables && !prof.tables && !travel.tables && !manpower.tables && !society && !logistics) return base;

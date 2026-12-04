@@ -1183,7 +1183,7 @@
 .copyBanner {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: calc(var(--tpl-gap) * -0.5);
+  margin-bottom: calc(var(--tpl-gap) * -0.75);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1195,7 +1195,7 @@
   line-height: 1.15;
   border: 1px solid var(--tpl-accent);
   border-radius: 3px;
-  padding: 2px 8px;
+  padding: 1px 8px;
 }
 
 .paper[data-paper='thermal80'] .copyBanner { justify-content: center; margin-bottom: 0; }
@@ -1248,3 +1248,19 @@
    onto a second A4 page. These labels keep their earlier sizes there. */
 .skinBi .eyebrow { font-size: 9px; } /* type-floor-exempt: bilingual labels (English + Hindi) on the one-page A4 layout */
 .skinBi .docNumber, .skinBi .totalRow, .skinBi .balance { font-size: 11px; } /* type-floor-exempt: bilingual labels (English + Hindi) on the one-page A4 layout */
+
+/* LOOP paper (batch 3): supplier lines inside the band headers (Corporate, Ember), Rule 46(a). */
+.bandMeta { margin-top: 8px; max-width: 420px; line-height: 1.5; }
+.bandName { font-weight: 600; }
+.headBand .bandMeta { color: var(--tpl-on-accent); }
+.headEmber .bandMeta { color: var(--tpl-white); }
+
+/* LOOP paper (batch 3): "For <supplier>" and room to sign when the profile has no signature image (Rule 46(q)). */
+/* One row ("For <supplier>" beside the line to sign on), so a one-page bill stays one A4 page. */
+.signBlock { margin-top: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; break-inside: avoid; }
+.signHere { text-align: center; flex: none; white-space: nowrap; }
+.signBlock .signatureLine { margin-top: 0; padding-top: 1px; line-height: 1.25; }
+.signBlock .signatureImg { display: block; margin: 0 auto 2px; max-height: 40px; }
+.signFor { font-size: 12px; font-weight: 600; color: var(--tpl-body); }
+.signSpace { height: 16px; }
+.skinLetter .signSpace { height: 10px; } /* the letterhead's own footer band leaves no slack on a one-page bill */

@@ -9,10 +9,10 @@ export const tvT = defineArea(
   {
     title: 'Travel, tours and events', custom: 'Custom',
     'kind.tour_operator': 'Tour operator', 'kind.agent': 'Travel / ticketing agent', 'kind.inbound': 'Inbound tours / DMC', 'kind.events': 'Events / weddings / MICE', 'kind.other': 'Other travel service',
-    'hint.tour_operator': 'Packages, 5 % / 18 %, TCS on outbound.', 'hint.agent': 'Service fee + pure agent, tickets, statements.', 'hint.inbound': 'Foreign tourists, currency, POS check.', 'hint.events': 'Budgets, vendors, event POS.', 'hint.other': 'Trips and bookings.',
+    'hint.tour_operator': 'Packages, 5 % / 18 %, TCS on outbound.', 'hint.agent': 'Service fee + pure agent, tickets, statements.', 'hint.inbound': 'Foreign tourists, currency, POS check.', 'hint.events': 'Budgets, suppliers, event POS.', 'hint.other': 'Trips and bookings.',
     bsp: 'IATA / BSP agent (else via a consolidator)', alsoTravel: 'We also book travel',
     trip: 'Trip', trips: 'Trips', booking: 'Booking', bookings: 'Bookings', supplier: 'Supplier', pax: 'Passengers', sell: 'Sell', cost: 'Cost', margin: 'Margin', cancellation: 'Cancellation', refund: 'Refund', tcs: 'TCS',
-    newTrip: 'New trip / event', name: 'Name', client: 'Client', code: 'Code', event: 'Event', scope: 'Scope', destination: 'Destination', from: 'From', to: 'To',
+    newTrip: 'New trip / event', name: 'Name', client: 'Customer', code: 'Code', event: 'Event', scope: 'Scope', destination: 'Destination', from: 'From', to: 'To',
     paxNames: 'Passengers (a, b, …)', regime: 'GST regime', status: 'Status', component: 'Component', ref: 'PNR / ref.', fx: 'Rate',
     pureAgent: 'Pure agent (at actual)', save: 'Save', add: 'Add', remove: 'Remove', confirm: 'Confirm', bill: 'Bill', open: 'Open', billed: 'Billed',
     unbilled: 'Unbilled', unpaid: 'Supplier unpaid', unconfirmed: 'Unconfirmed', none: 'No trips yet.', total: 'Total',
@@ -27,7 +27,7 @@ export const tvT = defineArea(
   {
     title: 'यात्रा, टूर और इवेंट', custom: 'कस्टम',
     'kind.tour_operator': 'टूर ऑपरेटर', 'kind.agent': 'ट्रैवल / टिकटिंग एजेंट', 'kind.inbound': 'इनबाउंड टूर / DMC', 'kind.events': 'इवेंट / शादी / MICE', 'kind.other': 'अन्य यात्रा सेवा',
-    'hint.tour_operator': 'टूर पैकेज, 5 % / 18 %, विदेशी टूर पर TCS।', 'hint.agent': 'सेवा शुल्क + शुद्ध एजेंट, टिकट, विवरण।', 'hint.inbound': 'विदेशी पर्यटक, मुद्रा, POS जाँच।', 'hint.events': 'बजट, वेंडर, इवेंट POS।', 'hint.other': 'यात्रा फ़ाइल और बुकिंग।',
+    'hint.tour_operator': 'टूर पैकेज, 5 % / 18 %, विदेशी टूर पर TCS।', 'hint.agent': 'सेवा शुल्क + शुद्ध एजेंट, टिकट, विवरण।', 'hint.inbound': 'विदेशी पर्यटक, मुद्रा, POS जाँच।', 'hint.events': 'बजट, सप्लायर, इवेंट POS।', 'hint.other': 'यात्रा फ़ाइल और बुकिंग।',
     bsp: 'IATA / BSP एजेंट (वरना कंसॉलिडेटर से)', alsoTravel: 'हम यात्रा भी बुक करते हैं',
     trip: 'यात्रा फ़ाइल', trips: 'यात्रा फ़ाइलें', booking: 'बुकिंग', bookings: 'बुकिंग', supplier: 'आपूर्तिकर्ता', pax: 'यात्री', sell: 'बिक्री', cost: 'लागत', margin: 'मार्जिन', cancellation: 'रद्दीकरण', refund: 'धनवापसी', tcs: 'TCS',
     newTrip: 'नई यात्रा / इवेंट', name: 'नाम', client: 'ग्राहक', code: 'कोड', event: 'कार्यक्रम (इवेंट)', scope: 'दायरा', destination: 'गंतव्य', from: 'से', to: 'तक',

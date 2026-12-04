@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, CheckCheck, Landmark, ListChecks, Scale, Upload } from 'lucide-react';
 import {
@@ -32,7 +32,7 @@ import { BankAccountsCard } from '../components/bank/BankAccountsCard';
 import { formatDate, formatMoney } from '../lib/utils';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
-import { LearnMore } from '../components/discover';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { ImportPanel } from '../components/bank/ImportPanel';
@@ -54,7 +54,8 @@ import type { BankDoc } from '../components/bank/docs/BankingDocs';
 import type { RulePrompt } from '../components/bank/rules/RuleSuggestions';
 import { capT } from '../i18n/areas/capture';
 import { paymentsDb, purchasesDb } from '../lib/purchases';
-import { RECONCILE_TABS, type ReconcileTab } from './page-tabs'; // R6-B1
+import { RECONCILE_PRIMARY, RECONCILE_TABS, type ReconcileTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { discoverT } from '../i18n/areas/discover-r6';
 import { SelectField } from '../components/ui/SelectField';
 
@@ -96,7 +97,6 @@ export function Reconcile() {
   const [bulkOpen, setBulkOpen] = useState(false);
   const [rulePrompt, setRulePrompt] = useState<RulePrompt | null>(null);
   const { notify, toastNode } = useToast();
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const requested = params.get('tab');
   const tab: TabId = TABS.some((t) => t.id === requested) ? (requested as TabId) : statements.length === 0 ? 'import' : 'reconcile';
@@ -114,19 +114,7 @@ export function Reconcile() {
     next.set('tab', id);
     setParams(next, { replace: true });
   };
-  const onTabKey = (e: React.KeyboardEvent, index: number) => {
-    const target: Record<string, number> = {
-      ArrowRight: (index + 1) % TABS.length,
-      ArrowLeft: (index - 1 + TABS.length) % TABS.length,
-      Home: 0,
-      End: TABS.length - 1,
-    };
-    const n = target[e.key];
-    if (n === undefined) return;
-    e.preventDefault();
-    selectTab(TABS[n].id);
-    tabRefs.current[TABS[n].id]?.focus();
-  };
+
 
   const persist = useCallback(
     (next: BankStatement[]) => {
@@ -247,16 +235,18 @@ export function Reconcile() {
     notify(bankT(confirmable.length === 1 ? 'confirmedOne' : 'confirmedMany', { n: confirmable.length }));
   };
 
+  const focusImport = () => document.querySelector<HTMLElement>('[data-recon-import] input, [data-recon-import] button')?.focus();
   const header = (
     <PageHead
       title={bankT('title')}
       subtitle={bankT('subtitle')}
       actions={
-        statements.length > 0 && (
-          <button type="button" className={controls.btnPrimary} onClick={() => selectTab('import')}>
+        // UX-C (R1): "Import statement" is the page's one primary, also before the first import (it opens the importer).
+        <HeaderActions primary={
+          <button type="button" className={controls.btnPrimary} onClick={() => { selectTab('import'); window.setTimeout(focusImport, 0); }}>
             <Upload size={16} /> {bankT('importStatement')}
           </button>
-        )
+        } />
       }
     />
   );
@@ -287,22 +277,13 @@ export function Reconcile() {
   if (statements.length === 0 && tab !== 'documents' && tab !== 'rules') {
     return (
       <Page head={header}>
-        {/* R6-B3: nothing imported yet — what the screen needs, and the two first steps. */}
+        {/* R6-B3 / UX-C (R10): nothing imported yet: one empty block; the import is the head's primary, the accounts
+            card below holds the one "Add account". */}
         <EmptyState
           icon={Landmark}
           title={discoverT('reconTitle')}
           text={discoverT('reconText')}
-          action={
-            <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }} data-recon-empty>
-              <button type="button" className={controls.btnPrimary} onClick={() => document.querySelector<HTMLElement>('[data-recon-import] input, [data-recon-import] button')?.focus()}>
-                {bankT('importStatement')}
-              </button>
-              <button type="button" className={controls.btnOutline} onClick={() => document.querySelector<HTMLElement>('[data-recon-accounts] button')?.focus()}>
-                {discoverT('reconAccount')}
-              </button>
-              <LearnMore topic="reconcile" />
-            </div>
-          }
+          action={<EmptyActions help="reconcile" data-recon-empty />}
         />
         <div data-recon-accounts>{accountsCard}</div>
         {accountPicker}
@@ -348,27 +329,8 @@ export function Reconcile() {
         />
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label={bankT('views')}>
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            id={`rec-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`rec-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab}
-            onClick={() => selectTab(t.id)}
-            onKeyDown={(e) => onTabKey(e, i)}
-          >
-            {t.id === 'documents' ? bnkT('tabDocuments') : t.id === 'rules' ? capT('tabRules') : bankT(t.label as Exclude<typeof t.label, 'tabDocuments' | 'tabRules'>)}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={bankT('views')} idPrefix="rec" value={tab} onChange={selectTab} primary={RECONCILE_PRIMARY}
+        items={TABS.map((t) => ({ id: t.id, label: t.id === 'documents' ? bnkT('tabDocuments') : t.id === 'rules' ? capT('tabRules') : bankT(t.label as Exclude<typeof t.label, 'tabDocuments' | 'tabRules'>) }))} />
 
       <div role="tabpanel" id={`rec-panel-${tab}`} aria-labelledby={`rec-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {tab !== 'documents' && accountPicker}

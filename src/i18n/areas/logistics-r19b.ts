@@ -16,7 +16,7 @@ export const lgbT = defineArea(
     hLut: 'No LUT on record for this date: IGST is charged on the export of services. Add the LUT in the LUT register.',
     hOcean: 'No IGST on ocean freight under reverse charge for imports from 1 Oct 2023 (LG16).',
     revenue: 'Revenue', cost: 'Cost', margin: 'Margin', pct: 'Margin %', flags: 'Flags', unbilled: 'unbilled', uncosted: 'no cost', low: 'below alert',
-    alert: 'Margin alert %', groupBy: 'Group by', by: 'Client,Lane,Salesperson,Month',
+    alert: 'Margin alert %', groupBy: 'Group by', by: 'Customer,Lane,Salesperson,Month',
   } as const,
   {
     billing: 'बिलिंग', costing: 'लागत', billDate: 'बिल तिथि', month: 'माह', billJob: 'जॉब का बिल बनाएँ', billMonth: 'डिलीवर जॉब के बिल (माह)', docs: 'दस्तावेज़',

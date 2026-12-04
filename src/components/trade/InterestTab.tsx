@@ -20,10 +20,12 @@ import controls from '../../styles/controls.module.css';
 import own from '../distribution/dist.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const money = (n: number) => formatCurrency(n);
 
 export default function InterestTab({ onDone }: { onDone: (msg: string, error?: boolean) => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const [asOf, setAsOf] = useState(todayInput);
   const [s, setS] = useState<InterestSettings>(loadInterestSettings);
@@ -56,8 +58,8 @@ export default function InterestTab({ onDone }: { onDone: (msg: string, error?: 
     }
   };
   const runs = useMemo(() => (void tick, loadInterestRuns().filter((r) => r.status !== 'undone').slice(-10).reverse()), [tick]);
-  const undo = (id: string) => {
-    if (!window.confirm(aT('undoRunAsk'))) return;
+  const undo = async (id: string) => {
+    if (!(await ask({ title: aT('undoRun'), message: aT('undoRunAsk'), confirmLabel: aT('undoRun'), destructive: true }))) return;
     try {
       undoInterestRun(id);
       onDone(aT('runUndone'));
@@ -115,13 +117,14 @@ export default function InterestTab({ onDone }: { onDone: (msg: string, error?: 
             <tbody>
               {runs.map((r) => (
                 <tr key={r.id}><td>{r.date}</td><td>{r.as_of}</td><td className={own.num}>{r.bills.length}</td><td className={own.num}>{money(r.total)}</td>
-                  <td><button type="button" className={controls.btnGhost} onClick={() => undo(r.id)} data-interest-undo>{aT('undoRun')}</button></td></tr>
+                  <td><button type="button" className={controls.btnGhost} onClick={() => void undo(r.id)} data-interest-undo>{aT('undoRun')}</button></td></tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
       <p className={own.muted}>{aT('workingPaper')}</p>
+      {askNode}
     </div>
   );
 }

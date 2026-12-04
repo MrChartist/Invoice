@@ -29,6 +29,7 @@ import {
 } from '../lib/receivables';
 import { formatMoney, formatCurrency, formatDate, todayInput, toDateInput } from '../lib/utils';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { StatCard } from '../components/ui/StatCard';
 import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
@@ -46,9 +47,11 @@ import controls from '../styles/controls.module.css';
 import styles from './Receivables.module.css';
 import { defineArea } from '../i18n/area';
 import { visibleTabs, type PackId } from '../lib/industry-packs'; // R5-A
-import { RECEIVABLES_TABS, type ReceivablesTab } from './page-tabs'; // R6-B1
+import { RECEIVABLES_PRIMARY, RECEIVABLES_TABS, type ReceivablesTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
+import { dlT } from '../components/books/dl-words';
 
 // The TDS register, its 26AS parser and Form 16A tracking load only when opened.
 // Bulk statements / confirmation letters (WP-4): loaded with the PDF stack only when opened.
@@ -243,10 +246,10 @@ export function Receivables() {
             title={t('list.rcvEmptyTitle')}
             text={t('list.rcvEmptyText')}
             action={
-              <>
-                {can('doc.create') && <Link to="/invoice" className={`${controls.btn} ${controls.btnPrimary}`}>{t('list.rcvCreate')}</Link>}{' '}
+              <EmptyActions help="receivables" importInvoices={can('doc.create')} data-rcv-empty>
+                {can('doc.create') && <Link to="/invoice" className={`${controls.btn} ${controls.btnPrimary}`}>{t('list.rcvCreate')}</Link>}
                 {can('payment.record') && <Link to="/receivables?tab=advances" className={`${controls.btn} ${controls.btnOutline}`}>{t('list.rcvAdvance')}</Link>}
-              </>
+              </EmptyActions>
             }
           />
         </div>
@@ -266,28 +269,22 @@ export function Receivables() {
               </SelectField>
             </label>
           )}
-          <button type="button" className={`${controls.btn} ${controls.btnOutline}`}
-            onClick={() => downloadTextFile(`Receivables_aging_${todayInput()}.csv`, agingCsv(report, Object.fromEntries(AGING_BUCKETS.map((b) => [b, bucketLabel(b, ageing)])), interest))}>
-            <Download size={16} /> {rcvT('exportCsv')}
-          </button>
-          <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setBulkOpen(true)} disabled={report.parties.length === 0}>
-            <FileStack size={16} /> {printT('bulkStatements')}
-          </button>
-          {currency === 'INR' && (
-            <>
-              <button type="button" className={`${controls.btn} ${controls.btnOutline}`} onClick={() => setQueue('overdue')} disabled={report.totals.overdue <= 0}>
+          {/* UX-L7: one primary (Remind all overdue) + "More actions" for the rest. */}
+          <HeaderActions
+            primary={currency === 'INR' && (
+              <button type="button" className={`${controls.btn} ${controls.btnPrimary}`} onClick={() => setQueue('overdue')} disabled={report.totals.overdue <= 0}>
                 <BellRing size={16} /> {khataT('remindAll')}
               </button>
-              <button type="button" className={`${controls.btn} ${controls.btnGhost}`} onClick={() => setQueue('balance')} disabled={report.totals.net <= 0}>
-                <Send size={16} /> {khataT('sendBalances')}
-              </button>
-              {can('payment.record') && (
-                <button type="button" className={`${controls.btn} ${controls.btnGhost}`} onClick={() => setBulkAct(true)} disabled={report.totals.billCount === 0} data-receivables-bulk-open>
-                  <ListChecks size={16} /> {uxT('bkOpenBtn')}
-                </button>
-              )}
-            </>
-          )}
+            )}
+            more={[
+              currency === 'INR' && { label: khataT('sendBalances'), icon: <Send size={16} />, onSelect: () => setQueue('balance'), disabled: report.totals.net <= 0 },
+              currency === 'INR' && can('payment.record') && { label: uxT('bkOpenBtn'), icon: <ListChecks size={16} />, onSelect: () => setBulkAct(true),
+                disabled: report.totals.billCount === 0, attrs: { 'data-receivables-bulk-open': true } },
+              { label: printT('bulkStatements'), icon: <FileStack size={16} />, onSelect: () => setBulkOpen(true), disabled: report.parties.length === 0 },
+              { label: dlT('csv'), icon: <Download size={16} />, separator: true,
+                onSelect: () => downloadTextFile(`Receivables_aging_${todayInput()}.csv`, agingCsv(report, Object.fromEntries(AGING_BUCKETS.map((b) => [b, bucketLabel(b, ageing)])), interest)) },
+            ]}
+          />
         </Header>
       }
     >
@@ -316,31 +313,16 @@ export function Receivables() {
               ? rcvT('netOfCredits', { gross: fmt(report.totals.gross), credits: fmt(report.totals.creditNotes + report.totals.advances) })
               : report.totals.billCount === 1 ? rcvT('openBillsOne') : rcvT('openBillsMany', { n: report.totals.billCount })
           } />
-        <Stat label={rcvT('overdue')} value={fmt(report.totals.overdue)} icon={AlertTriangle} tone="loss"
+        <Stat label={rcvT('overdue')} value={fmt(report.totals.overdue)} icon={AlertTriangle} tone={report.totals.overdue > 0.004 ? 'loss' : undefined}
           hint={report.totals.gross > 0 ? rcvT('pctOfOpen', { pct: Math.round((report.totals.overdue / report.totals.gross) * 100) }) : rcvT('allClear')} />
         <Stat label={rcvT('dso')} value={dso === null ? '-' : rcvT('days', { n: dso })} icon={Clock}
           hint={rcvT('dsoHint')} />
-        <Stat label={rcvT('efficiency')} value={efficiency === null ? '-' : `${efficiency}%`} icon={Percent}
+        <Stat label={rcvT('efficiency')} value={efficiency === null ? '-' : pct1(efficiency)} icon={Percent}
           hint={rcvT('efficiencyHint')} />
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label={rcvT('tabsAria')}>
-        {shownTabs.map((t) => (
-          <button key={t.id} type="button" role="tab" id={`rcv-tab-${t.id}`} aria-selected={tab === t.id}
-            aria-controls={`rcv-panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab} onClick={() => setTab(t.id)}
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              e.preventDefault();
-              const i = shownTabs.findIndex((x) => x.id === t.id);
-              const next = shownTabs[(i + (e.key === 'ArrowRight' ? 1 : shownTabs.length - 1)) % shownTabs.length];
-              setTab(next.id);
-              requestAnimationFrame(() => document.getElementById(`rcv-tab-${next.id}`)?.focus());
-            }}>
-            {t.label()}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={rcvT('tabsAria')} idPrefix="rcv" items={shownTabs.map((t) => ({ id: t.id, label: t.label() }))}
+        primary={[...RECEIVABLES_PRIMARY, ...shownTabs.filter((t) => t.pack).map((t) => t.id)]} value={tab} onChange={setTab} />
 
       {params.get('netting') && (
         <Suspense fallback={null}>
@@ -385,7 +367,7 @@ export function Receivables() {
                       <td className={surface.numeric}>{formatMoney(r.billed, currency)}</td>
                       <td className={surface.numeric}>{r.credited ? formatMoney(r.credited, currency) : '-'}</td>
                       <td className={surface.numeric}>{formatMoney(r.received, currency)}</td>
-                      <td className={surface.numeric}>{r.efficiency === null ? '-' : `${r.efficiency}%`}</td>
+                      <td className={surface.numeric}>{r.efficiency === null ? '-' : pct1(r.efficiency)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -419,6 +401,9 @@ export function Receivables() {
     </Page>
   );
 }
+
+/** UX-C (R13): a percentage shows at most one decimal. */
+const pct1 = (n: number) => `${Math.round(n * 10) / 10}%`;
 
 function Header({ children }: { children?: ReactNode }) {
   return (
@@ -522,7 +507,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
                 </div>
                 <ShareBar percent={debtorShare(report, p)} />
                 <span className={surface.statHint}>
-                  {rcvT('shareOf', { pct: debtorShare(report, p) })}{p.oldestOverdueDays > 0 ? rcvT('oldest', { n: p.oldestOverdueDays }) : ''}
+                  {rcvT('shareOf', { pct: Math.round(debtorShare(report, p) * 10) / 10 })}{p.oldestOverdueDays > 0 ? rcvT('oldest', { n: p.oldestOverdueDays }) : ''}
                 </span>
               </li>
             ))}
@@ -598,7 +583,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
                         )}
                         </div>
                       </th>
-                      {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric}>{m(p.buckets[b])}</td>)}
+                      {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric} data-col="num">{m(p.buckets[b])}</td>)}
                       <td className={surface.numeric}>{m(p.creditNotes + p.advances)}</td>
                       <td className={`${surface.numeric} ${p.net < 0 ? styles.credit : ''}`}><strong>{formatMoney(p.net, currency)}</strong></td>
                       {interest && <td className={surface.numeric} data-ageing-interest-cell>{m(interest.get(p.key) ?? 0)}</td>}
@@ -618,7 +603,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
             <tfoot>
               <tr className={styles.totalRow} aria-rowindex={virtual.enabled ? ariaIndex.total : undefined}>
                 <th scope="row">{rcvT('total')}</th>
-                {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric}>{m(report.totals.buckets[b])}</td>)}
+                {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric} data-col="num">{m(report.totals.buckets[b])}</td>)}
                 <td className={surface.numeric}>{m(report.totals.creditNotes + report.totals.advances)}</td>
                 <td className={surface.numeric}>{formatMoney(report.totals.net, currency)}</td>
                 {interest && <td className={surface.numeric}>{m(report.parties.reduce((a, p) => a + (interest.get(p.key) ?? 0), 0))}</td>}

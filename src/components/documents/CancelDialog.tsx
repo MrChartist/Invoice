@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
 import { formatCurrency } from '../../lib/utils';
 import { num } from '../../lib/invoice-calc';
 import { DocumentError, cancelDocument, reinstateDocument } from '../../lib/documents';
@@ -16,6 +17,8 @@ import { getTable } from '../../lib/storage';
 import { poFulfilment, posForSalesOrder } from '../../lib/purchase-orders';
 import type { PurchaseOrder, PurchaseRecord } from '../../types/purchases';
 import { s2T } from '../../i18n/areas/sales-r2';
+
+/** UX-C R9: the Cancel button stays enabled; a missing reason is named under its field (the data layer's own message), a missing tick focuses the box under the warning. */
 
 // 8D (8.64): IRN / e-Way Bill cancel requests and the 24-hour deadline — loaded only for documents that have them.
 const EinvCancelPanel = lazy(() => import('../einvoice/EinvCancelPanel'));
@@ -40,8 +43,10 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
   const [reason, setReason] = useState('');
   const [ack, setAck] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gap, setGap] = useState<'reason' | 'ack' | null>(null);
   // 8D: with an IRN / e-Way Bill the dialog stays open after cancelling, on the portal-cancel step.
   const [portalStep, setPortalStep] = useState(false);
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const label = docLabel(invoice.doc_type in DOCUMENT_LABELS ? invoice.doc_type : 'INVOICE');
   const onPortal = useMemo(
     () => getTable<{ invoice_id?: string; irn?: string; eway_no?: string }>('einvoice_meta').some((m) => m?.invoice_id === invoice.id && (m.irn || m.eway_no)),
@@ -57,7 +62,12 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
     });
   }, [invoice.id, invoice.doc_type, isCancelled]);
 
-  const submit = (acknowledgeStock = false): void => {
+  const submit = async (acknowledgeStock = false): Promise<void> => {
+    const missing = isCancelled ? null : !reason.trim() ? 'reason' : paid > 0 && !ack ? 'ack' : null;
+    setGap(missing);
+    setError(null);
+    if (missing === 'ack') return document.getElementById('cancel-ack')?.focus();
+    if (missing) document.getElementById('cancel-reason')?.focus();
     try {
       const rec = isCancelled
         ? reinstateDocument(invoice)
@@ -67,12 +77,10 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
       else onClose();
     } catch (err) {
       // A credit note whose returned goods were partly used since: confirm before taking them out again.
-      if (isStockDependencyError(err) && err.confirmable && window.confirm(`${err.message}\n\n${salesT('cn.cancelDoc')}?`)) return submit(true);
+      if (isStockDependencyError(err) && err.confirmable && (await ask({ title: `${salesT('cn.cancelDoc')}?`, message: err.message, confirmLabel: salesT('cn.cancelDoc'), destructive: true }))) return submit(true);
       setError(err instanceof DocumentError || err instanceof Error ? err.message : salesT('somethingWrong'));
     }
   };
-
-  const disabled = !isCancelled && (!reason.trim() || (paid > 0 && !ack));
 
   return (
     <Modal
@@ -91,10 +99,9 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
           <button
             type="button"
             className={isCancelled ? controls.btnPrimary : controls.btnDestructive}
-            onClick={() => submit()}
-            disabled={disabled}
+            onClick={() => void submit()}
           >
-            {isCancelled ? salesT('cn.reinstate') : salesT('cn.cancelDoc')}
+            {isCancelled ? salesT('cn.reinstate') : salesT('cn.cancelTitle', { doc: label.toLowerCase() })}
           </button>
         </>
       )}
@@ -125,7 +132,10 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder={salesT('cn.reasonPh')}
+                aria-invalid={gap === 'reason' || undefined}
+                aria-describedby={gap === 'reason' ? 'cancel-reason-err' : undefined}
               />
+              {gap === 'reason' && error && <span id="cancel-reason-err" className={controls.error}>{error}</span>}
             </div>
             {paid > 0 && (
               <div className={styles.warn} role="alert">
@@ -133,7 +143,7 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
                 <div>
                   {areaNodes(salesT('cn.paidWarn'), { amount: <strong>{formatCurrency(paid, invoice.currency || 'INR')}</strong> })}
                   <label className={styles.check}>
-                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                    <input id="cancel-ack" type="checkbox" aria-invalid={gap === 'ack' || undefined} checked={ack} onChange={(e) => setAck(e.target.checked)} />
                     <span>{salesT('cn.ack')}</span>
                   </label>
                 </div>
@@ -146,12 +156,13 @@ function CancelForm({ invoice, onClose, onDone }: CancelDialogProps) {
             <EinvCancelPanel invoice={invoice} afterCancel={portalStep} />
           </Suspense>
         )}
-        {error && (
+        {error && gap !== 'reason' && (
           <p className={styles.errors} role="alert">
             {error}
           </p>
         )}
       </div>
+      {askNode}
     </Modal>
   );
 }

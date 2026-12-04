@@ -20,6 +20,7 @@ import controls from '../../styles/controls.module.css';
 import own from './dist.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAskText } from '../ui/ConfirmDialog';
 
 type Section = 'issue' | 'claims' | 'receive' | 'destroy';
 
@@ -101,11 +102,15 @@ export default function ExpiryOpsTab({ items, positions, tracking, today, onChan
     </div>
   );
 
-  const decide = (c: ExpiryClaim, state: 'credited' | 'rejected') => {
-    const number = state === 'credited' ? window.prompt(phT('askCnNumber')) ?? '' : '';
-    if (state === 'credited' && !number.trim()) return;
-    const remarks = state === 'rejected' ? window.prompt(phT('askRemark')) ?? '' : '';
-    if (state === 'rejected' && !remarks.trim()) return;
+  const { askText, askTextNode } = useAskText();
+  const decide = async (c: ExpiryClaim, state: 'credited' | 'rejected') => {
+    // UXC-D: one labelled field in an in-app dialog (R8), not the browser's prompt.
+    const answer = await askText(state === 'credited'
+      ? { title: phT('markCredited'), label: phT('askCnNumber'), confirmLabel: phT('markCredited') }
+      : { title: phT('markRejected'), label: phT('askRemark'), confirmLabel: phT('markRejected') });
+    if (answer === null) return;
+    const number = state === 'credited' ? answer : '';
+    const remarks = state === 'rejected' ? answer : '';
     run(() => {
       claimsDb.decide(c.id, state, { supplierNoteNumber: number, supplierNoteDate: today, remarks, on: today }, (id, n, d) => purchaseReturnsDb.setSupplierNote(id, n, d));
       return phT(state === 'credited' ? 'claimCredited' : 'claimRejected');
@@ -276,6 +281,7 @@ export default function ExpiryOpsTab({ items, positions, tracking, today, onChan
           )}
         </div>
       )}
+      {askTextNode}
     </div>
   );
 }

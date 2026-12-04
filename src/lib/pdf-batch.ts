@@ -13,6 +13,7 @@
 import { activeArt, pageSlices, paperSize, type DesignPrefs, type PageBands } from './design-prefs';
 import { itemImageData } from './item-images';
 import { ensureDevanagariFont } from './fonts-ready';
+import { breakSlices, keepRanges } from './page-breaks';
 import { writeZip } from './zip';
 import { DOCUMENT_LABELS, type InvoiceRecord } from '../types/invoice';
 
@@ -73,7 +74,8 @@ export class PdfBuilder {
     });
     const place = placePaper(height, design);
     const pxToMm = place.pageWmm / size.width;
-    const slices = art ? pageSlices(height, design, art.bands) : null;
+    // LOOP paper walk: without artwork bands, pages break between rows (never through an item row).
+    const slices = art ? pageSlices(height, design, art.bands) : size.autoHeight ? null : breakSlices(height, size.height, keepRanges(node));
     const pages = slices ? slices.length : place.pages;
     for (let page = 0; page < pages; page++) {
       if (!this.pdf) this.pdf = new this.JsPDF({ orientation: 'portrait', unit: 'mm', format: [place.pageWmm, place.pageHmm] });
@@ -81,6 +83,11 @@ export class PdfBuilder {
       const slice = slices?.[page];
       const y = slice ? ((slice.offset ?? 0) - slice.top) * pxToMm : -page * place.pageHmm;
       this.pdf.addImage(dataUrl, 'JPEG', 0, y, place.pageWmm, place.imgHmm, undefined, 'FAST');
+      if (slice && !art && slice.height * pxToMm < place.pageHmm) {
+        // A page that ends early (before a row it would split): blank out the rest, the row starts the next page.
+        this.pdf.setFillColor(255, 255, 255);
+        this.pdf.rect(0, slice.height * pxToMm, place.pageWmm, place.pageHmm - slice.height * pxToMm, 'F');
+      }
       if (slice && art) {
         // Cover what spills outside this page's content window, then draw the bands on top.
         this.pdf.setFillColor(255, 255, 255);

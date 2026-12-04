@@ -33,6 +33,7 @@ import { cn, formatCurrency, formatDate, todayInput } from '../lib/utils';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { can } from '../lib/access';
@@ -42,7 +43,7 @@ import { BillClientModal } from '../components/time/BillClientModal';
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from '../components/time/time.module.css';
-import tabs from '../styles/tabs.module.css';
+import { TabStrip } from '../components/ui/TabStrip';
 import { dateLocale, useT } from '../i18n';
 import { timeT } from '../i18n/areas/time';
 import { areaNodes } from '../i18n/areas/nodes';
@@ -50,7 +51,7 @@ import { svcT } from '../i18n/areas/service-r3'; // R3-B
 import { WorkTypesCard } from '../components/time/WorkTypesCard';
 import { visiblePackTabs, type PackId } from '../lib/industry-packs'; // R5-B; R10: tabs shared by packs (`alsoPacks`)
 import { defineArea } from '../i18n/area';
-import { TIME_TABS, type TimeTab } from './page-tabs'; // R6-B1
+import { TIME_PRIMARY, TIME_TABS, packFirst, type TimeTab } from './page-tabs'; // R6-B1; UX-L3
 import { SelectField } from '../components/ui/SelectField';
 
 // R3-B2 / B3: the projects board and retainers are their own lazy tab chunks.
@@ -97,6 +98,12 @@ const LG_DESK_LOAD = LG_DESK_FILES['../components/logistics/ShipmentsDesk.tsx'];
 const ShipmentsDesk = LG_DESK_LOAD ? lazy(LG_DESK_LOAD) : null;
 const r19T = defineArea({ shipments: 'Shipments' } as const, { shipments: 'शिपमेंट' });
 
+// R22: the Solar desk (A: jobs / quote; B–D add views by file name), one lazy chunk, mounted by file name like the R14–R19 desks.
+const SO_DESK_FILES = import.meta.glob<{ default: ComponentType<{ view?: string; notify: (m: string, tone?: 'success' | 'error' | 'info') => void }> }>('../components/solar/*Desk.tsx');
+const SO_DESK_LOAD = SO_DESK_FILES['../components/solar/SolarDesk.tsx'];
+const SolarDesk = SO_DESK_LOAD ? lazy(SO_DESK_LOAD) : null;
+const r22T = defineArea({ solar: 'Solar' } as const, { solar: 'सोलर' });
+
 type Tab = TimeTab;
 // R6-B1: the ids (and packs) live in time-tabs.ts; the labels stay here.
 const TAB_LABEL: Record<Tab, () => string> = {
@@ -115,6 +122,7 @@ const TAB_LABEL: Record<Tab, () => string> = {
   trips: () => r15T('trips'), // R15
   deploy: () => r17T('deploy'), // R17
   shipments: () => r19T('shipments'), // R19
+  solar: () => r22T('solar'), // R22
 };
 const TABS: { id: Tab; label: () => string; pack?: PackId; alsoPacks?: readonly PackId[] }[] = TIME_TABS.map((t) => ({ ...t, label: TAB_LABEL[t.id] }));
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -265,10 +273,11 @@ export function Time() {
       title={timeT('title')}
       subtitle={timeT('subtitle')}
       actions={
-        <>
-          <button type="button" className={controls.btnOutline} onClick={() => setEditTrip(null)}><Car size={16} /> {timeT('logTrip')}</button>
-          <button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>
-        </>
+        // UX-L7: one primary (Add time) + "More actions" (Log trip).
+        <HeaderActions
+          primary={<button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>}
+          more={[{ label: timeT('logTrip'), icon: <Car size={16} />, onSelect: () => setEditTrip(null) }]}
+        />
       }
     >
 
@@ -285,15 +294,14 @@ export function Time() {
         <StatCard label={timeT('kmMonth')} value={String(stats.km)} icon={Car} />
       </div>
 
-      <div className={tabs.tabStrip} role="tablist" aria-label={timeT('sections')}>
-        {visiblePackTabs(TABS, localDb.settings.get(), tab).map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-            className={tabs.tabItem}
-            onClick={() => setParams(t.id === 'timesheet' ? {} : { tab: t.id }, { replace: true })}>
-            {t.label()}
-          </button>
-        ))}
-      </div>
+      {(() => {
+        const listed = visiblePackTabs(TABS, localDb.settings.get(), tab);
+        return (
+          <TabStrip label={timeT('sections')} items={listed.map((t) => ({ id: t.id, label: t.label() }))}
+            primary={packFirst(listed, TIME_PRIMARY)} value={tab}
+            onChange={(id) => setParams(id === 'timesheet' ? {} : { tab: id }, { replace: true })} />
+        );
+      })()}
 
       {tab === 'timesheet' && (
         <section className={surface.card}>
@@ -306,58 +314,59 @@ export function Time() {
             </div>
             <div className={styles.toolbarActions}>{exportButtons('time')}</div>
           </div>
+          {/* UXC-D (R10): an empty week is the small empty state, not bare text in a table row. */}
+          {!grid.rows.length ? <EmptyState size="sm" icon={Clock} title={timeT('noTime')} /> : (
           <div className={surface.tableWrap}>
             <table className={surface.table}>
               <caption className={surface.srOnly}>{timeT('hoursCaption')}</caption>
               <thead>
                 <tr>
                   <th>{timeT('clientProject')}</th>
-                  {grid.days.map((d, i) => <th key={d} className={surface.numeric}>{dayName(d, i, lang)} {d.slice(8)}</th>)}
-                  <th className={surface.numeric}>{timeT('total')}</th>
+                  {grid.days.map((d, i) => <th key={d} className={surface.numeric} data-col="num">{dayName(d, i, lang)} {d.slice(8)}</th>)}
+                  <th className={surface.numeric} data-col="num">{timeT('total')}</th>
                 </tr>
               </thead>
               <tbody>
                 {grid.rows.map((r) => (
                   <tr key={r.key}>
                     <td>{r.client_name}{r.project && <span className={styles.muted}> · {r.project}</span>}</td>
-                    {r.minutes.map((m, i) => <td key={i} className={surface.numeric}>{hrs(m)}</td>)}
-                    <td className={surface.numeric}><strong>{hrs(r.total)}</strong></td>
+                    {r.minutes.map((m, i) => <td key={i} className={surface.numeric} data-col="num">{hrs(m)}</td>)}
+                    <td className={surface.numeric} data-col="num"><strong>{hrs(r.total)}</strong></td>
                   </tr>
                 ))}
-                {!grid.rows.length && (
-                  <tr><td colSpan={9} className={styles.muted}>{timeT('noTime')}</td></tr>
-                )}
               </tbody>
-              {grid.rows.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th>{timeT('totalHours')}</th>
-                    {grid.dayTotals.map((m, i) => <th key={i} className={surface.numeric}>{hrs(m)}</th>)}
-                    <th className={surface.numeric}>{hrs(grid.total)}</th>
-                  </tr>
-                </tfoot>
-              )}
+              <tfoot>
+                <tr>
+                  <th>{timeT('totalHours')}</th>
+                  {grid.dayTotals.map((m, i) => <th key={i} className={surface.numeric} data-col="num">{hrs(m)}</th>)}
+                  <th className={surface.numeric} data-col="num">{hrs(grid.total)}</th>
+                </tr>
+              </tfoot>
             </table>
           </div>
+          )}
 
           {weekEntries.length > 0 && (
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('work')}</th><th className={surface.numeric}>{timeT('time')}</th><th className={surface.numeric}>{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
+                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('work')}</th><th className={surface.numeric} data-col="num">{timeT('time')}</th><th className={surface.numeric} data-col="num">{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
                 </thead>
                 <tbody>
                   {weekEntries.map((e) => (
                     <tr key={e.id}>
-                      <td>{formatDate(e.date)}</td>
-                      <td>{e.client_name}</td>
+                      <td data-col="date">{formatDate(e.date)}</td>
+                      <td data-col="name" title={e.client_name}>{e.client_name}</td>
                       <td>{[e.project, e.description].filter(Boolean).join(': ') || '-'}</td>
-                      <td className={surface.numeric}>{formatMinutes(e.minutes)}</td>
-                      <td className={surface.numeric}>{formatCurrency(entryAmount(e, prefs))}</td>
+                      <td className={surface.numeric} data-col="num">{formatMinutes(e.minutes)}</td>
+                      <td className={surface.numeric} data-col="num">{formatCurrency(entryAmount(e, prefs))}</td>
                       <td>{status(e, e.billable)}</td>
-                      <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setEditEntry(e)} aria-label={timeT('editEntry')}><Pencil size={14} /></button>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setConfirm({ kind: 'entry', id: e.id })} aria-label={timeT('deleteEntry')}><Trash2 size={14} /></button>
+                      <td>
+                        {/* UXC-D (R7): Delete lives in the row menu, last and red. */}
+                        <RowActions label={`${timeT('actions')}: ${e.client_name}, ${formatDate(e.date)}`} more={[
+                          { label: timeT('editEntry'), icon: <Pencil size={16} />, onSelect: () => setEditEntry(e) },
+                          { label: timeT('deleteEntry'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setConfirm({ kind: 'entry', id: e.id }) },
+                        ]} />
                       </td>
                     </tr>
                   ))}
@@ -378,21 +387,23 @@ export function Time() {
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('route')}</th><th>{timeT('purpose')}</th><th className={surface.numeric}>{timeT('km')}</th><th className={surface.numeric}>{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
+                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('route')}</th><th>{timeT('purpose')}</th><th className={surface.numeric} data-col="num">{timeT('km')}</th><th className={surface.numeric} data-col="num">{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
                 </thead>
                 <tbody>
                   {[...trips].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
                     <tr key={t.id}>
-                      <td>{formatDate(t.date)}</td>
-                      <td>{t.client_name}</td>
+                      <td data-col="date">{formatDate(t.date)}</td>
+                      <td data-col="name" title={t.client_name}>{t.client_name}</td>
                       <td>{[t.from, t.to].filter(Boolean).join(' → ') || '-'}</td>
                       <td>{t.purpose || '-'}</td>
-                      <td className={surface.numeric}>{t.km}</td>
-                      <td className={surface.numeric}>{formatCurrency(mileageAmount(t))}</td>
+                      <td className={surface.numeric} data-col="num">{t.km}</td>
+                      <td className={surface.numeric} data-col="num">{formatCurrency(mileageAmount(t))}</td>
                       <td>{status(t)}</td>
-                      <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setEditTrip(t)} aria-label={timeT('editTrip')}><Pencil size={14} /></button>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setConfirm({ kind: 'trip', id: t.id })} aria-label={timeT('deleteTrip')}><Trash2 size={14} /></button>
+                      <td>
+                        <RowActions label={`${timeT('actions')}: ${t.client_name}, ${formatDate(t.date)}`} more={[
+                          { label: timeT('editTrip'), icon: <Pencil size={16} />, onSelect: () => setEditTrip(t) },
+                          { label: timeT('deleteTrip'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setConfirm({ kind: 'trip', id: t.id }) },
+                        ]} />
                       </td>
                     </tr>
                   ))}
@@ -400,7 +411,12 @@ export function Time() {
               </table>
             </div>
           ) : (
-            <EmptyState icon={Car} title={timeT('noTrips')} text={timeT('noTripsText')} />
+            <EmptyState icon={Car} title={timeT('noTrips')} text={timeT('noTripsText')}
+              action={
+                <EmptyActions help="time">
+                  <button type="button" className={controls.btnPrimary} onClick={() => setEditTrip(null)}><Car size={16} /> {timeT('logTrip')}</button>
+                </EmptyActions>
+              } />
           )}
         </section>
       )}
@@ -411,18 +427,18 @@ export function Time() {
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('client')}</th><th className={surface.numeric}>{timeT('time')}</th><th className={surface.numeric}>{timeT('expenses')}</th><th className={surface.numeric}>{timeT('mileage')}</th><th className={surface.numeric}>{timeT('total')}</th><th><span className={surface.srOnly}>{timeT('bill')}</span></th></tr>
+                  <tr><th>{timeT('client')}</th><th className={surface.numeric} data-col="num">{timeT('time')}</th><th className={surface.numeric} data-col="num">{timeT('expenses')}</th><th className={surface.numeric} data-col="num">{timeT('mileage')}</th><th className={surface.numeric} data-col="num">{timeT('total')}</th><th><span className={surface.srOnly}>{timeT('bill')}</span></th></tr>
                 </thead>
                 <tbody>
                   {unbilled.map((u) => (
                     <tr key={u.key}>
-                      <td>{u.name}</td>
-                      <td className={surface.numeric}>{u.minutes ? `${formatMinutes(u.minutes)} · ${formatCurrency(u.time)}` : '-'}</td>
-                      <td className={surface.numeric}>{u.expenseCount ? `${u.expenseCount} · ${formatCurrency(u.expenses)}` : '-'}</td>
-                      <td className={surface.numeric}>{u.km ? `${u.km} km · ${formatCurrency(u.mileage)}` : '-'}</td>
-                      <td className={surface.numeric}><strong>{formatCurrency(round2(u.time + u.expenses + u.mileage))}</strong></td>
+                      <td data-col="name" title={u.name}>{u.name}</td>
+                      <td className={surface.numeric} data-col="num">{u.minutes ? `${formatMinutes(u.minutes)} · ${formatCurrency(u.time)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{u.expenseCount ? `${u.expenseCount} · ${formatCurrency(u.expenses)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{u.km ? `${u.km} km · ${formatCurrency(u.mileage)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num"><strong>{formatCurrency(round2(u.time + u.expenses + u.mileage))}</strong></td>
                       <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnPrimary, controls.btnSm)} onClick={() => setBillTarget({ key: u.key, name: u.name })}>
+                        <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setBillTarget({ key: u.key, name: u.name })}>
                           <ReceiptText size={14} /> {timeT('bill')}
                         </button>
                       </td>
@@ -432,7 +448,12 @@ export function Time() {
               </table>
             </div>
           ) : (
-            <EmptyState icon={ReceiptText} title={timeT('nothing')} text={timeT('nothingText')} />
+            <EmptyState icon={ReceiptText} title={timeT('nothing')} text={timeT('nothingText')}
+              action={
+                <EmptyActions help="time">
+                  <button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>
+                </EmptyActions>
+              } />
           )}
         </section>
       )}
@@ -470,6 +491,7 @@ export function Time() {
       {tab === 'trips' && TripsDesk && <Suspense fallback={null}><TripsDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
       {tab === 'deploy' && DeployDesk && <Suspense fallback={null}><DeployDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
       {tab === 'shipments' && ShipmentsDesk && <Suspense fallback={null}><ShipmentsDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
+      {tab === 'solar' && SolarDesk && <Suspense fallback={null}><SolarDesk view={params.get('view') ?? undefined} notify={notify} /></Suspense>}
 
       {tab === 'settings' && (
         <section className={cn(surface.card, styles.prefs)}>

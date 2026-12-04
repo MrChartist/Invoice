@@ -7,7 +7,6 @@
   gap: 0.5rem;
   padding: 0.875rem 1rem;
   background: var(--card-inner);
-  border: var(--hairline) solid var(--sep);
   border-radius: var(--r-12);
 }
 
@@ -147,6 +146,12 @@
 }
 .stripText { flex: 1 1 16rem; margin: 0; line-height: 1.5; }
 .stripBtns { display: flex; gap: 0.25rem; }
+/* UX-C G6: on a phone the strip is one line (text cut with an ellipsis) plus "More"; Help turns strips off there. */
+@media (max-width: 37.4375em) {
+  .strip { flex-wrap: nowrap; }
+  .stripText { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stripHide { display: none; }
+}
 
 .tip {
   display: flex;

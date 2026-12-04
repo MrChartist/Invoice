@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode } from 'lucide-react';
 import { upiLink } from '../../lib/share';
@@ -7,6 +7,7 @@ import { useT } from '../../i18n';
 import { posT } from '../../i18n/areas/pos';
 import controls from '../../styles/controls.module.css';
 import styles from './counter.module.css';
+import { useOverlayDialog } from '../ui/useOverlayDialog';
 
 export interface PosUpiQrProps {
   /** Payee VPA from the bill's sender profile. */
@@ -29,16 +30,9 @@ export interface PosUpiQrProps {
 export function PosUpiQr({ vpa, payee, amount, billNo, utr, onUtr }: PosUpiQrProps) {
   useT();
   const [full, setFull] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!full) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFull(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [full]);
+  const fullRef = useRef<HTMLDivElement>(null);
+  // Focus on "Done", Tab kept on the customer screen, Escape closes it and focus returns to "Show to customer".
+  useOverlayDialog(fullRef, full, () => setFull(false));
 
   const link = vpa ? upiLink({ pa: vpa, pn: payee, amount, note: billNo ? `Bill ${billNo}` : undefined, tr: billNo }) : null;
   const money = formatCurrency(amount);
@@ -70,7 +64,7 @@ export function PosUpiQr({ vpa, payee, amount, billNo, utr, onUtr }: PosUpiQrPro
       </button>
       {utrInput('pos-utr')}
       {full && (
-        <div className={styles.upiFull} role="dialog" aria-modal="true" aria-label={posT('upiTitle')}>
+        <div ref={fullRef} className={styles.upiFull} role="dialog" aria-modal="true" aria-label={posT('upiTitle')} tabIndex={-1}>
           <p className={styles.upiSmall}>{posT('upiScan', { amount: money })}</p>
           <div className={styles.qrBox}>
             <QRCodeSVG value={link} size={320} level="M" marginSize={2} role="img" aria-label={posT('upiQrAria', { amount: money })} />
@@ -79,7 +73,7 @@ export function PosUpiQr({ vpa, payee, amount, billNo, utr, onUtr }: PosUpiQrPro
           {payee && <span className={styles.upiSmall}>{payee} · {vpa}</span>}
           {billNo && <span className={styles.upiSmall}>{posT('upiBill', { number: billNo })}</span>}
           {utrInput('pos-utr-full')}
-          <button ref={closeRef} type="button" className={controls.btnPrimary} onClick={() => setFull(false)}>{posT('upiDone')}</button>
+          <button type="button" data-autofocus className={controls.btnPrimary} onClick={() => setFull(false)}>{posT('upiDone')}</button>
         </div>
       )}
     </div>

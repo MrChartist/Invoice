@@ -6,7 +6,7 @@ import { defineArea } from '../area';
 
 export const gwT = defineArea(
   {
-    title: 'Gateway of Tally',
+    title: 'Tally screen',
     subtitle: 'Keyboard-first menu: press the highlighted letter, or use ↑ ↓ and Enter. Esc goes back.',
     goto: 'Go To',
     gotoPlaceholder: 'Type a menu or report name…',
@@ -15,7 +15,7 @@ export const gwT = defineArea(
     results: 'Matching menus and reports',
     notAvailable: 'Not available in this version yet.',
     termsLabel: 'Tally terms',
-    termsHint: 'Show Party, Sales voucher and Purchase voucher instead of Client, Invoice and Bill on these screens.',
+    termsHint: 'Show Party, Sales voucher and Purchase voucher instead of Customer, Invoice and Bill on these screens.',
 
     secMasters: 'Masters',
     secTransactions: 'Transactions',
@@ -48,7 +48,7 @@ export const gwT = defineArea(
     ledger: 'Ledger',
     customer: 'Customer',
     customerTally: 'Party (customer)',
-    vendor: 'Vendor (supplier)',
+    vendor: 'Supplier',
     vendorTally: 'Party (supplier)',
     group: 'Group',
     stockItem: 'Stock item',
@@ -236,7 +236,7 @@ export const gwT = defineArea(
     noDocument: 'This entry has no document page to open.',
   } as const,
   {
-    title: 'गेटवे ऑफ़ टैली',
+    title: 'टैली स्क्रीन',
     subtitle: 'कीबोर्ड मेन्यू: हाइलाइट अक्षर दबाएँ, या ↑ ↓ और Enter का उपयोग करें। Esc से पीछे जाएँ।',
     goto: 'जाएँ (Go To)',
     gotoPlaceholder: 'मेन्यू या रिपोर्ट का नाम लिखें…',
@@ -245,7 +245,7 @@ export const gwT = defineArea(
     results: 'मिलते मेन्यू और रिपोर्ट',
     notAvailable: 'यह सुविधा इस संस्करण में अभी उपलब्ध नहीं है।',
     termsLabel: 'टैली शब्दावली',
-    termsHint: 'इन स्क्रीन पर क्लाइंट, इनवॉइस और बिल की जगह पार्टी, सेल्स वाउचर और परचेज़ वाउचर दिखाएँ।',
+    termsHint: 'इन स्क्रीन पर ग्राहक, इनवॉइस और बिल की जगह पार्टी, सेल्स वाउचर और परचेज़ वाउचर दिखाएँ।',
 
     secMasters: 'मास्टर्स',
     secTransactions: 'लेन-देन',
@@ -278,7 +278,7 @@ export const gwT = defineArea(
     ledger: 'लेजर',
     customer: 'ग्राहक',
     customerTally: 'पार्टी (ग्राहक)',
-    vendor: 'विक्रेता (सप्लायर)',
+    vendor: 'सप्लायर',
     vendorTally: 'पार्टी (सप्लायर)',
     group: 'ग्रुप',
     stockItem: 'स्टॉक आइटम',

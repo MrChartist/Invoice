@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, IndianRupee, Percent, ReceiptText, Wallet } from 'lucide-react';
+import { AlertTriangle, History, IndianRupee, Percent, ReceiptText, Wallet } from 'lucide-react';
 import {
   cashBook,
   buildVouchers,
@@ -44,9 +44,12 @@ import styles from './Reports.module.css';
 import { useT } from '../i18n';
 import { repT } from '../i18n/areas/reports';
 import { plural } from '../i18n/areas/plural';
-import { REPORTS_TABS, type ReportsTab } from './page-tabs'; // R6-B1
+import { REPORTS_PRIMARY, REPORTS_TABS, type ReportsTab } from './page-tabs'; // R6-B1; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import { reportsEmpty } from '../components/discover';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { uxT } from '../i18n/areas/invoicing-ux';
 import { can } from '../lib/access';
 import { discoverT } from '../i18n/areas/discover-r6';
 import controls from '../styles/controls.module.css';
@@ -71,8 +74,9 @@ export function Reports() {
   const [preset, setPreset] = useState<PeriodPreset>('this_fy');
   const [period, setPeriod] = useState<Period>(() => periodForPreset('this_fy'));
   const [version, setVersion] = useState(0);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const periodRef = useRef<HTMLDivElement>(null);
+  // UX-C: saved views and month-end packs are a dialog behind "More actions" (`?packs=1` from the bell opens it).
+  const [viewsOpen, setViewsOpen] = useState(() => params.get('packs') === '1');
 
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1);
@@ -137,30 +141,22 @@ export function Reports() {
     next.set('tab', id);
     setParams(next, { replace: true });
   };
-  const onTabKey = (e: React.KeyboardEvent, index: number) => {
-    const target: Record<string, number> = {
-      ArrowRight: (index + 1) % TABS.length,
-      ArrowLeft: (index - 1 + TABS.length) % TABS.length,
-      Home: 0,
-      End: TABS.length - 1,
-    };
-    const n = target[e.key];
-    if (n === undefined) return;
-    e.preventDefault();
-    selectTab(TABS[n].id);
-    tabRefs.current[TABS[n].id]?.focus();
-  };
 
   const t = customers.totals;
   return (
     <Page
       title={repT('title')}
       subtitle={repT('subtitle')}
+      // UX-C R14: a reading page, no primary; saved views in "More actions".
+      actions={<HeaderActions more={[{ label: uxT('rvTitle'), icon: <History size={16} />, onSelect: () => setViewsOpen(true), attrs: { 'data-saved-views': true } }]} />}
       notices={<Suspense fallback={null}><ScreenTip id="reports" /></Suspense>}
     >
 
+      {(viewsOpen || params.get('view')) && (
       <Suspense fallback={null}>
         <ReportViewsBar
+          open={viewsOpen}
+          onClose={() => setViewsOpen(false)}
           current={{ route: '/reports', tab, preset, period }}
           initialViewId={params.get('view')}
           openPacks={params.get('packs') === '1'}
@@ -172,6 +168,7 @@ export function Reports() {
           }}
         />
       </Suspense>
+      )}
 
       <div ref={periodRef}>
         <PeriodBar
@@ -191,12 +188,12 @@ export function Reports() {
           title={discoverT('reportsTitle')}
           text={discoverT('reportsText')}
           action={
-            <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }} data-reports-empty>
+            <EmptyActions help="reports" data-reports-empty>
               <button type="button" className={controls.btnPrimary} onClick={() => periodRef.current?.querySelector<HTMLElement>('select, button, input')?.focus()}>
                 {discoverT('changePeriod')}
               </button>
               {can('doc.create') && <Link to="/invoice" className={controls.btnOutline}>{discoverT('reportsNew')}</Link>}
-            </div>
+            </EmptyActions>
           }
         />
       )}
@@ -204,11 +201,10 @@ export function Reports() {
       <div className={surface.statGrid}>
         <StatCard label={repT('statNetSales')} icon={IndianRupee} value={`₹${formatMoney(t.taxable)}`} hint={repT('statNetSalesHint')} />
         <StatCard label={repT('statBilled')} icon={ReceiptText} value={`₹${formatMoney(t.total)}`} hint={`${plural(repT, 'invoicesOne', 'invoicesMany', t.count)}${t.creditNotes ? ` · ${plural(repT, 'creditNotesOne', 'creditNotesMany', t.creditNotes)}` : ''}`} />
-        <StatCard label={repT('statReceived')} icon={Wallet} tone="profit" value={`₹${formatMoney(modes.total)}`} hint={plural(repT, 'receiptsOne', 'receiptsMany', modes.count)} />
+        <StatCard label={repT('statReceived')} icon={Wallet} tone={modes.total ? 'profit' : 'default'} value={`₹${formatMoney(modes.total)}`} hint={plural(repT, 'receiptsOne', 'receiptsMany', modes.count)} />
         <StatCard
           label={repT('statTop3')}
           icon={Percent}
-          tone={conc.level === 'high' ? 'loss' : conc.level === 'moderate' ? 'warning' : 'default'}
           value={conc.customers ? `${conc.top3Share.toFixed(1)}%` : '-'}
           hint={conc.customers ? plural(repT, 'customersOne', 'customersMany', conc.customers) : repT('noSalesYet')}
         />
@@ -222,27 +218,8 @@ export function Reports() {
       )}
 
       <div className={page.sideNav}>
-      <div className={styles.tabs} role="tablist" aria-label={repT('tablist')}>
-        {TABS.map((x, i) => (
-          <button
-            key={x.id}
-            ref={(el) => {
-              tabRefs.current[x.id] = el;
-            }}
-            id={`rep-tab-${x.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === x.id}
-            aria-controls={`rep-panel-${x.id}`}
-            tabIndex={tab === x.id ? 0 : -1}
-            className={tab === x.id ? styles.tabActive : styles.tab}
-            onClick={() => selectTab(x.id)}
-            onKeyDown={(e) => onTabKey(e, i)}
-          >
-            {repT(x.label)}
-          </button>
-        ))}
-      </div>
+      <TabStrip side label={repT('tablist')} idPrefix="rep" items={TABS.map((x) => ({ id: x.id, label: repT(x.label) }))}
+        primary={REPORTS_PRIMARY} value={tab} onChange={selectTab} />
 
       <div role="tabpanel" id={`rep-panel-${tab}`} aria-labelledby={`rep-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {tab === 'customers' && <CustomersTab report={customers} period={period} />}

@@ -23,6 +23,7 @@ import surface from '../../styles/surface.module.css';
 import own from './x7u.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { Toggle } from '../ui/Toggle';
 
 type Notify = (m: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -72,16 +73,16 @@ export function PharmaPanel({ notify, icon }: { notify: Notify; icon?: ReactNode
     <section className={surface.card} aria-label={x7T('pharmaTitle')} data-x7u="pharma">
       <div className={surface.cardHead}><span className={surface.cardHeadIcon}>{icon} {x7T('pharmaTitle')}</span></div>
       <div className={cn(surface.cardBody, own.form)}>
-        <label className={controls.check}><input type="checkbox" checked={s.enabled} disabled={!manage} onChange={(e) => save({ ...s, enabled: e.target.checked })} /> {x7T('pharmaOn')}</label>
+        <Toggle label={x7T('pharmaOn')} checked={s.enabled} disabled={!manage} onChange={(on) => save({ ...s, enabled: on })} />
         {s.enabled && (
           <>
-            <label className={controls.check}><input type="checkbox" checked={s.block_expired} disabled={!manage} onChange={(e) => save({ ...s, block_expired: e.target.checked })} /> {x7T('blockExpired')}</label>
+            <Toggle label={x7T('blockExpired')} checked={s.block_expired} disabled={!manage} onChange={(on) => save({ ...s, block_expired: on })} />
             <div className={own.row}>
               <label className={controls.field}><span className={controls.label}>{x7T('nearDays')}</span>
                 <input className={cn(controls.input, controls.inputNumeric)} inputMode="numeric" disabled={!manage} value={String(s.near_expiry_days)} onChange={(e) => setS({ ...s, near_expiry_days: Number(e.target.value.replace(/\D/g, '')) || 0 })} onBlur={() => save(s)} /></label>
             </div>
-            <label className={controls.check}><input type="checkbox" checked={s.block_near_expiry} disabled={!manage} onChange={(e) => save({ ...s, block_near_expiry: e.target.checked })} /> {x7T('blockNear')}</label>
-            <label className={controls.check}><input type="checkbox" checked={!!s.block_above_mrp} disabled={!manage} onChange={(e) => save({ ...s, block_above_mrp: e.target.checked })} data-block-mrp /> {phT('blockMrp')}</label>
+            <Toggle label={x7T('blockNear')} checked={s.block_near_expiry} disabled={!manage} onChange={(on) => save({ ...s, block_near_expiry: on })} />
+            <Toggle label={phT('blockMrp')} checked={!!s.block_above_mrp} disabled={!manage} onChange={(on) => save({ ...s, block_above_mrp: on })} data-block-mrp />
             <p className={own.muted}>{x7T('licenceHint')}</p>
 
             <p className={own.sub}>{x7T('schedules')}</p>

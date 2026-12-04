@@ -28,7 +28,7 @@
  */
 
 import type { SenderProfile, InvoiceRecord } from '../types/invoice';
-import { num, round2 } from './invoice-calc';
+import { lineNetAmount, num, round2 } from './invoice-calc';
 
 export type PrinterMode = 'browser' | 'raw' | 'serial' | 'bluetooth';
 export type ReceiptWidth = 58 | 80;
@@ -115,7 +115,7 @@ export function receiptLines(rec: InvoiceRecord, sender: Partial<SenderProfile>,
     if (!it.name.trim()) continue;
     L.push(...wrap(it.name, cols));
     const qty = `${num(it.quantity)}${it.unit ? ` ${it.unit}` : ''} x ${amt(it.rate)}${num(it.discount_percent) > 0 ? ` -${num(it.discount_percent)}%` : ''}`;
-    const value = round2(num(it.quantity) * num(it.rate) * (1 - num(it.discount_percent) / 100));
+    const value = lineNetAmount(it);
     L.push(lr(`  ${qty}`, num(it.rate) === 0 && it.free_of ? 'FREE' : amt(value), cols));
     if (it.batch_no) L.push(`  Batch ${asciiOnly(it.batch_no)}${it.batch_expiry ? ` Exp ${it.batch_expiry.slice(0, 7)}` : ''}`.slice(0, cols));
   }

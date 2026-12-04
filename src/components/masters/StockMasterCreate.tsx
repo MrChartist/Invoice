@@ -32,6 +32,7 @@ export default function StockMasterCreate({ kind, name, onClose, notify }: {
         isNew
         takenNames={taken}
         onClose={() => onClose()}
+        onError={(m) => notify?.(m, 'error')}
         onSave={(saved) => {
           try {
             stockDb.saveItem(saved);

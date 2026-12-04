@@ -1,7 +1,7 @@
 {
   "name": "mrchartist-invoice",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Free, open-source, offline-first invoicing and light accounting for Indian businesses \u2014 GST-ready, private by design.",
   "author": "Rohit Singh <mrchartist@zohomail.in>",
   "homepage": "https://mrchartist.com",
@@ -18,6 +18,8 @@
     "check:size": "node scripts/check-bundle-size.mjs",
     "verify:offline": "node scripts/verify-offline.mjs",
     "test:e2e": "node tests/e2e/smoke.mjs",
+    "check:templates": "node scripts/template-walk.mjs",
+    "check:flows": "node scripts/flow-walk.mjs",
     "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=\"src/**\" --import ./tests/hooks/register.mjs --test \"tests/**/*.test.ts\""
   },
   "dependencies": {

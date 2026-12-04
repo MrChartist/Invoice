@@ -7,6 +7,7 @@
 
 import { DB_PREFIX, rawStamp, readRaw, removeRaw, writeRaw } from './storage';
 import { requireAccess } from './access';
+import { backupFileTag, lastBackupKey } from './company-registry';
 
 export type BackupFrequency = 'daily' | 'weekly' | 'on-close';
 
@@ -98,21 +99,23 @@ export function describeAge(iso: string | null | undefined, now: Date): string {
   return `${d} day${d === 1 ? '' : 's'} ago`;
 }
 
-const FILE_RE = /^mrchartist-invoice-backup-(\d{4}-\d{2}-\d{2})(?:\.encrypted)?(?: \(\d+\))?\.json$/;
+/** The open company's backup files (another company's files in the same folder never match). */
+const fileRe = () => new RegExp(`^mrchartist-invoice-backup-${backupFileTag()}(\\d{4}-\\d{2}-\\d{2})(?:\\.encrypted)?(?: \\(\\d+\\))?\\.json$`);
 
-/** Only files we wrote ourselves are ever rotated away. */
+/** Only files we wrote ourselves (for the open company) are ever rotated away. */
 export function isBackupFile(name: string): boolean {
-  return FILE_RE.test(name);
+  return fileRe().test(name);
 }
 
 /** Names to delete so only the newest `keep` dated backups remain. Foreign files are never listed. */
 export function filesToDelete(names: string[], keep: number): string[] {
   const limit = Math.max(1, Math.floor(keep) || 1);
+  const re = fileRe();
   const ours = names
-    .filter(isBackupFile)
+    .filter((n) => re.test(n))
     .sort((a, b) => {
-      const da = FILE_RE.exec(a)![1];
-      const db = FILE_RE.exec(b)![1];
+      const da = re.exec(a)![1];
+      const db = re.exec(b)![1];
       if (da !== db) return da < db ? 1 : -1; // newest date first
       return a < b ? 1 : a > b ? -1 : 0;
     });
@@ -151,13 +154,14 @@ export function saveConfig(config: AutoBackupConfig): void {
   }
 }
 
+/** The open company's last backup (6.20: per company). */
 export function getLastBackup(): string | null {
-  return readRaw(LAST_BACKUP_KEY);
+  return readRaw(lastBackupKey());
 }
 
 export function recordBackup(now: Date = new Date()): void {
   try {
-    writeRaw(LAST_BACKUP_KEY, now.toISOString());
+    writeRaw(lastBackupKey(), now.toISOString());
     removeRaw(SNOOZE_KEY);
   } catch {
     /* storage full: the backup itself already succeeded */

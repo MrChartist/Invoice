@@ -86,13 +86,13 @@ export function LedgerTab({ ledger, period, accountId, party, onSelect, onOpenVo
                   </thead>
                   <tbody>
                     <tr className={styles.groupRow}>
-                      <td>{formatDate(period.start)}</td>
+                      <td data-col="date">{formatDate(period.start)}</td>
                       <td colSpan={4}>{ledgerT('openingBalance')}</td>
                       <td className={surface.numeric}>{drCr(st.opening)}</td>
                     </tr>
                     {st.rows.map((r) => (
                       <tr key={r.voucher.id}>
-                        <td>{formatDate(r.voucher.date)}</td>
+                        <td data-col="date">{formatDate(r.voucher.date)}</td>
                         <td>
                           <div>{r.particulars || '-'}</div>
                           <div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div>

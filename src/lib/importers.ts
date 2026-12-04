@@ -983,7 +983,8 @@ export function buildPreview(params: PreviewParams): ImportPreview {
     });
   } else {
     const clientIndex = indexClients(existing.clients);
-    const taken = new Set(existing.invoices.map((i) => (i.invoice_number ?? '').trim().toLowerCase()));
+    // Same key as the save path (`numberKey`): INV/FY25-26/1 and INV/FY25-26/0001 are one number.
+    const taken = new Set(existing.invoices.map((i) => numberKey(i.invoice_number)));
     const merging = (mapping.item_name ?? -1) >= 0 || (mapping.item_rate ?? -1) >= 0;
     const noNumber: number[] = [];
     const groups = new Map<string, InvoiceGroup>();
@@ -996,7 +997,7 @@ export function buildPreview(params: PreviewParams): ImportPreview {
         noNumber.push(i);
         return;
       }
-      const key = n.toLowerCase();
+      const key = numberKey(n);
       const g = groups.get(key);
       if (g && merging) g.rows.push(i);
       else if (g) {
@@ -1029,7 +1030,7 @@ export function buildPreview(params: PreviewParams): ImportPreview {
       row.record = rec;
       if (rec) {
         row.label = `${rec.invoice_number} · ${rec.client.name}`;
-        if (taken.has(rec.invoice_number.trim().toLowerCase())) {
+        if (taken.has(numberKey(rec.invoice_number))) {
           row.action = 'skip';
           row.skipReason = 'Invoice number already exists: never overwritten';
           row.issues.push({ level: 'error', field: 'invoice_number', message: row.skipReason });
@@ -1150,8 +1151,10 @@ export function createLocalSink(): ImportSink {
         all.push(saved);
         written.push(saved.id);
       }
-      setTable(KEYS.invoices, all);
+      // Loop 10: new parties first. A refused clients write then saves no invoice, so the report's "slice failed" is
+      // true (before, the invoices were saved and pointed at clients that were never written).
       if (clientsChanged) setTable(KEYS.clients, clients);
+      setTable(KEYS.invoices, all);
       if (written.length || lockedSkipped) {
         audit.record({
           entity: 'invoice',

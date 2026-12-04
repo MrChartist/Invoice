@@ -9,7 +9,7 @@ export const mcT = defineArea(
     profit: 'Site P&L', noRun: 'No finalised payroll run for {m}: finalise it in Payroll first.', noMuster: 'No muster for this site and month.',
     cols: 'Name,Code,UAN,Duties,Gross,PF wages,PF EE,EPF ER,EPS,ESI EE,ESI ER,Deductions,Net',
     total: 'Total', trrn: 'PF TRRN', chal: 'ESI challan', paid: 'Paid on', amt: 'Amount', sts: 'Pending,Proved,Waived',
-    holdPct: 'Client hold %', holdAmt: 'Client hold ₹', saved: 'Compliance saved.', proof: 'Attach proof (ECR, challan)', print: 'Print annexure', proved: 'Proved',
+    holdPct: 'Customer hold %', holdAmt: 'Customer hold ₹', saved: 'Compliance saved.', proof: 'Attach proof (ECR, challan)', print: 'Print annexure', proved: 'Proved',
     bills: 'Bills of the month', held: 'Held {h}: release expected once proved (the receivable stays open).',
     annex: 'Prepared from the contractor\'s payroll; verify with your CA / labour-law adviser (MP18).',
     mw: 'Minimum wages', rev: 'From,Post,Zone,Skill,Min ₹ / duty,₹ / month,Notification', add: 'Add revision',

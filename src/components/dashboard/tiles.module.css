@@ -95,6 +95,8 @@
 }
 
 .list small {
+  /* LOOP polish walk: the browser's `small` (0.83em) fell to 11.7 px on a 14 px row; never below 12 px. */
+  font-size: var(--text-xs);
   color: var(--label-2);
 }
 

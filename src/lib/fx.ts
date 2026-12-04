@@ -80,7 +80,7 @@ export function inrRecord<T extends Partial<InvoiceRecord>>(rec: T): T {
   const rcmExcluded = !!rec.reverse_charge && !!rec.rcm_tax_excluded;
   const parts =
     num(out.taxable_value) + (rcmExcluded ? 0 : num(out.tax_amount) + num(out.cess_amount)) + num(out.tcs_amount) +
-    (chargesAreTaxed(rec) ? 0 : num(out.shipping) + num(out.other_charges));
+    (chargesAreTaxed(rec) ? 0 : Math.max(num(out.shipping), 0) + num(out.other_charges));
   out.round_off = typeof rec.taxable_value === 'number' ? round2(total - parts) : mulRound2(num(rec.round_off), r);
   if (typeof rec.balance_due === 'number') {
     out.balance_due = round2(total - num(out.tds_amount) - num(out.amount_paid));

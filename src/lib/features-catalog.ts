@@ -3,7 +3,7 @@
  * packs (R5) and the advanced options spread over other screens (batches, godowns, branches, approvals, vault …).
  *
  * Nothing moves: every row reads the setting where it already lives (`isOn`) and its `href` opens the screen where it
- * is set. Modules and packs are switched in the panel itself through the existing setters (`ShopModePanel`); the
+ * is set. Modules and packs are switched in the panel itself through the existing setters (`FeaturesPanel`); the
  * pharma pack is the one advanced row that is a plain flag, so it toggles in place. Ctrl+K lists every row under
  * "Features". Lazy (Settings → Features and the palette only).
  */
@@ -31,7 +31,8 @@ export type AdvancedId =
   | 'manpowerProfile' // R17 (R17-A1)
   | 'societyProfile' // R18 (R18-A1)
   | 'logisticsProfile' // R19 (R19-A1)
-  | 'fuelProfile'; // R21 (R21-A1)
+  | 'fuelProfile' // R21 (R21-A1)
+  | 'solarProfile'; // R22 (R22-A1)
 
 export interface FeatureRow {
   /** `mod.<id>`, `pack.<id>` or `adv.<id>`. */
@@ -84,7 +85,7 @@ const ADVANCED: readonly { id: AdvancedId; href: string; isOn: FeatureRow['isOn'
   { id: 'offers', href: '/', isOn: () => rows('schemes').length > 0 },
   { id: 'priceLevels', href: '/settings?tab=items', isOn: () => rows('price_levels').length > 0 },
   { id: 'costCentres', href: '/books?tab=proj', isOn: () => rows('cost_centres').length > 0 },
-  { id: 'currency', href: '/settings?tab=defaults', isOn: () => rows('currency_rates').length > 0 },
+  { id: 'currency', href: '/settings?tab=advanced', isOn: () => rows('currency_rates').length > 0 },
   { id: 'einvoice', href: '/settings?tab=business', isOn: (s) => Number(activeProfile(s)?.einvoice_aato) > 0 },
   { id: 'composition', href: '/settings?tab=business', isOn: (s) => activeProfile(s)?.gst_scheme === 'composition' },
   { id: 'vault', href: '/settings?tab=security', isOn: () => vaultEnabled() },
@@ -123,6 +124,8 @@ const ADVANCED: readonly { id: AdvancedId; href: string; isOn: FeatureRow['isOn'
   { id: 'logisticsProfile', href: '/settings?tab=features', isOn: (s) => typeof (s as { logistics_kind?: unknown }).logistics_kind === 'string' },
   // R21 (R21-A1): the fuel profile (Settings → Features under Kirana)
   { id: 'fuelProfile', href: '/settings?tab=features', isOn: (s) => typeof (s as { fuel_kind?: unknown }).fuel_kind === 'string' },
+  // R22 (R22-A1): the solar profile (Settings → Features under Contractor)
+  { id: 'solarProfile', href: '/settings?tab=features', isOn: (s) => typeof (s as { solar_kind?: unknown }).solar_kind === 'string' },
 ];
 
 /** Where each module's screen is (the first sidebar route that belongs to it). */
@@ -205,6 +208,9 @@ export const PACK_HREF: Readonly<Record<PackId, string>> = {
   // R21 (R21-A1): the fuel desk (tab on Inventory)
   fuel: '/inventory?tab=fuel',
   lpg: '/inventory?tab=fuel&view=lpg',
+  // R22 (R22-A1): the solar desk (tab on Time)
+  solar: '/time?tab=solar',
+  kusum: '/time?tab=solar&view=kusum',
 };
 
 export const FEATURE_ROWS: readonly FeatureRow[] = [

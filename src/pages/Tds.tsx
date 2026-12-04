@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fyQuarterOf, loadChallans, loadManualDeductions, loadPayrollTdsChallans, loadReturnMarks, tdsDeductions, type TdsQuarter } from '../lib/tds-payables';
 import { tcsCollections } from '../lib/tds-returns';
@@ -10,7 +10,9 @@ import type { InvoiceRecord } from '../types/invoice';
 import { Page } from '../components/ui/Page';
 import { useToast } from '../components/ui/useToast';
 import { useCan } from '../hooks/useCan';
-import { ChallansTab, DeductionsTab, Form16aTab, OverviewTab, ReturnsTab, type TdsData } from '../components/tds/TdsTabs';
+import { ChallansTab, DeductionsTab, Form16aTab, OverviewTab, ReturnsTab, TdsTiles, type TdsData } from '../components/tds/TdsTabs';
+import { PeriodBar } from '../components/books/PeriodBar';
+import { periodForPreset, type Period, type PeriodPreset } from '../lib/books';
 import { useT } from '../i18n';
 import { tdsT, type TdsKey } from '../i18n/areas/tds';
 import { r7T } from '../i18n/areas/gst-tds-7r';
@@ -28,9 +30,9 @@ const Buyer194qCard = lazy(() => import('../components/trade/Buyer194qCard'));
 import { Landmark } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
 import { helpT } from '../i18n/areas/help-r6';
-import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Books.module.css';
+import { TabStrip } from '../components/ui/TabStrip'; // UX-L3: first five tabs + More
 import { SelectField } from '../components/ui/SelectField';
 
 const TABS: readonly { id: string; key?: TdsKey; label?: () => string }[] = [
@@ -62,12 +64,15 @@ export function Tds() {
   const tab = TABS.some((t) => t.id === tabParam) ? (tabParam as string) : 'overview';
   const today = todayInput();
   const now = fyQuarterOf(today)!;
-  const [fy, setFy] = useState(now.fy);
+  // UX-C R6: the one period control with year choices only (the page applies a whole FY: the one the range starts in).
+  // No Custom: older years that have deductions or collections are offered as year chips instead.
+  const [preset, setPreset] = useState<PeriodPreset>('this_fy');
+  const [period, setPeriod] = useState<Period>(() => periodForPreset('this_fy'));
+  const fy = fyQuarterOf(period.start)?.fy ?? now.fy;
   const [quarter, setQuarter] = useState<TdsQuarter>(now.quarter);
   const [data, setData] = useState<TdsData>(() => loadData());
   const { notify, toastNode } = useToast();
   const canEdit = useCan().can('books.edit');
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const refresh = useCallback(() => setData(loadData()), []);
 
   useEffect(() => {
@@ -75,12 +80,16 @@ export function Tds() {
     return () => window.removeEventListener('focus', refresh);
   }, [refresh]);
 
-  const years = useMemo(() => {
-    const set = new Set<number>([now.fy, now.fy - 1]);
-    for (const r of [...data.rows, ...data.tcs]) set.add(r.fy);
+  // + / − step a whole year: a step onto this or last FY lights that chip again.
+  const yearPreset = (r: Period): PeriodPreset =>
+    (['this_fy', 'last_fy'] as const).find((p) => periodForPreset(p).start === r.start && periodForPreset(p).end === r.end) ?? 'custom';
+  const olderYears = useMemo(() => {
+    const set = new Set<number>();
+    for (const r of [...data.rows, ...data.tcs]) if (r.fy < now.fy - 1) set.add(r.fy);
     return [...set].sort((a, b) => b - a);
   }, [data, now.fy]);
-
+  // R10: one explanation per screen. With nothing recorded, the overview shows its empty state and no About strip.
+  const empty = tab === 'overview' && data.rows.length === 0 && data.tcs.length === 0;
   const select = (id: string) => {
     const next = new URLSearchParams(params);
     next.set('tab', id);
@@ -88,14 +97,21 @@ export function Tds() {
   };
 
   return (
-    <Page title={tdsT('title')} subtitle={tdsT('subtitle')} notices={<Suspense fallback={null}><ScreenTip id="tds" /></Suspense>}>
-      <div className={`${styles.tabs} no-print`}>
-        <label className={controls.field}>
-          <span className={controls.label}>{tdsT('fy')}</span>
-          <SelectField className={controls.select} value={fy} onChange={(e) => setFy(Number(e.target.value))}>
-            {years.map((y) => <option key={y} value={y}>FY {y}-{String(y + 1).slice(2)}</option>)}
-          </SelectField>
-        </label>
+    <Page
+      title={tdsT('title')}
+      subtitle={tdsT('subtitle')}
+      notices={
+        <>
+          <Suspense fallback={null}><ScreenTip id="tds" /></Suspense>
+          {`${fy + 1}-03-31` >= ITA2025_FROM && <p className={controls.hint} data-ita2025-note>{ita25T('note')}</p>}
+        </>
+      }
+    >
+      <TdsTiles data={data} fy={fy} today={today} />
+      <TabStrip label={tdsT('title')} idPrefix="tds" items={TABS.map((t) => ({ id: t.id, label: tabText(t) }))} value={tab} onChange={select} />
+      <div className={`${styles.filters} no-print`} data-filter-bar>
+        <PeriodBar preset={preset} period={period} presets={['this_fy', 'last_fy']} years={olderYears} savedViews={false}
+          onChange={(p, range) => { setPreset(p === 'custom' ? yearPreset(range) : p); setPeriod(range); }} />
         {(tab === 'returns' || tab === 'f16a' || tab === '27q') && (
           <label className={controls.field}>
             <span className={controls.label}>{tdsT('quarter')}</span>
@@ -105,43 +121,15 @@ export function Tds() {
           </label>
         )}
       </div>
-      <div className={`${styles.tabs} no-print`} role="tablist" aria-label={tdsT('title')}>
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              tabRefs.current[t.id] = el;
-            }}
-            id={`tds-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`tds-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className={tab === t.id ? styles.tabActive : styles.tab}
-            onClick={() => select(t.id)}
-            onKeyDown={(e) => {
-              const n = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i - 1 + TABS.length) % TABS.length : -1;
-              if (n < 0) return;
-              e.preventDefault();
-              select(TABS[n].id);
-              tabRefs.current[TABS[n].id]?.focus();
-            }}
-          >
-            {tabText(t)}
-          </button>
-        ))}
-      </div>
-      <Suspense fallback={null}><AboutStrip /></Suspense>
+      {!empty && <Suspense fallback={null}><AboutStrip /></Suspense>}
       <div role="tabpanel" id={`tds-panel-${tab}`} aria-labelledby={`tds-tab-${tab}`} tabIndex={0} className={styles.panel}>
         {!canEdit && tab !== 'overview' && <p className={controls.hint}>{tdsT('readOnly')}</p>}
-        {tab === 'overview' && data.rows.length === 0 && data.tcs.length === 0 && (
-          <div className={surface.card} data-tds-empty>
+        {empty && (
+          <div data-tds-empty>
             <EmptyState icon={Landmark} title={helpT('tdsEmptyTitle')} text={helpT('tdsEmptyText')}
-              action={<Link to="/expenses?tab=bills" className={controls.btnOutline}>{helpT('addBillTds')}</Link>} />
+              action={<Link to="/expenses?tab=bills" className={controls.btnPrimary}>{helpT('addBillTds')}</Link>} />
           </div>
         )}
-        {`${fy + 1}-03-31` >= ITA2025_FROM && <p className={controls.hint} data-ita2025-note>{ita25T('note')}</p>}
         {tab === 'overview' && <OverviewTab data={data} fy={fy} today={today} />}
         {tab === 'overview' && <Suspense fallback={null}><Buyer194qCard today={today} /></Suspense>}
         {tab === 'deductions' && <DeductionsTab data={data} fy={fy} today={today} canEdit={canEdit} onChanged={refresh} notify={notify} />}

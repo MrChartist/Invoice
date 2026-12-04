@@ -19,6 +19,7 @@ import '../../i18n/en-pages'; // page strings (5.4)
 import controls from '../../styles/controls.module.css';
 import styles from './PartiesSection.module.css';
 import { SelectField } from '../ui/SelectField';
+import { Field } from '../ui/TypedInput';
 
 // R3-B5 / B6: party defaults (once, with Undo) + repeat last bill / usual items — lazy, loads on a party pick.
 const PartyHabitsStrip = lazy(() => import('./PartyHabitsStrip'));
@@ -26,9 +27,11 @@ const PartyHabitsStrip = lazy(() => import('./PartyHabitsStrip'));
 interface Props {
   profiles: SenderProfile[];
   onSearchClients: () => void;
+  /** UX-C R9: the store's "name is required" message, shown under the name field. */
+  nameError?: string;
 }
 
-export function PartiesSection({ profiles, onSearchClients }: Props) {
+export function PartiesSection({ profiles, onSearchClients, nameError }: Props) {
   const { t } = useT();
   const sender = useInvoiceStore((s) => s.sender);
   const client = useInvoiceStore((s) => s.client);
@@ -125,13 +128,15 @@ export function PartiesSection({ profiles, onSearchClients }: Props) {
       <div className={styles.col}>
         <div className={styles.colHead}>
           <span className={controls.label}>{t('parties.billTo')}</span>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={onSearchClients}>
-            <Search size={14} /> {t('parties.findClient')}
+          <button type="button" className="lk" onClick={onSearchClients}>
+            <Search size={14} aria-hidden="true" /> {t('parties.findClient')}
           </button>
         </div>
 
         <div className={styles.form}>
           <div data-key-field="picker" data-picker="party">{/* R20-B: Alt+C new party, Ctrl+Enter alter (Tally keys) */}
+          {/* UX-C R12: a visible label above every field; the placeholder is never the label. */}
+          <Field label={t('parties.clientName')} error={nameError}>
           <Typeahead
             className={controls.input}
             value={client.name}
@@ -143,38 +148,39 @@ export function PartiesSection({ profiles, onSearchClients }: Props) {
               applyPartyDefaults(c); // R2-B4: default ship-to + primary contact on a new document
               setPicked((p) => ({ client: c, seq: (p?.seq ?? 0) + 1 })); // R3-B5 / B6
             }}
-            placeholder={t('parties.clientNamePh')}
-            aria-label={t('parties.clientName')}
           />
+          </Field>
           </div>
           {/* A6: walk-in counter sale — no address, paid in cash in full. */}
           <div className={controls.row}>
-            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-pressed={client.name === WALK_IN_NAME} onClick={cashSale} data-cash-sale>
+            <button type="button" className="lk" aria-pressed={client.name === WALK_IN_NAME} onClick={cashSale} data-cash-sale>
               {uxT('cashSale')}
             </button>
           </div>
-          <div className={controls.field}>
-            <GstinInput value={client.gstin ?? ''} onChange={(v) => setClient({ gstin: v })} placeholder={t('parties.clientGstinPh')} ariaLabel={t('parties.clientGstinPh')} />
-          </div>
-          <input className={controls.input} type="tel" value={client.phone ?? ''} onChange={(e) => setClient({ phone: e.target.value })} placeholder={t('parties.phone')} aria-label={t('parties.clientPhone')} />
+          <Field label={t('parties.clientGstinPh')}>
+            <GstinInput value={client.gstin ?? ''} onChange={(v) => setClient({ gstin: v })} />
+          </Field>
+          <Field label={t('parties.phone')} optional>
+            <input className={controls.input} type="tel" value={client.phone ?? ''} onChange={(e) => setClient({ phone: e.target.value })} />
+          </Field>
           {/* R2-B4: Kind attn. + ship-to from the party's address book */}
           <PartyBookPickers />
           {picked && <Suspense fallback={null}><PartyHabitsStrip key={picked.seq} party={picked.client} /></Suspense>}
           {/* A5: name, GSTIN and phone first; the rest behind "More details". */}
-          <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-expanded={more} onClick={() => setMore((m) => !m)} data-party-more>
+          <button type="button" className="lk" aria-expanded={more} onClick={() => setMore((m) => !m)} data-party-more>
             {more ? uxT('lessDetails') : uxT('moreDetails')}
           </button>
           {more && (
             <>
-          <input className={controls.input} value={client.company ?? ''} onChange={(e) => setClient({ company: e.target.value })} placeholder={t('parties.companyPh')} aria-label={t('parties.company')} />
-          <textarea className={controls.textarea} rows={2} value={client.address} onChange={(e) => setClient({ address: e.target.value })} placeholder={t('parties.billingAddress')} aria-label={t('parties.billingAddress')} />
+          <Field label={t('parties.companyPh')}><input className={controls.input} value={client.company ?? ''} onChange={(e) => setClient({ company: e.target.value })} /></Field>
+          <Field label={t('parties.billingAddress')}><textarea className={controls.textarea} rows={2} value={client.address} onChange={(e) => setClient({ address: e.target.value })} /></Field>
           <div className={controls.row}>
-            <input className={controls.input} value={client.city} onChange={(e) => setClient({ city: e.target.value })} placeholder={t('parties.city')} aria-label={t('parties.city')} />
+            <Field label={t('parties.city')}><input className={controls.input} value={client.city} onChange={(e) => setClient({ city: e.target.value })} /></Field>
+            <Field label={t('parties.state')}>
             <SelectField
               className={controls.select}
               value={client.state_code ?? ''}
               onChange={(e) => setClient({ state_code: e.target.value, state: stateByCode(e.target.value)?.name ?? '' })}
-              aria-label={t('parties.clientState')}
             >
               <option value="">{t('parties.state')}</option>
               {INDIAN_STATES.map((s) => (
@@ -183,8 +189,9 @@ export function PartiesSection({ profiles, onSearchClients }: Props) {
                 </option>
               ))}
             </SelectField>
+            </Field>
           </div>
-          <input className={controls.input} type="email" value={client.email} onChange={(e) => setClient({ email: e.target.value })} placeholder={t('parties.email')} aria-label={t('parties.clientEmail')} />
+          <Field label={t('parties.email')} optional><input className={controls.input} type="email" value={client.email} onChange={(e) => setClient({ email: e.target.value })} /></Field>
           <label className={styles.shipToggle}>
             <input
               type="checkbox"
@@ -196,13 +203,14 @@ export function PartiesSection({ profiles, onSearchClients }: Props) {
           {shipTo && (
             <fieldset className={styles.shipFields}>
               <legend className={controls.label}>{t('parties.shipLegend')}</legend>
-              <input className={controls.input} value={shipTo.name ?? ''} onChange={(e) => setShip({ name: e.target.value })} placeholder={t('parties.consigneeName')} aria-label={t('parties.shipName')} />
-              <textarea className={controls.textarea} rows={2} value={shipTo.address ?? ''} onChange={(e) => setShip({ address: e.target.value })} placeholder={t('parties.deliveryAddress')} aria-label={t('parties.shipAddress')} />
+              <Field label={t('parties.consigneeName')}><input className={controls.input} value={shipTo.name ?? ''} onChange={(e) => setShip({ name: e.target.value })} /></Field>
+              <Field label={t('parties.deliveryAddress')}><textarea className={controls.textarea} rows={2} value={shipTo.address ?? ''} onChange={(e) => setShip({ address: e.target.value })} /></Field>
               <div className={controls.row}>
-                <input className={controls.input} value={shipTo.city ?? ''} onChange={(e) => setShip({ city: e.target.value })} placeholder={t('parties.city')} aria-label={t('parties.shipCity')} />
-                <input className={controls.input} inputMode="numeric" maxLength={6} value={shipTo.zip ?? ''} onChange={(e) => setShip({ zip: e.target.value.replace(/\D/g, '') })} placeholder={t('parties.pin')} aria-label={t('parties.shipPin')} />
+                <Field label={t('parties.shipCity')}><input className={controls.input} value={shipTo.city ?? ''} onChange={(e) => setShip({ city: e.target.value })} /></Field>
+                <Field label={t('parties.shipPin')}><input className={controls.input} inputMode="numeric" maxLength={6} value={shipTo.zip ?? ''} onChange={(e) => setShip({ zip: e.target.value.replace(/\D/g, '') })} /></Field>
               </div>
-              <SelectField className={controls.select} value={shipTo.state_code ?? ''} onChange={(e) => setShip({ state_code: e.target.value })} aria-label={t('parties.shipState')}>
+              <Field label={t('parties.shipState')}>
+              <SelectField className={controls.select} value={shipTo.state_code ?? ''} onChange={(e) => setShip({ state_code: e.target.value })}>
                 <option value="">{t('parties.state')}</option>
                 {INDIAN_STATES.map((s) => (
                   <option key={s.code} value={s.code}>
@@ -210,7 +218,8 @@ export function PartiesSection({ profiles, onSearchClients }: Props) {
                   </option>
                 ))}
               </SelectField>
-              <GstinInput value={shipTo.gstin ?? ''} onChange={(v) => setShip({ gstin: v })} placeholder={t('parties.consigneeGstinPh')} />
+              </Field>
+              <Field label={t('parties.consigneeGstinPh')}><GstinInput value={shipTo.gstin ?? ''} onChange={(v) => setShip({ gstin: v })} /></Field>
             </fieldset>
           )}
             </>

@@ -338,3 +338,12 @@
 .landedRow > input:nth-child(2) {
   flex: 1 1 7rem;
 }
+
+/* UX-C (R13): a supplier name gets one line with an ellipsis (the full name is the title). */
+.oneLine {
+  min-width: 0;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

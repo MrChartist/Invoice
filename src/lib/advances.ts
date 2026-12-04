@@ -28,7 +28,8 @@ import { formatPlaceOfSupply, stateByCode } from './india-states';
 import { checkGstin } from './gstin';
 import { localDb } from './localDb';
 import { assertUnlocked } from './period-lock';
-import { generateId, getTable, setTable } from './storage';
+import { generateId, getTable, peekTable, setTable } from './storage';
+import { linkedCredits, type CreditLinkRow } from './amount-due';
 import { todayIso } from './tax-rules';
 import { formatCurrency, formatDate } from './utils';
 import { ADVANCES_TABLE, advanceBalance, computeAdvanceTax, liveAdjustments, taxTotal, type AdvanceBalance } from './advance-tax';
@@ -118,6 +119,9 @@ export interface AdvanceInput {
   booking?: Pick<AdvanceRecord, 'booking_id' | 'pass_through'>;
   /** R19-C2: the job of a duty deposit (kept on edit). */
   lg?: AdvanceRecord['lg'];
+  /** R22-B1: tax only this part of the amount (a solar contract's service share); the job tag. */
+  share?: number;
+  so?: AdvanceRecord['so'];
 }
 
 export function validateAdvance(input: AdvanceInput, today: string = todayIso()): string[] {
@@ -179,6 +183,9 @@ const ctxPayments = (c: Ctx) => c.payments ?? localDb.payments.getAll();
 const ctxInvoices = (c: Ctx) => c.invoices ?? localDb.invoices.getAll();
 
 /** Add or edit an advance. Once anything was adjusted or refunded, the voucher is frozen. */
+/** R22-B1: an advance taxed on a share only keeps the share (readers report the taxable part of that share). */
+const shareTax = (t: AdvanceRecord['tax'], amount: number, share?: number): AdvanceRecord['tax'] => (share && share < 1 ? { ...t, share, taxable: round2(amount * share - (t.igst + t.cgst + t.sgst)) } : t);
+
 export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
   requireAccess('payment.record');
   const errors = validateAdvance(input, ctx.today);
@@ -201,6 +208,7 @@ export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
   const sender = prev?.sender !== undefined ? prev.sender : senderSnapshot();
   const amount = round2(num(input.amount));
   const tax_rate = num(input.tax_rate);
+  const share = input.share ?? prev?.tax?.share; // QA26 W1: an edit on the Advances screen keeps a solar advance's service share
   const pos = String(input.place_of_supply).trim();
   const row: AdvanceRecord = {
     id,
@@ -218,7 +226,8 @@ export function saveAdvance(input: AdvanceInput, ctx: Ctx = {}): AdvanceRecord {
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
     ...(input.booking ?? (prev?.booking_id || prev?.pass_through ? { booking_id: prev.booking_id, pass_through: prev.pass_through } : {})),
     ...(input.lg ?? prev?.lg ? { lg: input.lg ?? prev?.lg } : {}),
-    tax: computeAdvanceTax({ amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }),
+    ...(input.so ?? prev?.so ? { so: input.so ?? prev?.so } : {}),
+    tax: shareTax(computeAdvanceTax({ amount: share ? round2(amount * share) : amount, rate: tax_rate, supply: input.supply, date, pos, senderState: senderState(sender) }), amount, share),
     sender,
     refunds: prev?.refunds ?? [],
     created_at: prev?.created_at ?? nowIso,
@@ -278,15 +287,27 @@ export function openAdvancesFor(
 
 /* ── Apply against an invoice ───────────────────────────────── */
 
-/** What is still owed on the invoice (net of TDS), as the payment dialog computes it. */
-export function invoiceOpen(inv: InvoiceRecord): number {
+/** Live credit notes linked to the bill (`doc_links`, `amount-due.ts`). */
+function creditedOn(invoiceId: string): number {
+  const links = peekTable<CreditLinkRow>('doc_links').filter((l) => l.from_id === invoiceId);
+  return links.length ? linkedCredits(links, peekTable<InvoiceRecord>('invoices')).get(invoiceId) ?? 0 : 0;
+}
+
+/**
+ * What is still owed on the invoice (net of TDS, receipts and live linked credit notes), as the payment dialog
+ * computes it (`amountDue`): a bill a credit note settled (status Paid) takes no advance.
+ */
+export function invoiceOpen(inv: InvoiceRecord, credited: number = creditedOn(inv.id)): number {
+  if (inv.status === 'Paid' || inv.status === 'Cancelled') return 0;
   const total = Math.max(receivableTotal(inv) - num(inv.tds_amount), 0);
-  return round2(Math.max(total - num(inv.amount_paid), 0));
+  return round2(Math.max(total - num(inv.amount_paid) - num(credited), 0));
 }
 
 export function canApplyTo(inv: InvoiceRecord | undefined): string {
   if (!inv) return 'Invoice not found.';
-  if (inv.doc_type !== 'INVOICE' && inv.doc_type !== 'TAX_INVOICE') return 'An advance can only be applied to an invoice.';
+  // A Bill of Supply (unregistered / composition / exempt supplier: a clinic's IPD bill, a small hotel's check-out) takes
+  // an advance that carried no GST; `applyAdvance` refuses a GST-paid one.
+  if (inv.doc_type !== 'INVOICE' && inv.doc_type !== 'TAX_INVOICE' && inv.doc_type !== 'BILL_OF_SUPPLY') return 'An advance can only be applied to an invoice.';
   if (inv.status === 'Draft' || inv.status === 'Cancelled') return `${inv.invoice_number} is ${inv.status.toLowerCase()}; issue it first.`;
   if ((inv.currency || 'INR').toUpperCase() !== 'INR') return 'Advances are in rupees; this invoice is in another currency.';
   return '';
@@ -315,6 +336,9 @@ export function applyAdvance(input: ApplyInput, ctx: Ctx = {}): Payment {
   if (problem) throw new AdvanceError(problem);
   const invoice = inv as InvoiceRecord;
   if (!samePartyAs(adv.client, invoice.client)) throw new AdvanceError(`${adv.number} was received from ${adv.client.name}, not ${invoice.client?.name ?? 'this client'}.`);
+  if (invoice.doc_type === 'BILL_OF_SUPPLY' && adv.tax?.applies) {
+    throw new AdvanceError(`GST was paid on ${adv.number}; adjusting it against a Bill of Supply needs your CA's view (refund the advance or bill on a tax invoice).`);
+  }
   const amount = round2(num(input.amount));
   if (!(amount > 0)) throw new AdvanceError('Enter an amount above zero.');
   const bal = advanceBalance(adv, ctxPayments(ctx), invoices);
@@ -453,6 +477,9 @@ const VOUCHER_STYLE = `
   .note { margin-top: 24px; font-size: 12px; color: #777; }
   @media print { body { padding: 0; } .sheet { border: 0; } }`;
 
+/** Place of supply on a voucher: "27 (Maharashtra)", an export "96 (Other Countries)" (as the invoice paper's `posText`). */
+const posLine = (c: string) => (c === '96' || c === '99' ? '96 (Other Countries)' : formatPlaceOfSupply(c) || c);
+
 function voucherShell(title: string, number: string, date: string, adv: AdvanceRecord, body: string, note: string): string {
   const s = adv.sender;
   return `<!doctype html>
@@ -497,7 +524,7 @@ export function advanceVoucherHtml(a: AdvanceRecord): string {
   <div class="muted">${esc(amountInWords(a.amount, 'INR'))}</div>
   <table>
     ${row('Description of supply', esc(a.description || (a.supply === 'goods' ? 'Advance against supply of goods' : 'Advance against supply of services')))}
-    ${row('Place of supply', esc(formatPlaceOfSupply(a.place_of_supply) || (a.place_of_supply === '96' || a.place_of_supply === '99' ? '96 (Other Countries)' : a.place_of_supply)))}
+    ${row('Place of supply', esc(posLine(a.place_of_supply)))}
     ${a.tax.applies ? row('Taxable value', m(a.tax.taxable)) : ''}
     ${taxRows(a, a.tax, row, m)}
     ${row('Tax payable on reverse charge', 'No')}
@@ -521,7 +548,7 @@ export function refundVoucherHtml(a: AdvanceRecord, r: AdvanceRefund, heads: { i
   <table>
     ${row('Against receipt voucher', esc(`${a.number} dated ${formatDate(a.date)}`))}
     ${row('Description of supply', esc(a.description || (a.supply === 'goods' ? 'Advance against supply of goods' : 'Advance against supply of services')))}
-    ${row('Place of supply', esc(formatPlaceOfSupply(a.place_of_supply) || a.place_of_supply))}
+    ${row('Place of supply', esc(posLine(a.place_of_supply)))}
     ${taxRows(a, heads, row, m)}
     ${row('Tax payable on reverse charge', 'No')}
     ${row('Payment method', esc(r.method))}

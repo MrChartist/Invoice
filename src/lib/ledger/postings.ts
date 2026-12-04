@@ -46,6 +46,7 @@ import { allocateProportionally, calcInputFromRecord, calculateInvoice, num } fr
 import { invoiceAmounts, toPaise } from '../export-shared';
 import { fxNarration, inrValue } from '../fx';
 import { receivableTotal } from '../rcm';
+import { linkedCredits, type CreditLinkRow } from '../amount-due';
 import { readPurchase, selfAssessedCessOf } from '../purchase-normalize';
 import { realisedFx } from '../fx-gain';
 import { A, EXPENSE_CATEGORY_ACCOUNTS, chartOf, groupOf, tdsAccountFor, type Account } from './accounts';
@@ -126,6 +127,11 @@ export interface LedgerInput extends BooksData {
   payrollPayments?: PayrollPayment[];
   /** Branch master (WP-9): when given, the ledger records each voucher's branch (`branch-books.ts`). */
   branches?: Branch[];
+  /**
+   * Loop 10: `doc_links` rows. Live credit notes linked to an invoice lower the cash its customer still owes, so the
+   * receipt that clears the rest books the customer's TDS (as the Receivables report's amount due assumes).
+   */
+  links?: readonly CreditLinkRow[];
 }
 
 export interface Ledger {
@@ -241,7 +247,9 @@ function salesVoucher(inv: InvoiceRecord): LedgerVoucher | null {
   // R2-A2: a financial credit note (settlement discount / kasar / bad debt) is an expense, not a sales return.
   const salesAcc = !sale ? (isFinancialNote(inv) ? financialAccountOf(inv) : A.salesReturns) : str(inv.branch_transfer_id) ? A.branchTransferOut : A.sales;
   for (const [cc, p] of itemsByCostCentre(inv, items)) l.cr(salesAcc, side * p, undefined, cc);
-  l.cr(A.freightOut, side * Math.abs(toPaise(a.charges)));
+  // Signed: a negative net "other charges" (less: adjustment) lowers the total, so it debits freight income.
+  // (relative to the document's sign, so a legacy note stored with negative amounts still mirrors its invoice).
+  l.cr(A.freightOut, side * (a.total < 0 ? -1 : 1) * toPaise(a.charges));
   l.cr(A.outCgst, side * Math.abs(toPaise(a.cgst)));
   l.cr(A.outSgst, side * Math.abs(toPaise(a.sgst)));
   l.cr(A.outIgst, side * Math.abs(toPaise(a.igst)));
@@ -271,9 +279,11 @@ function salesVoucher(inv: InvoiceRecord): LedgerVoucher | null {
 }
 
 /** Which receipt books the customer's TDS: the one that takes cumulative receipts past total − TDS. */
-function tdsSettlements(invoices: InvoiceRecord[], transactions: Payment[]): Map<string, number> {
+function tdsSettlements(invoices: InvoiceRecord[], transactions: Payment[], links?: readonly CreditLinkRow[]): Map<string, number> {
   const out = new Map<string, number>();
   const byId = new Map(invoices.filter((i) => isSale(i) && num(i.tds_amount) > 0).map((i) => [i.id, i]));
+  // Live credit notes against each invoice (document currency): the cash still due is total − credits − TDS (amount-due.ts).
+  const credits = byId.size ? linkedCredits(links, invoices) : new Map<string, number>();
   const sorted = transactions
     .filter((t) => byId.has(t.invoice_id))
     .slice()
@@ -286,7 +296,7 @@ function tdsSettlements(invoices: InvoiceRecord[], transactions: Payment[]): Map
     paid.set(inv.id, after);
     // Settlement is tracked in the document's currency; the TDS is booked in rupees.
     const tds = Math.min(Math.max(toPaise(num(inv.tds_amount)), 0), Math.abs(toPaise(receivableTotal(inv))));
-    const cashDue = Math.abs(toPaise(receivableTotal(inv))) - tds;
+    const cashDue = Math.abs(toPaise(receivableTotal(inv))) - tds - Math.max(toPaise(credits.get(inv.id) ?? 0), 0);
     if (tds > 0 && before < cashDue && after >= cashDue) out.set(String(t.id), toPaise(inrValue(tds / 100, inv)));
   }
   return out;
@@ -668,7 +678,7 @@ export function buildLedger(input: LedgerInput): Ledger {
 
   const invById = new Map(input.invoices.map((i) => [i.id, i]));
   for (const inv of input.invoices) push(salesVoucher(inv));
-  const tds = tdsSettlements(input.invoices, input.transactions);
+  const tds = tdsSettlements(input.invoices, input.transactions, input.links);
   // Advance adjustments are journals from "Advances from customers", not cash (below).
   // WP-1 (P0-11): receipt rows a manual voucher allocated bill-wise are posted by that voucher, not again here.
   const allocatedBy = new Set(input.manual.map((m) => m.id));
@@ -679,7 +689,9 @@ export function buildLedger(input: LedgerInput): Ledger {
     const bill = (t as { netting_id?: unknown }).netting_id && t.exchange_purchase_id ? input.purchases.find((x) => x.id === t.exchange_purchase_id) : undefined;
     return bill ? normalizePurchase(bill, input.vendors)?.party : undefined;
   };
-  for (const t of input.transactions) if (!isAdvanceAdjustment(t) && !allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id))) push(receiptVoucher(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0, gvAcc, riderAcc, netParty(t)));
+  // A write-off on a since-cancelled bill moved no money and clears nothing (Receivables leaves it out too).
+  const woCancelled = (t: Payment) => !!t.write_off && invById.get(t.invoice_id)?.status === 'Cancelled';
+  for (const t of input.transactions) if (!isAdvanceAdjustment(t) && !woCancelled(t) && !allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id))) push(receiptVoucher(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0, gvAcc, riderAcc, netParty(t)));
   // R6-C2: the voucher posts the money, but the customer's TDS on the bill it clears is booked here, as for an invoice receipt.
   for (const t of input.transactions) if (allocatedBy.has(str((t as { voucher_id?: unknown }).voucher_id)) && (tds.get(String(t.id)) ?? 0) > 0) push(voucherTdsJournal(t, invById.get(t.invoice_id), tds.get(String(t.id)) ?? 0));
   for (const m of advanceMovements(input.advances ?? [], input.transactions, input.invoices)) {

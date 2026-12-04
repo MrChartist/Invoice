@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Lock, Receipt, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
 import { round2 } from '../../lib/invoice-calc';
 import { localDb } from '../../lib/localDb';
 import { can } from '../../lib/access';
@@ -19,6 +20,7 @@ import { realisedFx } from '../../lib/fx-gain';
 import { fxRate, isForeignCurrency } from '../../lib/fx';
 import { BankAccountSelect } from '../bank/BankAccountSelect';
 import { tNodes, useT } from '../../i18n';
+import { defineArea } from '../../i18n/area';
 import '../../i18n/en-pages'; // page strings (5.4)
 import { methodLabel } from '../../i18n/labels';
 import controls from '../../styles/controls.module.css';
@@ -74,8 +76,11 @@ function refreshEditor(id: string) {
   if (store.id === id) store.loadInvoice(id);
 }
 
+const payUxT = defineArea({ cancelNote: 'Cancel note' } as const, { cancelNote: 'नोट रद्द करें' });
+
 export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps) {
   const { t } = useT();
+  const { ask, askNode } = useAsk();
   const [version, setVersion] = useState(0);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState(METHODS[0]);
@@ -190,9 +195,9 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
     onChanged(t('pay.removed'));
     // R2-A2 (8): removing a receipt never cancels its settlement note by itself — offer it.
     if (live && localDb.invoices.getAll().some((i) => i.note_kind === 'financial' && i.po_number === live.invoice_number && i.status !== 'Cancelled')) {
-      void import('../collections/settle-actions').then((m) => {
+      void import('../collections/settle-actions').then(async (m) => {
         try {
-          const done = m.offerCancelSettlement(live.id);
+          const done = await m.askCancelSettlement(live.id, (text) => ask({ title: text, message: '', confirmLabel: payUxT('cancelNote'), destructive: true }));
           if (done.length) {
             setVersion((v) => v + 1);
             refreshEditor(live.id);
@@ -205,7 +210,12 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
     }
   };
 
+  // UX-C R9: an amount problem shows under the amount field.
+  const amountErr = !!error && (error === t('pay.errAmount') || error === t('pay.errMore', { amount: formatCurrency(balance, live.currency) }));
+
   return (
+    <>
+    {askNode}
     <Modal
       open
       onClose={onClose}
@@ -217,9 +227,12 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
           <button type="button" className={controls.btnOutline} onClick={onClose}>
             {t('common.close')}
           </button>
-          <button type="submit" form="payment-form" className={controls.btnPrimary} disabled={balance <= 0 || locked}>
-            {t('pay.submit')}
-          </button>
+          {/* UX-C R9: no disabled primary: the act exists only while there is a balance to record (the panel says why not). */}
+          {balance > 0 && !locked && (
+            <button type="submit" form="payment-form" className={controls.btnPrimary}>
+              {t('pay.submit')}
+            </button>
+          )}
         </>
       }
     >
@@ -267,9 +280,10 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                aria-invalid={Boolean(error) || undefined}
+                aria-invalid={amountErr || undefined}
                 autoFocus
               />
+              {amountErr && <span className={controls.error} role="alert">{error}</span>}
             </label>
             <label className={controls.field}>
               <span className={controls.label}>{t('pay.dateReceived')}</span>
@@ -325,7 +339,7 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
               <SettleRestFields invoice={live} due={balance} amount={Number(amount)} date={date} value={settle} onChange={setSettle} />
             </Suspense>
           )}
-          {error && <p className={controls.error} role="alert">{error}</p>}
+          {error && !amountErr && <p className={controls.error} role="alert">{error}</p>}
         </form>
       ) : locked ? null : settled ? (
         <div className={styles.paidPanel} role="status">
@@ -403,5 +417,6 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
         </div>
       )}
     </Modal>
+    </>
   );
 }

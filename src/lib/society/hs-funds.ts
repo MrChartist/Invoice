@@ -18,11 +18,17 @@ export const FUND_CLASS = 'Society fund transfer';
 
 export const fundOf = (kind: HsHeadKind): FundKey | undefined => (FUND_KEYS as readonly string[]).includes(kind) ? (kind as FundKey) : undefined;
 
+/**
+ * A society bill (tax invoice, bill of supply, invoice). Loop 10: a debit / credit note, quotation or proforma copies the
+ * bill's `hs` snapshot (unit and heads), so its heads are never the bill's contributions again.
+ */
+export const isHsBill = (i: Pick<InvoiceRecord, 'doc_type'>): boolean => i.doc_type === undefined || i.doc_type === 'TAX_INVOICE' || i.doc_type === 'BILL_OF_SUPPLY' || i.doc_type === 'INVOICE';
+
 /** Fund contributions of live society bills dated `from`–`to` (head amounts, by fund). */
 export function fundBilled(invoices: readonly InvoiceRecord[], from: string, to: string): Record<FundKey, number> {
   const out: Record<FundKey, number> = { sinking: 0, repair: 0, major_repair: 0 };
   for (const i of invoices) {
-    if (!i.hs?.unit || i.status === 'Cancelled' || i.status === 'Draft' || i.doc_type === 'CREDIT_NOTE' || i.issue_date < from || i.issue_date > to) continue;
+    if (!i.hs?.unit || i.status === 'Cancelled' || i.status === 'Draft' || !isHsBill(i) || i.issue_date < from || i.issue_date > to) continue;
     for (const h of i.hs.heads ?? []) { const f = fundOf(h.kind); if (f) out[f] = round2(out[f] + h.amount); }
   }
   return out;

@@ -79,6 +79,16 @@ export function activeCompanyId(): string {
 /** idb-kv: pin the company whose database this tab opens (kept until the page reloads); `null` is for tests. */
 export const pinCompany = (id: string | null): string | null => (pinned = id);
 
+/**
+ * Loop 10: the open company's device-local "last backup" stamp and backup-file tag. The main company keeps the
+ * original key and file names; another company's stamp sits outside the `mrchartist_inv_` prefix (never in a backup).
+ */
+const coTag = () => (activeCompanyId() === DEFAULT_COMPANY_ID ? '' : activeCompanyId());
+export const lastBackupKey = (): string => lastBackupKeyOf(activeCompanyId());
+/** The last-backup stamp key of company `id` (removed when the company is deleted). */
+export const lastBackupKeyOf = (id: string): string => (id === DEFAULT_COMPANY_ID ? 'mrchartist_inv_last_backup' : `mrchartist_last_backup__${id}`);
+export const backupFileTag = (): string => (coTag() ? `${coTag()}-` : '');
+
 /** QA7 G7: the user's own companies, without the Demo company. */
 export const realCompanies = (reg: CompanyRegistry = readRegistry()): CompanyEntry[] => reg.list.filter((c) => !c.demo);
 

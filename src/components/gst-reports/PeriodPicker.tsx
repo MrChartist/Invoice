@@ -24,21 +24,19 @@ export function PeriodPicker({ value, onChange, fyOptions }: PeriodPickerProps) 
 
   return (
     <div className={styles.periodBar}>
-      <div className={styles.periodField}>
-        <span className={controls.label} id="gst-period-kind">{gvT('period')}</span>
-        <div className={`${controls.segment} ${styles.touchSeg}`} role="group" aria-labelledby="gst-period-kind">
-          {(['month', 'quarter', 'fy'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={value.kind === k}
-              className={value.kind === k ? controls.segmentBtnActive : controls.segmentBtn}
-              onClick={() => setKind(k)}
-            >
-              {k === 'month' ? gvT('month') : k === 'quarter' ? gvT('quarter') : gvT('financialYear')}
-            </button>
-          ))}
-        </div>
+      {/* UX-C R6: the same look as the report PeriodBar (chips), month / quarter / year kept for the returns. */}
+      <div className={styles.periodKinds} role="group" aria-label={gvT('period')} data-period-presets>
+        {(['month', 'quarter', 'fy'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={value.kind === k}
+            className={value.kind === k ? 'chip on' : 'chip'}
+            onClick={() => setKind(k)}
+          >
+            {k === 'month' ? gvT('month') : k === 'quarter' ? gvT('quarter') : gvT('financialYear')}
+          </button>
+        ))}
       </div>
 
       <label className={styles.periodField}>

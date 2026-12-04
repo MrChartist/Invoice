@@ -23,9 +23,9 @@ import { senderStateCode } from '../../store/invoice-defaults';
 import { doctorsDb } from '../../lib/retail/rt-pharmacy-rx';
 import { loadAppointments } from '../../lib/services/sv-appointments';
 import { loadStaff } from '../../lib/services/sv-staff';
-import { loadClaims } from '../../lib/services/sv-claims';
+import { claimLiveBills, loadClaims } from '../../lib/services/sv-claims';
 import { loadPayouts, paidOut } from '../../lib/services/sv-payouts';
-import { ageOn, clinicLine, findPatients, liveInvoice, loadPatients, readClinicSettings, saveClinicSettings, savePatient, uhidOf } from '../../lib/services/sv-patients';
+import { ageOn, clinicLine, findPatients, liveInvoice, liveInvoiceIds, loadPatients, readClinicSettings, saveClinicSettings, savePatient, uhidOf } from '../../lib/services/sv-patients';
 import { billVisit, loadVisits, saveVisit, updateVisit, visitFromAppointment } from '../../lib/services/sv-opd';
 import { addCharge, admissionLines, applyDeposits, attachDeposit, depositsOpen, discharge, finalBill, interimHtml, linesGross, loadAdmissions, saveAdmission } from '../../lib/services/sv-ipd';
 import { advanceSample, billOrder, bookOutsourcedBill, enterResults, flagOf, loadOrders, loadTests, logDelivery, outsourcedDue, parseRanges, parseResultsCsv, rangesText, resultKey, saveOrder, saveTest, tatBreached, testsCsvRows, testsFromCsv } from '../../lib/services/sv-lab';
@@ -41,6 +41,8 @@ import styles from './services.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 import { TimeField } from '../ui/TimeField';
+import { useAsk } from '../ui/ConfirmDialog';
+import { Toggle } from '../ui/Toggle';
 
 const ClaimsView = lazy(() => import('./ClaimsView'));
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
@@ -284,7 +286,10 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
   const [sel, setSel] = useState('');
   /* eslint-disable react-hooks/exhaustive-deps */
   const list = useMemo(() => loadAdmissions().sort((a, b) => b.admit_date.localeCompare(a.admit_date)), [tick]);
-  const claims = useMemo(() => loadClaims().filter((c) => !c.payer_invoice_id), [tick]);
+  const claims = useMemo(() => {
+    const live = liveInvoiceIds();
+    return loadClaims().filter((c) => !claimLiveBills(c, live).payer);
+  }, [tick]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const stock = useMemo(() => getTable<{ id: string; name: string; hsn?: string; sale_price?: number }>('stock_items').filter((x) => x?.name), []);
   const rooms = s.rooms ?? [];
@@ -431,14 +436,16 @@ function Lab({ run, patients, doctors, tick }: Ctx) {
 }
 
 function Results({ o, run, onBill }: { o: LabOrder; run: Run; onBill: () => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [vals, setVals] = useState<Record<string, string>>(o.results);
   const [csv, setCsv] = useState('');
   const staff = useMemo(() => loadStaff(), []);
   const [by, setBy] = useState<string[]>(o.verified_by ?? []);
   const [show, setShow] = useState(false);
-  const save = () => {
+  const [unknown, setUnknown] = useState(''); // UX-C R9: unknown CSV codes are inline text, not a browser alert
+  const save = async () => {
     const crit = o.tests.flatMap((t) => t.params.filter((p) => ['CH', 'CL'].includes(flagOf(p, vals[resultKey(t.id, p.code)] ?? '', o.sex, o.age))).map((p) => p.name));
-    if (crit.length && !window.confirm(bT('critical', { list: crit.join(', ') }))) return;
+    if (crit.length && !(await ask({ title: svT('save'), message: bT('critical', { list: crit.join(', ') }), confirmLabel: svT('save') }))) return;
     run(() => enterResults(o.id, vals, by));
   };
   const input = (tid: string, p: LabParam) => {
@@ -458,16 +465,18 @@ function Results({ o, run, onBill }: { o: LabOrder; run: Run; onBill: () => void
         </tbody>
       </table>
       <F k="csvPaste"><textarea className={controls.textarea} rows={2} value={csv} onChange={(e) => setCsv(e.target.value)} /></F>
+      {unknown && <p className={controls.error} role="alert">{unknown}</p>}
       <div className={styles.actions}>
-        <button type="button" className={btn} onClick={() => { const r = parseResultsCsv(csv, o.tests); setVals({ ...vals, ...r.results }); if (r.unknown.length) window.alert(bT('unknown', { list: r.unknown.join(', ') })); }}>{bT('applyCsv')}</button>
+        <button type="button" className={btn} onClick={() => { const r = parseResultsCsv(csv, o.tests); setVals({ ...vals, ...r.results }); setUnknown(r.unknown.length ? bT('unknown', { list: r.unknown.join(', ') }) : ''); }}>{bT('applyCsv')}</button>
         {[0, 1].map((i) => <SelectField key={i} className={controls.select} value={by[i] ?? ''} onChange={(e) => { const n = [...by]; n[i] = e.target.value; setBy(n); }} aria-label={bT('verifiedBy')}><option value="">{bT('verifiedBy')}</option>{staff.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}</SelectField>)}
-        <button type="button" className={controls.btnPrimary} onClick={save} data-results-save>{svT('save')}</button>
+        <button type="button" className={controls.btnPrimary} onClick={() => void save()} data-results-save>{svT('save')}</button>
         <button type="button" className={btn} onClick={() => setShow(!show)} data-report-preview>{bT('report')}</button>
         {!liveInvoice(o.invoice_id) && <button type="button" className={btn} onClick={onBill}>{svT('bill')}</button>}
         <button type="button" className={btn} onClick={() => run(() => logDelivery(o.id, 'whatsapp'))}>{bT('sentWa')}</button>
         <button type="button" className={btn} onClick={() => printHtmlDocument(labelSheetHtml(o.samples.map((x) => ({ name: `${o.patient_name} · ${x.type}`, code: o.number.replace(/\//g, '-'), copies: 1, note: [o.uhid, o.date].filter(Boolean).join(' · ') })), { layout: layoutById('lab-sample'), price: 'none' }), fallback)}>{bT('labels')}</button>
       </div>
       {show && <LabReportPrint o={{ ...o, results: vals }} signers={by.filter(Boolean).map((n) => { const s = staff.find((x) => x.name === n); const d = s?.doctor_id ? doctorsDb.get(s.doctor_id) : undefined; return { name: n, qual: d?.qualification }; })} onPrint={() => run(() => logDelivery(o.id, 'print'))} />}
+      {askNode}
     </div>
   );
 }
@@ -547,7 +556,7 @@ function Referrals({ run, doctors, tick, notify }: Ctx) {
       </ul>
       <h4>{bT('refPay')}</h4>
       <p className={controls.hint} role="note" data-referral-caution>{rule.caution}</p>
-      {can('settings.manage') && <label className={controls.check}><input type="checkbox" checked={!!s.record_referral_payments} onChange={(e) => run(() => saveClinicSettings({ record_referral_payments: e.target.checked }))} /> {bT('refSwitch', { ledger: rule.ledger })}</label>}
+      {can('settings.manage') && <Toggle label={bT('refSwitch', { ledger: rule.ledger })} checked={!!s.record_referral_payments} onChange={(on) => run(() => saveClinicSettings({ record_referral_payments: on }))} />}
       {s.record_referral_payments && (
         <div className={styles.bar}>
           <SelectField className={controls.select} value={rf.doc} onChange={(e) => setRf({ ...rf, doc: e.target.value })} aria-label={bT('doctor')}><option value="">{bT('doctor')}</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</SelectField>

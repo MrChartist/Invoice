@@ -16,7 +16,11 @@ export interface Column<T> {
   total?: (row: T) => number;
   /** Footer number format; default is money. */
   totalFormat?: (n: number) => string;
+  /** UX-C R13: the column kind for the shared table rules (`data-col`); numeric columns are `num` by default. */
+  col?: 'date' | 'id' | 'num' | 'name';
 }
+
+const colOf = <T,>(c: Column<T>) => c.col ?? (c.numeric ? 'num' : undefined);
 
 export function Money({ value }: { value: number }) {
   return <span className={value < 0 ? styles.neg : undefined}>{formatMoney(value)}</span>;
@@ -44,7 +48,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, emptyText }: Data
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" style={c.numeric ? { textAlign: 'right' } : undefined}>
+              <th key={c.key} scope="col" data-col={colOf(c)} style={c.numeric ? { textAlign: 'right' } : undefined}>
                 {c.label}
               </th>
             ))}
@@ -54,7 +58,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, emptyText }: Data
           {rows.map((r, i) => (
             <tr key={rowKey(r, i)}>
               {columns.map((c) => (
-                <td key={c.key} className={c.numeric ? surface.numeric : undefined}>
+                <td key={c.key} data-col={colOf(c)} className={c.numeric ? surface.numeric : undefined}>
                   {c.render(r)}
                 </td>
               ))}

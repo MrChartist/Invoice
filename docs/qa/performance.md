@@ -655,3 +655,125 @@ Measured and rejected:
 Checks on the merged tree: `tsc -b`, `eslint .` (0 errors), 4,314 / 4,314 tests, `gen-precache` + `check-whats-new` +
 `check-bundle-size`, `verify-offline` (all passed), e2e smoke (all passed). A Hindi walk of the production build passed:
 13 routes (`f544d3f` + PERF-7), the B2CL glossary popover, Help and What's new all in Devanagari, no CSP violations or page errors.
+
+### PERF-8 core-precache reclaim (2026-12-03, R22-P)
+
+Round 22 needs 29 kB of core (`docs/prd/round-22.md` §5), and the measured room on `4a24f8b` (master `602da61` + the
+completion loop) was 26.7 kB, so R22-P ran with a target of at least −2.3 kB. PERF-7's levers (React / router as entry
+bindings, short preload lists) were not touched, and neither was the rule-source side table PERF-7 rejected. The lever
+is the one PERF-7 left as the next candidate: **namespace objects of mixed static + dynamic imports**. Every column was
+built with `npm run build` (`gen-precache`) + `check-bundle-size` in the same checkout, cumulative.
+
+| # | Change | Core (gz kB) | Saved | First paint | Entry | `lazy-leaves` |
+|---|---|---|---|---|---|---|
+| 0 | base `4a24f8b` (measured) | 3,273.3 | - | 180.0 | 91.6 | 19.2 |
+| N1 | `ledger/load.ts`: `tally-tds` lazy-loads the two loaders, not the `ledger/index` barrel (a 210-name namespace object that kept every ledger export alive) | 3,272.7 | −0.6 | 179.9 | 91.6 | 19.2 |
+| N2 | lazy imports whose target the importing chunk already loads statically, made static (manpower payroll bridge in `MusterView` / `SiteForm`, `purchase-approvals`, `companies` on Login, `lut-register` on GST, `stock-timeline` on Transactions, the manpower / society demo profiles) | 3,267.3 | −5.4 | 179.7 | 91.3 | 17.5 |
+| | **total** | **3,267.3** | **−6.0** | **179.7 (−0.3)** | **91.3 (−0.3)** | 17.5 (−1.7) |
+
+Hindi pack 392.6 → 392.6, `lazy-leaves-ui` 27.7 → 27.6, initial files 4 → 4. Room for Round 22: **32.7 kB** (29 needed).
+
+1. **How a site qualifies (N2).** A scratch script maps each `import('./x')` in `src/` to its chunk via
+   `build-meta/chunks.json`, and the chunk's static import closure from `dist/`. A site is load-neutral when the target's
+   chunk is the importer's own chunk, in its static closure, or in first paint: the bytes are loaded already, so a static
+   import changes only when the module body runs (at the importer's load, not on the click). When every dynamic site of a
+   module is neutral, rolldown drops its namespace object, the `import()` / preload list at the call site goes, and the
+   modules that sat in `lazy-leaves` only for that `import()` move into their one importer's chunk (−1.7 kB there).
+2. **Kept lazy on purpose.** Pack code imported by a host stays `import()` even where the build happens to load it
+   already, because the pack gates test the source (`tests/mf-pack-gate.test.ts`, `tv-pack-gate.test.ts`,
+   `sv-deferred.test.ts`): `mf-jobcards` in `OutputDialog`, `tv-profile` in the wizard and Features, `sv-classes` in the
+   fee-plan form, `sv-tax` / `sv-settings` in Common credit. Measured: they add nothing once N2 is in (3,267.4 with them,
+   3,267.3 without). `boot-unavailable.ts` → `storage`, the palette destinations and `LeadTimeRow` (`React.lazy`, gated by
+   `mf-pack-gate`) are left too.
+3. **Left.** About 160 namespace objects remain (≈ 25 kB raw) because at least one `import()` of their module comes from
+   a chunk that does not load it yet; making those static would load code earlier, so each needs its own decision.
+
+Checks: `tsc -b`, `eslint .` (0 errors), 4,325 / 4,325 tests, `check-bundle-size`, `verify-offline`, e2e smoke (all passed).
+
+### PERF-9 core-precache reclaim (2026-12-03, before Round 23)
+
+Core was 3,293.4 / 3,300 kB (measured on `f098f44`) and `lazy-leaves-ui` 28.0 / 28 kB (full), so Round 23 had no room.
+Target: core at least −15 kB and 2 kB of room in `lazy-leaves-ui`, with no budget number moved and no change to what
+the app does. Both levers are build-config only (no `src/` change). Each row: `npm run build` (`gen-precache`) +
+`check-bundle-size`, cumulative, in the same checkout.
+
+| # | Change | Core (gz kB) | Saved | First paint | Entry | `lazy-leaves-ui` | Hindi pack |
+|---|---|---|---|---|---|---|---|
+| 0 | base `f098f44` (measured) | 3,293.4 | - | 179.8 | 91.4 | 28.0 | 396.1 |
+| Q1 | preload lists leave out JS the importing chunk already imports statically | 3,265.9 | −27.5 | 179.8 | 91.4 | 28.0 | 396.1 |
+| Q2 | `lazy-leaves-ui` takes shared leaves only (`leafGroup(…, { shared: true })`) | 3,265.6 | −0.3 | 179.8 | 91.4 | **22.4** | 396.1 |
+| | **total** | **3,265.6** | **−27.8** | 179.8 (±0) | 91.4 (±0) | 22.4 (−5.6) | 396.1 (±0) |
+
+Other numbers: initial files 4 → 4, regional 20.7 → 20.7, Hindi in core 10.2 → 10.3, `lazy-leaves` 18.0 → 18.0,
+JS files 1,036 → 1,036 (core 929). Room for Round 23: **34.4 kB** core, 5.6 kB `lazy-leaves-ui`.
+
+1. **Importer-closure preload trim (Q1, `scripts/vite-preload-trim.mjs`).** Vite lists the whole static closure of a
+   dynamic-import target and skips only the importing chunk itself, so a screen that `import()`s a dialog named again
+   every shared chunk the screen had already loaded (books, vouchers, ledgers …). A static import is fetched, linked and
+   evaluated before the importing chunk's code runs, so for those files `__vitePreload` could only add a
+   `<link rel="modulepreload">` for a module already in the module map: no request, no ordering change. PERF-5 dropped
+   first-paint files from the lists; `resolveDependencies` now also drops every JS file in the static closure of the
+   importing chunk (`hostId`, from the bundle recorded in the same `generateBundle` `pre` hook, memoised per host). CSS
+   deps are untouched (Vite appends them after the hook): a scratch comparison of every list of both builds showed the
+   same CSS files per chunk, no JS file added, 1,929 JS entries removed. Tested in `tests/bundle-config.test.ts`.
+2. **Shared leaves only (Q2, `scripts/vite-safe-groups.mjs`).** Rolldown puts every module a group's `name()` accepts
+   into the group, also a leaf with a single importer. 31 of the 96 `lazy-leaves-ui` modules had one importing chunk
+   (palette destination lists of `CommandPalette`, `PageHeader` / `useBottomBarInset` of the editor, single-screen
+   areas …): in the group they made their one importer load the whole group, and filled its cap. `shared: true` leaves
+   out a module with fewer than two static importers and no `import()` (it goes into its importer's chunk); a module
+   some `import()` loads stays (it would otherwise be its own small chunk). The graph now records `dynamic` (modules with
+   a dynamic importer). Applied to `lazy-leaves` too it cost +0.9 kB core and +0.1 kB entry (more of its single-importer
+   lib leaves sit under shared code), so only `lazy-leaves-ui` uses it.
+
+Measured and left: the same importer-closure trim for CSS deps (the host's closure CSS was preloaded by whatever loaded
+the host, but the saving is small and CSS loading is functional, not a hint). Not needed after Q1: source-level
+dedupe of small helpers (`daysBetween`, `addMonths`, `r2` … repeated in 10–20 files, ≈ 2–3 kB gz upper bound).
+
+Checks: `tsc -b`, `eslint .` (0 errors), 4,440 / 4,440 tests, `check-bundle-size`, `verify-offline`, e2e smoke (all passed).
+
+### PERF-10 core-precache reclaim (2026-12-04, before Round 23)
+
+Core was 3,281.1 / 3,300 kB (measured on `383311b` in this checkout; 3,281.7 in the lead's), against the loop ceiling of
+3,285, and first paint 180.6 kB. Target: core at least −15 kB (≤ 3,270) with no change to what the app does, and first
+paint back to ≤ 179.9 kB. One lever, build-config only (no `src/` change): **file names**. Each row: `npx vite build` +
+`gen-precache` + `check-bundle-size` in the same checkout; the final row is `npm run build` + `check:size`.
+
+| # | Change | Core (gz kB) | Saved | First paint | Entry | Hindi pack | `lazy-leaves-ui` |
+|---|---|---|---|---|---|---|---|
+| 0 | base `383311b` (measured) | 3,281.1 | - | 180.6 | 92.2 | 398.4 | 22.6 |
+| F1 | ungrouped chunks and their stylesheets named `c<hash:7>` (groups, entry, runtime keep their name) | 3,243.1 | −38.0 | 178.5 | 90.1 | 398.4 | 22.1 |
+| F2 | the same for the entry, the runtime, the `f-*`, `lazy-leaves*`, `css-maps`, `ui-tabs` groups (only `vendor-react` / `vendor-ui` and `lang-*` keep their name) | 3,227.8 | −15.3 | 178.3 | 90.0 | 397.1 | 22.1 |
+| | **total** | **3,227.8** | **−53.3** | **178.3 (−2.3)** | **90.0 (−2.2)** | 397.1 (−1.3) | 22.1 (−0.5) |
+
+Other numbers: initial files 4 → 4, regional 20.5 → 20.5, Hindi in core 10.2 → 10.1, `lazy-leaves` 17.9 → 17.9,
+JS files 1,039 → 1,039 (core 930). Room under the loop ceiling (3,285): **57.2 kB**; under the budget: 72.2 kB.
+
+1. **Why names cost so much.** Every chunk is gzipped on its own, so a name in an `import{…}from"./x.js"` statement or a
+   `__vmd` preload list costs its literal bytes once per chunk that names it. On the base, 9,469 such references held
+   91 kB of name text (`InvoiceCreator`, `purchase-normalize`, `index` in 852 chunks, `lazy-leaves` in 365, `vendor-ui`
+   in 252 …). PERF-5 already cut the hash to 7 characters (−10 kB); the names were the rest.
+2. **What changed (`vite.config.ts`).** `entryFileNames` is `assets/c[hash:7].js`; `chunkFileNames` / `assetFileNames`
+   are functions: a chunk or stylesheet whose name matches `KEEP_NAME` (`vendor-react`, `vendor-ui`, `lang-*`) keeps
+   `[name]-[hash:7]`, every other chunk and stylesheet is `c[hash:7]`; other assets (none today) keep their name. Names are
+   opaque to the app: the service worker, the precache manifest, `_headers` / `.htaccess` / `netlify.toml` /
+   `vercel.json` all go by the `/assets/` prefix, and `check-bundle-size` reads group names from
+   `build-meta/chunks.json` (`chunk.name`, unchanged), not from file names. The language packs keep `lang-` because
+   `check-bundle-size` fails any `lang-*` file missing from `lang-manifest.json`; the vendor chunks keep theirs as the
+   long-term-cached files `tests/bundle-config.test.ts` names. For debugging, `build-meta/chunks.json` maps every file to
+   its group name and modules. `tests/bundle-config.test.ts` evaluates the three name settings.
+3. **First paint (secondary goal) came with it.** The entry's preload map names lazy chunks, so it shrank too
+   (180.6 → 178.3). No correctness check had to move: `localDb.ts` refusals, the reminders check, the erase / per-company
+   backup keys and `forgetCompanySync` stay where they are.
+
+Measured and rejected:
+- **Hash-only names (`[hash:7]`, no prefix).** 2.3 kB less core than `c[hash:7]` (F1 scope: 3,240.8), but the hash
+  alphabet is base64url: 4 files started with `_` and 5 with `-`. Jekyll (GitHub Pages without `.nojekyll`) does not
+  serve files starting with `_`, and a leading `-` reads as an option to shell tools; the `c` costs 2.3 kB.
+- **Dropping the vendor chunks' names too.** `vendor-ui` is named in 252 chunks (≈ 1 kB), but those two files are the
+  long-term-cached ones the config test pins by name; not worth the reader's loss.
+- Not needed after F1 / F2 (left for a later round): the ≈ 160 remaining namespace objects of mixed static + dynamic
+  imports (PERF-8 §3), moving `companies.ts` / the company switcher off first paint, small-helper dedupe.
+
+Checks: `tsc -b`, `eslint .` (0 errors), `npm test` 4,547 / 4,548 (the one miss, `hs-run` "2,000 units … under 3 s", is a
+timing check that ran under load beside lint; alone it passes 7 / 7 in 1.3 s; no `src/` file changed), `npm run build` + `check:size`, `verify-offline`, e2e smoke,
+`check:templates` (249 renders, 0 overflow), `check:flows` (all passed).

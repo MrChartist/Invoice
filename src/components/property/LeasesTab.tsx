@@ -17,10 +17,12 @@ import { LeaseForm } from './LeaseForm';
 import { PropertiesPanel } from './PropertiesPanel';
 import { RentRoll } from './RentRoll';
 import { DepositsPanel } from './DepositsPanel';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const VIEWS = ['leases', 'properties', 'rentroll', 'deposits'] as const;
 
 export default function LeasesTab({ notify }: { notify: Notify }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   useT();
   const [view, go] = useView(VIEWS);
   const [tick, setTick] = useState(0);
@@ -44,11 +46,12 @@ export default function LeasesTab({ notify }: { notify: Notify }) {
         </div>
       ))}
       {view === 'properties' && <PropertiesPanel props={d.props} notify={notify} refresh={refresh} />}
-      {view === 'rentroll' && <RentRoll rows={rentRoll(d.leases, d.props, d.clients, localDb.invoices.getAll(), d.deposits, today())} onEnd={(r, t) => {
-        const on = window.prompt(iT('endOn'), today());
+      {view === 'rentroll' && <RentRoll rows={rentRoll(d.leases, d.props, d.clients, localDb.invoices.getAll(), d.deposits, today())} onEnd={async (r, t) => {
+        const on = await askText({ title: t ? iT('terminate') : iT('endLease'), label: iT('endOn'), value: today(), confirmLabel: t ? iT('terminate') : iT('endLease') });
         if (on) attempt(notify, () => { endLease(r.lease.id, on, t); refresh(); }, iT('saved'));
       }} />}
       {view === 'deposits' && <DepositsPanel deposits={d.deposits} leases={d.leases} notify={notify} refresh={refresh} />}
+      {askTextNode}
     </Shell>
   );
 }

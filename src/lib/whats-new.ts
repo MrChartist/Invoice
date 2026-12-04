@@ -24,6 +24,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    version: '3.3.0',
+    date: '2026-12-03',
+    label: 'Round 22: solar installers',
+    items: [
+      { title: 'Solar desk: jobs from survey to subsidy', hi: 'सोलर डेस्क: सर्वे से सब्सिडी तक जॉब', text: 'For rooftop installers, EPC contractors and pump vendors: one job per system with the DISCOM connection, kWp, stage dates and the subsidy expected. Turn it on in Settings, Features, Solar profile.', href: '/time?tab=solar&view=jobs' },
+      { title: 'Quote with subsidy and net cost', hi: 'सब्सिडी और कुल लागत के साथ कोटेशन', text: 'Type the price with or without GST: see the 70:30 goods and installation shares, the PM Surya Ghar subsidy estimate and the customer\'s net cost, then make the quotation.', href: '/time?tab=solar&view=quote' },
+      { title: 'The 70:30 contract bill', hi: '70:30 अनुबंध बिल', text: 'Bill a job in one step, or use "Solar contract" in the invoice editor: the kit at 5 % and installation at 18 %, the split printed on the bill, the e-Way value on the goods share. Verify with your CA.', href: '/time?tab=solar&view=money' },
+      { title: 'Advances and the subsidy tracker', hi: 'अग्रिम और सब्सिडी ट्रैकर', text: 'GST on a solar advance is worked out on the installation share only. The Subsidy view shows what waits for the subsidy, what is overdue and when to collect.', href: '/time?tab=solar&view=subsidy' },
+    ],
+  },
+  {
     version: '3.2.0',
     date: '2026-10-30',
     label: 'New look',

@@ -112,6 +112,7 @@ test('every persisted field survives load → edit → save (normalizeRecord + t
     hs: { unit: { id: 'u1', code: 'A-101', wing: 'A', area: 600, members: ['Asha Rao'] }, period: '2026-10', due: '2026-10-20', heads: [{ head_id: 'h1', name: 'Service charges', kind: 'service', basis: 'Per unit', amount: 3000 }] }, // R18-A
     lg: { job_id: 'j1', job_no: 'JOB/FY26-27/0001', mode: 'air', dir: 'export', refs: { mawb: '176-12345675', hawb: 'SBL-0001' }, ports: { origin: 'BOM', destination: 'SIN', dest_country: 'SG' }, weights: { pkgs: 5, gross_kg: 480, chargeable_kg: 500 } }, // R19-A
     fu: { lines: { l1: { nozzle_id: 'n1', nozzle: '2-B', litres: 5.279, price_id: 'p1', rsp: 94.72, at: '2026-10-29 06:00' } } }, // R21-A
+    so: { job_id: 'sj1', split: { gross: 160195.3, goods_pct: 70, goods_rate: 5, svc_rate: 18, rule_from: '2025-09-22', basis: 'inclusive' }, lines: { l1: { part: 'goods', contract: 'c1' } } }, // R22-A
   };
   const n = normalizeRecord(sample) as unknown as Record<string, unknown>;
   // Totals are recomputed, so only check the fields a user sets.

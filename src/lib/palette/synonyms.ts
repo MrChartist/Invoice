@@ -88,11 +88,17 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   '/receivables?tab=tds': ['26as', 'tds receivable', 'tds by customer'],
   '/expenses?tab=orders': ['po', 'purchase order'],
   '/expenses?tab=returns': ['grn', 'debit note', 'purchase return', 'goods receipt'],
-  '/expenses?tab=vendors': ['supplier', 'creditor', 'vendor'],
+  '/expenses?tab=vendors': ['supplier', 'creditor', 'vendor', 'vendors'],
   '/recurring?tab=batch': ['bulk invoices', 'batch billing'],
-  '/settings?tab=data': ['backup', 'restore', 'import', 'companies'],
-  '/settings?tab=security': ['pin', 'users', 'vault', 'lock', 'text size'],
-  '/settings?tab=features': ['modules', 'packs', 'shop mode', 'show all features', 'enable'],
+  // UX-L4 sections (UX-L8: each word leads to the section that now holds it)
+  '/settings?tab=business': ['my business', 'company profile', 'gstin', 'logo', 'signature', 'bank details', 'business profiles'],
+  '/settings?tab=defaults': ['numbering', 'invoice number', 'due days', 'terms', 'payment terms', 'reminders', 'invoice defaults'],
+  '/settings?tab=items': ['items & rates', 'price list', 'item master', 'units'],
+  '/settings?tab=data': ['backup', 'restore', 'import', 'companies', 'data & backup', 'new company', 'switch company', 'folder sync'],
+  '/settings?tab=security': ['pin', 'users', 'vault', 'lock', 'clerk', 'roles'],
+  '/settings?tab=display': ['text size', 'font size', 'language', 'dark mode', 'contrast', 'hindi', 'theme'],
+  '/settings?tab=features': ['modules', 'packs', 'industry packs', 'shop mode', 'business type', 'show all features', 'enable', 'features'],
+  '/settings?tab=advanced': ['custom fields', 'currency', 'currency rates', 'exchange rate', 'tally keys', 'activity log', 'audit log'],
   // Industry packs (rows of the R5 "Industry packs" group)
   '/distribution?tab=transport': ['lr', 'bilty', 'consignment', 'consignment note', 'gta', 'freight', 'transport'],
   '/distribution?tab=transport&view=trips': ['trip', 'trip sheet', 'lorry', 'freight'],
@@ -189,6 +195,21 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   // R18-D
   '/recurring?tab=society&view=funds': ['sinking fund', 'repair fund', 'fund transfer', 'सिंकिंग फ़ंड'],
   '/recurring?tab=society&view=registers': ['J register', 'member list', 'nomination', 'share register', 'society audit', '80P', 'सदस्य सूची'],
+};
+
+/**
+ * UX-L8: the old names of renamed pages (owner decision 1, 3 Dec 2026). Every tab of the page carries its old name as a
+ * word, so "receivables", "inventory" or "reconcile" still find the page's tabs; the page rows keep theirs (`OLD_NAMES`
+ * in `shell-actions.ts`). Data only; Hindi users type the new Hindi names.
+ */
+export const PAGE_OLD_NAMES: Readonly<Record<string, readonly string[]>> = {
+  '/receivables': ['receivables'],
+  '/expenses': ['expenses'],
+  '/inventory': ['inventory'],
+  '/distribution': ['distribution'],
+  '/reconcile': ['reconcile'],
+  '/recurring': ['recurring'],
+  '/manufacturing': ['manufacturing'], // UX-C G2: the page is "Production"
 };
 
 /** Words for one href: its own row, else the row of its base tab (`&view=` dropped). */

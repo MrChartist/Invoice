@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Modal } from '../ui/Modal';
 import { localDb } from '../../lib/localDb';
 import { deriveGstMode, num } from '../../lib/invoice-calc';
@@ -27,6 +28,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './recurring.module.css';
 import { dateLocale, getLanguage, useT } from '../../i18n';
 import { recT } from '../../i18n/areas/recurring';
+import { actT } from '../../i18n/areas/layout-actions';
 import { SnapshotFields } from '../custom-fields/SnapshotFields';
 import { customFieldsDb, finalizeValues } from '../../lib/custom-fields';
 import { areaNodes } from '../../i18n/areas/nodes';
@@ -317,6 +319,8 @@ function EditorBody({
                   ))}
                 </SelectField>
               )}
+              {/* P2 sweep: no customers yet, so offer the way to add one (the list is empty otherwise). */}
+              {!clients.length && <Link to="/clients?new=1" className={controls.link} data-rec-add-client>{actT('addClient')}</Link>}
             </div>
           </div>
 

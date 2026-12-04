@@ -8,7 +8,7 @@ export { SplitView } from './SplitView';
 /**
  * The one page frame (docs/theme/IOS-UI.md section 3.2). Every route renders `<Page>`; the shell
  * (`DashboardLayout` `.content`) owns the gutter and the width, this component owns the slot order:
- * back link · large title + subtitle + actions (or a custom `head`) · page tabs · notices · content.
+ * back link · large title + subtitle + actions (or a custom `head`) · KPI tiles · page tabs · notices · content.
  *
  * - `tier`: `page` (default, up to `--page-max`), `form` (blocks capped at `--form-max`, left-aligned) or
  *   `bleed` (no cap: POS, the editor with live preview, Gateway display).
@@ -25,6 +25,8 @@ export interface PageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
   /** A custom header row that replaces title / subtitle / actions (the editor's header). */
   head?: ReactNode;
   back?: ReactNode;
+  /** UX-C R3: the KPI tiles (a `.statGrid`), between the header and the tabs. */
+  tiles?: ReactNode;
   tabs?: ReactNode;
   notices?: ReactNode;
   tier?: PageTier;
@@ -49,12 +51,13 @@ export function PageHead({ title, subtitle, actions }: Pick<PageProps, 'title' |
   );
 }
 
-export function Page({ title, subtitle, actions, head, back, tabs, notices, tier = 'page', inspector, className, children, ...rest }: PageProps) {
+export function Page({ title, subtitle, actions, head, back, tiles, tabs, notices, tier = 'page', inspector, className, children, ...rest }: PageProps) {
   const shell = useContext(ShellNotices);
   return (
     <div {...rest} className={cn(styles.page, className)} data-tier={tier} data-inspector={inspector ? '' : undefined}>
       {back && <div className={styles.back}>{back}</div>}
       {head ?? (title != null && <PageHead title={title} subtitle={subtitle} actions={actions} />)}
+      {tiles}
       {tabs}
       <div className={styles.notices}>
         {shell}

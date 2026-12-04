@@ -16,7 +16,7 @@
 
 import type { Bom } from '../types/manufacturing';
 import type { InvoiceLike, StockEvent, StockItem } from './inventory';
-import { num } from './invoice-calc';
+import { isExcludedLine, num } from './invoice-calc';
 import { lineFactor } from './units';
 
 type Push = (itemId: string, ev: Omit<StockEvent, 'seq' | 'rank' | 'godown'> & { godown?: string; rank?: number }) => void;
@@ -70,6 +70,8 @@ export function kitStockEvents(
     const eff = effect(inv);
     if (!eff) continue;
     for (const line of inv.items ?? []) {
+      // Loop 10: an unselected optional / alternative line is not supplied (same rule as `collectEvents`).
+      if (isExcludedLine(line) || (line as { arrival_id?: string }).arrival_id) continue;
       const kitId = byName.get(norm(line.name));
       const kits = num(line.quantity) * lineFactor(line);
       if (!kitId || kits <= 0) continue;
@@ -99,7 +101,7 @@ export function kitStockEvents(
  * warning — the same kit table, name / alias match and `unit_factor` as `kitStockEvents`. Item id → { qty, kits }. Pure.
  */
 export function kitComponentDemand(
-  lines: readonly { name?: string; quantity?: number; unit_factor?: number }[],
+  lines: readonly { name?: string; quantity?: number; unit_factor?: number; optional?: boolean; alt_group?: string; selected?: boolean; arrival_id?: string }[],
   items: readonly StockItem[],
   boms: readonly Bom[] | undefined,
 ): Map<string, { qty: number; kits: string[] }> {
@@ -114,6 +116,7 @@ export function kitComponentDemand(
   }
   const tracked = new Set(items.filter((i) => i.track_stock).map((i) => i.id));
   for (const line of lines) {
+    if (isExcludedLine(line) || line.arrival_id) continue; // Loop 10: not supplied / not our stock
     const kit = byName.get(norm(line.name));
     const kits = num(line.quantity) * lineFactor(line as never);
     if (!kit || kits <= 0) continue;

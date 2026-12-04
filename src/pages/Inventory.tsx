@@ -1,8 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, Edit3, FolderTree, PackagePlus, Plus, Ruler,
-  Search, SlidersHorizontal, Trash2, TrendingDown, Warehouse,
+  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, FolderTree, PackagePlus, Plus, Ruler,
+  Search, Trash2, TrendingDown, Warehouse,
 } from 'lucide-react';
 import { cn, formatMoney, formatDate, todayInput } from '../lib/utils';
 import { localDb } from '../lib/localDb';
@@ -14,7 +14,8 @@ import {
 } from '../lib/inventory';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
-import { LearnMore } from '../components/discover';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
+import { Toggle } from '../components/ui/Toggle';
 import { useToast } from '../components/ui/useToast';
 import { can } from '../lib/access';
 import { Page } from '../components/ui/Page';
@@ -50,7 +51,8 @@ const OrdersOutstandingTab = lazy(() => import('../components/inventory/OrdersOu
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Inventory.module.css';
-import { INVENTORY_PACK_TABS, INVENTORY_TABS, type InventoryPackTab, type InventoryTab } from './page-tabs'; // R6-B1; R9 pack desks
+import { INVENTORY_PACK_TABS, INVENTORY_PRIMARY, INVENTORY_TABS, type InventoryPackTab, type InventoryTab } from './page-tabs'; // R6-B1; R9 pack desks; UX-L3
+import { TabStrip } from '../components/ui/TabStrip';
 import { visiblePackTabs } from '../lib/industry-packs';
 import { defineArea } from '../i18n/area';
 import { getJson, peekTable, DB_PREFIX } from '../lib/storage';
@@ -112,6 +114,7 @@ export function Inventory() {
   const [version, setVersion] = useState(0);
   const [settings, setSettings] = useState<InventorySettings>(() => loadSettings());
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>(() => {
     const t = searchParams.get('tab') as Tab | null;
     return t && TABS.includes(t) ? t : 'summary';
@@ -122,7 +125,8 @@ export function Inventory() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [editing, setEditing] = useState<{ item: StockItem; isNew: boolean } | null>(null);
+  // `?new=1` (the checklist's "Add your first item", the empty POS / table order) opens the new-item form.
+  const [editing, setEditing] = useState<{ item: StockItem; isNew: boolean } | null>(() => (searchParams.get('new') ? { item: blankStockItem(), isNew: true } : null));
   const [adjustId, setAdjustId] = useState<string | null>(null);
   const [ledgerId, setLedgerId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<StockItem | null>(null);
@@ -181,6 +185,7 @@ export function Inventory() {
   const categoryList = useMemo(() => stockCategoriesDb.all(), [version]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const activeTab: Tab = tabs.some(([k]) => k === tab) ? tab : 'summary';
+  const isDeskTab = activeTab === 'shortbook' || INVENTORY_PACK_TABS.some((t) => t.id === activeTab);
 
   const guard = (fn: () => void, okMsg: string) => {
     try {
@@ -266,32 +271,45 @@ export function Inventory() {
       title={invT('title')}
       subtitle={invT('subtitle')}
       actions={
-        <>
-          {/* Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock, Reorder Status, stock reports */}
-          <Link to="/manufacturing" className={controls.btnOutline}>{invT('manufacturing')}</Link>
-          {/* R6-C1 (line added by R6-B): landed cost vouchers live under Manufacturing. */}
-          <Link to="/manufacturing?tab=landed" className={controls.btnOutline} data-landed-link>{discoverT('invLanded')}</Link>
-          <button type="button" className={controls.btnOutline} onClick={() => download(`stock-summary-${todayInput()}.csv`, stockSummaryCsv(positions))} disabled={!hasItems}>
-            <Download size={16} aria-hidden="true" /> {invT('exportCsv')}
-          </button>
-          <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}>
-            <Plus size={16} aria-hidden="true" /> {invT('addItem')}
-          </button>
-        </>
+        // UX-L7: one primary (Add item) + "More actions". Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock,
+        // Reorder Status, stock reports; R6-C1 (line added by R6-B): landed cost vouchers live under Manufacturing.
+        // UXC-D: the masters (godowns, groups, units), Distribution and the catalogue import moved here from a second toolbar.
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}>
+              <Plus size={16} aria-hidden="true" /> {invT('addItem')}
+            </button>
+          }
+          more={[
+            { label: `${invT('godowns')}${multi ? ` (${godowns.length})` : ''}`, icon: <Warehouse size={16} />, onSelect: () => setGodownsOpen(true), attrs: { 'data-inv-godowns': true } },
+            { label: imT('groupsBtn'), icon: <FolderTree size={16} />, onSelect: () => setMastersOpen('groups') },
+            { label: imT('unitsBtn'), icon: <Ruler size={16} />, onSelect: () => setMastersOpen('units') },
+            catalogueMissing.length > 0 && { label: invT('importFromCatalogueN', { n: catalogueMissing.length }), icon: <ArrowDownToLine size={16} />, onSelect: importCatalogue },
+            { label: invT('manufacturing'), icon: <Boxes size={16} />, onSelect: () => navigate('/manufacturing'), separator: true },
+            { label: discoverT('invLanded'), icon: <Warehouse size={16} />, onSelect: () => navigate('/manufacturing?tab=landed'), attrs: { 'data-landed-link': true } },
+            { label: skT('distLink'), onSelect: () => navigate('/distribution') },
+            { label: invT('exportCsv'), icon: <Download size={16} />, onSelect: () => download(`stock-summary-${todayInput()}.csv`, stockSummaryCsv(positions)), disabled: !hasItems, separator: true },
+          ]}
+        />
       }
       notices={<Suspense fallback={null}><ScreenTip id="inventory" /></Suspense>}
     >
 
       <div className={surface.statGrid}>
-        <StatCard label={invT('statValue')} value={`₹ ${formatMoney(totals.stockValue)}`} hint={settings.method === 'FIFO' ? invT('costingFifo') : invT('costingAvg')} icon={Boxes} />
+        <StatCard label={invT('statValue')} value={`₹${formatMoney(totals.stockValue)}`} hint={settings.method === 'FIFO' ? invT('costingFifo') : invT('costingAvg')} icon={Boxes} />
         <StatCard label={invT('statSkus')} value={String(totals.skus)} hint={invT('tracked', { n: totals.tracked })} icon={PackagePlus} />
         <StatCard label={invT('statLow')} value={String(totals.lowCount)} hint={invT('outCount', { n: totals.outCount })} icon={TrendingDown} tone={totals.lowCount ? 'warning' : 'default'} />
         <StatCard label={invT('statNegative')} value={String(totals.negativeCount)} hint={totals.negativeCount ? invT('soldMore') : invT('allValid')} icon={AlertTriangle} tone={totals.negativeCount ? 'loss' : 'default'} />
       </div>
 
-      <div className={surface.card}>
-        <div className={styles.settingsBar}>
-          <label className="inline" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+      {/* UXC-D (R3): the tabs sit on the page, after the tiles, never inside a card. */}
+      <TabStrip label={invT('reports')} value={activeTab} onChange={setTab} items={tabs.map(([id, label]) => ({ id, label }))}
+        primary={[...INVENTORY_PRIMARY, ...tabs.filter(([k]) => INVENTORY_PACK_TABS.some((t) => t.id === k)).map(([k]) => k)]} />
+
+      {/* UXC-D: valuation settings as one quiet row under the tabs (settings that apply at once are a Toggle). */}
+      {!isDeskTab && (
+        <div className={styles.settingsBar} data-inv-settings>
+          <label className={styles.inline}>
             <span className={controls.label}>{invT('costing')}</span>
             <SelectField
               className={cn(controls.select, styles.methodSelect)} value={settings.method}
@@ -302,12 +320,10 @@ export function Inventory() {
               <option value="FIFO">FIFO</option>
             </SelectField>
           </label>
-          <label className={controls.check}>
-            <input type="checkbox" checked={settings.includeChallans} disabled={!canSettings} onChange={(e) => updateSettings({ ...settings, includeChallans: e.target.checked })} />
-            {invT('challans')}
-          </label>
+          <Toggle rowClassName={styles.toggleRow} label={invT('challans')} checked={settings.includeChallans} disabled={!canSettings}
+            onChange={(on) => updateSettings({ ...settings, includeChallans: on })} />
           {showBatches && (
-            <label className="inline" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <label className={styles.inline}>
               <span className={controls.label}>{invT('expiryAlert')}</span>
               <input
                 type="number" min={1} max={3650} className={cn(controls.input, controls.inputNumeric)} style={{ width: '5.5rem' }}
@@ -317,7 +333,7 @@ export function Inventory() {
             </label>
           )}
           {multi && (
-            <label className="inline" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <label className={styles.inline}>
               <span className={controls.label}>{invT('defaultGodown')}</span>
               <SelectField
                 className={cn(controls.select, styles.methodSelect)} value={godowns.some((g) => g.id === settings.defaultGodown) ? settings.defaultGodown : MAIN_GODOWN_ID}
@@ -328,76 +344,58 @@ export function Inventory() {
               </SelectField>
             </label>
           )}
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setGodownsOpen(true)}>
-            <Warehouse size={14} aria-hidden="true" /> {invT('godowns')}{multi ? ` (${godowns.length})` : ''}
-          </button>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setMastersOpen('groups')}>
-            <FolderTree size={14} aria-hidden="true" /> {imT('groupsBtn')}
-          </button>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setMastersOpen('units')}>
-            <Ruler size={14} aria-hidden="true" /> {imT('unitsBtn')}
-          </button>
-          <Link to="/distribution" className={cn(controls.btnOutline, controls.btnSm)}>{skT('distLink')}</Link>
-          {catalogueMissing.length > 0 && (
-            <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={importCatalogue}>
-              <ArrowDownToLine size={14} /> {invT('importFromCatalogueN', { n: catalogueMissing.length })}
-            </button>
-          )}
         </div>
+      )}
 
-        <div className={styles.toolbar}>
-          <div className={`${controls.segment} ${styles.touchSeg}`} role="tablist" aria-label={invT('reports')}>
-            {tabs.map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={activeTab === k} className={activeTab === k ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setTab(k)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {activeTab === 'summary' && (
-            <>
-              <div className={styles.search}>
-                <Search size={16} className={styles.searchIcon} aria-hidden />
-                <input
-                  type="search" className={cn(controls.input, styles.searchInput)} placeholder={invT('searchPh')}
-                  value={query} onChange={(e) => setQuery(e.target.value)} aria-label={invT('searchAria')}
-                />
+      <div className={surface.card}>
+        {(activeTab === 'summary' || activeTab === 'movement' || activeTab === 'analysis' || activeTab === 'dead') && (
+          <div className={styles.toolbar} data-filter-bar>
+            {activeTab === 'summary' && (
+              <>
+                <div className={styles.search}>
+                  <Search size={16} className={styles.searchIcon} aria-hidden />
+                  <input
+                    type="search" className={cn(controls.input, styles.searchInput)} placeholder={invT('searchPh')}
+                    value={query} onChange={(e) => setQuery(e.target.value)} aria-label={invT('searchAria')}
+                  />
+                </div>
+                <SelectField className={cn(controls.select, styles.methodSelect)} value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={invT('filterStatus')}>
+                  <option value="all">{invT('allItems')}</option>
+                  <option value="low">{invT('st.low')}</option>
+                  <option value="out">{invT('st.out')}</option>
+                  <option value="negative">{invT('st.negative')}</option>
+                  <option value="untracked">{invT('st.untracked')}</option>
+                </SelectField>
+                {groupList.length > 0 && (
+                  <SelectField className={cn(controls.select, styles.methodSelect)} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label={imT('groupFilter')}>
+                    <option value="">{imT('allGroups')}</option>
+                    {treeRows(groupList).map((r) => <option key={r.node.id} value={r.node.id}>{r.path}</option>)}
+                    <option value="-">{imT('primary')}</option>
+                  </SelectField>
+                )}
+                {categoryList.length > 0 && (
+                  <SelectField className={cn(controls.select, styles.methodSelect)} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label={imT('categoryFilter')}>
+                    <option value="">{imT('allCategories')}</option>
+                    {treeRows(categoryList).map((r) => <option key={r.node.id} value={r.node.id}>{r.path}</option>)}
+                    <option value="-">{imT('notCategorised')}</option>
+                  </SelectField>
+                )}
+              </>
+            )}
+            {(activeTab === 'movement' || activeTab === 'analysis') && (
+              <div className={styles.dateRange} data-filter-dates>
+                <div className={controls.field}><label className={controls.label} htmlFor="inv-from">{invT('from')}</label><DateField id="inv-from" className={controls.input} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+                <div className={controls.field}><label className={controls.label} htmlFor="inv-to">{invT('to')}</label><DateField id="inv-to" className={controls.input} value={to} onChange={(e) => setTo(e.target.value)} /></div>
               </div>
-              <SelectField className={cn(controls.select, styles.methodSelect)} value={filter} onChange={(e) => setFilter(e.target.value as Filter)} aria-label={invT('filterStatus')}>
-                <option value="all">{invT('allItems')}</option>
-                <option value="low">{invT('st.low')}</option>
-                <option value="out">{invT('st.out')}</option>
-                <option value="negative">{invT('st.negative')}</option>
-                <option value="untracked">{invT('st.untracked')}</option>
-              </SelectField>
-              {groupList.length > 0 && (
-                <SelectField className={cn(controls.select, styles.methodSelect)} value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} aria-label={imT('groupFilter')}>
-                  <option value="">{imT('allGroups')}</option>
-                  {treeRows(groupList).map((r) => <option key={r.node.id} value={r.node.id}>{r.path}</option>)}
-                  <option value="-">{imT('primary')}</option>
-                </SelectField>
-              )}
-              {categoryList.length > 0 && (
-                <SelectField className={cn(controls.select, styles.methodSelect)} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} aria-label={imT('categoryFilter')}>
-                  <option value="">{imT('allCategories')}</option>
-                  {treeRows(categoryList).map((r) => <option key={r.node.id} value={r.node.id}>{r.path}</option>)}
-                  <option value="-">{imT('notCategorised')}</option>
-                </SelectField>
-              )}
-            </>
-          )}
-          {(activeTab === 'movement' || activeTab === 'analysis') && (
-            <div className={styles.dateRange}>
-              <div className={controls.field}><label className={controls.label} htmlFor="inv-from">{invT('from')}</label><DateField id="inv-from" className={controls.input} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-              <div className={controls.field}><label className={controls.label} htmlFor="inv-to">{invT('to')}</label><DateField id="inv-to" className={controls.input} value={to} onChange={(e) => setTo(e.target.value)} /></div>
-            </div>
-          )}
-          {activeTab === 'dead' && (
-            <label className={controls.field} style={{ maxWidth: 180 }}>
-              <span className={controls.label}>{invT('noMovementDays')}</span>
-              <input type="number" min={1} className={cn(controls.input, controls.inputNumeric)} value={deadDays} onChange={(e) => setDeadDays(Math.max(1, Number(e.target.value) || 1))} />
-            </label>
-          )}
-        </div>
+            )}
+            {activeTab === 'dead' && (
+              <label className={controls.field} style={{ maxWidth: 180 }}>
+                <span className={controls.label}>{invT('noMovementDays')}</span>
+                <input type="number" min={1} className={cn(controls.input, controls.inputNumeric)} value={deadDays} onChange={(e) => setDeadDays(Math.max(1, Number(e.target.value) || 1))} />
+              </label>
+            )}
+          </div>
+        )}
 
         {expiring.length > 0 && activeTab === 'summary' && (
           <div className={styles.warnings} role="alert">
@@ -418,7 +416,7 @@ export function Inventory() {
           </div>
         )}
 
-        {activeTab === 'shortbook' || INVENTORY_PACK_TABS.some((t) => t.id === activeTab) ? (
+        {isDeskTab ? (
           <Suspense fallback={null}>
             {activeTab === 'shortbook' && <ShortBookTab onDone={(m, bad) => { refresh(); notify(m, bad ? 'error' : undefined); }} />}
             {activeTab === 'pharmacy' && <PharmacyDesk view={searchParams.get('view') ?? undefined} onDone={(m, bad) => { refresh(); notify(m, bad ? 'error' : undefined); }} />}
@@ -440,15 +438,16 @@ export function Inventory() {
             title={invT('emptyTitle')}
             text={invT('emptyText')}
             action={
-              <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}><Plus size={16} /> {invT('addFirst')}</button>
-                {catalogueMissing.length > 0 && (
-                  <button type="button" className={controls.btnOutline} onClick={importCatalogue}><ArrowDownToLine size={16} /> {invT('importFromCatalogue')}</button>
+              // UXC-D (R10): one primary, one import (the catalogue when it has items, else a CSV / XLSX file), Learn more.
+              <EmptyActions help="inventory">
+                <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}><Plus size={16} aria-hidden="true" /> {invT('addFirst')}</button>
+                {catalogueMissing.length > 0 ? (
+                  <button type="button" className={controls.btnOutline} onClick={importCatalogue}><ArrowDownToLine size={16} aria-hidden="true" /> {invT('importFromCatalogue')}</button>
+                ) : (
+                  // R6-B3: items can also come from a CSV / XLSX file (Settings → Data → Import).
+                  <Link to="/settings?tab=data" className={controls.btnOutline} data-inv-import>{discoverT('invImport')}</Link>
                 )}
-                {/* R6-B3: items can also come from a CSV / XLSX file (Settings → Data → Import). */}
-                <Link to="/settings?tab=data" className={controls.btnOutline} data-inv-import>{discoverT('invImport')}</Link>
-                <LearnMore topic="inventory" />
-              </div>
+              </EmptyActions>
             }
           />
         ) : (
@@ -458,8 +457,8 @@ export function Inventory() {
               <table className={surface.table}>
                 <thead>
                   <tr>
-                    <th>{invT('thItem')}</th><th className={surface.numeric}>{invT('thQty')}</th><th className={surface.numeric}>{invT('thAvgCost')}</th>
-                    <th className={surface.numeric}>{invT('thValue')}</th><th className={surface.numeric}>{invT('thReorder')}</th><th>{invT('thStatus')}</th>
+                    <th>{invT('thItem')}</th><th className={surface.numeric} data-col="num">{invT('thQty')}</th><th className={surface.numeric} data-col="num">{invT('thAvgCost')}</th>
+                    <th className={surface.numeric} data-col="num">{invT('thValue')}</th><th className={surface.numeric} data-col="num">{invT('thReorder')}</th><th>{invT('thStatus')}</th>
                     <th><span className={surface.srOnly}>{invT('thActions')}</span></th>
                   </tr>
                 </thead>
@@ -468,21 +467,25 @@ export function Inventory() {
                   {filtered.map((p) => (
                     <tr key={p.item.id}>
                       <td>{nameCell(p)}</td>
-                      <td className={cn(surface.numeric, p.isNegative && styles.negative)}>
+                      <td className={cn(surface.numeric, p.isNegative && styles.negative)} data-col="num">
                         {p.item.track_stock ? `${p.qty} ${p.item.unit}` : '-'}
                         {p.item.track_stock && p.item.alt_units?.length ? <span className={styles.itemMeta} style={{ display: 'block' }}>{compoundText(p.qty, p.item)}</span> : null}
                       </td>
-                      <td className={surface.numeric}>{p.item.track_stock ? formatMoney(p.avgCost) : '-'}</td>
-                      <td className={cn(surface.numeric, p.value < 0 && styles.negative)}>{p.item.track_stock ? formatMoney(p.value) : '-'}</td>
-                      <td className={surface.numeric}>{p.item.track_stock && p.item.reorder_level ? p.item.reorder_level : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{p.item.track_stock ? formatMoney(p.avgCost) : '-'}</td>
+                      <td className={cn(surface.numeric, p.value < 0 && styles.negative)} data-col="num">{p.item.track_stock ? formatMoney(p.value) : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{p.item.track_stock && p.item.reorder_level ? p.item.reorder_level : '-'}</td>
                       <td><StockChip status={p.status} /></td>
                       <td>
-                        <span className={surface.rowActions}>
-                          <button type="button" className={controls.btnIcon} title={invT('ledger')} aria-label={invT('ledgerFor', { name: p.item.name })} onClick={() => setLedgerId(p.item.id)}><BookOpen size={16} /></button>
-                          {p.item.track_stock && <button type="button" className={controls.btnIcon} title={invT('adjust')} aria-label={invT('adjustNamed', { name: p.item.name })} onClick={() => setAdjustId(p.item.id)}><SlidersHorizontal size={16} /></button>}
-                          <button type="button" className={controls.btnIcon} title={invT('editItem')} aria-label={invT('editNamed', { name: p.item.name })} onClick={() => setEditing({ item: p.item, isNew: false })}><Edit3 size={16} /></button>
-                          <button type="button" className={controls.btnDanger} title={invT('deleteItem')} aria-label={invT('deleteNamed', { name: p.item.name })} onClick={() => setDeleting(p.item)}><Trash2 size={16} /></button>
-                        </span>
+                        {/* UXC-D (R7): "Edit item" visible on every row (the action column lines up); Adjust stock, ledger and delete (last, red) in the row menu. */}
+                        <RowActions
+                          label={`${invT('thActions')}: ${p.item.name}`}
+                          primary={<button type="button" className="btn sm" aria-label={`${invT('editItem')}: ${p.item.name}`} onClick={() => setEditing({ item: p.item, isNew: false })}>{invT('editItem')}</button>}
+                          more={[
+                            p.item.track_stock && { label: invT('adjust'), icon: <TrendingDown size={16} />, onSelect: () => setAdjustId(p.item.id) },
+                            { label: invT('ledger'), icon: <BookOpen size={16} />, onSelect: () => setLedgerId(p.item.id) },
+                            { label: invT('deleteItem'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setDeleting(p.item) },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -494,19 +497,19 @@ export function Inventory() {
               <table className={surface.table}>
                 <thead>
                   <tr>
-                    <th>{invT('thItem')}</th><th className={surface.numeric}>{invT('thOpening')}</th><th className={surface.numeric}>{invT('thIn')}</th>
-                    <th className={surface.numeric}>{invT('thOut')}</th><th className={surface.numeric}>{invT('thClosing')}</th><th className={surface.numeric}>{invT('thClosingValue')}</th>
+                    <th>{invT('thItem')}</th><th className={surface.numeric} data-col="num">{invT('thOpening')}</th><th className={surface.numeric} data-col="num">{invT('thIn')}</th>
+                    <th className={surface.numeric} data-col="num">{invT('thOut')}</th><th className={surface.numeric} data-col="num">{invT('thClosing')}</th><th className={surface.numeric} data-col="num">{invT('thClosingValue')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {movement.map((m) => (
                     <tr key={m.item.id}>
-                      <td>{m.item.name}</td>
-                      <td className={surface.numeric}>{m.openingQty}</td>
-                      <td className={cn(surface.numeric, styles.positive)}>{m.inQty || ''}</td>
-                      <td className={surface.numeric}>{m.outQty || ''}</td>
-                      <td className={cn(surface.numeric, m.closingQty < 0 && styles.negative)}>{m.closingQty} {m.item.unit}</td>
-                      <td className={surface.numeric}>{formatMoney(m.closingValue)}</td>
+                      <td data-col="name" title={m.item.name}>{m.item.name}</td>
+                      <td className={surface.numeric} data-col="num">{m.openingQty}</td>
+                      <td className={cn(surface.numeric, styles.positive)} data-col="num">{m.inQty || ''}</td>
+                      <td className={surface.numeric} data-col="num">{m.outQty || ''}</td>
+                      <td className={cn(surface.numeric, m.closingQty < 0 && styles.negative)} data-col="num">{m.closingQty} {m.item.unit}</td>
+                      <td className={surface.numeric} data-col="num">{formatMoney(m.closingValue)}</td>
                     </tr>
                   ))}
                   {movement.length === 0 && <tr><td colSpan={6} className={styles.itemMeta}>{invT('noTracked')}</td></tr>}
@@ -517,16 +520,16 @@ export function Inventory() {
             {activeTab === 'dead' && (
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{invT('thItem')}</th><th className={surface.numeric}>{invT('thQty')}</th><th className={surface.numeric}>{invT('thValueLocked')}</th><th>{invT('thLastMovement')}</th><th className={surface.numeric}>{invT('thDaysIdle')}</th></tr>
+                  <tr><th>{invT('thItem')}</th><th className={surface.numeric} data-col="num">{invT('thQty')}</th><th className={surface.numeric} data-col="num">{invT('thValueLocked')}</th><th>{invT('thLastMovement')}</th><th className={surface.numeric} data-col="num">{invT('thDaysIdle')}</th></tr>
                 </thead>
                 <tbody>
                   {dead.map((d) => (
                     <tr key={d.position.item.id}>
                       <td>{nameCell(d.position)}</td>
-                      <td className={surface.numeric}>{d.position.qty} {d.position.item.unit}</td>
-                      <td className={surface.numeric}>{formatMoney(d.position.value)}</td>
-                      <td>{d.lastMovement ? formatDate(d.lastMovement) : invT('never')}</td>
-                      <td className={surface.numeric}>{d.daysIdle}</td>
+                      <td className={surface.numeric} data-col="num">{d.position.qty} {d.position.item.unit}</td>
+                      <td className={surface.numeric} data-col="num">{formatMoney(d.position.value)}</td>
+                      <td data-col="date">{d.lastMovement ? formatDate(d.lastMovement) : invT('never')}</td>
+                      <td className={surface.numeric} data-col="num">{d.daysIdle}</td>
                     </tr>
                   ))}
                   {dead.length === 0 && <tr><td colSpan={5} className={styles.itemMeta}>{invT('nothingIdle', { n: deadDays })}</td></tr>}
@@ -544,18 +547,18 @@ export function Inventory() {
                 <thead>
                   <tr>
                     <th>{invT('thItem')}</th>
-                    {godowns.map((g) => <th key={g.id} className={surface.numeric}>{g.name}{parentGodowns.has(g.id) ? ` ${imT('inclSub')}` : ''}</th>)}
-                    <th className={surface.numeric}>{invT('thTotal')}</th>
+                    {godowns.map((g) => <th key={g.id} className={surface.numeric} data-col="num">{g.name}{parentGodowns.has(g.id) ? ` ${imT('inclSub')}` : ''}</th>)}
+                    <th className={surface.numeric} data-col="num">{invT('thTotal')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {godownRows.map((r) => ({ ...r, byGodown: parentGodowns.size ? rollUpGodowns(r.byGodown, godowns) : r.byGodown })).map((r) => (
                     <tr key={r.item.id}>
-                      <td>{r.item.name}</td>
+                      <td data-col="name" title={r.item.name}>{r.item.name}</td>
                       {godowns.map((g) => (
-                        <td key={g.id} className={cn(surface.numeric, (r.byGodown[g.id] ?? 0) < 0 && styles.negative)}>{r.byGodown[g.id] ?? 0}</td>
+                        <td key={g.id} className={cn(surface.numeric, (r.byGodown[g.id] ?? 0) < 0 && styles.negative)} data-col="num">{r.byGodown[g.id] ?? 0}</td>
                       ))}
-                      <td className={surface.numeric}><strong>{r.total} {r.item.unit}</strong></td>
+                      <td className={surface.numeric} data-col="num"><strong>{r.total} {r.item.unit}</strong></td>
                     </tr>
                   ))}
                   {godownRows.length === 0 && <tr><td colSpan={godowns.length + 2} className={styles.itemMeta}>{invT('noTracked')}</td></tr>}
@@ -598,18 +601,18 @@ export function Inventory() {
             {activeTab === 'margin' && (
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{invT('thItem')}</th><th className={surface.numeric}>{invT('thSold')}</th><th className={surface.numeric}>{invT('thAvgSale')}</th><th className={surface.numeric}>{invT('thAvgCost')}</th><th className={surface.numeric}>{invT('thMarginUnit')}</th><th className={surface.numeric}>{invT('thMarginPct')}</th><th className={surface.numeric}>{invT('thTotalMargin')}</th></tr>
+                  <tr><th>{invT('thItem')}</th><th className={surface.numeric} data-col="num">{invT('thSold')}</th><th className={surface.numeric} data-col="num">{invT('thAvgSale')}</th><th className={surface.numeric} data-col="num">{invT('thAvgCost')}</th><th className={surface.numeric} data-col="num">{invT('thMarginUnit')}</th><th className={surface.numeric} data-col="num">{invT('thMarginPct')}</th><th className={surface.numeric} data-col="num">{invT('thTotalMargin')}</th></tr>
                 </thead>
                 <tbody>
                   {margins.map((m) => (
                     <tr key={m.item.id}>
-                      <td>{m.item.name}</td>
-                      <td className={surface.numeric}>{m.soldQty}</td>
-                      <td className={surface.numeric}>{formatMoney(m.avgSaleRate)}</td>
-                      <td className={surface.numeric}>{formatMoney(m.avgCostRate)}</td>
-                      <td className={cn(surface.numeric, m.marginPerUnit < 0 && styles.negative)}>{formatMoney(m.marginPerUnit)}</td>
-                      <td className={cn(surface.numeric, m.marginPct < 0 && styles.negative)}>{m.marginPct}%</td>
-                      <td className={cn(surface.numeric, m.totalMargin < 0 && styles.negative)}>{formatMoney(m.totalMargin)}</td>
+                      <td data-col="name" title={m.item.name}>{m.item.name}</td>
+                      <td className={surface.numeric} data-col="num">{m.soldQty}</td>
+                      <td className={surface.numeric} data-col="num">{formatMoney(m.avgSaleRate)}</td>
+                      <td className={surface.numeric} data-col="num">{formatMoney(m.avgCostRate)}</td>
+                      <td className={cn(surface.numeric, m.marginPerUnit < 0 && styles.negative)} data-col="num">{formatMoney(m.marginPerUnit)}</td>
+                      <td className={cn(surface.numeric, m.marginPct < 0 && styles.negative)} data-col="num">{Math.round(m.marginPct * 10) / 10}%</td>
+                      <td className={cn(surface.numeric, m.totalMargin < 0 && styles.negative)} data-col="num">{formatMoney(m.totalMargin)}</td>
                     </tr>
                   ))}
                   {margins.length === 0 && <tr><td colSpan={7} className={styles.itemMeta}>{invT('noTracked')}</td></tr>}
@@ -626,6 +629,7 @@ export function Inventory() {
         isNew={editing?.isNew ?? false}
         takenNames={takenNames}
         onClose={() => setEditing(null)}
+        onError={(m) => notify(m, 'error')}
         onSave={(item) => {
           guard(() => stockDb.saveItem(item), editing?.isNew ? invT('itemAdded') : invT('itemUpdated'));
           setEditing(null);

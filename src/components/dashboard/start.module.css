@@ -74,3 +74,64 @@
   color: var(--label-3);
 }
 
+
+/* UX-L5: one row per step (the link takes the width, Skip at the end), wrapping words, never sideways at 375 px. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.row > a {
+  flex: 1;
+  min-width: 0;
+}
+
+.checklist ul,
+.checklistHead {
+  min-width: 0;
+}
+
+.checklistHead {
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+}
+
+/* The one highlighted "Next step" (an ink button) with its Skip. */
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+/* UX-C (finding 24): "Skip" stays beside the next step on a phone; the step label wraps instead. */
+.next { flex-wrap: nowrap; }
+.next > button { flex: none; }
+.next > a {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+}
+
+.nextLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "Try the demo": one short line under the quick actions. */
+.demoLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  margin: var(--sp-2) 0;
+  font-size: var(--text-sm);
+  color: var(--label-2);
+}
