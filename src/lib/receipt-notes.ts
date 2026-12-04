@@ -27,12 +27,14 @@ import { isVoidStatus, readPurchase } from './purchase-normalize';
 import type { BillSeed } from './purchase-orders';
 import { DB_PREFIX, generateId, getJson, getTable, peekTable, setTable } from './storage';
 import { godownsDb } from './godowns'; // R4-A4 default-godown hook
+import { lineFactor } from './units';
 
 export const RECEIPT_NOTES_TABLE = 'receipt_notes';
 export const GRN_PREFIX = 'GRN';
 export const REJECTION_PREFIX = 'RJO';
 
 const EPS = 1e-6;
+const round3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000;
 
 /* ── Pure ─────────────────────────────────────────────────────── */
 
@@ -50,8 +52,9 @@ function liveBills(purchases: readonly PurchaseRecord[]): PurchaseRecord[] {
 }
 
 /**
- * Quantity billed per GRN line id (live bills only). Loop 10: a bill line's free units (R9 RT-A4 `free_qty`) count too,
- * as in the stock engine's `grnCoverage`: the received goods they stand for are billed, never pending.
+ * Quantity billed per GRN line id (live bills only), in BASE units (P2 sweep: the bill line may be typed in another unit
+ * than the GRN, `lineFactor`). Loop 10: a bill line's free units (R9 RT-A4 `free_qty`) count too, as in the stock
+ * engine's `grnCoverage`: the received goods they stand for are billed, never pending.
  */
 export function billedByGrnLine(purchases: readonly PurchaseRecord[]): Map<string, number> {
   const out = new Map<string, number>();
@@ -60,7 +63,7 @@ export function billedByGrnLine(purchases: readonly PurchaseRecord[]): Map<strin
       if (!l.grn_line_id) continue;
       const paid = Math.max(num(l.quantity), 0);
       const units = paid + (paid > 0 ? Math.max(num(l.free_qty), 0) : 0);
-      out.set(l.grn_line_id, round2((out.get(l.grn_line_id) ?? 0) + units));
+      out.set(l.grn_line_id, round3((out.get(l.grn_line_id) ?? 0) + units * lineFactor(l)));
     }
   }
   return out;
@@ -105,7 +108,7 @@ export function grnStatus(grn: ReceiptNote, purchases: readonly PurchaseRecord[]
     .map((line) => {
       const received = num(line.quantity);
       const rj = rejected.get(line.id) ?? 0;
-      const bl = billed.get(line.id) ?? 0;
+      const bl = round3((billed.get(line.id) ?? 0) / lineFactor(line)); // base units back in the GRN line's unit
       return { line, received, rejected: rj, billed: bl, pending: Math.max(round2(received - rj - bl), 0) };
     });
   const done = lines.every((l) => l.pending <= EPS);
