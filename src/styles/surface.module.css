@@ -52,12 +52,6 @@
   white-space: nowrap;
 }
 
-[data-col='num'] {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 [data-col='name'] {
   max-width: 16rem;
   white-space: nowrap;
@@ -342,7 +336,9 @@
   background-color: var(--bg-grouped-2);
 }
 
-.numeric {
+/* A money / quantity cell: `.numeric` or `data-col="num"` (lane E left the attribute off cells that carry the class). */
+.numeric,
+[data-col='num'] {
   text-align: right;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;

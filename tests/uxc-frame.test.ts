@@ -52,7 +52,7 @@ test('R5 / R13: the filter bar and the four column kinds are styled; payroll dat
   assert.match(css, /\[data-filter-end\]\s*\{[^}]*margin-inline-start:\s*auto/);
   assert.match(mediaBlock(css, '(max-width: 37.4375em)'), /\[data-filter-bar\] > :has\(input\[type='search'\]\)\s*\{[^}]*flex-basis:\s*100%/);
   assert.match(css, /:is\(\[data-col='date'\], \[data-col='id'\]\)\s*\{\s*white-space:\s*nowrap/);
-  assert.match(css, /\[data-col='num'\]\s*\{[^}]*text-align:\s*right;[^}]*tabular-nums/);
+  assert.match(css, /\.numeric,\s*\[data-col='num'\]\s*\{[^}]*text-align:\s*right;[^}]*tabular-nums/);
   assert.match(css, /\[data-col='name'\]\s*\{[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis/);
   // Payroll grids use data-col with other values for keyboard moves: only the four kinds are selected anywhere.
   for (const f of ['styles/surface.module.css', 'styles/page.module.css', 'index.css', 'styles/ios.css']) {
