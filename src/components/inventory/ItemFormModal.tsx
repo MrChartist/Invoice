@@ -35,6 +35,8 @@ export interface ItemFormModalProps {
   takenNames: string[];
   onSave: (item: StockItem) => void;
   onClose: () => void;
+  /** UXC-D: a problem after the item saved (the kit recipe), shown by the opener as a toast (R9). */
+  onError?: (message: string) => void;
 }
 
 interface Draft {
@@ -72,7 +74,7 @@ export function ItemFormModal(props: ItemFormModalProps) {
   return <ItemForm key={props.item.id} {...props} item={props.item} />;
 }
 
-function ItemForm({ open, item, isNew, takenNames, onSave, onClose }: ItemFormModalProps & { item: StockItem }) {
+function ItemForm({ open, item, isNew, takenNames, onSave, onClose, onError }: ItemFormModalProps & { item: StockItem }) {
   useT(); // re-render on a language switch (5.4)
   const [d, setD] = useState<Draft>(() => toDraft(item));
   const [weighOn] = useState(() => impliedPacks(localDb.settings.get()).some((p) => p === 'commodity' || p === 'agency') || !!item.sold_by_weight_bags); // R8-B
@@ -160,7 +162,7 @@ function ItemForm({ open, item, isNew, takenNames, onSave, onClose }: ItemFormMo
       try {
         recipe.commit(item.id);
       } catch (err) {
-        window.alert(errText(err));
+        onError?.(errText(err));
       }
     }
   };
