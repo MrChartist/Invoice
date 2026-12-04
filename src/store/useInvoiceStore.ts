@@ -548,7 +548,7 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => {
       const s = get();
       const errors: string[] = [];
       if (!s.sender?.companyName?.trim()) errors.push('Add a sender profile in Settings first.');
-      if (!s.client.name.trim()) errors.push('Client name is required.');
+      if (!s.client.name.trim()) errors.push('Customer name is required.');
       const priced = s.items.filter((i) => i.name.trim() || num(i.rate) > 0);
       if (priced.length === 0) errors.push('Add at least one line item.');
       if (priced.some((i) => num(i.quantity) <= 0)) errors.push('Every item needs a quantity above zero.');

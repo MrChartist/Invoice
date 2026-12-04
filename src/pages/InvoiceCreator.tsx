@@ -98,7 +98,7 @@ const InvoicePreviewModal = lazy(() =>
  * (37.5em, 52.125em, 120em of the page frame), so exactly one of them is mounted.
  */
 /** UX-C R9: the field a store message belongs to (shown under it); '' = the list at the top. */
-const errorField = (e: string) => (/^Client name/.test(e) ? 'party' : /line item|quantity above zero|total is zero/.test(e) ? 'items' : '');
+const errorField = (e: string) => (/^(Customer|Client) name/.test(e) ? 'party' : /line item|quantity above zero|total is zero/.test(e) ? 'items' : '');
 
 function useSaveDock(ref: RefObject<HTMLDivElement | null>, paneOn: boolean): 'side' | 'bar' {
   const [em, setEm] = useState(() => (typeof window === 'undefined' ? 80 : window.innerWidth / 16));
