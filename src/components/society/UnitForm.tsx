@@ -15,10 +15,12 @@ import controls from '../../styles/controls.module.css';
 import { Field as F, type Notify } from './hs-ui';
 import { numIn, row } from './hs-form';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Draft = Omit<SocietyUnit, 'id' | 'updated_at'>;
 
 export default function UnitForm({ unit, units, clients, heads, notify, onDone }: { unit?: SocietyUnit; units: readonly SocietyUnit[]; clients: readonly Client[]; heads: readonly HsHead[]; notify: Notify; onDone: () => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const nameOf = (id?: string) => clients.find((c) => c.id === id);
   const [u, setU] = useState<Draft>(() => unit ?? { code: suggestCode(units), use: 'residential', occupancy: 'owner', parking: [], status: 'active' });
@@ -70,8 +72,9 @@ export default function UnitForm({ unit, units, clients, heads, notify, onDone }
       <div style={row}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-hs-save-unit>{hsT('save')}</button>
         <button type="button" className={controls.btnGhost} onClick={onDone}>{hsT('cancel')}</button>
-        {unit && <button type="button" className={controls.btnDanger} onClick={() => { if (!window.confirm(hsT('delAsk', { c: unit.code }))) return; try { deleteUnit(unit.id); notify(hsT('deleted')); onDone(); } catch (e) { notify((e as Error).message, 'error'); } }} data-hs-delete-unit>{hsT('del')}</button>}
+        {unit && <button type="button" className={controls.btnDanger} onClick={async () => { if (!(await ask({ title: hsT('del'), message: hsT('delAsk', { c: unit.code }), confirmLabel: hsT('del'), destructive: true }))) return; try { deleteUnit(unit.id); notify(hsT('deleted')); onDone(); } catch (e) { notify((e as Error).message, 'error'); } }} data-hs-delete-unit>{hsT('del')}</button>}
       </div>
+      {askNode}
     </section>
   );
 }

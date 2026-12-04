@@ -36,6 +36,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Done = (msg: string, error?: boolean) => void;
 const VIEWS = [['alterations', Package], ['matrix', Boxes], ['bands', Percent]] as const;
@@ -218,6 +219,7 @@ function MatrixView() {
 const BLANK = { customer: '', phone: '', garment: '', notes: '', tailor_id: '', invoice_number: '', due: '', charge: 0, tailor_rate: 0 };
 
 function AlterationsView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const navigate = useNavigate();
   const day = todayInput();
   const [tick, setTick] = useState(0);
@@ -299,7 +301,7 @@ function AlterationsView({ onDone }: { onDone: Done }) {
                       {wa && <a className={`${controls.btnGhost} ${controls.btnSm}`} href={wa} target="_blank" rel="noopener noreferrer">{rtcT('wa')}</a>}
                       {j.charge > 0 && j.status !== 'cancelled' && (billed.has(j.id) ? <small> {rtcT('billed')}</small> : <button type="button" className={sm} onClick={() => bill(j)} data-alt-bill>{rtcT('bill', { amount: j.charge })}</button>)}
                       {nx && <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => (moveAlteration(j.id, 'cancelled', day), rtcT('st.cancelled')))}>{rtcT('cancel')}</button>}
-                      <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => window.confirm(rtcT('confirmDel', { number: j.number })) && run(() => (deleteAlteration(j.id), `${j.number} ✓`))}>{rtcT('del')}</button>
+                      <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={async () => (await ask({ title: rtcT('confirmDel', { number: j.number }), message: [j.customer, j.garment].filter(Boolean).join(' · '), confirmLabel: rtcT('del'), destructive: true })) && run(() => (deleteAlteration(j.id), `${j.number} ✓`))}>{rtcT('del')}</button>
                     </td>
                   </tr>
                 );
@@ -322,6 +324,7 @@ function AlterationsView({ onDone }: { onDone: Done }) {
           })}>{rtcT('tailorBill')}</button>
         </div>
       )}
+      {askNode}
     </>
   );
 }

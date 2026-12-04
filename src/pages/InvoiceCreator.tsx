@@ -47,7 +47,7 @@ import { rxRequiredErrors } from '../lib/pharma-gate';
 import { can, currentActor } from '../lib/access';
 import { audit } from '../lib/audit';
 import { trT } from '../i18n/areas/trade-r8c';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ConfirmDialog, useAskText } from '../components/ui/ConfirmDialog';
 import { getJson, SINGLETON_KEYS } from '../lib/storage';
 import { cn } from '../lib/utils';
 import { num } from '../lib/invoice-calc';
@@ -97,6 +97,9 @@ const InvoicePreviewModal = lazy(() =>
  * preview); `side`: the summary card. Mirrors the `.layout` / `.mobileBar` container queries in InvoiceCreator.module.css
  * (37.5em, 52.125em, 120em of the page frame), so exactly one of them is mounted.
  */
+/** UX-C R9: the field a store message belongs to (shown under it); '' = the list at the top. */
+const errorField = (e: string) => (/^Client name/.test(e) ? 'party' : /line item|quantity above zero|total is zero/.test(e) ? 'items' : '');
+
 function useSaveDock(ref: RefObject<HTMLDivElement | null>, paneOn: boolean): 'side' | 'bar' {
   const [em, setEm] = useState(() => (typeof window === 'undefined' ? 80 : window.innerWidth / 16));
   useEffect(() => {
@@ -136,6 +139,18 @@ export function InvoiceCreator() {
   const [saveChoice, setSaveChoiceState] = useState<SaveChoice>(() => getSaveChoice());
   // Selling an expired batch is blocked until the user confirms it (6.6).
   const [expiredAsk, setExpiredAsk] = useState<{ andNew: boolean; lines: string[] } | null>(null);
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the agency-lot override reason
+  // UX-C R9: Save is never disabled for a gap: the messages show under their fields and the first one scrolls into view.
+  const showErrors = useCallback((list: string[]) => {
+    setErrors(list);
+    const at = errorField(list[0] ?? '');
+    requestAnimationFrame(() => {
+      const el = at && document.querySelector<HTMLElement>(at === 'party' ? '[data-picker="party"] input' : '[data-r3c-section="items"]');
+      if (!el) return window.scrollTo?.({ top: 0 });
+      el.scrollIntoView?.({ block: 'center' });
+      el.focus({ preventScroll: true });
+    });
+  }, []);
 
   const profiles = useMemo(() => localDb.settings.get().profiles.filter((p) => p.companyName.trim()), []);
   const pane = useLivePreviewPane(); // R3-C1
@@ -201,7 +216,7 @@ export function InvoiceCreator() {
 
   const mrpConfirmed = useRef<string[]>([]); // R9 (RT-A2): MRP lines the owner confirmed ("Sell anyway"), audited on save
   const save = useCallback(
-    (asDraft = false, andNew = false, expiredOk = false, then: SaveChoice | 'sheet' = 'sheet') => {
+    async (asDraft = false, andNew = false, expiredOk = false, then: SaveChoice | 'sheet' = 'sheet') => {
       // Batch / serial / godown checks (6.6 / 6.10 / 6.11) — only when issuing; drafts never move stock.
       if (!asDraft) {
         const st = useInvoiceStore.getState();
@@ -230,11 +245,10 @@ export function InvoiceCreator() {
           const issues = rxErr.length ? { ...found, errors: [...found.errors, ...rxErr] } : found;
           // QA8 T15: only agency-lot errors left — the owner may sell anyway, with a reason (audited).
           const lotOnly = !!issues.lots?.length && issues.errors.every((e) => issues.lots!.includes(e));
-          const reason = lotOnly && can('settings.manage') ? window.prompt(trT('lotOverride', { list: issues.lots!.join(' ') }))?.trim() : '';
+          const reason = lotOnly && can('settings.manage') ? await askText({ title: t('editor.sellAnyway'), label: uxT('bkReason'), help: trT('lotOverride', { list: issues.lots!.join(' ') }), confirmLabel: t('editor.sellAnyway') }) : '';
           if (reason) audit.record({ entity: 'invoice', entity_id: now.id || '', action: 'override', summary: `Agency lot check overridden: ${issues.lots!.join(' ')} Reason: ${reason}` });
           else if (issues.errors.length) {
-            setErrors(issues.errors);
-            window.scrollTo?.({ top: 0 });
+            showErrors(issues.errors);
             notify(issues.errors[0], 'error');
             return;
           }
@@ -257,9 +271,8 @@ export function InvoiceCreator() {
       if (result.ok && result.record && !asDraft && expiredOk) recordMrpOverrides(result.record, mrpConfirmed.current, currentActor()?.name ?? 'the owner', (r) => audit.record(r)); // R9 (RT-A2)
       mrpConfirmed.current = [];
       if (!result.ok) {
-        setErrors(result.errors);
+        showErrors(result.errors);
         if (result.locked) setLockTick((t) => t + 1);
-        window.scrollTo?.({ top: 0 });
         notify(result.errors[0] ?? t('editor.couldNotSave'), 'error');
         return;
       }
@@ -309,7 +322,7 @@ export function InvoiceCreator() {
       }
       if (!id) navigate(`/invoice/${rec.id}`, { replace: true });
     },
-    [id, navigate, notify, lang],
+    [id, navigate, notify, lang, askText, showErrors],
   );
 
   /** A4: Save / Save & print / Save & WhatsApp, the choice remembered on this device. */
@@ -434,12 +447,12 @@ export function InvoiceCreator() {
         </Suspense>
       )}
 
-      {errors.length > 0 && (
+      {errors.some((e) => !errorField(e)) && (
         <div className={styles.errors} role="alert">
           <div>
             <strong>{t('editor.fixErrors')}</strong>
             <ul>
-              {errors.map((e) => (
+              {errors.filter((e) => !errorField(e)).map((e) => (
                 <li key={e}>{e}</li>
               ))}
             </ul>
@@ -466,7 +479,7 @@ export function InvoiceCreator() {
             <section className={surface.card} data-r3c-section="party">
               <div className={surface.cardHead}>{t('editor.parties')}</div>
               <div className={surface.cardBody}>
-                <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} />
+                <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} nameError={errors.find((e) => errorField(e) === 'party')} />
               </div>
               <CreditWarning />
               <Suspense fallback={null}>
@@ -486,6 +499,7 @@ export function InvoiceCreator() {
               </div>
               <ScanBar disabled={readOnly} />
               <ItemsTable onPickCatalog={setItemTarget} />
+              {errors.filter((e) => errorField(e) === 'items').map((e) => <p key={e} className={cn(controls.error, styles.itemsError)} role="alert">{e}</p>)}
               <StockWarnings />
               <LastRateHints />
             </section>
@@ -569,6 +583,7 @@ export function InvoiceCreator() {
       </Suspense>
       {toastNode}
       {entryNode}
+      {askTextNode}
       <ConfirmDialog
         open={!!expiredAsk}
         destructive

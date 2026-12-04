@@ -541,7 +541,7 @@ export function OrderPanel(p: OrderPanelProps) {
           footer={
             <>
               <button type="button" className={controls.btnOutline} onClick={() => setPending(null)}>{rT('cancel')}</button>
-              <button type="button" className={controls.btnDanger} onClick={() => confirmPending()} data-cancel-confirm>{rT('confirm')}</button>
+              <button type="button" className={controls.btnDestructive} onClick={() => confirmPending()} data-cancel-confirm>{pending.kind === 'void' ? rT('void') : rT('confirm')}</button>
             </>
           }
         >

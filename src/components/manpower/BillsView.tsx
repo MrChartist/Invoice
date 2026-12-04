@@ -23,6 +23,7 @@ import surface from '../../styles/surface.module.css';
 import { Field, type MpViewProps } from './mp-ui';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const bar = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', margin: '0.5rem 0' } as const;
 const CP = ['pf_pct', 'esi_pct', 'bonus_pct', 'leave_pct', 'relieving_pct', 'uniform_per_head'] as const;
@@ -58,6 +59,7 @@ function Settings({ notify }: MpViewProps) {
 }
 
 export default function BillsView({ notify }: MpViewProps) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const [params, setParams] = useSearchParams();
   const [tick, setTick] = useState(0);
@@ -97,13 +99,14 @@ export default function BillsView({ notify }: MpViewProps) {
                   <td>{!m ? mbT('none') : m.status === 'locked' ? mbT('locked') : mbT('lockFirst')}</td>
                   <td className={surface.numeric}>{inv.map((i) => <Link key={i.id} to={`/invoice/${i.id}`} style={{ display: 'block' }} data-mp-bill-link>{i.invoice_number || mbT('draft')} {formatCurrency(i.taxable_value ?? 0)}</Link>)}</td>
                   <td className={surface.numeric}>{!inv.length && plan ? formatCurrency(plan) : ''}</td>
-                  <td className={surface.rowActions}>{m?.status === 'locked' && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => (!inv.length || window.confirm(mbT('already', { s: inv.map((i) => i.invoice_number || mbT('draft')).join(', ') }))) && bill([s.id], inv.length > 0)} data-mp-bill={s.mp.code}>{inv.length ? mbT('again') : mbT('bill')}</button>}</td>
+                  <td className={surface.rowActions}>{m?.status === 'locked' && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={async () => (!inv.length || (await ask({ title: mbT('again'), message: mbT('already', { s: inv.map((i) => i.invoice_number || mbT('draft')).join(', ') }), confirmLabel: mbT('again') }))) && bill([s.id], inv.length > 0)} data-mp-bill={s.mp.code}>{inv.length ? mbT('again') : mbT('bill')}</button>}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+      {askNode}
     </section>
   );
 }

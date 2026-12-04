@@ -19,6 +19,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { Field as F, type HsViewProps } from './hs-ui';
 import { row } from './hs-form';
+import { Toggle } from '../ui/Toggle';
 
 export default function FundsView({ notify }: HsViewProps) {
   useT();
@@ -34,7 +35,7 @@ export default function FundsView({ notify }: HsViewProps) {
     <section data-hs-funds>
       <div style={row}>
         <button type="button" className={s.funds ? controls.btnOutline : controls.btnPrimary} data-hs-map onClick={() => act(() => { mapFunds(); return hsdT('mapped'); })}>{hsdT('map')}</button>
-        <label className={controls.check}><input type="checkbox" checked={yearEnd} onChange={(e) => act(() => { saveSocietySettings({ fund_transfer: e.target.checked ? 'year_end' : 'period' }); return hsdT('saved'); })} /> {hsdT('yearEnd')}</label>
+        <Toggle label={hsdT('yearEnd')} checked={yearEnd} onChange={(on) => act(() => { saveSocietySettings({ fund_transfer: on ? 'year_end' : 'period' }); return hsdT('saved'); })} />
         {!yearEnd && <F label={hsbT('period')}><input className={controls.input} value={p} onChange={(e) => setP(e.target.value.trim())} data-hs-fund-period /></F>}
         <button type="button" className={controls.btnPrimary} disabled={!s.funds} data-hs-transfer onClick={() => act(() => (postFundTransfer(per) ? hsdT('posted') : hsdT('nothing')))}>{hsdT('transfer', { p: per })}</button>
       </div>

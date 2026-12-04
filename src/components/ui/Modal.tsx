@@ -94,12 +94,14 @@ export function Modal({
     // An autoFocus child may already hold focus by now, so use the last element focused outside any dialog.
     restoreFocusTo.current = lastOutsideFocus ?? (document.activeElement as HTMLElement | null);
     // UX-C R11: keyboard users land inside the dialog on an explicit [autofocus] / [data-autofocus] target, else the
-    // first form field in the body (pickers land in their search box), else the title, so a destructive button
-    // is never the first focus (an autofocus on one is ignored too).
+    // first form field in the body (pickers land in their search box), else (UX-C lane F) the first safe body button
+    // (a list of held bills opens, then Enter), else the title, so a destructive button is never the first focus (an
+    // autofocus on one is ignored too).
     const body = dialogRef.current?.querySelector<HTMLElement>('[data-modal-body]');
     const initial =
       Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('[data-autofocus], [autofocus]') ?? []).find((el) => isShown(el) && !isDestructive(el)) ??
       Array.from(body?.querySelectorAll<HTMLElement>('input:not([disabled]):not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea:not([disabled]), select:not([disabled])') ?? []).find(isShown) ??
+      Array.from(body?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? []).find((el) => isShown(el) && !isDestructive(el)) ??
       dialogRef.current?.querySelector<HTMLElement>('h2[tabindex]') ??
       dialogRef.current;
     initial?.focus({ preventScroll: true });
@@ -119,7 +121,9 @@ export function Modal({
       if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      // Shift+Tab from the title (or the dialog itself), where a field-less dialog starts, wraps to the last stop.
+      const top = document.activeElement === first || (document.activeElement instanceof HTMLElement && !items.includes(document.activeElement) && !!dialogRef.current?.contains(document.activeElement));
+      if (event.shiftKey && top) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {

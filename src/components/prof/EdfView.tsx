@@ -17,10 +17,12 @@ import controls from '../../styles/controls.module.css';
 import css from './exportsvc.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const sm = `${controls.btnOutline} ${controls.btnSm}`;
 
 export default function EdfView({ notify }: { notify: Notify }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [tick, setTick] = useState(0);
   const run = runner(notify, () => setTick((n) => n + 1));
   const [month, setMonth] = useState(() => shiftDay(`${todayInput().slice(0, 7)}-01`, -1).slice(0, 7));
@@ -37,12 +39,13 @@ export default function EdfView({ notify }: { notify: Notify }) {
       {!edfRule(`${month}-28`) ? <p className={controls.hint}>{pcT('edfBefore')}</p> : (
         <Tbl tag="edf-draft" head={[pcT('kind'), pcT('currency'), pcT('invoices'), pcT('value'), '₹', pcT('due')]} rows={drafts.map((d) => [pcT(`k.${d.kind}`), d.currency, d.numbers.join(', '), d.value_fc, formatCurrency(d.value_inr, 'INR'), <span key="d" data-ps-edf-due={d.due}>{d.due}{d.small ? ` · ${pcT('small')}` : ''}</span>])} />
       )}
-      <Tbl tag="edf" head={[pcT('month'), pcT('kind'), pcT('value'), pcT('due'), pcT('status'), '']} rows={rows.map((r) => [r.period, pcT(`k.${r.kind}`), `${r.currency} ${r.value_fc}`, r.due, pcT(`st.${r.status}`), <RowEdit key={`${r.id}${tick}`} r={r} run={run} />])} />
+      <Tbl tag="edf" head={[pcT('month'), pcT('kind'), pcT('value'), pcT('due'), pcT('status'), '']} rows={rows.map((r) => [r.period, pcT(`k.${r.kind}`), `${r.currency} ${r.value_fc}`, r.due, pcT(`st.${r.status}`), <RowEdit key={`${r.id}${tick}`} r={r} run={run} ask={ask} />])} />
+      {askNode}
     </>
   );
 }
 
-function RowEdit({ r, run }: { r: EdfRow; run: (fn: () => string | void) => boolean }) {
+function RowEdit({ r, run, ask }: { r: EdfRow; run: (fn: () => string | void) => boolean; ask: ReturnType<typeof useAsk>['ask'] }) {
   const [f, setF] = useState({ edf_no: r.edf_no ?? '', filed_on: r.filed_on ?? '', authority: r.authority, small: !!r.small_value_declared });
   if (r.kind === 'softex') return <span>{r.edf_no}</span>;
   return (
@@ -52,7 +55,7 @@ function RowEdit({ r, run }: { r: EdfRow; run: (fn: () => string | void) => bool
       <SelectField className={controls.select} aria-label={pcT('authority')} value={f.authority} onChange={(e) => setF({ ...f, authority: e.target.value as EdfRow['authority'] })}>{(['ad_bank', 'stpi', 'sez'] as const).map((a) => <option key={a} value={a}>{pcT(`au.${a}`)}</option>)}</SelectField>
       {r.small_value_ok && <label className={controls.check}><input type="checkbox" checked={f.small} onChange={(e) => setF({ ...f, small: e.target.checked })} /> {pcT('small')}</label>}
       <button type="button" className={sm} onClick={() => run(() => void edfDb.save({ id: r.id, edf_no: f.edf_no.trim() || undefined, filed_on: f.filed_on || undefined, authority: f.authority, small_value_declared: f.small || undefined }))} data-ps-edf-row-save>{pcT('save')}</button>
-      <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => window.confirm(pcT('remove')) && run(() => edfDb.remove(r.id))}>{pcT('remove')}</button>
+      <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={async () => (await ask({ title: pcT('remove'), message: `${pcT(`k.${r.kind}`)} ${r.period}`, confirmLabel: pcT('remove'), destructive: true })) && run(() => edfDb.remove(r.id))}>{pcT('remove')}</button>
     </span>
   );
 }

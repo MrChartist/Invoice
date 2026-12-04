@@ -244,11 +244,8 @@ try {
     check(true, 'GST page shows Hindi (gst area catalogue)');
     await page.goto(srv.origin + '/settings');
     // Round 2 area catalogues: the Settings tabs follow the language too.
-    // UX-C: Settings uses the shared TabStrip (five + More); the longer Hindi labels may sit under More.
-    await page.locator('main [data-tabstrip]').first().waitFor();
-    const dataTab = page.getByRole('tab', { name: 'बैकअप और कंपनियाँ' });
-    if (!(await dataTab.count())) await page.locator('main [data-tab-more] button').first().click();
-    await page.locator('[role="tab"], [role="menuitem"], [role="menuitemradio"]').filter({ hasText: 'बैकअप और कंपनियाँ' }).first().waitFor();
+    // UX-L3: the tab may sit under the strip's "More" menu; openTab finds it either way.
+    await openTab(page, 'बैकअप और कंपनियाँ');
     check(true, 'Settings tabs are in Hindi (बैकअप और कंपनियाँ)');
     await page.keyboard.press('Escape');
     await page.getByLabel('Language / भाषा').first().selectOption('en');
@@ -623,7 +620,7 @@ try {
     await page.getByRole('button', { name: /^Convert/ }).click();
     await page.getByRole('menuitem', { name: 'Create debit note' }).click();
     const dlg = page.getByRole('dialog', { name: 'Create debit note' });
-    await dlg.getByLabel('Reason *').fill('Rate revision');
+    await dlg.getByLabel('Reason', { exact: true }).fill('Rate revision');
     await dlg.getByLabel('Line 1 description').fill('Rate difference');
     await dlg.getByLabel('Line 1 rate').fill('200');
     await dlg.getByRole('button', { name: 'Create draft' }).click();
@@ -1915,6 +1912,8 @@ try {
     await dlg.locator('[data-f="nationality"]').first().fill('GB');
     await dlg.locator('[data-f="passport_no"]').fill('P1234567');
     await dlg.locator('[data-check-in-go]').click();
+    // UX-C R8: the registration-card question is an in-app confirm; "Cancel" skips the print.
+    await page.getByRole('dialog', { name: 'Registration card' }).getByRole('button', { name: 'Cancel' }).click();
     const res = await readJson(page, 'hotel_reservations', [], (v) => v.some((r) => r.lines?.[0]?.status === 'checked_in'));
     const line = res[0].lines[0];
     check(!!line.form_c?.due_at && Date.parse(line.form_c.due_at) - Date.parse(line.checked_in_at) === 24 * 3600e3, 'a foreign guest starts the 24-hour Form C clock');
@@ -2591,7 +2590,7 @@ try {
     await type.waitFor({ timeout: 15000 });
     const stripFirst = await page.evaluate(() => {
       const strip = document.querySelector('[data-meta-summary]');
-      const client = document.querySelector('input[aria-label="Customer name"], input[placeholder="Customer name"]');
+      const client = document.querySelector('[data-picker="party"] input'); // UX-C R12: a visible label, no placeholder
       return !!strip && !!client && !!(strip.compareDocumentPosition(client) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     check(stripFirst, 'F21: the document strip comes before the parties');
@@ -2630,15 +2629,15 @@ try {
     const bill = page.getByRole('dialog').first();
     await bill.waitFor();
     await bill.getByLabel(/Line 1 item|line 1/i).first().fill('E2E Steel');
-    // UX-C F: the question is an in-app dialog now (useAsk), not the browser's confirm.
-    const askBill = page.getByRole('dialog', { name: /Discard this bill/ });
+    // UX-C R8: the question is the in-app confirm (lane C), above the bill.
+    const discard = page.getByRole('dialog', { name: /Discard this bill/ });
     await page.keyboard.press('Escape');
-    await askBill.waitFor();
-    await askBill.getByRole('button', { name: 'Cancel' }).click();
-    await askBill.waitFor({ state: 'detached' });
+    await discard.waitFor();
+    await discard.getByRole('button', { name: 'Cancel' }).click();
+    await discard.waitFor({ state: 'detached' });
     check(await bill.isVisible(), 'F12: Esc on a filled bill asks, and Cancel keeps it open');
     await page.keyboard.press('Escape');
-    await askBill.getByRole('button', { name: 'Discard' }).click();
+    await discard.getByRole('button', { name: 'Discard' }).click();
     await bill.waitFor({ state: 'detached' });
   });
 
@@ -5147,8 +5146,8 @@ try {
     await page.goto(srv.origin + '/time?tab=matters&view=conflicts');
     const cc = page.locator('[data-conflict-checks] tr', { hasText: 'E2E Delete Me Ltd' });
     await cc.waitFor({ timeout: 15000 });
-    page.once('dialog', (d) => d.accept());
     await cc.locator('[data-conflict-del]').click();
+    await page.getByRole('dialog', { name: 'Delete' }).getByRole('button', { name: 'Delete' }).click(); // UX-C R8: the in-app confirm
     await cc.waitFor({ state: 'detached', timeout: 10000 });
     const bin = await readJson(page, 'recycle_bin', [], (v) => v.some((r) => r.row_id === 'e2e-16-cc'));
     check(bin.some((r) => r.table === 'conflict_checks' && r.row_id === 'e2e-16-cc'), 'the conflict check is deleted into the recycle bin');

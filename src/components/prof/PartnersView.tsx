@@ -13,10 +13,12 @@ import { r16bT } from '../../i18n/areas/prof-r16b';
 import controls from '../../styles/controls.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const num = (v: number, on: (n: number) => void, k: string) => <NumberInput className={controls.input} style={{ maxWidth: 110 }} value={v} onChange={on} data-ps={k} />;
 
 export default function PartnersView({ ctx }: { ctx: PsDeskCtx }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const today = todayInput();
   const partners = useMemo(() => { void ctx.tick; return loadPartners(); }, [ctx.tick]);
   const [f, setF] = useState({ name: '', pan: '', kind: 'working' as 'working' | 'non_working', joined: today, share: 0, mode: 'max_allowable' as PartnerRemuneration['mode'], amount: 0, interest: 12, drawInt: 0, deed: '' });
@@ -56,7 +58,7 @@ export default function PartnersView({ ctx }: { ctx: PsDeskCtx }) {
         return [p.name, p.pan ?? '-', p.kind === 'working' ? fdT('working') : fdT('nonWorking'), p.joined, `${t?.share_pct ?? 0}`, t ? (t.remuneration.mode === 'fixed' ? inr(t.remuneration.amount ?? 0) : t.remuneration.mode === 'pct_book_profit' ? `${t.remuneration.pct} %` : fdT('maxAllow')) : '-', `${t?.interest_pct ?? 0}`,
           num(ratio.shares[p.id] ?? t?.share_pct ?? 0, (v) => setRatio({ ...ratio, shares: { ...ratio.shares, [p.id]: v } }), 'r-share'),
           // R16-B5: refused while a partner posting or a ledger line names the partner (recycle bin)
-          can('settings.manage') && <button type="button" className={sm} onClick={() => window.confirm(r16bT('delAsk', { name: p.name })) && ctx.run(() => deletePartner(p.id), r16bT('deleted'))} data-ps-b="p-del">{r16bT('del')}</button>];
+          can('settings.manage') && <button type="button" className={sm} onClick={async () => (await ask({ title: r16bT('del'), message: r16bT('delAsk', { name: p.name }), confirmLabel: r16bT('del'), destructive: true })) && ctx.run(() => deletePartner(p.id), r16bT('deleted'))} data-ps-b="p-del">{r16bT('del')}</button>];
       })} />
       {partners.length > 1 && (
         <div style={row}>
@@ -80,6 +82,7 @@ export default function PartnersView({ ctx }: { ctx: PsDeskCtx }) {
         </Fld>
         <button type="button" className={controls.btnOutline} onClick={() => ctx.run(() => postDrawings(dr.partner, dr.amount, dr.date, dr.from))} data-ps-b="d-post">{fdT('post')}</button>
       </div>
+      {askNode}
     </>
   );
 }

@@ -22,10 +22,12 @@ import surface from '../../styles/surface.module.css';
 import { escHtml as esc } from '../../lib/html-esc';
 import { PRINT_FONT, PRINT_FONT_FACE, printWhenReady } from '../../lib/print-fonts';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const STATUSES: DeliveryStatus[] = ['new', 'packed', 'out', 'delivered', 'returned', 'cancelled'];
 
 export default function DeliveriesTab({ onDone }: { onDone: (msg: string, error?: boolean) => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const day = todayInput();
   const [tick, setTick] = useState(0);
@@ -153,12 +155,13 @@ export default function DeliveriesTab({ onDone }: { onDone: (msg: string, error?
           {[...settlements].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map((s) => (
             <p key={s.id} className={controls.hint} data-settlement={s.voucher_number}>
               {s.date} · {s.rider_name} · {formatCurrency(s.counted)} · {s.voucher_number}{' '}
-              <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => window.confirm(`${rtaT('undoSettle')} ${s.voucher_number ?? ''}?`) && run(() => { undoSettlement(s.id); return rtaT('undone', { number: s.voucher_number ?? '', rider: s.rider_name }); })} data-settle-undo>{rtaT('undoSettle')}</button>
+              <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={async () => (await ask({ title: `${rtaT('undoSettle')} ${s.voucher_number ?? ''}?`, message: s.rider_name, confirmLabel: rtaT('undoSettle'), destructive: true })) && run(() => { undoSettlement(s.id); return rtaT('undone', { number: s.voucher_number ?? '', rider: s.rider_name }); })} data-settle-undo>{rtaT('undoSettle')}</button>
             </p>
           ))}
           <p className={controls.hint}>{rtaT('workingPaper')}</p>
         </details>
       </div>
+      {askNode}
     </div>
   );
 }

@@ -25,6 +25,7 @@ import surface from '../../styles/surface.module.css';
 import css from './retail-r4.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const DispatchDialog = lazy(() => import('./DispatchDialog'));
 const ReceiveDialog = lazy(() => import('./ReceiveDialog'));
@@ -114,6 +115,7 @@ const remaining = (p: RequestProgress) => [...p.requested].reduce((s, [id, q]) =
 
 /** Dispatches with their challan / e-Way JSON, and the short / damaged goods with their resolution. */
 function RequestDetail({ ctx, request: r, progress: p, run }: { ctx: TransferCtx; request: TransferRequest; progress: RequestProgress; run: (fn: () => string) => void }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const { can } = useCan();
   const branches = useMemo(() => loadBranches(), []);
   const itemName = (id: string) => ctx.items.find((i) => i.id === id)?.name ?? sT('item');
@@ -178,7 +180,7 @@ function RequestDetail({ ctx, request: r, progress: p, run }: { ctx: TransferCtx
               {can('books.edit') && (e.status === 'open' || e.status === 'claimed') && (
                 <span className={css.actions}>
                   <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => run(() => { transferRequestsDb.writeOff(r.id, e.id, todayInput(), ctx.items, ctx.inputs); return sT('writtenOffMsg'); })} data-trq-writeoff>{sT('writeOff')}</button>
-                  {e.status === 'open' && <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => { const note = window.prompt(sT('claimPrompt')) ?? ''; run(() => { transferRequestsDb.claim(r.id, e.id, note); return sT('claimedMsg'); }); }}>{sT('claim')}</button>}
+                  {e.status === 'open' && <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={async () => { const note = await askText({ title: sT('claim'), label: sT('claimPrompt').replace(/:$/, ''), confirmLabel: sT('claim'), optional: true }); if (note !== null) run(() => { transferRequestsDb.claim(r.id, e.id, note); return sT('claimedMsg'); }); }}>{sT('claim')}</button>}
                   <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => run(() => { transferRequestsDb.found(r.id, e.id, todayInput(), ctx.inputs); return sT('foundMsg'); })}>{sT('found')}</button>
                 </span>
               )}
@@ -188,6 +190,7 @@ function RequestDetail({ ctx, request: r, progress: p, run }: { ctx: TransferCtx
         </div>
       )}
       {(r.log ?? []).length > 0 && <p className={css.note}>{r.log.map((l) => `${formatDate(l.at.slice(0, 10))} ${sT(`log.${l.action}`)}${l.by ? ` (${l.by})` : ''}${l.note ? `: ${l.note}` : ''}`).join(' · ')}</p>}
+      {askTextNode}
     </div>
   );
 }

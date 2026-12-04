@@ -214,6 +214,11 @@
   font-size: var(--text-md);
 }
 
+/* UX-C R9: an items message sits under the lines, inside the card. */
+.itemsError {
+  margin: 0 var(--sp-4) var(--sp-3);
+}
+
 .errors strong {
   display: block;
   margin-bottom: var(--sp-1);
