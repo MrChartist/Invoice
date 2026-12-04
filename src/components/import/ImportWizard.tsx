@@ -7,6 +7,7 @@ import { parseTable } from '../../lib/csv';
 import { invoiceAmountMapped, isBooksKind, isOpeningsKind, missingRequired, type ImportKind } from '../../lib/import-mapping';
 import { reloadAfterFlush } from '../../lib/storage';
 import { useT } from '../../i18n';
+import { defineArea } from '../../i18n/area';
 import { vtT } from '../../i18n/areas/voucher-types';
 import {
   applyImport,
@@ -26,6 +27,7 @@ import { ReviewStep } from './steps/ReviewStep';
 import { ImportStep } from './steps/ImportStep';
 import ctl from '../../styles/controls.module.css';
 import styles from './ImportWizard.module.css';
+import { useAsk } from '../ui/ConfirmDialog';
 
 export interface ImportWizardProps {
   open: boolean;
@@ -38,6 +40,12 @@ export interface ImportWizardProps {
 
 const STEPS = ['Choose file', 'Map columns', 'Review rows', 'Import'] as const;
 const MAX_BYTES = 25 * 1024 * 1024;
+
+// UX-C R8: the in-app confirm when the undo copy could not be stored.
+const wizT = defineArea(
+  { noUndoTitle: 'Import anyway?', noUndoMsg: 'An undo copy could not be saved on this device.' } as const,
+  { noUndoTitle: 'फिर भी आयात करें?', noUndoMsg: 'इस डिवाइस पर वापसी की प्रति नहीं रखी जा सकी।' },
+);
 
 function readExisting(): ExistingData {
   return {
@@ -58,6 +66,8 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
   const [state, dispatch] = useReducer(wizardReducer, initialKind, (k) => initialWizardState(k, readExisting()));
   const { step, kind, table, mapping, existing, duplicateMode, strictGstin, skipped, filter, running, report } = state;
   useT();
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
+  const askNoUndo = () => ask({ title: wizT('noUndoTitle'), message: wizT('noUndoMsg') });
   const cancelRef = useRef(false);
   // P1-21 (7Q): stock items / vouchers use import-books.ts, loaded on demand.
   const books = isBooksKind(kind);
@@ -179,7 +189,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
       let result: ImportReport;
       if (openingsPreview) {
         // R6-C3: one undo copy first (like the Tally import), then all or nothing.
-        if (!(await saveSafetySnapshot('import')) && !window.confirm('An undo copy could not be saved. Import anyway?')) {
+        if (!(await saveSafetySnapshot('import')) && !(await askNoUndo())) {
           dispatch({ type: 'runEnded' });
           return;
         }
@@ -187,7 +197,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
       } else if (isBooksKind(preview.kind as ImportKind)) {
         if (!booksLib) throw new Error('The importer is still loading: try again.');
         // P1-21 (7Q): one undo copy for the whole import (owner only), like the Tally import.
-        if (!(await saveSafetySnapshot('import')) && !window.confirm('An undo copy could not be saved. Import anyway?')) {
+        if (!(await saveSafetySnapshot('import')) && !(await askNoUndo())) {
           dispatch({ type: 'runEnded' });
           return;
         }
@@ -339,6 +349,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
           note={openingsNote}
         />
       )}
+      {askNode}
     </Modal>
   );
 }

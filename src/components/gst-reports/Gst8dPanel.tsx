@@ -39,6 +39,7 @@ import { ggT } from '../../i18n/areas/gst-guards';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './gst-guards.module.css';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Notify = (msg: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -161,6 +162,7 @@ function Gstr1aSection({ period, gstin, g1, g3, notify }: { period: ReportPeriod
   const g1Filed = filedFor(filed, { form: 'GSTR1', periodKey: key } as ReturnDue, gstin);
   const b3Filed = filedFor(filed, { form: 'GSTR3B', periodKey: key } as ReturnDue, gstin);
   const paper = useMemo(() => (snap ? gstr1aDiff(snap, g1) : null), [snap, g1]);
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
 
   const freeze = () => {
     try {
@@ -172,8 +174,8 @@ function Gstr1aSection({ period, gstin, g1, g3, notify }: { period: ReportPeriod
       notify(ggT('saveFailed'), 'error');
     }
   };
-  const drop = () => {
-    if (!snap || !window.confirm(ggT('snapDropConfirm'))) return;
+  const drop = async () => {
+    if (!snap || !(await ask({ title: ggT('snapDrop'), message: ggT('snapDropConfirm'), confirmLabel: ggT('snapDrop'), destructive: true }))) return;
     deleteSnapshot(snap.id);
     setSnap(null);
   };
@@ -181,6 +183,7 @@ function Gstr1aSection({ period, gstin, g1, g3, notify }: { period: ReportPeriod
 
   return (
     <section className={styles.section} aria-label={ggT('g1aTitle')}>
+      {askNode}
       <h3 className={styles.head}><FileDiff size={15} aria-hidden /> {ggT('g1aTitle')}</h3>
       <p className={controls.hint} style={{ margin: 0 }}>{ggT('g1aHint')}</p>
       {!available && <p className={styles.noteInfo}>{ggT('g1aNotAvailable')}</p>}
