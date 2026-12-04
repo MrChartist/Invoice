@@ -76,11 +76,11 @@ function RowTable({ title, rows }: { title: string; rows: Gstr9Row[] }) {
             <tr>
               <th scope="col">{gvT('colRow')}</th>
               <th scope="col">{gvT('colDescription')}</th>
-              {showTaxable && <th scope="col" className={surface.numeric}>{gvT('colTaxable')}</th>}
-              <th scope="col" className={surface.numeric}>IGST</th>
-              <th scope="col" className={surface.numeric}>CGST</th>
-              <th scope="col" className={surface.numeric}>SGST</th>
-              <th scope="col" className={surface.numeric}>{gvT('colCess')}</th>
+              {showTaxable && <th scope="col" data-col="num" className={surface.numeric}>{gvT('colTaxable')}</th>}
+              <th scope="col" data-col="num" className={surface.numeric}>IGST</th>
+              <th scope="col" data-col="num" className={surface.numeric}>CGST</th>
+              <th scope="col" data-col="num" className={surface.numeric}>SGST</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{gvT('colCess')}</th>
             </tr>
           </thead>
           <tbody>
@@ -91,11 +91,11 @@ function RowTable({ title, rows }: { title: string; rows: Gstr9Row[] }) {
                   {r.label}
                   {r.note && <span className={styles.note}>{r.note}</span>}
                 </td>
-                {showTaxable && <td className={surface.numeric}>{r.hasTaxable ? formatMoney(r.taxable) : ''}</td>}
-                <td className={surface.numeric}>{formatMoney(r.igst)}</td>
-                <td className={surface.numeric}>{formatMoney(r.cgst)}</td>
-                <td className={surface.numeric}>{formatMoney(r.sgst)}</td>
-                <td className={surface.numeric}>{formatMoney(r.cess)}</td>
+                {showTaxable && <td data-col="num" className={surface.numeric}>{r.hasTaxable ? formatMoney(r.taxable) : ''}</td>}
+                <td data-col="num" className={surface.numeric}>{formatMoney(r.igst)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(r.cgst)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(r.sgst)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(r.cess)}</td>
               </tr>
             ))}
           </tbody>
@@ -255,18 +255,18 @@ function Gstr9Body({ onClose, fyStart, fyOptions, gstin, filerStateCode, filerNa
               <thead>
                 <tr>
                   <th scope="col">{gvT('colItem')}</th><th scope="col">{gvT('colHead')}</th>
-                  <th scope="col" className={surface.numeric}>GSTR-1</th><th scope="col" className={surface.numeric}>GSTR-3B</th>
-                  <th scope="col" className={surface.numeric}>{gvT('colBooks')}</th><th scope="col" className={surface.numeric}>1 − 3B</th>
-                  <th scope="col" className={surface.numeric}>{gvT('colBooksDiff')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>GSTR-1</th><th scope="col" data-col="num" className={surface.numeric}>GSTR-3B</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{gvT('colBooks')}</th><th scope="col" data-col="num" className={surface.numeric}>1 − 3B</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{gvT('colBooksDiff')}</th>
                 </tr>
               </thead>
               <tbody>
                 {report.comparison.map((c: Gstr9CompareRow) => (
                   <tr key={`${c.item}-${c.head}`}>
                     <td>{c.item}</td><td>{c.head}</td>
-                    <td className={surface.numeric}>{money(c.gstr1)}</td><td className={surface.numeric}>{money(c.gstr3b)}</td>
-                    <td className={surface.numeric}>{money(c.books)}</td>
-                    <td className={surface.numeric}><Diff v={c.diff13} /></td><td className={surface.numeric}><Diff v={c.diff3Books} /></td>
+                    <td data-col="num" className={surface.numeric}>{money(c.gstr1)}</td><td data-col="num" className={surface.numeric}>{money(c.gstr3b)}</td>
+                    <td data-col="num" className={surface.numeric}>{money(c.books)}</td>
+                    <td data-col="num" className={surface.numeric}><Diff v={c.diff13} /></td><td data-col="num" className={surface.numeric}><Diff v={c.diff3Books} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -286,16 +286,16 @@ function Gstr9Body({ onClose, fyStart, fyOptions, gstin, filerStateCode, filerNa
             <table className={surface.table}>
               <thead>
                 <tr>
-                  <th scope="col">{gvT('colHead')}</th><th scope="col" className={surface.numeric}>{gvT('colPayable')}</th><th scope="col" className={surface.numeric}>{gvT('colCash')}</th>
-                  <th scope="col" className={surface.numeric}>ITC IGST</th><th scope="col" className={surface.numeric}>ITC CGST</th><th scope="col" className={surface.numeric}>ITC SGST</th>
+                  <th scope="col">{gvT('colHead')}</th><th scope="col" data-col="num" className={surface.numeric}>{gvT('colPayable')}</th><th scope="col" data-col="num" className={surface.numeric}>{gvT('colCash')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>ITC IGST</th><th scope="col" data-col="num" className={surface.numeric}>ITC CGST</th><th scope="col" data-col="num" className={surface.numeric}>ITC SGST</th>
                 </tr>
               </thead>
               <tbody>
                 {t9.map((r) => (
                   <tr key={r.id}>
                     <td>{r.label}{r.note && <span className={styles.note}>{r.note}</span>}</td>
-                    <td className={surface.numeric}>{formatMoney(r.payable)}</td><td className={surface.numeric}>{formatMoney(r.cash)}</td>
-                    <td className={surface.numeric}>{formatMoney(r.itc.igst)}</td><td className={surface.numeric}>{formatMoney(r.itc.cgst)}</td><td className={surface.numeric}>{formatMoney(r.itc.sgst)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(r.payable)}</td><td data-col="num" className={surface.numeric}>{formatMoney(r.cash)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(r.itc.igst)}</td><td data-col="num" className={surface.numeric}>{formatMoney(r.itc.cgst)}</td><td data-col="num" className={surface.numeric}>{formatMoney(r.itc.sgst)}</td>
                   </tr>
                 ))}
               </tbody>

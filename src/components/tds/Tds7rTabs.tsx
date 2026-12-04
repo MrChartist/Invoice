@@ -37,6 +37,7 @@ import controls from '../../styles/controls.module.css';
 import books from '../books/books.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { dlT } from '../books/dl-words';
 
 type Notify = (m: string, tone?: 'success' | 'error') => void;
 const inr = (n: number) => `₹${formatMoney(n)}`;
@@ -84,8 +85,8 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
       <div className={`${books.toolbar} no-print`}>
         <p className={books.muted}>{r7T('q27Intro')}</p>
         <div className={books.toolbarGroup}>
-          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, form27QCsv(paper), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
-          <button type="button" className={controls.btnOutline} onClick={() => void xlsx()}><Download size={16} /> {tdsT('xlsx')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, form27QCsv(paper), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => void xlsx()}><Download size={16} /> {dlT('excel')}</button>
         </div>
       </div>
       <p className={books.notice}>{FORM27Q_NOTE}</p>
@@ -102,12 +103,12 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
                 <th scope="col">{r7T('q27Payee')}</th>
                 <th scope="col">{r7T('q27Country')}</th>
                 <th scope="col">{tdsT('sectionShort')}</th>
-                <th scope="col" className={surface.numeric}>{tdsT('paid')}</th>
-                <th scope="col" className={surface.numeric}>{r7T('q27Applied')}</th>
-                <th scope="col" className={surface.numeric}>{r7T('q27Act')}</th>
-                <th scope="col" className={surface.numeric}>{r7T('q27Dtaa')}</th>
-                <th scope="col" className={surface.numeric}>{r7T('q27Required')}</th>
-                <th scope="col" className={surface.numeric}>{r7T('q27ShortCol')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{tdsT('paid')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{r7T('q27Applied')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{r7T('q27Act')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{r7T('q27Dtaa')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{r7T('q27Required')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{r7T('q27ShortCol')}</th>
                 <th scope="col">{r7T('q27Docs')}</th>
               </tr>
             </thead>
@@ -118,12 +119,12 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
                   <td>{x.row.payee}<br /><span className={books.muted}>{x.row.pan || 'PANNOTAVBL'} · {formatDate(x.row.creditedOn)}</span></td>
                   <td>{x.payee.country || '-'}</td>
                   <td>{x.row.code}</td>
-                  <td className={surface.numeric}>{formatMoney(x.row.base)}{x.grossedUp !== undefined && <><br /><span className={books.muted}>{p40T('q27Gross')} {formatMoney(x.grossedUp)}</span></>}</td>
-                  <td className={surface.numeric}>{x.row.rate}% · {formatMoney(x.row.amount)}</td>
-                  <td className={surface.numeric}>{x.check.actRate}%{x.check.surchargePct ? <><br /><span className={books.muted}>{p40T('q27Sc')} {x.check.surchargePct}%</span></> : null}</td>
-                  <td className={surface.numeric}>{x.check.dtaaRate === null ? '-' : `${x.check.dtaaRate}%${x.check.dtaaBlocked ? ' ✕' : ''}`}</td>
-                  <td className={surface.numeric}>{x.check.required}% ({x.check.basis === 'DTAA' ? 'DTAA' : x.check.basis === 'NO_PAN' ? '206AA' : r7T('q27BasisAct')})</td>
-                  <td className={surface.numeric}>{x.shortBy > 0 ? <strong>{formatMoney(x.shortBy)}</strong> : '-'}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(x.row.base)}{x.grossedUp !== undefined && <><br /><span className={books.muted}>{p40T('q27Gross')} {formatMoney(x.grossedUp)}</span></>}</td>
+                  <td data-col="num" className={surface.numeric}>{x.row.rate}% · {formatMoney(x.row.amount)}</td>
+                  <td data-col="num" className={surface.numeric}>{x.check.actRate}%{x.check.surchargePct ? <><br /><span className={books.muted}>{p40T('q27Sc')} {x.check.surchargePct}%</span></> : null}</td>
+                  <td data-col="num" className={surface.numeric}>{x.check.dtaaRate === null ? '-' : `${x.check.dtaaRate}%${x.check.dtaaBlocked ? ' ✕' : ''}`}</td>
+                  <td data-col="num" className={surface.numeric}>{x.check.required}% ({x.check.basis === 'DTAA' ? 'DTAA' : x.check.basis === 'NO_PAN' ? '206AA' : r7T('q27BasisAct')})</td>
+                  <td data-col="num" className={surface.numeric}>{x.shortBy > 0 ? <strong>{formatMoney(x.shortBy)}</strong> : '-'}</td>
                   <td>{x.payee.trcNo ? `TRC ✓${x.payee.trcTo ? ` (${formatDate(x.payee.trcTo)})` : ''}` : 'TRC ✕'} · {x.payee.form10f ? '10F ✓' : '10F ✕'}</td>
                 </tr>
               ))}
@@ -147,7 +148,7 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
               <thead>
                 <tr>
                   <th scope="col">{r7T('q27Payee')}</th>
-                  <th scope="col" className={surface.numeric}>{p40T('f15Fy')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{p40T('f15Fy')}</th>
                   <th scope="col">{p40T('f15Part')}</th>
                   <th scope="col">{p40T('f15Why')}</th>
                 </tr>
@@ -156,7 +157,7 @@ export function Form27qTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
                 {parts.map((p) => (
                   <tr key={p.row.key}>
                     <td>{p.row.payee}<br /><span className={books.muted}>{formatDate(p.row.creditedOn)} · {formatMoney(p.row.base)}</span></td>
-                    <td className={surface.numeric}>{formatMoney(p.aggregate)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(p.aggregate)}</td>
                     <td><strong>{p.part}</strong>{p.needs15cb ? ' + 15CB' : ''}</td>
                     <td>{p.why}</td>
                   </tr>
@@ -256,7 +257,7 @@ export function TracesTab({ data, canEdit, notify }: { data: TdsData; canEdit: b
               {open.skipped ? ` · ${r7T('jSkipped', { n: open.skipped })}` : ''}{open.truncated ? ` · ${r7T('jTruncated')}` : ''}
             </span>
             <div className={books.toolbarGroup}>
-              <button type="button" className={controls.btnOutline} onClick={() => downloadText(`traces-justification-${open.imported_on}.csv`, justificationCsv(open), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
+              <button type="button" className={controls.btnOutline} onClick={() => downloadText(`traces-justification-${open.imported_on}.csv`, justificationCsv(open), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
               {canEdit && <button type="button" className={controls.btnGhost} aria-label={r7T('jDelete')} onClick={() => act(() => deleteJustification(open.id))}><Trash2 size={16} /></button>}
             </div>
           </div>
@@ -266,18 +267,18 @@ export function TracesTab({ data, canEdit, notify }: { data: TdsData; canEdit: b
               <thead>
                 <tr>
                   <th scope="col">{r7T('jDefault')}</th>
-                  <th scope="col" className={surface.numeric}>{r7T('jRows')}</th>
-                  <th scope="col" className={surface.numeric}>{r7T('jMatched')}</th>
-                  <th scope="col" className={surface.numeric}>{r7T('jDemand')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{r7T('jRows')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{r7T('jMatched')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{r7T('jDemand')}</th>
                 </tr>
               </thead>
               <tbody>
                 {JUSTIFICATION_KINDS.filter((k) => summary[k].count > 0).map((k) => (
                   <tr key={k}>
                     <td>{r7T(KIND_KEY[k])}</td>
-                    <td className={surface.numeric}>{summary[k].count}</td>
-                    <td className={surface.numeric}>{summary[k].matched}</td>
-                    <td className={surface.numeric}>{formatMoney(summary[k].demand)}</td>
+                    <td data-col="num" className={surface.numeric}>{summary[k].count}</td>
+                    <td data-col="num" className={surface.numeric}>{summary[k].matched}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(summary[k].demand)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -294,9 +295,9 @@ export function TracesTab({ data, canEdit, notify }: { data: TdsData; canEdit: b
                     <th scope="col">{r7T('q27Payee')}</th>
                     <th scope="col">{tdsT('sectionShort')}</th>
                     <th scope="col">{tdsT('creditedOn')}</th>
-                    <th scope="col" className={surface.numeric}>{tdsT('paid')}</th>
-                    <th scope="col" className={surface.numeric}>{tdsT('amount')}</th>
-                    <th scope="col" className={surface.numeric}>{r7T('jDemand')}</th>
+                    <th scope="col" data-col="num" className={surface.numeric}>{tdsT('paid')}</th>
+                    <th scope="col" data-col="num" className={surface.numeric}>{tdsT('amount')}</th>
+                    <th scope="col" data-col="num" className={surface.numeric}>{r7T('jDemand')}</th>
                     <th scope="col">{r7T('jMatchedTo')}</th>
                     <th scope="col">{r7T('jResolved')}</th>
                   </tr>
@@ -311,9 +312,9 @@ export function TracesTab({ data, canEdit, notify }: { data: TdsData; canEdit: b
                         <td>{f.name || '-'}</td>
                         <td>{f.section || '-'}</td>
                         <td>{f.date ? formatDate(f.date) : '-'}</td>
-                        <td className={surface.numeric}>{formatMoney(f.base)}</td>
-                        <td className={surface.numeric}>{formatMoney(f.tds)}</td>
-                        <td className={surface.numeric}>{formatMoney(f.demand)}</td>
+                        <td data-col="num" className={surface.numeric}>{formatMoney(f.base)}</td>
+                        <td data-col="num" className={surface.numeric}>{formatMoney(f.tds)}</td>
+                        <td data-col="num" className={surface.numeric}>{formatMoney(f.demand)}</td>
                         <td>{row ? `${row.payee} · ${row.billNumber || row.key} · ${formatDate(row.deductedOn)}${(flags.get(row.key)?.length ?? 0) > 1 ? ` (${flags.get(row.key)!.length})` : ''}` : f.key ? f.key : r7T('jUnmatched')}</td>
                         <td>
                           <input

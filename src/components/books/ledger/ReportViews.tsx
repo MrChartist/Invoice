@@ -105,10 +105,10 @@ export function GroupSummaryView({ groupId, period, reportId = 'group-summary' }
               <thead>
                 <tr>
                   <th scope="col">{reportsT('particulars')}</th>
-                  {prefs.showOpening && <th scope="col" className={surface.numeric}>{reportsT('opening')}</th>}
-                  {prefs.showTransactions && <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>}
-                  {prefs.showTransactions && <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>}
-                  <th scope="col" className={surface.numeric}>{reportsT('closing')}</th>
+                  {prefs.showOpening && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('opening')}</th>}
+                  {prefs.showTransactions && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>}
+                  {prefs.showTransactions && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>}
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('closing')}</th>
                 </tr>
               </thead>
               <tbody id={nav.bodyId}>
@@ -117,18 +117,18 @@ export function GroupSummaryView({ groupId, period, reportId = 'group-summary' }
                     <td style={{ paddingLeft: `${0.75 + r.depth * 1.25}rem` }}>
                       <button type="button" className={r.kind === 'group' ? styles.rowButtonGroup : styles.rowButton} onClick={() => open(r)}>{r.label}</button>
                     </td>
-                    {prefs.showOpening && <td className={surface.numeric}>{drCr(r.opening)}</td>}
-                    {prefs.showTransactions && <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>}
-                    {prefs.showTransactions && <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>}
-                    <td className={surface.numeric}>{drCr(r.closing)}</td>
+                    {prefs.showOpening && <td data-col="num" className={surface.numeric}>{drCr(r.opening)}</td>}
+                    {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>}
+                    {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>}
+                    <td data-col="num" className={surface.numeric}>{drCr(r.closing)}</td>
                   </tr>
                 ))}
                 <tr className={books.totalRow}>
                   <td>{reportsT('grandTotal')}</td>
-                  {prefs.showOpening && <td className={surface.numeric}>{drCr(gs.totals.opening)}</td>}
-                  {prefs.showTransactions && <td className={surface.numeric}>{money(gs.totals.debit)}</td>}
-                  {prefs.showTransactions && <td className={surface.numeric}>{money(gs.totals.credit)}</td>}
-                  <td className={surface.numeric}>{drCr(gs.totals.closing)}</td>
+                  {prefs.showOpening && <td data-col="num" className={surface.numeric}>{drCr(gs.totals.opening)}</td>}
+                  {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{money(gs.totals.debit)}</td>}
+                  {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{money(gs.totals.credit)}</td>}
+                  <td data-col="num" className={surface.numeric}>{drCr(gs.totals.closing)}</td>
                 </tr>
               </tbody>
             </table>
@@ -165,25 +165,25 @@ export function GroupVouchersView({ groupId, period }: { groupId: string; period
               <th scope="col">{reportsT('particulars')}</th>
               <th scope="col">{reportsT('vchType')}</th>
               <th scope="col">{reportsT('vchNo')}</th>
-              <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>
-              <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>
             </tr>
           </thead>
           <tbody id={nav.bodyId}>
             {gv.rows.map((r, i) => (
               <tr key={r.voucher.id} {...nav.row(i)}>
-                <td>{formatDate(r.voucher.date)}</td>
+                <td data-col="date">{formatDate(r.voucher.date)}</td>
                 <td>{r.accounts.join(', ')}<div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div></td>
                 <td><span className={r.voucher.source === 'manual' ? styles.badgeManual : styles.badge}>{r.voucher.kind}</span></td>
                 <td className={surface.mono}>{r.voucher.number || '-'}</td>
-                <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
-                <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
+                <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
+                <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
               </tr>
             ))}
             <tr className={books.totalRow}>
               <td colSpan={4}>{reportsT('total')}</td>
-              <td className={surface.numeric}>{money(gv.debit)}</td>
-              <td className={surface.numeric}>{money(gv.credit)}</td>
+              <td data-col="num" className={surface.numeric}>{money(gv.debit)}</td>
+              <td data-col="num" className={surface.numeric}>{money(gv.credit)}</td>
             </tr>
           </tbody>
         </table>
@@ -217,9 +217,9 @@ export function LedgerMonthlyView({ accountId, party, period }: { accountId: str
             <thead>
               <tr>
                 <th scope="col">{reportsT('month')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('closing')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('closing')}</th>
               </tr>
             </thead>
             <tbody id={nav.bodyId}>
@@ -227,21 +227,21 @@ export function LedgerMonthlyView({ accountId, party, period }: { accountId: str
                 <td>{reportsT('openingBalance')}</td>
                 <td />
                 <td />
-                <td className={surface.numeric}>{drCr(ms.opening)}</td>
+                <td data-col="num" className={surface.numeric}>{drCr(ms.opening)}</td>
               </tr>
               {rows.map((r, i) => (
                 <tr key={r.key} {...nav.row(i)}>
                   <td><button type="button" className={styles.rowButton} onClick={() => drill.push(vouchersFrame(ledger, accountId, r.period, party, r.label))}>{r.label}</button></td>
-                  <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
-                  <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
-                  <td className={surface.numeric}>{drCr(r.closing)}</td>
+                  <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
+                  <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
+                  <td data-col="num" className={surface.numeric}>{drCr(r.closing)}</td>
                 </tr>
               ))}
               <tr className={books.totalRow}>
                 <td>{reportsT('grandTotal')}</td>
-                <td className={surface.numeric}>{money(ms.debit)}</td>
-                <td className={surface.numeric}>{money(ms.credit)}</td>
-                <td className={surface.numeric}>{drCr(ms.closing)}</td>
+                <td data-col="num" className={surface.numeric}>{money(ms.debit)}</td>
+                <td data-col="num" className={surface.numeric}>{money(ms.credit)}</td>
+                <td data-col="num" className={surface.numeric}>{drCr(ms.closing)}</td>
               </tr>
             </tbody>
           </table>
@@ -283,20 +283,20 @@ export function LedgerVouchersView({ accountId, party, period }: { accountId: st
                 <th scope="col">{reportsT('particulars')}</th>
                 <th scope="col">{reportsT('vchType')}</th>
                 <th scope="col">{reportsT('vchNo')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('balance')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('balance')}</th>
               </tr>
             </thead>
             <tbody id={nav.bodyId}>
               <tr className={styles.groupRow}>
-                <td>{formatDate(period.start)}</td>
+                <td data-col="date">{formatDate(period.start)}</td>
                 <td colSpan={5}>{reportsT('openingBalance')}</td>
-                <td className={surface.numeric}>{drCr(st.opening)}</td>
+                <td data-col="num" className={surface.numeric}>{drCr(st.opening)}</td>
               </tr>
               {rows.map((r, i) => (
                 <tr key={r.voucher.id} {...nav.row(i)}>
-                  <td>{formatDate(r.voucher.date)}</td>
+                  <td data-col="date">{formatDate(r.voucher.date)}</td>
                   <td>
                     <div>{r.particulars || '-'}</div>
                     {prefs.showNarration && <div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div>}
@@ -309,16 +309,16 @@ export function LedgerVouchersView({ accountId, party, period }: { accountId: st
                       <button type="button" className={styles.rowButton} onClick={() => openVoucher(r.voucher)}>{r.voucher.number || reportsT('open')}</button>
                     )}
                   </td>
-                  <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
-                  <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
-                  <td className={surface.numeric}>{drCr(r.balance)}</td>
+                  <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
+                  <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
+                  <td data-col="num" className={surface.numeric}>{drCr(r.balance)}</td>
                 </tr>
               ))}
               <tr className={books.totalRow}>
                 <td colSpan={4}>{reportsT('closingBalance')}</td>
-                <td className={surface.numeric}>{money(st.totalDebit)}</td>
-                <td className={surface.numeric}>{money(st.totalCredit)}</td>
-                <td className={surface.numeric}>{drCr(st.closing)}</td>
+                <td data-col="num" className={surface.numeric}>{money(st.totalDebit)}</td>
+                <td data-col="num" className={surface.numeric}>{money(st.totalCredit)}</td>
+                <td data-col="num" className={surface.numeric}>{drCr(st.closing)}</td>
               </tr>
             </tbody>
           </table>

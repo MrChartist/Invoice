@@ -22,6 +22,7 @@ import { methodLabel } from '../../i18n/labels';
 import { bankAccountsDb } from '../../lib/bank-accounts';
 import { bnkT } from '../../i18n/areas/banking';
 import { SelectField } from '../ui/SelectField';
+import { dlT } from './dl-words';
 
 export interface CashBankTabProps {
   vouchers: Voucher[];
@@ -81,7 +82,7 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
             className={controls.btnOutline}
             onClick={() => downloadCsv(`${account}-book-${period.start}_to_${period.end}.csv`, cashBookCsv(book))}
           >
-            <Download size={16} /> {booksT('exportCsv')}
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
       </div>
@@ -156,19 +157,19 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
                   <th scope="col">{booksT('colParticulars')}</th>
                   <th scope="col">{booksT('colType')}</th>
                   <th scope="col">{booksT('colMethod')}</th>
-                  <th scope="col" className={surface.numeric}>{booksT('colReceipt')}</th>
-                  <th scope="col" className={surface.numeric}>{booksT('colPayment')}</th>
-                  <th scope="col" className={surface.numeric}>{booksT('colBalance')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colReceipt')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colPayment')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colBalance')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className={styles.dayRow}>
                   <td colSpan={6}>{booksT('openingBalance')}</td>
-                  <td className={surface.numeric}>{formatMoney(book.opening)}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(book.opening)}</td>
                 </tr>
                 {book.rows.map((r) => (
                   <tr key={r.voucher.id}>
-                    <td>{formatDate(r.date)}</td>
+                    <td data-col="date">{formatDate(r.date)}</td>
                     <td>
                       {r.voucher.party}
                       {r.voucher.number && (
@@ -185,14 +186,14 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
                     <td>{r.voucher.method ? methodLabel(r.voucher.method) : r.voucher.method}</td>
                     <td className={`${surface.numeric} ${r.receipt ? styles.pos : ''}`}>{r.receipt ? formatMoney(r.receipt) : ''}</td>
                     <td className={`${surface.numeric} ${r.payment ? styles.neg : ''}`}>{r.payment ? formatMoney(r.payment) : ''}</td>
-                    <td className={surface.numeric}>{formatMoney(r.balance)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(r.balance)}</td>
                   </tr>
                 ))}
                 <tr className={styles.totalRow}>
                   <td colSpan={4}>{booksT('closingBalance')}</td>
-                  <td className={surface.numeric}>{formatMoney(book.totalReceipts)}</td>
-                  <td className={surface.numeric}>{formatMoney(book.totalPayments)}</td>
-                  <td className={surface.numeric}>{formatMoney(book.closing)}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(book.totalReceipts)}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(book.totalPayments)}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(book.closing)}</td>
                 </tr>
               </tbody>
             </table>

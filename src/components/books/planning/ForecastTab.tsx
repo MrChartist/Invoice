@@ -18,6 +18,7 @@ import styles from './cashflow.module.css';
 import { useT } from '../../../i18n';
 import { planT } from '../../../i18n/areas/books-planning';
 import { plural } from '../../../i18n/areas/plural';
+import { dlT } from '../dl-words';
 
 const KIND_KEY = {
   receivable: 'kindReceivable',
@@ -150,7 +151,7 @@ export default function ForecastTab({ data }: { data: BooksData }) {
           </label>
         </div>
         <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(`cash-forecast-${today}-${horizon}d.csv`, forecastCsv(f))}>
-          <Download size={16} /> {planT('exportCsv')}
+          <Download size={16} /> {dlT('csv')}
         </button>
       </div>
 
@@ -180,21 +181,21 @@ export default function ForecastTab({ data }: { data: BooksData }) {
             <thead>
               <tr>
                 <th>{planT('colWeek')}</th>
-                <th className={styles.numeric}>{planT('colOpening')}</th>
-                <th className={styles.numeric}>{planT('moneyIn')}</th>
-                <th className={styles.numeric}>{planT('moneyOut')}</th>
-                <th className={styles.numeric}>{planT('colNet')}</th>
-                <th className={styles.numeric}>{planT('colClosing')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('colOpening')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('moneyIn')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('moneyOut')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('colNet')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('colClosing')}</th>
               </tr>
             </thead>
             <tbody>
               {f.buckets.map((b) => (
                 <tr key={b.start}>
                   <td>{short(b.start)} – {short(b.end)}</td>
-                  <td className={styles.numeric}>{formatMoney(b.opening)}</td>
+                  <td data-col="num" className={styles.numeric}>{formatMoney(b.opening)}</td>
                   <td className={`${styles.numeric} ${styles.pos}`}>{b.inflow ? formatMoney(b.inflow) : '-'}</td>
                   <td className={`${styles.numeric} ${styles.neg}`}>{b.outflow ? formatMoney(b.outflow) : '-'}</td>
-                  <td className={styles.numeric}>{formatMoney(b.net)}</td>
+                  <td data-col="num" className={styles.numeric}>{formatMoney(b.net)}</td>
                   <td className={`${styles.numeric} ${b.closing < 0 ? styles.neg : ''}`}>{formatMoney(b.closing)}</td>
                 </tr>
               ))}
@@ -214,13 +215,13 @@ export default function ForecastTab({ data }: { data: BooksData }) {
                 <th>{planT('colParty')}</th>
                 <th>{planT('colReference')}</th>
                 <th>{planT('colBasis')}</th>
-                <th className={styles.numeric}>{planT('colAmount')}</th>
+                <th data-col="num" className={styles.numeric}>{planT('colAmount')}</th>
               </tr>
             </thead>
             <tbody>
               {f.items.map((it, i) => (
                 <tr key={`${it.kind}-${it.ref}-${it.date}-${i}`}>
-                  <td>{formatDate(it.date)}{it.overdue && <span className={styles.overdue}>{planT('overdue')}</span>}</td>
+                  <td data-col="date">{formatDate(it.date)}{it.overdue && <span className={styles.overdue}>{planT('overdue')}</span>}</td>
                   <td>{planT(KIND_KEY[it.kind])}</td>
                   <td>{it.party}</td>
                   <td>{it.link ? <Link to={it.link}>{it.ref || '-'}</Link> : it.ref || '-'}</td>

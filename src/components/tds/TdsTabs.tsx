@@ -47,7 +47,9 @@ import controls from '../../styles/controls.module.css';
 import books from '../books/books.module.css';
 import styles from '../books/tally/tally.module.css';
 import { SelectField } from '../ui/SelectField';
+import { CaNote } from '../books/CaNote';
 import { DateField } from '../ui/DateField';
+import { dlT } from '../books/dl-words';
 
 export interface TdsData {
   rows: TdsDeductionRow[];
@@ -63,12 +65,27 @@ const fyText = (fy: number) => `FY ${fy}-${String(fy + 1).slice(2)}`;
 
 /* ── Overview ─────────────────────────────────────────────────── */
 
+/** UX-C R3: the year's TDS tiles, shown by the page above the tabs (head, tiles, tabs, filter bar, content). */
+export function TdsTiles({ data, fy, today }: { data: TdsData; fy: number; today: string }) {
+  useT();
+  const tds = quarterSummaries(data.rows, data.challans, data.marks, fy, today, 'TDS');
+  const tcs = quarterSummaries(data.tcs, data.challans, data.marks, fy, today, 'TCS');
+  const sum = (list: typeof tds, k: 'deducted' | 'deposited' | 'undeposited' | 'interest') => round2(list.reduce((s, q) => s + q[k], 0));
+  return (
+    <div className={surface.statGrid} data-tds-tiles>
+      <StatCard label={tdsT('deducted')} value={inr(sum(tds, 'deducted'))} icon={IndianRupee} />
+      <StatCard label={tdsT('deposited')} value={inr(sum(tds, 'deposited'))} icon={Landmark} />
+      <StatCard label={tdsT('undeposited')} value={inr(sum(tds, 'undeposited'))} icon={CalendarClock} tone={sum(tds, 'undeposited') > 0 ? 'warning' : 'default'} />
+      <StatCard label={tdsT('interest')} value={inr(sum(tds, 'interest') + sum(tcs, 'interest'))} icon={FileText} />
+    </div>
+  );
+}
+
 export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; today: string }) {
   useT();
   const tds = quarterSummaries(data.rows, data.challans, data.marks, fy, today, 'TDS');
   const tcs = quarterSummaries(data.tcs, data.challans, data.marks, fy, today, 'TCS');
   const due = [...dueCalendar(data.rows, data.challans, data.marks, fy, today, 'TDS'), ...dueCalendar(data.tcs, data.challans, data.marks, fy, today, 'TCS')].sort((a, b) => a.due.localeCompare(b.due));
-  const sum = (list: typeof tds, k: 'deducted' | 'deposited' | 'undeposited' | 'interest') => round2(list.reduce((s, q) => s + q[k], 0));
   const stText = { filed: tdsT('stFiled'), overdue: tdsT('stOverdue'), due: tdsT('stDue'), empty: tdsT('stEmpty') } as const;
   const dueText = { done: tdsT('stDone'), late: tdsT('stLate'), overdue: tdsT('stOverdue'), upcoming: tdsT('stUpcoming') } as const;
   // R6-A3: the TDS / TCS heading cells explain themselves (glossary popover).
@@ -80,10 +97,10 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
           <thead>
             <tr>
               <th scope="col"><Term id={term}>{title}</Term></th>
-              <th scope="col" className={surface.numeric}>{word}</th>
-              <th scope="col" className={surface.numeric}>{tdsT('deposited')}</th>
-              <th scope="col" className={surface.numeric}>{tdsT('undeposited')}</th>
-              <th scope="col" className={surface.numeric}>{tdsT('interest')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{word}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{tdsT('deposited')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{tdsT('undeposited')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{tdsT('interest')}</th>
               <th scope="col">{tdsT('returnDue')}</th>
               <th scope="col">{tdsT('status')}</th>
             </tr>
@@ -92,11 +109,11 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
             {list.map((q) => (
               <tr key={q.quarter}>
                 <td>Q{q.quarter}</td>
-                <td className={surface.numeric}>{formatMoney(q.deducted)}</td>
-                <td className={surface.numeric}>{formatMoney(q.deposited)}</td>
-                <td className={surface.numeric}>{formatMoney(q.undeposited)}</td>
-                <td className={surface.numeric}>{q.interest ? formatMoney(q.interest) : ''}</td>
-                <td>{formatDate(q.returnDue)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(q.deducted)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(q.deposited)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(q.undeposited)}</td>
+                <td data-col="num" className={surface.numeric}>{q.interest ? formatMoney(q.interest) : ''}</td>
+                <td data-col="date">{formatDate(q.returnDue)}</td>
                 <td>{q.filed ? tdsT('filedOn', { date: formatDate(q.filed.filed_on) }) : stText[q.status]}</td>
               </tr>
             ))}
@@ -107,12 +124,6 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
   );
   return (
     <div className={books.stack}>
-      <div className={surface.statGrid}>
-        <StatCard label={tdsT('deducted')} value={inr(sum(tds, 'deducted'))} icon={IndianRupee} />
-        <StatCard label={tdsT('deposited')} value={inr(sum(tds, 'deposited'))} icon={Landmark} />
-        <StatCard label={tdsT('undeposited')} value={inr(sum(tds, 'undeposited'))} icon={CalendarClock} tone={sum(tds, 'undeposited') > 0 ? 'warning' : 'default'} />
-        <StatCard label={tdsT('interest')} value={inr(sum(tds, 'interest') + sum(tcs, 'interest'))} icon={FileText} />
-      </div>
       {table(tdsT('kindTds'), tds, tdsT('deducted'), 'tds')}
       {table(tdsT('kindTcs'), tcs, tdsT('collected'), 'tcs')}
       <div className={surface.card}>
@@ -123,7 +134,7 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
               <tr>
                 <th scope="col">{tdsT('calendar')}</th>
                 <th scope="col">{tdsT('due')}</th>
-                <th scope="col" className={surface.numeric}>₹</th>
+                <th scope="col" data-col="num" className={surface.numeric}>₹</th>
                 <th scope="col">{tdsT('status')}</th>
               </tr>
             </thead>
@@ -140,8 +151,8 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
                         ? tdsT('whatReturn', { form: formText(d.kind === 'TDS' ? '26Q' : '27EQ', periodStart(d.period), ita25Words()), period: d.period })
                         : tdsT('whatCert', { period: d.period })}
                   </td>
-                  <td>{formatDate(d.due)}</td>
-                  <td className={surface.numeric}>{formatMoney(d.amount)}</td>
+                  <td data-col="date">{formatDate(d.due)}</td>
+                  <td data-col="num" className={surface.numeric}>{formatMoney(d.amount)}</td>
                   <td>{dueText[d.status]}</td>
                 </tr>
               ))}
@@ -149,7 +160,7 @@ export function OverviewTab({ data, fy, today }: { data: TdsData; fy: number; to
           </table>
         </div>
       </div>
-      <p className={books.muted}>{tdsT('verifyCa')}</p>
+      <CaNote>{tdsT('verifyCa')}</CaNote>
     </div>
   );
 }
@@ -190,11 +201,11 @@ export function DeductionsTab({ data, fy, today, canEdit, onChanged, notify }: {
                   <th scope="col">{tdsT('billNo')}</th>
                   <th scope="col">{tdsT('creditedOn')}</th>
                   <th scope="col">{tdsT('deductedOn')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('base')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('rate')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('amount')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('base')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('rate')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('amount')}</th>
                   <th scope="col">{tdsT('challan')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('interest')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('interest')}</th>
                   <th scope="col" />
                 </tr>
               </thead>
@@ -212,11 +223,11 @@ export function DeductionsTab({ data, fy, today, canEdit, onChanged, notify }: {
                       </td>
                       <td>{sectionText(r.section, r.creditedOn, ita25Words())}</td>
                       <td className={surface.mono}>{r.billNumber}</td>
-                      <td>{formatDate(r.creditedOn)}</td>
-                      <td>{formatDate(r.deductedOn)}</td>
-                      <td className={surface.numeric}>{formatMoney(r.base)}</td>
-                      <td className={surface.numeric}>{r.rate}%</td>
-                      <td className={surface.numeric}>
+                      <td data-col="date">{formatDate(r.creditedOn)}</td>
+                      <td data-col="date">{formatDate(r.deductedOn)}</td>
+                      <td data-col="num" className={surface.numeric}>{formatMoney(r.base)}</td>
+                      <td data-col="num" className={surface.numeric}>{r.rate}%</td>
+                      <td data-col="num" className={surface.numeric}>
                         {formatMoney(r.amount)}
                         {r.returnReversed ? (
                           <div className={styles.alloc} data-tds-return>
@@ -226,7 +237,7 @@ export function DeductionsTab({ data, fy, today, canEdit, onChanged, notify }: {
                         ) : null}
                       </td>
                       <td>{ch ? `${ch.bsr_code}/${ch.challan_no} · ${formatDate(ch.date)}` : tdsT('notLinked')}</td>
-                      <td className={surface.numeric}>
+                      <td data-col="num" className={surface.numeric}>
                         {est.total ? formatMoney(est.total) : ''}
                         {est.total > 0 && (
                           <div className={styles.alloc}>
@@ -357,8 +368,8 @@ export function ChallansTab({ data, canEdit, onChanged, notify }: { data: TdsDat
                   <th scope="col">{tdsT('kind')}</th>
                   <th scope="col">{tdsT('bsr')}</th>
                   <th scope="col">{tdsT('challanNo')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('tax')}</th>
-                  <th scope="col" className={surface.numeric}>{tdsT('total')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('tax')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{tdsT('total')}</th>
                   <th scope="col">{tdsT('link')}</th>
                   <th scope="col" />
                 </tr>
@@ -366,12 +377,12 @@ export function ChallansTab({ data, canEdit, onChanged, notify }: { data: TdsDat
               <tbody>
                 {list.map((c) => (
                   <tr key={c.id}>
-                    <td>{formatDate(c.date)}</td>
+                    <td data-col="date">{formatDate(c.date)}</td>
                     <td>{isPayrollChallan(c) ? tdsT('payroll192') : c.kind}</td>
                     <td className={surface.mono}>{c.bsr_code}</td>
                     <td className={surface.mono}>{c.challan_no}</td>
-                    <td className={surface.numeric}>{formatMoney(c.amount)}</td>
-                    <td className={surface.numeric}>{formatMoney(challanTotal(c))}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(c.amount)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(challanTotal(c))}</td>
                     <td>{c.deduction_keys.length}</td>
                     <td>
                       {canEdit && !isPayrollChallan(c) && (
@@ -546,8 +557,8 @@ export function ReturnsTab({ data, fy, quarter, canEdit, onChanged, notify }: { 
           ))}
         </div>
         <div className={books.toolbarGroup}>
-          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, paperCsv(paper), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
-          <button type="button" className={controls.btnOutline} onClick={() => void downloadXlsxFile(`${base}.xlsx`, paper)}><Download size={16} /> {tdsT('xlsx')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.csv`, paperCsv(paper), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => void downloadXlsxFile(`${base}.xlsx`, paper)}><Download size={16} /> {dlT('excel')}</button>
           <button type="button" className={controls.btnOutline} onClick={() => downloadText(`${base}.txt`, paperText(paper))}><Download size={16} /> {tdsT('text')}</button>
         </div>
       </div>
@@ -594,7 +605,7 @@ export function Form16aTab({ data, fy, quarter }: { data: TdsData; fy: number; q
     <div className={books.stack}>
       <div className={`${books.toolbar} no-print`}>
         <p className={books.muted}><strong>{ita25T('formData', { form: formText('16A', quarterStart(fy, quarter), ita25Words()) })}</strong> · {tdsT('f16aNote')}</p>
-        <button type="button" className={controls.btnOutline} onClick={() => downloadText(`form-16A-data-${fy}-Q${quarter}.csv`, form16ACsv(list), 'text/csv')}><Download size={16} /> {tdsT('csv')}</button>
+        <button type="button" className={controls.btnOutline} onClick={() => downloadText(`form-16A-data-${fy}-Q${quarter}.csv`, form16ACsv(list), 'text/csv')}><Download size={16} /> {dlT('csv')}</button>
       </div>
       {list.length === 0 && <p className={books.muted}>{tdsT('noRows')}</p>}
       {list.map((g) => (
@@ -609,8 +620,8 @@ export function Form16aTab({ data, fy, quarter }: { data: TdsData; fy: number; q
                   <tr>
                     <th scope="col">{tdsT('sectionShort')}</th>
                     <th scope="col">{tdsT('creditedOn')}</th>
-                    <th scope="col" className={surface.numeric}>{tdsT('paid')}</th>
-                    <th scope="col" className={surface.numeric}>{tdsT('amount')}</th>
+                    <th scope="col" data-col="num" className={surface.numeric}>{tdsT('paid')}</th>
+                    <th scope="col" data-col="num" className={surface.numeric}>{tdsT('amount')}</th>
                     <th scope="col">{tdsT('deposited')}</th>
                   </tr>
                 </thead>
@@ -618,16 +629,16 @@ export function Form16aTab({ data, fy, quarter }: { data: TdsData; fy: number; q
                   {g.rows.map((r, i) => (
                     <tr key={i}>
                       <td>{sectionText(r.code, r.date, ita25Words())}</td>
-                      <td>{formatDate(r.date)}</td>
-                      <td className={surface.numeric}>{formatMoney(r.paid)}</td>
-                      <td className={surface.numeric}>{formatMoney(r.tds)}</td>
+                      <td data-col="date">{formatDate(r.date)}</td>
+                      <td data-col="num" className={surface.numeric}>{formatMoney(r.paid)}</td>
+                      <td data-col="num" className={surface.numeric}>{formatMoney(r.tds)}</td>
                       <td>{r.deposited ? '✓' : '-'}</td>
                     </tr>
                   ))}
                   <tr className={books.totalRow}>
                     <td colSpan={2}>{tdsT('total')}</td>
-                    <td className={surface.numeric}>{formatMoney(g.totalPaid)}</td>
-                    <td className={surface.numeric}>{formatMoney(g.totalTds)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(g.totalPaid)}</td>
+                    <td data-col="num" className={surface.numeric}>{formatMoney(g.totalTds)}</td>
                     <td>{g.challans.map((c) => `${c.bsr}/${c.challanNo}`).join(', ')}</td>
                   </tr>
                 </tbody>

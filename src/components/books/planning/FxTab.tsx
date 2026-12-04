@@ -8,6 +8,7 @@ import { localDb } from '../../../lib/localDb';
 import { isDateLocked } from '../../../lib/period-lock';
 import { formatDate, formatMoney, todayInput } from '../../../lib/utils';
 import { downloadCsv } from '../download';
+import { dlT } from '../dl-words';
 import controls from '../../../styles/controls.module.css';
 import surface from '../../../styles/surface.module.css';
 import styles from './cashflow.module.css';
@@ -62,7 +63,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
         <div className={surface.cardHead}>
           <span id="fx-realised">{planT('realisedHead', { start: formatDate(period.start), end: formatDate(period.end) })}</span>
           <button type="button" className={controls.btnOutline} disabled={!rows.length} onClick={() => downloadCsv(`fx-realised-${period.start}_to_${period.end}.csv`, realisedCsv(rows, period))}>
-            <Download size={16} /> CSV
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
         <div className={styles.kpis} style={{ padding: '1rem' }}>
@@ -82,10 +83,10 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                   <th>{planT('colDate')}</th>
                   <th>{planT('colInvoice')}</th>
                   <th>{planT('colParty')}</th>
-                  <th className={styles.numeric}>{planT('colAmount')}</th>
-                  <th className={styles.numeric}>{planT('colInvoiceRate')}</th>
+                  <th data-col="num" className={styles.numeric}>{planT('colAmount')}</th>
+                  <th data-col="num" className={styles.numeric}>{planT('colInvoiceRate')}</th>
                   <th>{planT('colRealisedRate')}</th>
-                  <th className={styles.numeric}>{planT('colGainLoss')}</th>
+                  <th data-col="num" className={styles.numeric}>{planT('colGainLoss')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -95,11 +96,11 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                   const dirty = draft[r.paymentId] !== undefined;
                   return (
                     <tr key={r.paymentId}>
-                      <td>{formatDate(r.date)}</td>
+                      <td data-col="date">{formatDate(r.date)}</td>
                       <td><Link to={`/invoice/${r.invoiceId}`}>{r.invoiceNumber}</Link></td>
                       <td>{r.party}</td>
-                      <td className={styles.numeric}>{r.currency} {formatMoney(r.foreign)}</td>
-                      <td className={styles.numeric}>{r.bookRate ?? '-'}</td>
+                      <td data-col="num" className={styles.numeric}>{r.currency} {formatMoney(r.foreign)}</td>
+                      <td data-col="num" className={styles.numeric}>{r.bookRate ?? '-'}</td>
                       <td>
                         <span className={styles.group}>
                           <input
@@ -120,7 +121,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                           )}
                         </span>
                       </td>
-                      <td className={styles.numeric}>{r.fx ? signed(r.fx.gain) : <span className={styles.muted}>{r.bookRate === null ? planT('noInvoiceRate') : '-'}</span>}</td>
+                      <td data-col="num" className={styles.numeric}>{r.fx ? signed(r.fx.gain) : <span className={styles.muted}>{r.bookRate === null ? planT('noInvoiceRate') : '-'}</span>}</td>
                     </tr>
                   );
                 })}
@@ -134,7 +135,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
         <div className={surface.cardHead}>
           <span id="fx-reval">{planT('revalHead')}</span>
           <button type="button" className={controls.btnOutline} disabled={!rev.rows.length} onClick={() => downloadCsv(`fx-revaluation-${asOf}.csv`, revaluationCsv(rev))}>
-            <Download size={16} /> CSV
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
         <div className={styles.toolbar} style={{ padding: '1rem' }}>
@@ -170,11 +171,11 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                   <tr>
                     <th>{planT('colInvoice')}</th>
                     <th>{planT('colParty')}</th>
-                    <th className={styles.numeric}>{planT('colOpen')}</th>
-                    <th className={styles.numeric}>{planT('colInvoiceRate')}</th>
-                    <th className={styles.numeric}>{planT('colAtInvoice')}</th>
-                    <th className={styles.numeric}>{planT('colAtClosing')}</th>
-                    <th className={styles.numeric}>{planT('colUnrealised')}</th>
+                    <th data-col="num" className={styles.numeric}>{planT('colOpen')}</th>
+                    <th data-col="num" className={styles.numeric}>{planT('colInvoiceRate')}</th>
+                    <th data-col="num" className={styles.numeric}>{planT('colAtInvoice')}</th>
+                    <th data-col="num" className={styles.numeric}>{planT('colAtClosing')}</th>
+                    <th data-col="num" className={styles.numeric}>{planT('colUnrealised')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -182,11 +183,11 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                     <tr key={r.invoiceId}>
                       <td><Link to={`/invoice/${r.invoiceId}`}>{r.invoiceNumber}</Link> <span className={styles.muted}>{formatDate(r.issueDate)}</span></td>
                       <td>{r.party}</td>
-                      <td className={styles.numeric}>{r.currency} {formatMoney(r.openForeign)}</td>
-                      <td className={styles.numeric}>{r.bookRate}</td>
-                      <td className={styles.numeric}>{formatMoney(r.bookInr)}</td>
-                      <td className={styles.numeric}>{r.closingInr === null ? '-' : formatMoney(r.closingInr)}</td>
-                      <td className={styles.numeric}>{r.unrealised === null ? <span className={styles.muted}>{planT('enterRate')}</span> : signed(r.unrealised)}</td>
+                      <td data-col="num" className={styles.numeric}>{r.currency} {formatMoney(r.openForeign)}</td>
+                      <td data-col="num" className={styles.numeric}>{r.bookRate}</td>
+                      <td data-col="num" className={styles.numeric}>{formatMoney(r.bookInr)}</td>
+                      <td data-col="num" className={styles.numeric}>{r.closingInr === null ? '-' : formatMoney(r.closingInr)}</td>
+                      <td data-col="num" className={styles.numeric}>{r.unrealised === null ? <span className={styles.muted}>{planT('enterRate')}</span> : signed(r.unrealised)}</td>
                     </tr>
                   ))}
                 </tbody>

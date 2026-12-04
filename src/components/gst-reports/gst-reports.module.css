@@ -15,7 +15,7 @@
 }
 
 /* UX-L3: the shared TabStrip opens the sections card. */
-.tabStrip { padding: 0.25rem 1.25rem 0; }
+.periodKinds { display: flex; flex-wrap: wrap; gap: 0.375rem; align-self: flex-end; padding-bottom: 0.25rem; }
 
 .tabBody { padding: 1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 0.875rem; }
 
@@ -150,7 +150,6 @@
 
 @media (max-width: 37.4375em) {
   .tabBody { padding: 0.875rem 0.75rem 1rem; }
-  .tabStrip { padding-inline: 0.75rem; }
   .recon { padding: 0.875rem 0.75rem; }
   .issue { flex-wrap: wrap; }
 }
@@ -160,10 +159,6 @@
   .issueLink { display: inline-flex; align-items: center; min-height: 40px; }
 }
 
-/* Touch targets: segmented controls reach 40px on phones / coarse pointers. */
-@media (pointer: coarse), (max-width: 37.4375em) {
-  .touchSeg > button { min-height: 40px; }
-}
 
 .gapList {
   margin: 0.25rem 0 0.5rem;

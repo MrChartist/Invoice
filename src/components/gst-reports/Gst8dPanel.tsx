@@ -294,10 +294,10 @@ function ThreeBExtras({ period, gstin, g3 }: Extract<Gst8dProps, { view: '3b' }>
                 {([[ggT('itcBooksNow'), books], [ggT('itcRestricted'), pushed.restricted], [ggT('itcPer2b'), pushed.per2b], [ggT('itcAtRisk'), pushed.atRisk]] as [string, { igst: number; cgst: number; sgst: number }][]).map(([l, h]) => (
                   <tr key={l}>
                     <th scope="row" style={{ fontWeight: 500 }}>{l}</th>
-                    <td className={surface.numeric}><Money value={h.igst} /></td>
-                    <td className={surface.numeric}><Money value={h.cgst} /></td>
-                    <td className={surface.numeric}><Money value={h.sgst} /></td>
-                    <td className={surface.numeric}><Money value={t(h)} /></td>
+                    <td data-col="num" className={surface.numeric}><Money value={h.igst} /></td>
+                    <td data-col="num" className={surface.numeric}><Money value={h.cgst} /></td>
+                    <td data-col="num" className={surface.numeric}><Money value={h.sgst} /></td>
+                    <td data-col="num" className={surface.numeric}><Money value={t(h)} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Building2, Check, Copy, Database, Layers, ListPlus, Package, Plus, Save, ShieldCheck, SlidersHorizontal, Star, Trash2, Accessibility } from 'lucide-react';
+import { Check, ChevronDown, Copy, Plus, Save, Star, Trash2 } from 'lucide-react';
+import { TabStrip } from '../components/ui/TabStrip';
+import { Menu } from '../components/ui/Menu';
 import { Page } from '../components/ui/Page';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -32,7 +34,6 @@ import type { SenderProfile } from '../types/invoice';
 import controls from '../styles/controls.module.css';
 import surface from '../styles/surface.module.css';
 import styles from '../components/settings/Settings.module.css';
-import tabs from '../styles/tabs.module.css';
 import page from '../styles/page.module.css';
 import { errText } from '../i18n/lib-msg';
 
@@ -56,20 +57,11 @@ const RetailChecks = lazy(() => import('../components/retail-r9/rt-a-hub').then(
 type Tab = SettingsTab;
 type Section = Exclude<Tab, 'fields' | 'activity'>;
 
-// R6-B1: the ids, labels and roles live in page-tabs.ts (Ctrl+K indexes them); the icons stay here. UX-L4: eight
-// sections; the rows with `in` (older ids) are not drawn in the strip, `settingsSection` sends them to their section.
-const TAB_ICON: Record<Section, typeof Building2> = {
-  business: Building2,
-  defaults: SlidersHorizontal,
-  items: Package,
-  features: Layers,
-  display: Accessibility,
-  data: Database,
-  security: ShieldCheck,
-  advanced: ListPlus,
-};
-const ALL_TABS: { id: Section; label: () => string; icon: typeof Building2; need: AccessAction }[] = SETTINGS_TABS.flatMap((t) =>
-  'in' in t ? [] : [{ id: t.id, need: t.need, label: () => setT(t.label), icon: TAB_ICON[t.id] }],
+// R6-B1: the ids, labels and roles live in page-tabs.ts (Ctrl+K indexes them). UX-L4: eight sections; the rows with
+// `in` (older ids) are not drawn in the strip, `settingsSection` sends them to their section. UX-C R3: the shared
+// TabStrip (five + More, no icons), like every other page.
+const ALL_TABS: { id: Section; label: () => string; need: AccessAction }[] = SETTINGS_TABS.flatMap((t) =>
+  'in' in t ? [] : [{ id: t.id, need: t.need, label: () => setT(t.label) }],
 );
 /** May this role open the part an older id points at (custom fields are owner-only)? */
 const partAllowed = (id: string | undefined): boolean => !id || canDo(SETTINGS_TABS.find((t) => t.id === id)?.need ?? 'view');
@@ -121,9 +113,6 @@ export function Settings() {
     const t = [window.setTimeout(go, 80), window.setTimeout(go, 600)]; // lazy parts (the export card) draw a little later
     return () => t.forEach((x) => window.clearTimeout(x));
   }, [tab, part]);
-  useEffect(() => {
-    document.getElementById(`settings-tab-${tab}`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [tab]);
   const pick = (id: Section) => {
     setTab(id);
     setPart(undefined);
@@ -173,19 +162,6 @@ export function Settings() {
     });
     setEditingId((cur) => (cur === id ? settings.profiles.find((p) => p.id !== id)!.id! : cur));
     setDirty(true);
-  };
-
-  const onTabKey = (e: React.KeyboardEvent) => {
-    const i = TABS.findIndex((t) => t.id === tab);
-    let next = -1;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = TABS.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    pick(TABS[next].id);
-    document.getElementById(`settings-tab-${TABS[next].id}`)?.focus();
   };
 
   const duplicateProfile = () => {
@@ -239,23 +215,8 @@ export function Settings() {
 
 
       <div className={page.sideNav}>
-      <div className={`${tabs.tabStrip} ${tabs.tabStripSide}`} role="tablist" aria-label={setT('sections')} onKeyDown={onTabKey}>
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            id={`settings-tab-${id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            aria-controls="settings-panel"
-            tabIndex={tab === id ? 0 : -1}
-            className={tabs.tabItem}
-            onClick={() => pick(id)}
-          >
-            <Icon size={16} aria-hidden="true" /> {label()}
-          </button>
-        ))}
-      </div>
+      <TabStrip side label={setT('sections')} idPrefix="settings" panelId="settings-panel" value={tab} onChange={pick}
+        items={TABS.map(({ id, label }) => ({ id, label: label() }))} />
 
       <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className={styles.panel}>
       {tab === 'business' && editing && (
@@ -293,14 +254,15 @@ export function Settings() {
                       <Star size={14} /> {setT('makeDefault')}
                     </button>
                   )}
-                  <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={duplicateProfile}>
-                    <Copy size={14} /> {setT('duplicate')}
-                  </button>
-                  {settings.profiles.length > 1 && (
-                    <button type="button" className={controls.btnDanger} onClick={() => setDeleting(editing)} aria-label={setT('deleteProfile')}>
-                      <Trash2 size={16} />
-                    </button>
-                  )}
+                  {/* UX-C R7: Duplicate and Delete in one menu; Delete last, red, never a bare icon. */}
+                  <Menu label={t('shell.tabMore')} triggerClassName={`${controls.btnOutline} ${controls.btnSm}`}
+                    trigger={<>{t('shell.tabMore')} <ChevronDown size={14} aria-hidden="true" /></>}
+                    items={[
+                      { label: setT('duplicate'), icon: <Copy size={16} />, onSelect: duplicateProfile },
+                      ...(settings.profiles.length > 1
+                        ? [{ label: setT('deleteProfile'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setDeleting(editing), attrs: { 'data-delete-profile': true } }]
+                        : []),
+                    ]} />
                 </div>
               </div>
             </div>

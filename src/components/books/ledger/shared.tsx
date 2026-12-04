@@ -6,6 +6,7 @@ import styles from './ledger.module.css';
 import { caNote } from './format';
 import { useT } from '../../../i18n';
 import { ledgerT } from '../../../i18n/areas/books-ledger';
+import { dlT } from '../dl-words';
 
 /** Toolbar with the "verify with your CA" badge, Print and CSV buttons. Hidden when printing. */
 export function StatementToolbar({ csv, xlsx, filename, children }: {
@@ -24,18 +25,18 @@ export function StatementToolbar({ csv, xlsx, filename, children }: {
         </span>
         {children}
       </div>
-      <div className={books.toolbarGroup}>
+      <div className={books.toolbarGroup} data-filter-end>
         <button type="button" className={controls.btnOutline} onClick={() => window.print()}>
           <Printer size={16} /> {ledgerT('print')}
         </button>
         {csv && (
           <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(filename, csv())}>
-            <Download size={16} /> {ledgerT('exportCsv')}
+            <Download size={16} /> {dlT('csv')}
           </button>
         )}
         {xlsx && (
           <button type="button" className={controls.btnOutline} onClick={xlsx}>
-            <FileSpreadsheet size={16} /> {ledgerT('exportExcel')}
+            <FileSpreadsheet size={16} /> {dlT('excel')}
           </button>
         )}
       </div>

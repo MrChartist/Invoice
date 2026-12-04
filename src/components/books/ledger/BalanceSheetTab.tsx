@@ -200,10 +200,10 @@ function BalanceSheetRoot({ ledger, asOf, period, stock, assets, today, onChange
                   <th scope="col">{ledgerT('colAsset')}</th>
                   <th scope="col">{ledgerT('colBlock')}</th>
                   <th scope="col">{ledgerT('colPutToUse')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colCost')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colRate')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colDepFy', { fy: fyLabelOf(fy) })}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colWdv')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colCost')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colRate')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colDepFy', { fy: fyLabelOf(fy) })}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colWdv')}</th>
                   <th scope="col" className="no-print"><span className={surface.srOnly}>{ledgerT('actions')}</span></th>
                 </tr>
               </thead>
@@ -214,11 +214,11 @@ function BalanceSheetRoot({ ledger, asOf, period, stock, assets, today, onChange
                     <tr key={a.id}>
                       <td>{a.name}</td>
                       <td>{DEPRECIATION_BLOCK_LABELS[a.block]}</td>
-                      <td>{formatDate(a.put_to_use)}</td>
-                      <td className={surface.numeric}>{money(Math.round(a.cost * 100))}</td>
-                      <td className={surface.numeric}>{row ? `${row.ratePct}%${row.halfRate ? ledgerT('half') : ''}` : '-'}</td>
-                      <td className={surface.numeric}>{row ? money(row.depreciation) : '-'}</td>
-                      <td className={surface.numeric}>{row ? money(row.closingWdv) : '-'}</td>
+                      <td data-col="date">{formatDate(a.put_to_use)}</td>
+                      <td data-col="num" className={surface.numeric}>{money(Math.round(a.cost * 100))}</td>
+                      <td data-col="num" className={surface.numeric}>{row ? `${row.ratePct}%${row.halfRate ? ledgerT('half') : ''}` : '-'}</td>
+                      <td data-col="num" className={surface.numeric}>{row ? money(row.depreciation) : '-'}</td>
+                      <td data-col="num" className={surface.numeric}>{row ? money(row.closingWdv) : '-'}</td>
                       <td className="no-print">
                         <div className={books.toolbarGroup}>
                           <button type="button" className={controls.btnIcon} aria-label={ledgerT('editName', { name: a.name })} onClick={() => setEditing(a)}><Pencil size={16} /></button>
@@ -239,22 +239,22 @@ function BalanceSheetRoot({ ledger, asOf, period, stock, assets, today, onChange
               <thead>
                 <tr>
                   <th scope="col">{ledgerT('colBlock')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colRate')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colOpeningWdv')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colAdditions')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colDepreciation')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colClosingWdv')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colRate')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colOpeningWdv')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colAdditions')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colDepreciation')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colClosingWdv')}</th>
                 </tr>
               </thead>
               <tbody>
                 {blocks.map((b) => (
                   <tr key={b.block}>
                     <td>{b.label}</td>
-                    <td className={surface.numeric}>{b.ratePct}%</td>
-                    <td className={surface.numeric}>{money(b.openingWdv)}</td>
-                    <td className={surface.numeric}>{money(b.additions)}</td>
-                    <td className={surface.numeric}>{money(b.depreciation)}</td>
-                    <td className={surface.numeric}>{money(b.closingWdv)}</td>
+                    <td data-col="num" className={surface.numeric}>{b.ratePct}%</td>
+                    <td data-col="num" className={surface.numeric}>{money(b.openingWdv)}</td>
+                    <td data-col="num" className={surface.numeric}>{money(b.additions)}</td>
+                    <td data-col="num" className={surface.numeric}>{money(b.depreciation)}</td>
+                    <td data-col="num" className={surface.numeric}>{money(b.closingWdv)}</td>
                   </tr>
                 ))}
               </tbody>

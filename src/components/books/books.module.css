@@ -37,6 +37,15 @@
 
 .chip { composes: chip from global; }
 
+/* UX-C R6: phones show one button with the chosen range; the presets open as a sheet. */
+.periodToggle { display: none; max-width: 100%; }
+.periodToggleText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presetSheet { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+@media (max-width: 37.4375em) {
+  .periodToggle { display: inline-flex; align-self: flex-start; }
+  .periodBar > .presets, .periodBar > .periodSummary { display: none; }
+}
+
 .chipActive { composes: chip on from global; }
 
 .dateRow {
@@ -147,17 +156,7 @@
   color: var(--sys-orange-ink);
 }
 
-.indicative {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--r-full);
-  background: var(--sys-orange-soft);
-  color: var(--sys-orange-ink);
-}
+.indicative { composes: pill from './CaNote.module.css'; } /* UX-C R15: the one CA note (indigo pill) */
 
 /* ── Two-column statements (P&L, balance sheet) ───────────────── */
 .twoCol {

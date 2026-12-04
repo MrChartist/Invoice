@@ -120,21 +120,21 @@ function VoucherTable({ vouchers, ledger }: { vouchers: LedgerVoucher[]; ledger:
                 <th scope="col">{reportsT('date')}</th>
                 <th scope="col">{reportsT('particulars')}</th>
                 <th scope="col">{reportsT('vchNo')}</th>
-                {columnar ? col.columns.map((c) => <th key={c.accountId} scope="col" className={surface.numeric}>{c.label}</th>) : <th scope="col" className={surface.numeric}>{reportsT('amount')}</th>}
+                {columnar ? col.columns.map((c) => <th key={c.accountId} scope="col" className={surface.numeric}>{c.label}</th>) : <th scope="col" data-col="num" className={surface.numeric}>{reportsT('amount')}</th>}
               </tr>
             </thead>
             <tbody id={nav.bodyId}>
               {col.rows.map((r, i) => (
                 <tr key={r.voucher.id} {...nav.row(i)}>
-                  <td>{formatDate(r.voucher.date)}</td>
+                  <td data-col="date">{formatDate(r.voucher.date)}</td>
                   <td>{r.voucher.party || r.voucher.narration || r.voucher.kind}</td>
                   <td className={surface.mono}>{r.voucher.number || '-'}</td>
-                  {columnar ? r.values.map((v, k) => <td key={k} className={surface.numeric}>{drCr(v)}</td>) : <td className={surface.numeric}>{money(r.amount)}</td>}
+                  {columnar ? r.values.map((v, k) => <td key={k} className={surface.numeric}>{drCr(v)}</td>) : <td data-col="num" className={surface.numeric}>{money(r.amount)}</td>}
                 </tr>
               ))}
               <tr className={books.totalRow}>
                 <td colSpan={3}>{reportsT('total')}</td>
-                {columnar ? col.totals.map((v, k) => <td key={k} className={surface.numeric}>{drCr(v)}</td>) : <td className={surface.numeric}>{money(col.amount)}</td>}
+                {columnar ? col.totals.map((v, k) => <td key={k} className={surface.numeric}>{drCr(v)}</td>) : <td data-col="num" className={surface.numeric}>{money(col.amount)}</td>}
               </tr>
             </tbody>
           </table>
@@ -173,22 +173,22 @@ function RegistersView({ period }: { period: Period }) {
             <thead>
               <tr>
                 <th scope="col">{reportsT('month')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('vouchers')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('amount')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('vouchers')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('amount')}</th>
               </tr>
             </thead>
             <tbody id={nav.bodyId}>
               {reg.months.map((m, i) => (
                 <tr key={m.key} {...nav.row(i)}>
                   <td><button type="button" className={styles.rowButton} onClick={() => push(i)}>{m.label}</button></td>
-                  <td className={surface.numeric}>{m.count || ''}</td>
-                  <td className={surface.numeric}>{m.amount ? money(m.amount) : ''}</td>
+                  <td data-col="num" className={surface.numeric}>{m.count || ''}</td>
+                  <td data-col="num" className={surface.numeric}>{m.amount ? money(m.amount) : ''}</td>
                 </tr>
               ))}
               <tr className={books.totalRow}>
                 <td>{reportsT('grandTotal')}</td>
-                <td className={surface.numeric}>{reg.count}</td>
-                <td className={surface.numeric}>{money(reg.amount)}</td>
+                <td data-col="num" className={surface.numeric}>{reg.count}</td>
+                <td data-col="num" className={surface.numeric}>{money(reg.amount)}</td>
               </tr>
             </tbody>
           </table>
@@ -233,7 +233,7 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={i}>
                 <td><button type="button" className={styles.rowButton} onClick={() => drill.push(ledgerFrame(ledger, n.accountId, period, n.party))}>{n.label}{n.party ? `: ${n.party}` : ''}</button></td>
                 <td>{reasons[n.reason]}{n.firstDate ? ` · ${reportsT('exFrom', { date: formatDate(n.firstDate) })}` : ''}</td>
-                <td className={surface.numeric}>{drCr(n.lowest ?? n.balance)}</td>
+                <td data-col="num" className={surface.numeric}>{drCr(n.lowest ?? n.balance)}</td>
               </tr>
             ))}
           </tbody>
@@ -246,8 +246,8 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={s.itemId}>
                 <td>{s.name}</td>
                 <td>{reportsT('exFrom', { date: formatDate(s.firstDate) })}</td>
-                <td className={surface.numeric}>{s.lowestQty}</td>
-                <td className={surface.numeric}>{s.closingQty}</td>
+                <td data-col="num" className={surface.numeric}>{s.lowestQty}</td>
+                <td data-col="num" className={surface.numeric}>{s.closingQty}</td>
               </tr>
             ))}
           </tbody>
@@ -260,8 +260,8 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={i}>
                 <td>{o.party}</td>
                 <td className={surface.mono}>{o.number}</td>
-                <td>{formatDate(o.dueDate)} · {reportsT('exDaysOverdue', { days: o.daysOverdue })}</td>
-                <td className={surface.numeric}>{money(o.outstanding)}</td>
+                <td data-col="date">{formatDate(o.dueDate)} · {reportsT('exDaysOverdue', { days: o.daysOverdue })}</td>
+                <td data-col="num" className={surface.numeric}>{money(o.outstanding)}</td>
               </tr>
             ))}
           </tbody>
@@ -272,7 +272,7 @@ function ExceptionsView({ period, data, today, positions }: Props) {
           <tbody>
             {ex.postDated.map((v) => (
               <tr key={v.id}>
-                <td>{formatDate(v.date)}</td>
+                <td data-col="date">{formatDate(v.date)}</td>
                 <td><button type="button" className={styles.rowButton} onClick={() => openVoucher(v)}>{v.kind} {v.number}</button></td>
                 <td>{v.narration}</td>
               </tr>
@@ -287,8 +287,8 @@ function ExceptionsView({ period, data, today, positions }: Props) {
               <tr key={`${d.a.id}-${d.b.id}`}>
                 <td>{d.b.vendor_name}</td>
                 <td className={surface.mono}>{d.a.bill_number || '-'} / {d.b.bill_number || '-'}</td>
-                <td>{formatDate(d.a.date)} / {formatDate(d.b.date)} · {d.kind === 'exact' ? capT('exDupExact') : capT('exDupNear')}</td>
-                <td className={surface.numeric}>{money(Math.round(d.b.total * 100))}</td>
+                <td data-col="date">{formatDate(d.a.date)} / {formatDate(d.b.date)} · {d.kind === 'exact' ? capT('exDupExact') : capT('exDupNear')}</td>
+                <td data-col="num" className={surface.numeric}>{money(Math.round(d.b.total * 100))}</td>
               </tr>
             ))}
           </tbody>
@@ -315,23 +315,23 @@ function StatisticsView({ period }: { period: Period }) {
             <thead>
               <tr>
                 <th scope="col">{reportsT('vchType')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('automatic')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('manual')}</th>
-                <th scope="col" className={surface.numeric}>{reportsT('total')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('automatic')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('manual')}</th>
+                <th scope="col" data-col="num" className={surface.numeric}>{reportsT('total')}</th>
               </tr>
             </thead>
             <tbody>
               {s.rows.map((r) => (
                 <tr key={r.kind}>
                   <td>{r.kind}</td>
-                  <td className={surface.numeric}>{r.auto}</td>
-                  <td className={surface.numeric}>{r.manual}</td>
-                  <td className={surface.numeric}>{r.total}</td>
+                  <td data-col="num" className={surface.numeric}>{r.auto}</td>
+                  <td data-col="num" className={surface.numeric}>{r.manual}</td>
+                  <td data-col="num" className={surface.numeric}>{r.total}</td>
                 </tr>
               ))}
               <tr className={books.totalRow}>
                 <td colSpan={3}>{reportsT('total')}</td>
-                <td className={surface.numeric}>{s.total}</td>
+                <td data-col="num" className={surface.numeric}>{s.total}</td>
               </tr>
             </tbody>
           </table>
@@ -392,8 +392,8 @@ function InterestView({ period }: { period: Period }) {
           <div className={`${surface.tableWrap} ${styles.wrap}`}>
             <table className={surface.table}>
               <caption className={surface.srOnly}>{r.account.name}</caption>
-              <thead><tr><th scope="col">{reportsT('date')}</th><th scope="col">{reportsT('to')}</th><th scope="col" className={surface.numeric}>{reportsT('intDays')}</th><th scope="col" className={surface.numeric}>{reportsT('intBalance')}</th><th scope="col" className={surface.numeric}>{reportsT('intReport')}</th></tr></thead>
-              <tbody>{r.slices.map((x) => <tr key={x.from}><td>{formatDate(x.from)}</td><td>{formatDate(x.to)}</td><td className={surface.numeric}>{x.days}</td><td className={surface.numeric}>{drCr(x.balance)}</td><td className={surface.numeric}>{x.interest ? money(x.interest) : ''}</td></tr>)}</tbody>
+              <thead><tr><th scope="col">{reportsT('date')}</th><th scope="col">{reportsT('to')}</th><th scope="col" data-col="num" className={surface.numeric}>{reportsT('intDays')}</th><th scope="col" data-col="num" className={surface.numeric}>{reportsT('intBalance')}</th><th scope="col" data-col="num" className={surface.numeric}>{reportsT('intReport')}</th></tr></thead>
+              <tbody>{r.slices.map((x) => <tr key={x.from}><td data-col="date">{formatDate(x.from)}</td><td data-col="date">{formatDate(x.to)}</td><td data-col="num" className={surface.numeric}>{x.days}</td><td data-col="num" className={surface.numeric}>{drCr(x.balance)}</td><td data-col="num" className={surface.numeric}>{x.interest ? money(x.interest) : ''}</td></tr>)}</tbody>
             </table>
           </div>
         </div>
@@ -419,30 +419,30 @@ function InterestView({ period }: { period: Period }) {
               <thead>
                 <tr>
                   <th scope="col">{reportsT('particulars')}</th>
-                  <th scope="col" className={surface.numeric}>{reportsT('intRate')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('intRate')}</th>
                   <th scope="col">{reportsT('intOn')}</th>
-                  <th scope="col" className={surface.numeric}>{reportsT('opening')}</th>
-                  <th scope="col" className={surface.numeric}>{reportsT('closing')}</th>
-                  <th scope="col" className={surface.numeric}>{reportsT('intReceivable')}</th>
-                  <th scope="col" className={surface.numeric}>{reportsT('intPayable')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('opening')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('closing')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('intReceivable')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('intPayable')}</th>
                 </tr>
               </thead>
               <tbody id={nav.bodyId}>
                 {rows.map((r, i) => (
                   <tr key={r.account.id} {...nav.row(i)}>
                     <td><button type="button" className={styles.rowButton} onClick={() => push(i)}>{r.account.name}</button>{r.source === 'loan' ? ` (${reportsT('intFromLoan')})` : ''}</td>
-                    <td className={surface.numeric}>{r.params.rate}</td>
+                    <td data-col="num" className={surface.numeric}>{r.params.rate}</td>
                     <td>{onLabel(r)}</td>
-                    <td className={surface.numeric}>{drCr(r.opening)}</td>
-                    <td className={surface.numeric}>{drCr(r.closing)}</td>
-                    <td className={surface.numeric}>{r.onDebit ? money(r.onDebit) : ''}</td>
-                    <td className={surface.numeric}>{r.onCredit ? money(r.onCredit) : ''}</td>
+                    <td data-col="num" className={surface.numeric}>{drCr(r.opening)}</td>
+                    <td data-col="num" className={surface.numeric}>{drCr(r.closing)}</td>
+                    <td data-col="num" className={surface.numeric}>{r.onDebit ? money(r.onDebit) : ''}</td>
+                    <td data-col="num" className={surface.numeric}>{r.onCredit ? money(r.onCredit) : ''}</td>
                   </tr>
                 ))}
                 <tr className={books.totalRow}>
                   <td colSpan={5}>{reportsT('total')}</td>
-                  <td className={surface.numeric}>{money(dr)}</td>
-                  <td className={surface.numeric}>{money(cr)}</td>
+                  <td data-col="num" className={surface.numeric}>{money(dr)}</td>
+                  <td data-col="num" className={surface.numeric}>{money(cr)}</td>
                 </tr>
               </tbody>
             </table>

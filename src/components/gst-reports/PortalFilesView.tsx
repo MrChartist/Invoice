@@ -71,7 +71,7 @@ function FindingsTable({ rec, onToggle }: { rec: PortalFileRecord; onToggle: (ke
             ) : (
               <>
                 <th scope="col">{dkT('pf.colClass')}</th>
-                <th scope="col" className={styles.num}>{dkT('pf.colDiff')}</th>
+                <th scope="col" data-col="num" className={styles.num}>{dkT('pf.colDiff')}</th>
               </>
             )}
             <th scope="col">{dkT('pf.colDone')}</th>
@@ -102,7 +102,7 @@ function FindingsTable({ rec, onToggle }: { rec: PortalFileRecord; onToggle: (ke
                 ) : (
                   <>
                     <td>{f.cls ? dkT(CLASS_KEY[f.cls]) : ''}</td>
-                    <td className={styles.num}>{f.cls === 'value_diff' ? `${formatMoney(f.d_taxable ?? 0)} / ${formatMoney(f.d_tax ?? 0)}` : ''}</td>
+                    <td data-col="num" className={styles.num}>{f.cls === 'value_diff' ? `${formatMoney(f.d_taxable ?? 0)} / ${formatMoney(f.d_tax ?? 0)}` : ''}</td>
                   </>
                 )}
                 <td>

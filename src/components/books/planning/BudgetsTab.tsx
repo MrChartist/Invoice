@@ -168,10 +168,10 @@ export function BudgetsTab({ ledger, notify }: Props) {
               <thead>
                 <tr>
                   <th scope="col">{planT('colAccount')}</th>
-                  <th scope="col" className={surface.numeric}>{planT('colBudget')}</th>
-                  <th scope="col" className={surface.numeric}>{planT('colActual')}</th>
-                  <th scope="col" className={surface.numeric}>{planT('colVarianceRs')}</th>
-                  <th scope="col" className={surface.numeric}>{planT('colVariancePct')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{planT('colBudget')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{planT('colActual')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{planT('colVarianceRs')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{planT('colVariancePct')}</th>
                   <th scope="col" className="no-print"><span className={surface.srOnly}>{planT('actions')}</span></th>
                 </tr>
               </thead>
@@ -186,8 +186,8 @@ export function BudgetsTab({ ledger, notify }: Props) {
                       {rows.map((r) => (
                         <tr key={r.budgetRow.id}>
                           <td>{r.account.code} · {r.account.name}</td>
-                          <td className={surface.numeric}>{money(r.budget)}</td>
-                          <td className={surface.numeric}>{money(r.actual)}</td>
+                          <td data-col="num" className={surface.numeric}>{money(r.budget)}</td>
+                          <td data-col="num" className={surface.numeric}>{money(r.actual)}</td>
                           <td className={`${surface.numeric} ${tone(r)}`} title={toneWord(r)}>{signed(r.variance)}<span className={surface.srOnly}> ({toneWord(r)})</span></td>
                           <td className={`${surface.numeric} ${tone(r)}`}>{pct(r)}</td>
                           <td className="no-print">
@@ -250,8 +250,8 @@ function TotalRow({ label, t }: { label: string; t: BudgetReport['income'] }) {
   return (
     <tr className={books.totalRow}>
       <td>{label}</td>
-      <td className={surface.numeric}>{money(t.budget)}</td>
-      <td className={surface.numeric}>{money(t.actual)}</td>
+      <td data-col="num" className={surface.numeric}>{money(t.budget)}</td>
+      <td data-col="num" className={surface.numeric}>{money(t.actual)}</td>
       <td className={`${surface.numeric} ${tone(t)}`}>{signed(t.variance)}<span className={surface.srOnly}> ({toneWord(t)})</span></td>
       <td className={`${surface.numeric} ${tone(t)}`}>{pct(t)}</td>
       <td className="no-print" />

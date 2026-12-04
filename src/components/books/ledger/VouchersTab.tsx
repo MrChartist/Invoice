@@ -118,7 +118,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                   <th scope="col">{ledgerT('colType')}</th>
                   <th scope="col">{ledgerT('colVchNo')}</th>
                   <th scope="col">{ledgerT('colPartyNarration')}</th>
-                  <th scope="col" className={surface.numeric}>{ledgerT('colAmount')}</th>
+                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colAmount')}</th>
                   <th scope="col" className="no-print"><span className={surface.srOnly}>{ledgerT('actions')}</span></th>
                 </tr>
               </thead>
@@ -133,7 +133,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                             {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                           </button>
                         </td>
-                        <td>{formatDate(v.date)}</td>
+                        <td data-col="date">{formatDate(v.date)}</td>
                         <td><span className={v.source === 'manual' ? styles.badgeManual : styles.badge}>{voucherTypeLabel(v.kind)}</span></td>
                         <td>
                           {v.link ? <Link className={books.link} to={v.link}>{v.number || ledgerT('open')}</Link> : <span className={surface.mono}>{v.number || '-'}</span>}
@@ -142,7 +142,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                           {v.party && <div>{v.party}</div>}
                           {v.narration && <div className={books.narration}>{v.narration}</div>}
                         </td>
-                        <td className={surface.numeric}>{money(total(v))}</td>
+                        <td data-col="num" className={surface.numeric}>{money(total(v))}</td>
                         <td className="no-print">
                           <div className={books.toolbarGroup}>
                             <button type="button" className={controls.btnIcon} aria-label={printT('printVoucher', { number: v.number || v.kind })} onClick={() => printVoucher(v)}>

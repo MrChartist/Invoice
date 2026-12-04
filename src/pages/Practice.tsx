@@ -1,6 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Download, Lock, RefreshCw } from 'lucide-react';
+import { Building2, Download, FileSpreadsheet, Lock, RefreshCw } from 'lucide-react';
+import { HeaderActions } from '../components/ui/HeaderActions';
+import { CaNote } from '../components/books/CaNote';
+import { dlT } from '../components/books/dl-words';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LearnMore, practiceEmpty } from '../components/discover';
@@ -90,7 +93,13 @@ export function Practice() {
   };
 
   return (
-    <Page title={dkT('pr.title')} subtitle={dkT('pr.subtitle')} data-practice>
+    <Page title={dkT('pr.title')} subtitle={dkT('pr.subtitle')} data-practice
+      // UX-C R14: refresh and the downloads sit in "More actions" (a reading page, no primary).
+      actions={<HeaderActions more={[
+        { label: dkT('pr.refresh'), icon: <RefreshCw size={16} />, onSelect: refresh },
+        { label: dlT('csv'), icon: <Download size={16} />, disabled: !rows?.length, onSelect: () => void exportCsv(), separator: true },
+        { label: dlT('excel'), icon: <FileSpreadsheet size={16} />, disabled: !rows?.length, onSelect: () => void exportXlsx() },
+      ]} />}>
       {/* R6-B3: the desk shows every company on the device — with one company, say how to add the next. */}
       {practiceEmpty(realCompanies().length) && (
         <EmptyState
@@ -107,12 +116,7 @@ export function Practice() {
       )}
       <section className={styles.section}>
         <h2 className={styles.head}><Building2 size={16} aria-hidden /> {dkT('pr.board')}</h2>
-        <p className={styles.note}>{dkT('pr.caNote')}</p>
-        <div className={styles.row}>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={refresh}><RefreshCw size={14} /> {dkT('pr.refresh')}</button>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={exportCsv} disabled={!rows?.length}><Download size={14} /> CSV</button>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => void exportXlsx()} disabled={!rows?.length}><Download size={14} /> XLSX</button>
-        </div>
+        <CaNote>{dkT('pr.caNote')}</CaNote>
         {!rows ? (
           <p className={styles.note}>{dkT('reading')}</p>
         ) : (
@@ -121,12 +125,12 @@ export function Practice() {
               <thead>
                 <tr>
                   <th scope="col">{dkT('pr.company')}</th>
-                  <th scope="col">GSTIN</th>
-                  <th scope="col">{dkT('pr.nextDue')}</th>
+                  <th scope="col" data-col="id">GSTIN</th>
+                  <th scope="col" data-col="date">{dkT('pr.nextDue')}</th>
                   <th scope="col" className={styles.num}>{dkT('pr.overdue')}</th>
                   <th scope="col">{dkT('pr.tds')}</th>
-                  <th scope="col">{dkT('pr.lastVoucher')}</th>
-                  <th scope="col">{dkT('pr.lock')}</th>
+                  <th scope="col" data-col="date">{dkT('pr.lastVoucher')}</th>
+                  <th scope="col" data-col="date">{dkT('pr.lock')}</th>
                   <th scope="col" className={styles.num}>{dkT('pr.drafts')}</th>
                   <th scope="col">{dkT('pr.checklist')}</th>
                   <th scope="col">{dkT('pr.dsc')}</th>
@@ -143,15 +147,15 @@ export function Practice() {
                       <td colSpan={9} className={styles.muted}><Lock size={13} aria-hidden /> {dkT('pr.locked')}</td>
                     ) : (
                       <>
-                        <td>{r.gstins.join(', ') || '-'}<div className={styles.note}>{dkT(`pr.freq.${r.frequency}` as const)}</div></td>
-                        <td>{r.nextDue ? <>{r.nextDue.form} {r.nextDue.label}<div className={styles.note}>{formatDate(r.nextDue.due)}</div></> : '-'}</td>
+                        <td data-col="id">{r.gstins.join(', ') || '-'}<div className={styles.note}>{dkT(`pr.freq.${r.frequency}` as const)}</div></td>
+                        <td data-col="date">{r.nextDue ? <>{r.nextDue.form} {r.nextDue.label}<div className={styles.note}>{formatDate(r.nextDue.due)}</div></> : '-'}</td>
                         <td className={`${styles.num} ${r.overdue ? styles.bad : ''}`} title={r.overdueForms.join('\n')}>{r.overdue}</td>
                         <td>{r.lastTds ?? '-'}<div className={styles.note}>{dkT('pr.tdsFy', { n: r.tdsFiledThisFy })}</div></td>
-                        <td>{r.lastVoucher ? formatDate(r.lastVoucher) : '-'}</td>
-                        <td>{r.lockUntil ? formatDate(r.lockUntil) : dkT('pr.unlocked')}</td>
+                        <td data-col="date">{r.lastVoucher ? formatDate(r.lastVoucher) : '-'}</td>
+                        <td data-col="date">{r.lockUntil ? formatDate(r.lockUntil) : dkT('pr.unlocked')}</td>
                         <td className={styles.num}>{r.drafts}</td>
                         <td>{r.checklist.done}/{r.checklist.total}</td>
-                        <td className={r.dsc && r.dsc.days <= 7 ? styles.bad : r.dsc && r.dsc.days <= 30 ? styles.warn : undefined}>
+                        <td data-col="date" className={r.dsc && r.dsc.days <= 7 ? styles.bad : r.dsc && r.dsc.days <= 30 ? styles.warn : undefined}>
                           {r.dsc ? <>{formatDate(r.dsc.validTo)}<div className={styles.note}>{r.dsc.holder}</div></> : '-'}
                         </td>
                       </>

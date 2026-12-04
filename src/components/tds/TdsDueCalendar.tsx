@@ -38,7 +38,7 @@ export function TdsDueCalendar({ today }: { today: string }) {
             <tr>
               <th scope="col">{tdsT('calendar')}</th>
               <th scope="col">{tdsT('due')}</th>
-              <th scope="col" className={surface.numeric}>₹</th>
+              <th scope="col" data-col="num" className={surface.numeric}>₹</th>
               <th scope="col">{tdsT('status')}</th>
             </tr>
           </thead>
@@ -52,8 +52,8 @@ export function TdsDueCalendar({ today }: { today: string }) {
                       ? tdsT('whatReturn', { form: formText('26Q', periodStart(d.period), ita25Words()), period: d.period })
                       : tdsT('whatCert', { period: d.period })}
                 </td>
-                <td>{formatDate(d.due)}</td>
-                <td className={surface.numeric}>{formatMoney(d.amount)}</td>
+                <td data-col="date">{formatDate(d.due)}</td>
+                <td data-col="num" className={surface.numeric}>{formatMoney(d.amount)}</td>
                 <td>{tdsT(STATUS_KEY[d.status])}</td>
               </tr>
             ))}

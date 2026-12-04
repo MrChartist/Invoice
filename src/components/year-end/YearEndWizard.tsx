@@ -166,12 +166,12 @@ export function YearEndWizard({ open, onClose, notify }: YearEndWizardProps) {
           <>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
-                <thead><tr><th>{migT('colLedger')}</th><th className={styles.num}>Dr</th><th className={styles.num}>Cr</th></tr></thead>
+                <thead><tr><th>{migT('colLedger')}</th><th data-col="num" className={styles.num}>Dr</th><th data-col="num" className={styles.num}>Cr</th></tr></thead>
                 <tbody>
                   {carry.rows.map((r) => (
-                    <tr key={r.account.id}><td>{r.account.code} · {r.account.name}</td><td className={styles.num}>{r.balance > 0 ? rs(r.balance) : ''}</td><td className={styles.num}>{r.balance < 0 ? rs(r.balance) : ''}</td></tr>
+                    <tr key={r.account.id}><td>{r.account.code} · {r.account.name}</td><td data-col="num" className={styles.num}>{r.balance > 0 ? rs(r.balance) : ''}</td><td data-col="num" className={styles.num}>{r.balance < 0 ? rs(r.balance) : ''}</td></tr>
                   ))}
-                  <tr><td><strong>Total</strong></td><td className={styles.num}><strong>{rs(carry.dr)}</strong></td><td className={styles.num}><strong>{rs(carry.cr)}</strong></td></tr>
+                  <tr><td><strong>Total</strong></td><td data-col="num" className={styles.num}><strong>{rs(carry.dr)}</strong></td><td data-col="num" className={styles.num}><strong>{rs(carry.cr)}</strong></td></tr>
                 </tbody>
               </table>
             </div>

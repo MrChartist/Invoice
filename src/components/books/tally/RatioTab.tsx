@@ -12,6 +12,7 @@ import surface from '../../../styles/surface.module.css';
 import controls from '../../../styles/controls.module.css';
 import books from '../books.module.css';
 import styles from './tally.module.css';
+import { dlT } from '../dl-words';
 
 const show = (r: RatioItem) => {
   if (r.value === null) return '-';
@@ -35,7 +36,7 @@ export function RatioTab({ ledger, period, asOf, onOpenAccount }: { ledger: Ledg
           <thead>
             <tr>
               <th scope="col">{title}</th>
-              <th scope="col" className={surface.numeric}>{tallyT('value')}</th>
+              <th scope="col" data-col="num" className={surface.numeric}>{tallyT('value')}</th>
               <th scope="col">{tallyT('formula')}</th>
             </tr>
           </thead>
@@ -49,7 +50,7 @@ export function RatioTab({ ledger, period, asOf, onOpenAccount }: { ledger: Ledg
                     ratioLabel(x)
                   )}
                 </td>
-                <td className={surface.numeric} data-ratio={x.id}>{show(x)}</td>
+                <td data-col="num" className={surface.numeric} data-ratio={x.id}>{show(x)}</td>
                 <td className={styles.formula}>{ratioFormula(x)}</td>
               </tr>
             ))}
@@ -68,7 +69,7 @@ export function RatioTab({ ledger, period, asOf, onOpenAccount }: { ledger: Ledg
         </div>
         <div className={books.toolbarGroup}>
           <button type="button" className={controls.btnOutline} onClick={() => window.print()}><Printer size={16} /> {tallyT('print')}</button>
-          <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(`ratio-analysis-${period.start}_to_${r.asOf}.csv`, csv())}><Download size={16} /> {tallyT('csv')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(`ratio-analysis-${period.start}_to_${r.asOf}.csv`, csv())}><Download size={16} /> {dlT('csv')}</button>
         </div>
       </div>
       <div className={books.twoCol}>

@@ -79,20 +79,20 @@ export function LedgerTab({ ledger, period, accountId, party, onSelect, onOpenVo
                       <th scope="col">{ledgerT('colDate')}</th>
                       <th scope="col">{ledgerT('colParticulars')}</th>
                       <th scope="col">{ledgerT('colVoucher')}</th>
-                      <th scope="col" className={surface.numeric}>{ledgerT('colDebit')}</th>
-                      <th scope="col" className={surface.numeric}>{ledgerT('colCredit')}</th>
-                      <th scope="col" className={surface.numeric}>{ledgerT('colBalance')}</th>
+                      <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colDebit')}</th>
+                      <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colCredit')}</th>
+                      <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colBalance')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className={styles.groupRow}>
-                      <td>{formatDate(period.start)}</td>
+                      <td data-col="date">{formatDate(period.start)}</td>
                       <td colSpan={4}>{ledgerT('openingBalance')}</td>
-                      <td className={surface.numeric}>{drCr(st.opening)}</td>
+                      <td data-col="num" className={surface.numeric}>{drCr(st.opening)}</td>
                     </tr>
                     {st.rows.map((r) => (
                       <tr key={r.voucher.id}>
-                        <td>{formatDate(r.voucher.date)}</td>
+                        <td data-col="date">{formatDate(r.voucher.date)}</td>
                         <td>
                           <div>{r.particulars || '-'}</div>
                           <div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div>
@@ -107,16 +107,16 @@ export function LedgerTab({ ledger, period, accountId, party, onSelect, onOpenVo
                             <span className={surface.mono}>{r.voucher.number}</span>
                           )}
                         </td>
-                        <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
-                        <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
-                        <td className={surface.numeric}>{drCr(r.balance)}</td>
+                        <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>
+                        <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>
+                        <td data-col="num" className={surface.numeric}>{drCr(r.balance)}</td>
                       </tr>
                     ))}
                     <tr className={books.totalRow}>
                       <td colSpan={3}>{ledgerT('closingBalance')}</td>
-                      <td className={surface.numeric}>{money(st.totalDebit)}</td>
-                      <td className={surface.numeric}>{money(st.totalCredit)}</td>
-                      <td className={surface.numeric}>{drCr(st.closing)}</td>
+                      <td data-col="num" className={surface.numeric}>{money(st.totalDebit)}</td>
+                      <td data-col="num" className={surface.numeric}>{money(st.totalCredit)}</td>
+                      <td data-col="num" className={surface.numeric}>{drCr(st.closing)}</td>
                     </tr>
                   </tbody>
                 </table>
