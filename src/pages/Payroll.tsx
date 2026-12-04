@@ -96,7 +96,7 @@ export function Payroll() {
         primary={PAYROLL_PRIMARY} value={tab} onChange={(t) => set('tab', t)} />
       <Suspense fallback={null}><AboutStrip /></Suspense>
       <div role="tabpanel" id={`pay-panel-${tab}`} aria-labelledby={`pay-tab-${tab}`}>
-        {tab === 'employees' && <EmployeesTab {...common} adding={adding} onAddClose={() => setAdding(false)} />}
+        {tab === 'employees' && <EmployeesTab {...common} adding={adding} onAddClose={() => setAdding(false)} onAdd={() => setAdding(true)} />}
         {tab === 'heads' && <PayHeadsTab {...common} />}
         {tab === 'structures' && <StructuresTab {...common} />}
         {tab === 'attendance' && <AttendanceTab month={month} {...common} />}

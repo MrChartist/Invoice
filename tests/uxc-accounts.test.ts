@@ -46,8 +46,19 @@ test('R6: only PeriodBar renders the report period presets; TDS and For your CA 
   for (const f of ['pages/Books.tsx', 'pages/Reports.tsx', 'pages/Tds.tsx', 'components/exports/ExportCenter.tsx']) {
     assert.match(src(f), /<PeriodBar\b/, `${f} uses PeriodBar`);
   }
-  assert.match(src('pages/Tds.tsx'), /presets=\{\['this_fy', 'last_fy', 'custom'\]\}/);
-  assert.match(src('components/exports/ExportCenter.tsx'), /presets=\{\['this_fy', 'last_fy', 'custom'\]\}/);
+  // TDS applies a whole FY: the bar offers only years (this, last and the older years with data), never Custom.
+  const tdsBar = src('pages/Tds.tsx').slice(src('pages/Tds.tsx').indexOf('<PeriodBar'));
+  assert.match(tdsBar, /presets=\{\['this_fy', 'last_fy'\]\} years=\{olderYears\}/);
+  assert.doesNotMatch(tdsBar.slice(0, tdsBar.indexOf('onChange')), /'custom'/, 'TDS offers no Custom range it would not apply');
+  assert.match(src('pages/Tds.tsx'), /for \(const r of \[\.\.\.data\.rows, \.\.\.data\.tcs\]\) if \(r\.fy < now\.fy - 1\) set\.add\(r\.fy\)/);
+  // For your CA keeps Custom and lists every older year with invoices.
+  assert.match(src('components/exports/ExportCenter.tsx'), /presets=\{\['this_fy', 'last_fy', 'custom'\]\} years=\{olderYears\}/);
+  const bar = code('components/books/PeriodBar.tsx');
+  assert.match(bar, /years\.map\(\(y\) => \(/, 'year chips are drawn by PeriodBar');
+  assert.match(bar, /if \(!e\.altKey \|\| e\.key !== 'F2' \|\| !presets\.includes\('custom'\)\) return;/, 'Alt+F2 opens Custom only where the bar offers it');
+  assert.match(bar, /const customOn = presets\.includes\('custom'\)/, 'the date pair shows only where Custom is offered');
+  // A stored MTD / QTD / YTD view lights "Custom" with its range.
+  assert.match(bar, /\(preset === 'custom' \|\| !presets\.includes\(preset\)\)/);
   assert.doesNotMatch(src('pages/Tds.tsx'), /tdsT\('fy'\)/, 'no separate "Financial year" select on TDS');
   assert.doesNotMatch(src('components/exports/ExportCenter.tsx'), /id="ex-period-sel"/, 'no separate period select on For your CA');
   // GST keeps month / quarter / year, drawn as the same chips and in the filter bar.
@@ -158,4 +169,42 @@ test('Home stays first-paint lean: no new static import in Dashboard.tsx', () =>
   const d = src('pages/Dashboard.tsx');
   assert.doesNotMatch(d, /from '\.\.\/components\/books\//);
   assert.match(d, /const DashboardStart = lazy\(/);
+});
+
+test('GST turnover: a Done footer, plain labels first, and the JSON check names an empty turnover', () => {
+  const gst = src('pages/GstReports.tsx');
+  const modal = gst.slice(gst.indexOf('<Modal open={turnoverOpen}'), gst.indexOf('</Modal>', gst.indexOf('<Modal open={turnoverOpen}')));
+  assert.match(modal, /footer=\{<button type="button" className=\{controls\.btnPrimary\}[^\n]*data-turnover-done>\{uxcGstT\('done'\)\}/, 'R11: the dialog has a footer');
+  const area = src('i18n/areas/gst.ts');
+  assert.match(area, /lastFyTurnover: "Last year's sales \(₹\)"/);
+  assert.match(area, /thisFyTurnover: "This year's sales so far \(₹\)"/);
+  assert.match(gst, /hasData && !turnover\.gt \? \[\{ id: 'TURNOVER_EMPTY', code: 'TURNOVER_EMPTY', severity: 'warning', message: noTurnoverText \}\]/);
+  assert.match(gst, /const noTurnoverText = uxcGstT\('noTurnover'\);/);
+  assert.match(gst, /issues: \[\.\.\.issues, \.\.\.psIssues, \.\.\.noGt\]/, 'the warning goes into the download check');
+  // Money tiles carry money glyphs, not file glyphs.
+  const tiles = gst.slice(gst.indexOf('const tiles = ['), gst.indexOf('];', gst.indexOf('const tiles = [')));
+  assert.doesNotMatch(tiles, /icon: (FileJson|FileSpreadsheet)/);
+  // The scope text has a visible affordance and no marker in any browser.
+  assert.match(gst, /className=\{`lk \$\{local\.caScope\}`\}>\{helpT\('scope'\)\}/);
+  assert.match(src('pages/GstReports.module.css'), /\.caMore > summary::marker \{ content: ''; \}/);
+});
+
+test('For your CA: a disabled Tally item says why (R9)', () => {
+  const ex = code('components/exports/ExportCenter.tsx');
+  assert.match(ex, /const why = \(n: number\) => \(noCompany \? uxcExpT\('needName'\) : n === 0 \? booksT\('noVouchersTitle'\) : undefined\);/);
+  const menu = ex.slice(ex.indexOf("label: expT('mastersXml')"), ex.indexOf(']}', ex.indexOf("label: expT('mastersXml')")));
+  assert.equal((menu.match(/disabled: /g) ?? []).length, 3);
+  assert.equal((menu.match(/hint: why\(/g) ?? []).length, 3, 'every disabled item carries its reason');
+});
+
+test('R8: the import "no undo copy" ask and deleting a saved view use the in-app confirm with the act named', () => {
+  for (const f of ['components/import/ImportWizard.tsx', 'components/import/TallyImport.tsx']) {
+    assert.match(src(f), /title: `\$\{vtT\('importAnyway'\)\}\?`, message: vtT\('noUndoCopy'\), confirmLabel: vtT\('importAnyway'\), destructive: true/, f);
+  }
+  assert.doesNotMatch(src('components/import/ImportWizard.tsx'), /title: 'Import anyway\?'/, 'no hard-coded English');
+  const bar = src('components/invoicing-ux/ReportViewsBar.tsx');
+  assert.match(bar, /const \{ ask, askNode \} = useAsk\(\);/);
+  assert.match(bar, /confirmLabel: act, destructive: true \}\)\) setViews\(deleteView\(v\.id\)\)/, 'deleting a view asks first');
+  assert.doesNotMatch(bar, /onClick=\{\(\) => setViews\(deleteView/, 'no delete on one click');
+  assert.match(bar, /className=\{cn\(controls\.btnIcon, controls\.btnSm\)\}[^\n]*data-view-delete><Trash2 size=\{14\}/, 'a sized icon button');
 });

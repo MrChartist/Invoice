@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fyQuarterOf, loadChallans, loadManualDeductions, loadPayrollTdsChallans, loadReturnMarks, tdsDeductions, type TdsQuarter } from '../lib/tds-payables';
 import { tcsCollections } from '../lib/tds-returns';
@@ -64,7 +64,8 @@ export function Tds() {
   const tab = TABS.some((t) => t.id === tabParam) ? (tabParam as string) : 'overview';
   const today = todayInput();
   const now = fyQuarterOf(today)!;
-  // UX-C R6: the one period control with the year presets; the FY is the one the range starts in.
+  // UX-C R6: the one period control with year choices only (the page applies a whole FY: the one the range starts in).
+  // No Custom: older years that have deductions or collections are offered as year chips instead.
   const [preset, setPreset] = useState<PeriodPreset>('this_fy');
   const [period, setPeriod] = useState<Period>(() => periodForPreset('this_fy'));
   const fy = fyQuarterOf(period.start)?.fy ?? now.fy;
@@ -79,6 +80,14 @@ export function Tds() {
     return () => window.removeEventListener('focus', refresh);
   }, [refresh]);
 
+  // + / − step a whole year: a step onto this or last FY lights that chip again.
+  const yearPreset = (r: Period): PeriodPreset =>
+    (['this_fy', 'last_fy'] as const).find((p) => periodForPreset(p).start === r.start && periodForPreset(p).end === r.end) ?? 'custom';
+  const olderYears = useMemo(() => {
+    const set = new Set<number>();
+    for (const r of [...data.rows, ...data.tcs]) if (r.fy < now.fy - 1) set.add(r.fy);
+    return [...set].sort((a, b) => b - a);
+  }, [data, now.fy]);
   // R10: one explanation per screen. With nothing recorded, the overview shows its empty state and no About strip.
   const empty = tab === 'overview' && data.rows.length === 0 && data.tcs.length === 0;
   const select = (id: string) => {
@@ -101,8 +110,8 @@ export function Tds() {
       <TdsTiles data={data} fy={fy} today={today} />
       <TabStrip label={tdsT('title')} idPrefix="tds" items={TABS.map((t) => ({ id: t.id, label: tabText(t) }))} value={tab} onChange={select} />
       <div className={`${styles.filters} no-print`} data-filter-bar>
-        <PeriodBar preset={preset} period={period} presets={['this_fy', 'last_fy', 'custom']} savedViews={false}
-          onChange={(p, range) => { setPreset(p); setPeriod(range); }} />
+        <PeriodBar preset={preset} period={period} presets={['this_fy', 'last_fy']} years={olderYears} savedViews={false}
+          onChange={(p, range) => { setPreset(p === 'custom' ? yearPreset(range) : p); setPeriod(range); }} />
         {(tab === 'returns' || tab === 'f16a' || tab === '27q') && (
           <label className={controls.field}>
             <span className={controls.label}>{tdsT('quarter')}</span>

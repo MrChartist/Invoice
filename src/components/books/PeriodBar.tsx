@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import {
+  fyPeriod,
   periodForPreset,
   type Period,
   type PeriodPreset,
@@ -30,6 +31,8 @@ export interface PeriodBarProps {
   extra?: { label: string; active: boolean; onSelect: () => void };
   /** Ctrl+H / Ctrl+L saved views (Books, Reports). Off on pages without saved views. */
   savedViews?: boolean;
+  /** Older financial years (start years) that have data, offered as year chips after the presets (TDS, For your CA). */
+  years?: readonly number[];
 }
 
 /**
@@ -39,7 +42,7 @@ export interface PeriodBarProps {
  */
 const PERIOD_PRESETS: readonly PeriodPreset[] = ['this_month', 'last_month', 'this_quarter', 'this_fy', 'last_fy', 'custom'];
 
-export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, extra, savedViews = true }: PeriodBarProps) {
+export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, extra, savedViews = true, years = [] }: PeriodBarProps) {
   useT();
   const startId = useId();
   const endId = useId();
@@ -49,7 +52,7 @@ export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, 
   // Alt+F2 (Tally "Period"): switch to a custom range and put the cursor in "From".
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.key !== 'F2') return;
+      if (!e.altKey || e.key !== 'F2' || !presets.includes('custom')) return;
       e.preventDefault();
       wantFocus.current = true;
       if (preset !== 'custom') onChange('custom', period);
@@ -58,7 +61,7 @@ export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, 
     // Capture phase: on Books, Alt+F2 changes this period instead of the global Gateway period key.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [preset, period, onChange]);
+  }, [preset, period, onChange, presets]);
   useEffect(() => {
     if (preset === 'custom' && wantFocus.current) {
       wantFocus.current = false;
@@ -85,8 +88,14 @@ export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, 
   const [sheet, setSheet] = useState(false);
   const pick = (p: PeriodPreset) => {
     setSheet(false);
-    onChange(p, p === 'custom' ? period : periodForPreset(p));
+    // From a year chip, Custom starts on this month (the year's own range would light the year chip again).
+    onChange(p, p === 'custom' && !years.some(yearOn) ? period : periodForPreset(p));
   };
+  // A year chip is a custom range that is exactly that FY; "Custom" is on only when no year chip is.
+  const yearOn = (y: number) => !extra?.active && preset === 'custom' && period.start === fyPeriod(y).start && period.end === fyPeriod(y).end;
+  // A stored preset the bar does not offer (an old MTD / QTD / YTD view) shows as Custom with its range.
+  const customOn = presets.includes('custom') && !extra?.active && (preset === 'custom' || !presets.includes(preset)) && !years.some(yearOn);
+  const on = (p: PeriodPreset) => (p === 'custom' ? customOn : !extra?.active && preset === p);
   const range = extra?.active ? extra.label : `${formatDate(period.start)} – ${formatDate(period.end)}`;
   const chips = (
     <>
@@ -94,11 +103,17 @@ export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, 
         <button
           key={p}
           type="button"
-          className={!extra?.active && preset === p ? styles.chipActive : styles.chip}
-          aria-pressed={!extra?.active && preset === p}
+          className={on(p) ? styles.chipActive : styles.chip}
+          aria-pressed={on(p)}
           onClick={() => pick(p)}
         >
           {presetLabel(p)}
+        </button>
+      ))}
+      {years.map((y) => (
+        <button key={y} type="button" className={yearOn(y) ? styles.chipActive : styles.chip} aria-pressed={yearOn(y)} data-period-year={y}
+          onClick={() => { setSheet(false); onChange('custom', fyPeriod(y)); }}>
+          FY {y}-{String(y + 1).slice(2)}
         </button>
       ))}
       {extra && (
@@ -126,7 +141,7 @@ export function PeriodBar({ preset, period, onChange, presets = PERIOD_PRESETS, 
       <Modal open={sheet} onClose={() => setSheet(false)} title={booksT('period')} size="sm">
         <div className={styles.presetSheet} role="group" aria-label={booksT('period')}>{chips}</div>
       </Modal>
-      {preset === 'custom' && !extra?.active && (
+      {customOn && (
         <div className={styles.dateRow} data-filter-dates>
           <div className={`${controls.field} ${styles.dateField}`}>
             <label className={controls.label} htmlFor={startId}>{booksT('from')}</label>

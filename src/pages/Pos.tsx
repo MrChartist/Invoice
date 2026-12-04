@@ -5,6 +5,7 @@ import { Camera, Clock, MessageCircle, Monitor, Pencil, Settings2, Store } from 
 import { Page } from '../components/ui/Page';
 import { HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
+import { Toggle } from '../components/ui/Toggle';
 import { NumberInput } from '../components/ui/NumberInput';
 import { Typeahead } from '../components/ui/Typeahead';
 import { ConfirmDialog, useAsk } from '../components/ui/ConfirmDialog';
@@ -370,13 +371,15 @@ export function Pos() {
 
   /** R3-A4: an item "not available today" asks first; one with modifier groups opens the picker. */
   const day86 = todayInput();
-  const addPicked = async (source: InvoiceItem, qty?: number) => {
-    // UXC-D (R8): the in-app confirm, not the browser's.
-    if (source.unavailable_on === day86 && !(await ask({ title: source.name, message: rPosT('unavailable', { name: source.name }), confirmLabel: t('common.confirm') }))) return;
+  /** Resolves true when the line went on the bill (false: the ask was declined, or the modifier picker opened). */
+  const addPicked = async (source: InvoiceItem, qty?: number): Promise<boolean> => {
+    // UXC-D (R8): the in-app confirm, not the browser's; the title is the question, the button names the act.
+    if (source.unavailable_on === day86 && !(await ask({ title: rPosT('unavailable', { name: source.name }), message: rPosT('unavailableText'), confirmLabel: rPosT('addAnyway') }))) return false;
     const gid = source.group_id ?? data.groupOf.get(source.name.trim().toLowerCase());
     const groups = data.modGroups.filter((g) => g.item_ids?.includes(source.id) || (gid && g.group_ids?.includes(gid)));
     if (groups.length) setModFor({ item: source, groups, qty });
     else addSource(source, qty);
+    return !groups.length;
   };
   const addWithModifiers = async (m: { item: InvoiceItem; groups: ModGroup[]; qty?: number }, picks: Record<string, string[]>) => {
     const { modifierLines } = await import('../lib/restaurant/modifiers');
@@ -525,9 +528,15 @@ export function Pos() {
     }
     const hit = hits[active] ?? hits[0];
     if (hit) {
-      addPicked(hit.row, e.loose ? pendingQty ?? undefined : qty);
+      // An item not available today asks first: "Added" is said only once it is on the bill (never for a declined ask).
+      const asks = hit.row.unavailable_on === day86;
+      const added = addPicked(hit.row, e.loose ? pendingQty ?? undefined : qty);
       setPendingQty(null);
       setActive(0);
+      if (asks) {
+        void added.then((ok) => ok && notify(posT('added', { name: hit.row.name }), 'success'));
+        return { ok: true, message: '' };
+      }
       return { ok: true, message: posT('added', { name: hit.row.name }) };
     }
     // Nothing matched: keep the text for a name search, and offer to create the item for a code.
@@ -1231,9 +1240,8 @@ export function Pos() {
                 <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={reset}>{posT('newBill')}</button>
               </div>
               <div className={counter.billTools}>
-                <label className={controls.check}>
-                  <input type="checkbox" checked={autoPrint} onChange={(e) => setAutoPrint(e.target.checked)} /> {posT('autoPrint')}
-                </label>
+                {/* UX-C R12: a setting that applies at once is a switch. */}
+                <Toggle checked={autoPrint} onChange={setAutoPrint} label={posT('autoPrint')} data-pos-autoprint />
                 <Suspense fallback={null}><PosPrinterButton /></Suspense>
               </div>
               {(lastBill || lastShare) && (

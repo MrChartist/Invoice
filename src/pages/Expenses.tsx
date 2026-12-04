@@ -55,6 +55,7 @@ import { EXPENSES_PRIMARY, EXPENSES_TABS, type ExpensesTab } from './page-tabs';
 import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
+import { dlT } from '../components/books/dl-words';
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
 const UndoDeleted = lazy(() => import('../components/trust/UndoDeleted'));
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
@@ -74,8 +75,8 @@ const InboxTab = lazy(() => import('../components/capture/InboxTab'));
 const ScanBillDialog = lazy(() => import('../components/capture/ScanBillDialog'));
 const TAB_PARAMS: readonly Tab[] = EXPENSES_TABS; // R6-B1: list in expenses-tabs.ts ('bills' is the default)
 
-const KINDS: { id: NonNullable<PurchaseFilter['kind']>; label: 'kindAll' | 'kindBills' | 'kindExpenses' }[] = [
-  { id: 'ALL', label: 'kindAll' },
+const KINDS: { id: NonNullable<PurchaseFilter['kind']>; label: 'all' | 'kindBills' | 'kindExpenses' }[] = [
+  { id: 'ALL', label: 'all' },
   { id: 'PURCHASE', label: 'kindBills' },
   { id: 'EXPENSE', label: 'kindExpenses' },
 ];
@@ -193,7 +194,7 @@ export function Expenses() {
     } catch (err) {
       // Later sales used this bill's stock: ask before letting it go negative (serial conflicts never confirm).
       if (isStockDependencyError(err) && err.confirmable) {
-        if (await ask({ title: purT('deleteTitle'), message: err.message, confirmLabel: purT('delete'), destructive: true })) return remove(p, true);
+        if (await ask({ title: purT('deleteTitle'), message: err.message, confirmLabel: purT('deleteAnyway'), destructive: true })) return remove(p, true);
         return;
       }
       notify(errText(err), 'error');
@@ -219,7 +220,7 @@ export function Expenses() {
           more={[
             can('books.edit') && { label: purT('quickExpense'), icon: <Zap size={16} />, onSelect: () => setExpenseOpen(true) },
             can('books.edit') && { label: bsT('scanBill'), icon: <ScanLine size={16} />, onSelect: () => setScanOpen(true), attrs: { 'data-testid': 'scan-bill' } },
-            { label: purT('exportCsv'), icon: <Download size={16} />, onSelect: exportCsv, disabled: tab !== 'bills' || rows.length === 0 },
+            { label: dlT('csv'), icon: <Download size={16} />, onSelect: exportCsv, disabled: tab !== 'bills' || rows.length === 0 },
           ]}
         />
       }
@@ -351,7 +352,7 @@ export function Expenses() {
                   className={filter.status === s ? controls.segmentBtnActive : controls.segmentBtn}
                   onClick={() => patch({ status: s })}
                 >
-                  {s === 'ALL' ? purT('kindAll') : purStatus(s)}
+                  {s === 'ALL' ? purT('all') : purStatus(s)}
                 </button>
               ))}
             </div>

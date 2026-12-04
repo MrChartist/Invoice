@@ -21,7 +21,7 @@ import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
 import { HeaderActions, RowActions } from '../components/ui/HeaderActions';
-import { defineArea } from '../i18n/area';
+import { dlT } from '../components/books/dl-words';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { ChequeFormModal } from '../components/cheques/ChequeFormModal';
@@ -48,9 +48,6 @@ const STATUS_TONE: Record<ChequeStatus, string> = {
 };
 
 const inr = (n: number) => `₹${formatMoney(n)}`;
-
-/** UX-C (R14): the register download, named as the act. */
-const chqUxT = defineArea({ dlCsv: 'Download CSV' } as const, { dlCsv: 'CSV डाउनलोड करें' });
 
 /** Cheque register & PDC tracking, cheque printing (roadmap 6.26). */
 export function Cheques() {
@@ -127,7 +124,7 @@ export function Cheques() {
           }
           more={[
             { label: chqT('issue'), icon: <ArrowUpRight size={16} />, onSelect: () => setForm({ open: true, direction: 'issued', cheque: null }) },
-            { label: chqUxT('dlCsv'), icon: <Download size={16} />, separator: true, disabled: !all.length, onSelect: () => downloadText(`cheque-register-${today}.csv`, chequesCsv(rows), 'text/csv') },
+            { label: dlT('csv'), icon: <Download size={16} />, separator: true, disabled: !all.length, onSelect: () => downloadText(`cheque-register-${today}.csv`, chequesCsv(rows), 'text/csv') },
           ]}
         />
       }
@@ -219,7 +216,7 @@ export function Cheques() {
                         <span className={`${surface.badge} ${STATUS_TONE[c.status]}`}>{chqT(`st.${c.status}`)}</span>
                         {c.status === 'bounced' && c.bounce_reason && <span className={styles.sub}>{c.bounce_reason}</span>}
                         {c.cleared_on && c.status === 'cleared' && <span className={styles.sub}>{chqT('clearedOn', { date: formatDate(c.cleared_on) })}</span>}
-                        {missing.has(c.id) && <span className={styles.sub} role="note">Linked payment no longer exists (its document was deleted)</span>}
+                        {missing.has(c.id) && <span className={styles.sub} role="note">{chqT('linkGone')}</span>}
                       </td>
                       <td>
                         {/* UX-C (R7): the next step visible, the other steps, print, edit and delete in the row menu. */}

@@ -167,7 +167,7 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
                       <td className={styles.numeric} data-col="num">{money(a.amount)}</td>
                       <td className={styles.numeric} data-col="num">{a.tax.applies ? money(tax) : '-'}</td>
                       <td className={styles.numeric} data-col="num">{b.adjusted + b.refunded > 0 ? money(b.adjusted + b.refunded) : '-'}</td>
-                      <td className={`${styles.numeric} ${b.open > 0.004 ? styles.open : ''}`}>{money(b.open)}</td>
+                      <td className={`${styles.numeric} ${b.open > 0.004 ? styles.open : ''}`} data-col="num">{money(b.open)}</td>
                       <td>
                         {/* UX-C (R7): "Apply" visible while money is open; print, refund, edit and delete in the row menu. */}
                         <RowActions

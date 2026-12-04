@@ -27,7 +27,6 @@ export const discoverT = defineArea(
     reconTitle: 'No bank statement imported yet',
     reconText: 'Import your bank statement (CSV / XLSX) to match it with your books.',
     reconImport: 'Import statement',
-    reconAccount: 'Add bank account',
     gatewayHint: 'Works like Tally: pick a menu line or press its highlighted key. Esc goes back.',
     gatewayKeys: 'Keys',
     // B4 sample data
@@ -171,7 +170,6 @@ export const discoverT = defineArea(
     reconTitle: 'अभी कोई बैंक स्टेटमेंट इंपोर्ट नहीं हुआ',
     reconText: 'बही से मिलान के लिए अपना बैंक स्टेटमेंट (CSV / XLSX) इंपोर्ट करें।',
     reconImport: 'स्टेटमेंट इंपोर्ट करें',
-    reconAccount: 'बैंक खाता जोड़ें',
     gatewayHint: 'Tally की तरह: मेनू की पंक्ति चुनें या उसकी हाइलाइट की हुई कुंजी दबाएँ। Esc से वापस।',
     gatewayKeys: 'कुंजियाँ',
     sampleTitle: 'सैंपल डेटा से आज़माएँ',

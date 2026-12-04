@@ -79,7 +79,6 @@ export const bankT = defineArea(
     // BRS
     brsIntro:
       "Starts from the balance in your Books for the bank account and walks it to the bank's own balance. A non-zero difference means a transaction is missing on one side or the books opening balance is off.",
-    exportCsv: 'Download CSV',
     print: 'Print',
     brsNoOpening:
       'No bank opening balance is set in Books → Cash & bank, so the books balance below is only the movements recorded in this app. Enter the opening balance to make the difference meaningful.',
@@ -334,7 +333,6 @@ export const bankT = defineArea(
     saveAccount: 'खाता सेव करें',
     brsIntro:
       'बही-खाते में बैंक खाते के बैलेंस से शुरू होकर बैंक के अपने बैलेंस तक पहुँचता है। अंतर शून्य न हो तो किसी एक तरफ़ लेन-देन छूटा है या बही-खाते का ओपनिंग बैलेंस गलत है।',
-    exportCsv: 'CSV डाउनलोड करें',
     print: 'प्रिंट करें',
     brsNoOpening:
       'बही-खाता → नकद और बैंक में बैंक ओपनिंग बैलेंस नहीं डाला है, इसलिए नीचे का बही-खाता बैलेंस सिर्फ़ इस ऐप में दर्ज लेन-देन है। अंतर सही दिखे, इसके लिए ओपनिंग बैलेंस डालें।',

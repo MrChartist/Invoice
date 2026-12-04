@@ -9,7 +9,11 @@
   .filters { gap: 0.75rem 1rem; }
 }
 
-/* UX-C R15: the CA note pill opens the scope / limits text (no disclosure triangle, the pill is the summary). */
+/* UX-C R15: the CA note pill and a "Scope and limits" link open the scope / limits text (no disclosure triangle). */
 .caMore { align-self: flex-start; max-width: 100%; }
-.caMore > summary { list-style: none; cursor: pointer; display: inline-flex; max-width: 100%; margin-bottom: 0.5rem; }
+.caMore > summary { list-style: none; cursor: pointer; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; max-width: 100%; margin-bottom: 0.5rem; }
 .caMore > summary::-webkit-details-marker { display: none; }
+.caMore > summary::marker { content: ''; }
+.caScope { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--text-sm); }
+.caScope > svg { transition: transform var(--dur-1) var(--ease-out); }
+.caMore[open] .caScope > svg { transform: rotate(180deg); }

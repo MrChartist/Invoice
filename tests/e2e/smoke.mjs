@@ -2208,7 +2208,7 @@ try {
 
   await step('payroll: add an employee with a salary structure, run the month, see the payslip net pay', async () => {
     await page.goto(srv.origin + '/payroll');
-    await page.getByRole('button', { name: 'Add employee' }).click();
+    await page.getByRole('button', { name: 'Add employee' }).first().click(); // head (the empty state offers the same form)
     const dlg = page.getByRole('dialog', { name: 'New employee' });
     await dlg.getByLabel('Name *').fill('Payroll Tester');
     await dlg.getByRole('button', { name: 'Save employee' }).click();

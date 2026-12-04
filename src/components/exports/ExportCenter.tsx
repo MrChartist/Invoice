@@ -38,11 +38,13 @@ import { StatCard } from '../ui/StatCard';
 import { Menu } from '../ui/Menu';
 import { PeriodBar } from '../books/PeriodBar';
 import { dlT } from '../books/dl-words';
+import { booksT } from '../../i18n/areas/books';
 import { defineArea } from '../../i18n/area';
-import type { Period, PeriodPreset } from '../../lib/books';
+import { fyPeriod, type Period, type PeriodPreset } from '../../lib/books';
 
 // UX-C R1: one ink button on the page, "Download for Tally" (a menu holding Masters, Vouchers and the combined file).
-const uxcExpT = defineArea({ tally: 'Download for Tally' } as const, { tally: 'Tally के लिए डाउनलोड' });
+const uxcExpT = defineArea({ tally: 'Download for Tally', needName: 'Fill in the company name first' } as const,
+  { tally: 'Tally के लिए डाउनलोड', needName: 'पहले कंपनी का नाम भरें' });
 
 /** Screen names of the datasets (the CSV files and their headers stay English). */
 const DATASET_KEYS = {
@@ -141,6 +143,14 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
     if (s.books) void import('../../lib/tally-tds').then((m) => m.withTdsChallans(s.books!)).then((books) => setSource((cur) => (cur === s ? { ...s, books } : cur)));
   }, [companyName]);
 
+  // UX-C R6: every older year with invoices is a year choice in the period bar.
+  const olderYears = useMemo(() => {
+    const cur = currentFyStart();
+    const set = new Set<number>();
+    for (const inv of source?.invoices ?? []) if (inv.issue_date) { const y = fyStartYearOf(inv.issue_date.slice(0, 10)); if (y < cur - 1) set.add(y); }
+    return [...set].sort((a, b) => b - a);
+  }, [source]);
+
   const update = useCallback((patch: Partial<Prefs>) => {
     setPrefs((p) => {
       if (!p) return p;
@@ -171,8 +181,10 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
     if (prefs?.period === 'custom') return { start: prefs.from || fy.from!, end: prefs.to || fy.to! };
     return { start: fy.from!, end: fy.to! };
   })();
-  const pickPeriod = (p: PeriodPreset, r: Period) =>
-    update(p === 'this_fy' ? { period: `fy:${cur}` } : p === 'last_fy' ? { period: `fy:${cur - 1}` } : { period: 'custom', from: r.start, to: r.end });
+  const pickPeriod = (p: PeriodPreset, r: Period) => {
+    const y = olderYears.find((v) => fyPeriod(v).start === r.start && fyPeriod(v).end === r.end);
+    update(p === 'this_fy' ? { period: `fy:${cur}` } : p === 'last_fy' ? { period: `fy:${cur - 1}` } : y ? { period: `fy:${y}` } : { period: 'custom', from: r.start, to: r.end });
+  };
   const label = rangeLabelOf(range, fyStart);
 
   const tallyOpts: TallyOptions | null = prefs && {
@@ -247,12 +259,14 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
 
   const noCompany = !prefs.companyName.trim();
   const c = tally.counts;
+  // UX-C R9: a disabled Tally item says why, next to it.
+  const why = (n: number) => (noCompany ? uxcExpT('needName') : n === 0 ? booksT('noVouchersTitle') : undefined);
   const voucherTotal = c.sales + c.creditNotes + c.receipts + c.purchases + (c.payments ?? 0) + (c.journals ?? 0) + (c.contras ?? 0) + (c.stockJournals ?? 0);
 
   return (
     <>
     <div className={styles.periodRow} data-filter-bar>
-      <PeriodBar preset={barPreset} period={barPeriod} presets={['this_fy', 'last_fy', 'custom']} savedViews={false} onChange={pickPeriod}
+      <PeriodBar preset={barPreset} period={barPeriod} presets={['this_fy', 'last_fy', 'custom']} years={olderYears} savedViews={false} onChange={pickPeriod}
         extra={{ label: expT('allTime'), active: prefs.period === 'all', onSelect: () => update({ period: 'all' }) }} />
     </div>
     <div className={styles.grid}>
@@ -396,9 +410,9 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
                 triggerClassName={controls.btnPrimary}
                 trigger={<><Download size={16} aria-hidden="true" /> {uxcExpT('tally')} <ChevronDown size={14} aria-hidden="true" /></>}
                 items={[
-                  { label: expT('mastersXml'), icon: <FileCode2 size={16} />, disabled: noCompany || tally.counts.ledgers === 0, onSelect: () => downloadFile(xmlFile('masters')) },
-                  { label: expT('vouchersXml', { n: voucherTotal }), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, onSelect: () => downloadFile(xmlFile('vouchers')) },
-                  { label: expT('combined'), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, onSelect: () => downloadFile(xmlFile('combined')), separator: true },
+                  { label: expT('mastersXml'), icon: <FileCode2 size={16} />, disabled: noCompany || tally.counts.ledgers === 0, hint: why(tally.counts.ledgers), onSelect: () => downloadFile(xmlFile('masters')) },
+                  { label: expT('vouchersXml', { n: voucherTotal }), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, hint: why(voucherTotal), onSelect: () => downloadFile(xmlFile('vouchers')) },
+                  { label: expT('combined'), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, hint: why(voucherTotal), onSelect: () => downloadFile(xmlFile('combined')), separator: true },
                 ]}
               />
             </div>

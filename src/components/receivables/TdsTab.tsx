@@ -32,6 +32,7 @@ import { ita25Words } from '../../i18n/areas/ita2025';
 import { formText, quarterStart, sectionText } from '../../lib/ita2025';
 import styles from './TdsTab.module.css';
 import { SelectField } from '../ui/SelectField';
+import { dlT } from '../books/dl-words';
 
 // R14 (PS-D3): certificates to chase (Form 131 / 16A) with a chase letter — lazy panel.
 const ChasePanel = lazy(() => import('../prof/TdsChasePanel'));
@@ -122,7 +123,7 @@ export default function TdsTab({ data: rawData, notify }: TdsTabProps) {
         </label>
         <button type="button" className={`${controls.btn} ${controls.btnOutline}`}
           onClick={() => downloadTextFile(`TDS_register_${fy === 'all' ? 'all' : fyLabel(fy)}_${todayInput()}.csv`, tdsRegisterCsv(reg))}>
-          <Download size={16} /> {rcvT('exportCsv')}
+          <Download size={16} /> {dlT('csv')}
         </button>
       </div>
 
@@ -285,7 +286,7 @@ function Reconcile({ data, notify }: TdsTabProps) {
         {recon && (
           <button type="button" className={`${controls.btn} ${controls.btnOutline}`}
             onClick={() => downloadTextFile(`TDS_26AS_reconciliation_${todayInput()}.csv`, tdsReconCsv(recon))}>
-            <Download size={16} /> {rcvT('exportCsv')}
+            <Download size={16} /> {dlT('csv')}
           </button>
         )}
       </div>

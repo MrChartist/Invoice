@@ -48,7 +48,15 @@ test('R1: POS, Payroll and Time put their head actions in HeaderActions', () => 
   assert.ok(!/^\.tools\b/m.test(read('src/components/pos/counter.module.css')), 'the scrolling .tools rule is gone');
   // Payroll: "Add employee" moved from the Employees card to the head.
   assert.match(read('src/pages/Payroll.tsx'), /primary=\{[\s\S]{0,300}employees\.add/);
-  assert.ok(!/className=\{controls\.btnPrimary\}[^>]*>\s*<Plus[^>]*\/>\s*\{pT\('employees\.add'\)\}/.test(read('src/components/payroll/EmployeesTab.tsx')), 'no second "Add employee" in the tab');
+  // The Employees card has no "Add employee" of its own at rest; only the empty state's one ink action (R10) opens
+  // the head's form (onAdd), next to "Learn more".
+  const emp = read('src/components/payroll/EmployeesTab.tsx');
+  const empty = emp.slice(emp.indexOf('<EmptyState'), emp.indexOf('</EmptyActions>'));
+  assert.match(empty, /<EmptyActions help="payroll:employees"/);
+  assert.match(empty, /onClick=\{onAdd\}><Plus[^>]*\/> \{pT\('employees\.add'\)\}/, 'the empty state opens the same form');
+  const rest = emp.replace(empty, '');
+  assert.ok(!/className=\{controls\.btnPrimary\}[^>]*>\s*<Plus[^>]*\/>\s*\{pT\('employees\.add'\)\}/.test(rest), 'no second "Add employee" in the tab');
+  assert.match(read('src/pages/Payroll.tsx'), /<EmployeesTab \{\.\.\.common\}[^\n]*onAdd=\{\(\) => setAdding\(true\)\}/);
 });
 
 /** The JSX between `<Page` and `<TabStrip` closes every div / section it opens: the strip is on the page, not in a card. */
@@ -116,4 +124,31 @@ test('Routes: the Areas / Routes boxes are nested groups (the well look, no bord
   const day = /\.day \{([^}]*)\}/.exec(css)?.[1] ?? '';
   assert.ok(!/border:/.test(day), 'no border');
   assert.match(day, /--bg-grouped-3/);
+});
+
+test('Items & stock rows: "Edit item" visible on every row, Adjust stock in the row menu', () => {
+  const inv = read('src/pages/Inventory.tsx');
+  const row = inv.slice(inv.indexOf('<RowActions'), inv.indexOf('/>', inv.indexOf("invT('deleteItem')")));
+  assert.match(row, /primary=\{<button type="button" className="btn sm" aria-label=\{`\$\{invT\('editItem'\)\}/, 'the same visible action on every row');
+  assert.ok(!/primary=\{p\.item\.track_stock/.test(row), 'the visible action does not change per row');
+  assert.match(row, /p\.item\.track_stock && \{ label: invT\('adjust'\)/, 'Adjust stock in the menu');
+});
+
+test('POS: the "not available today" ask is the question with "Add anyway"; no "Added" before or after a declined ask', () => {
+  const pos = read('src/pages/Pos.tsx');
+  assert.match(pos, /ask\(\{ title: rPosT\('unavailable', \{ name: source\.name \}\), message: rPosT\('unavailableText'\), confirmLabel: rPosT\('addAnyway'\) \}\)\)\) return false;/);
+  assert.match(read('src/i18n/areas/restaurant-pos.ts'), /unavailable: 'Add \{name\} anyway\?',\n\s+unavailableText: 'Marked not available today\.',\n\s+addAnyway: 'Add anyway',/);
+  assert.match(pos, /const addPicked = async \(source: InvoiceItem, qty\?: number\): Promise<boolean>/);
+  const scan = pos.slice(pos.indexOf('const asks = hit.row.unavailable_on === day86;'));
+  assert.match(scan, /^const asks[\s\S]{0,260}if \(asks\) \{\s*void added\.then\(\(ok\) => ok && notify\(posT\('added'/, '"Added" only once the line is on the bill');
+  assert.match(scan, /return \{ ok: true, message: '' \};/);
+  // "Print after save" applies at once: a switch.
+  assert.match(pos, /<Toggle checked=\{autoPrint\} onChange=\{setAutoPrint\} label=\{posT\('autoPrint'\)\}/);
+  assert.ok(!/type="checkbox" checked=\{autoPrint\}/.test(pos));
+});
+
+test('Time: the rename-column field is labelled "New name"', () => {
+  const board = read('src/components/time/ProjectsBoard.tsx');
+  assert.match(board, /askText\(\{ title: svcT\('renameColumn'\), label: svcT\('newName'\)/);
+  assert.match(read('src/i18n/areas/service-r3.ts'), /newName: 'New name',/);
 });
