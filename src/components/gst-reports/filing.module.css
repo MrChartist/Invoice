@@ -5,16 +5,17 @@
   list-style: none;
   margin: 0;
   padding: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
+  /* UX-C: equal step cards (one grid track each, the same height in a row). */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 0.5rem;
   counter-reset: step;
 }
 
 .step {
   counter-increment: step;
-  flex: 1 1 11rem;
   min-width: 0;
+  align-content: flex-start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

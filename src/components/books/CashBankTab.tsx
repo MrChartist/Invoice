@@ -22,6 +22,7 @@ import { methodLabel } from '../../i18n/labels';
 import { bankAccountsDb } from '../../lib/bank-accounts';
 import { bnkT } from '../../i18n/areas/banking';
 import { SelectField } from '../ui/SelectField';
+import { dlT } from './dl-words';
 
 export interface CashBankTabProps {
   vouchers: Voucher[];
@@ -81,7 +82,7 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
             className={controls.btnOutline}
             onClick={() => downloadCsv(`${account}-book-${period.start}_to_${period.end}.csv`, cashBookCsv(book))}
           >
-            <Download size={16} /> {booksT('exportCsv')}
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
       </div>
@@ -168,7 +169,7 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
                 </tr>
                 {book.rows.map((r) => (
                   <tr key={r.voucher.id}>
-                    <td>{formatDate(r.date)}</td>
+                    <td data-col="date">{formatDate(r.date)}</td>
                     <td>
                       {r.voucher.party}
                       {r.voucher.number && (

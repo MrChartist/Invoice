@@ -172,7 +172,7 @@ export function GroupVouchersView({ groupId, period }: { groupId: string; period
           <tbody id={nav.bodyId}>
             {gv.rows.map((r, i) => (
               <tr key={r.voucher.id} {...nav.row(i)}>
-                <td>{formatDate(r.voucher.date)}</td>
+                <td data-col="date">{formatDate(r.voucher.date)}</td>
                 <td>{r.accounts.join(', ')}<div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div></td>
                 <td><span className={r.voucher.source === 'manual' ? styles.badgeManual : styles.badge}>{r.voucher.kind}</span></td>
                 <td className={surface.mono}>{r.voucher.number || '-'}</td>
@@ -290,13 +290,13 @@ export function LedgerVouchersView({ accountId, party, period }: { accountId: st
             </thead>
             <tbody id={nav.bodyId}>
               <tr className={styles.groupRow}>
-                <td>{formatDate(period.start)}</td>
+                <td data-col="date">{formatDate(period.start)}</td>
                 <td colSpan={5}>{reportsT('openingBalance')}</td>
                 <td className={surface.numeric}>{drCr(st.opening)}</td>
               </tr>
               {rows.map((r, i) => (
                 <tr key={r.voucher.id} {...nav.row(i)}>
-                  <td>{formatDate(r.voucher.date)}</td>
+                  <td data-col="date">{formatDate(r.voucher.date)}</td>
                   <td>
                     <div>{r.particulars || '-'}</div>
                     {prefs.showNarration && <div className={books.narration}>{[r.voucher.party, r.voucher.narration].filter(Boolean).join(' · ')}</div>}

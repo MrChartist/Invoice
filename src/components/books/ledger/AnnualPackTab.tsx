@@ -31,6 +31,7 @@ import controls from '../../../styles/controls.module.css';
 import surface from '../../../styles/surface.module.css';
 import books from '../books.module.css';
 import { SelectField } from '../../ui/SelectField';
+import { dlT } from '../dl-words';
 
 const ENTITY_KEY = { proprietorship: 'entProp', partnership: 'entFirm', llp: 'entLlp', company: 'entCompany', cooperative: 'entCoop', association: 'entAssoc' } as const;
 
@@ -208,7 +209,7 @@ export default function AnnualPackTab({ period, today, notify }: { period: Perio
             <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={print}><Printer size={14} aria-hidden /> {br2T('printHtml')}</button>
             <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => downloadText(`${stem}.html`, html(), 'text/html')}><FileText size={14} aria-hidden /> {br2T('downloadHtml')}</button>
             <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => void pdf()} disabled={!!busy}><Download size={14} aria-hidden /> {busy === 'pdf' ? br2T('building') : br2T('pdf')}</button>
-            <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => void excel()} disabled={!!busy}><FileSpreadsheet size={14} aria-hidden /> {br2T('xlsx')}</button>
+            <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => void excel()} disabled={!!busy}><FileSpreadsheet size={14} aria-hidden /> {dlT('excel')}</button>
             <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => void zip()} disabled={!!busy}><FileArchive size={14} aria-hidden /> {busy === 'zip' ? br2T('building') : br2T('zip')}</button>
           </div>
           <NotesEditor key={`${fy}:${entity}:${rev}`} notes={pack.notes} stored={stored?.notes ?? {}} entity={entity} editable={editable} onSave={saveNotes} />

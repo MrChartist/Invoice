@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Download, FileSpreadsheet, FileJson, FileCode2, Send, Info, BookOpen,
+  AlertTriangle, ChevronDown, Download, FileSpreadsheet, FileJson, FileCode2, Send, Info, BookOpen, Landmark, ReceiptText, Wallet, Users,
 } from 'lucide-react';
 import surface from '../../styles/surface.module.css';
 import controls from '../../styles/controls.module.css';
@@ -14,7 +14,6 @@ import {
   DATASETS,
   buildAccountantBundle,
   buildDataset,
-  fyLabel,
   fyRange,
   fyStartYearOf,
   isoDate,
@@ -34,7 +33,16 @@ import { useT } from '../../i18n';
 import { expT } from '../../i18n/areas/exports';
 import { nodes } from '../../i18n/areas/nodes';
 import { SelectField } from '../ui/SelectField';
-import { DateField } from '../ui/DateField';
+import { Toggle } from '../ui/Toggle';
+import { StatCard } from '../ui/StatCard';
+import { Menu } from '../ui/Menu';
+import { PeriodBar } from '../books/PeriodBar';
+import { dlT } from '../books/dl-words';
+import { defineArea } from '../../i18n/area';
+import type { Period, PeriodPreset } from '../../lib/books';
+
+// UX-C R1: one ink button on the page, "Download for Tally" (a menu holding Masters, Vouchers and the combined file).
+const uxcExpT = defineArea({ tally: 'Download for Tally' } as const, { tally: 'Tally के लिए डाउनलोड' });
 
 /** Screen names of the datasets (the CSV files and their headers stay English). */
 const DATASET_KEYS = {
@@ -146,15 +154,6 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
     });
   }, []);
 
-  const fyOptions = useMemo(() => {
-    const years = new Set<number>([currentFyStart()]);
-    for (const i of source?.invoices ?? []) {
-      const d = isoDate(i.issue_date);
-      if (d) years.add(fyStartYearOf(d));
-    }
-    return [...years].sort((a, b) => b - a);
-  }, [source]);
-
   const range: DateRange = useMemo(() => {
     if (!prefs) return {};
     if (prefs.period === 'all') return {};
@@ -164,6 +163,16 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
   }, [prefs]);
 
   const fyStart = prefs?.period.startsWith('fy:') ? Number(prefs.period.slice(3)) : undefined;
+  // UX-C R6: the stored choice ('fy:2025' / 'custom' / 'all') shown through the one period control.
+  const cur = currentFyStart();
+  const barPreset: PeriodPreset = fyStart === cur ? 'this_fy' : fyStart === cur - 1 ? 'last_fy' : 'custom';
+  const barPeriod: Period = (() => {
+    const fy = fyRange(fyStart ?? cur);
+    if (prefs?.period === 'custom') return { start: prefs.from || fy.from!, end: prefs.to || fy.to! };
+    return { start: fy.from!, end: fy.to! };
+  })();
+  const pickPeriod = (p: PeriodPreset, r: Period) =>
+    update(p === 'this_fy' ? { period: `fy:${cur}` } : p === 'last_fy' ? { period: `fy:${cur - 1}` } : { period: 'custom', from: r.start, to: r.end });
   const label = rangeLabelOf(range, fyStart);
 
   const tallyOpts: TallyOptions | null = prefs && {
@@ -241,6 +250,11 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
   const voucherTotal = c.sales + c.creditNotes + c.receipts + c.purchases + (c.payments ?? 0) + (c.journals ?? 0) + (c.contras ?? 0) + (c.stockJournals ?? 0);
 
   return (
+    <>
+    <div className={styles.periodRow} data-filter-bar>
+      <PeriodBar preset={barPreset} period={barPeriod} presets={['this_fy', 'last_fy', 'custom']} savedViews={false} onChange={pickPeriod}
+        extra={{ label: expT('allTime'), active: prefs.period === 'all', onSelect: () => update({ period: 'all' }) }} />
+    </div>
     <div className={styles.grid}>
       <div className={styles.stack}>
         <section className={surface.card} aria-labelledby="ex-period">
@@ -249,33 +263,6 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
           </div>
           <div className={surface.cardBody}>
             <div className={styles.filters}>
-              <div className={`${controls.field} ${styles.wide}`}>
-                <label className={controls.label} htmlFor="ex-period-sel">{expT('period')}</label>
-                <SelectField
-                  id="ex-period-sel"
-                  className={controls.select}
-                  value={prefs.period}
-                  onChange={(e) => update({ period: e.target.value })}
-                >
-                  {fyOptions.map((y) => (
-                    <option key={y} value={`fy:${y}`}>{expT('fyOption', { fy: fyLabel(y), from: y, to: y + 1 })}</option>
-                  ))}
-                  <option value="all">{expT('allTime')}</option>
-                  <option value="custom">{expT('customRange')}</option>
-                </SelectField>
-              </div>
-              {prefs.period === 'custom' && (
-                <>
-                  <div className={controls.field}>
-                    <label className={controls.label} htmlFor="ex-from">{expT('from')}</label>
-                    <DateField id="ex-from" className={controls.input} value={prefs.from} onChange={(e) => update({ from: e.target.value })} />
-                  </div>
-                  <div className={controls.field}>
-                    <label className={controls.label} htmlFor="ex-to">{expT('to')}</label>
-                    <DateField id="ex-to" className={controls.input} value={prefs.to} onChange={(e) => update({ to: e.target.value })} />
-                  </div>
-                </>
-              )}
               <div className={controls.field}>
                 <label className={controls.label} htmlFor="ex-datefmt">{expT('dateFormat')}</label>
                 <SelectField id="ex-datefmt" className={controls.select} value={prefs.dateFormat} onChange={(e) => update({ dateFormat: e.target.value as DateFormat })}>
@@ -284,15 +271,10 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
                 </SelectField>
               </div>
             </div>
+            {/* UX-C R12: settings that apply at once are switches. */}
             <div className={styles.checks}>
-              <label className={controls.check}>
-                <input type="checkbox" checked={prefs.bom} onChange={(e) => update({ bom: e.target.checked })} />
-                {expT('bom')}
-              </label>
-              <label className={controls.check}>
-                <input type="checkbox" checked={prefs.includeDrafts} onChange={(e) => update({ includeDrafts: e.target.checked })} />
-                {expT('includeDrafts')}
-              </label>
+              <Toggle checked={prefs.bom} onChange={(v) => update({ bom: v })} label={expT('bom')} />
+              <Toggle checked={prefs.includeDrafts} onChange={(v) => update({ includeDrafts: v })} label={expT('includeDrafts')} />
             </div>
             <p className={surface.sectionNote}>
               {expT('neverExported')}
@@ -331,7 +313,7 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
                       onClick={() => downloadFile(csvFile(d.id))}
                       aria-label={expT('downloadCsvOf', { title: dsTitle(d) })}
                     >
-                      <Download size={14} aria-hidden="true" /> CSV
+                      <Download size={14} aria-hidden="true" /> {dlT('csv')}
                     </button>
                   </div>
                 </li>
@@ -347,17 +329,13 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
             <span className={surface.cardHeadIcon} id="ex-tally"><FileCode2 size={16} aria-hidden="true" /> Tally Prime XML</span>
           </div>
           <div className={surface.cardBody}>
-            <div className={styles.tallyCounts} role="list" aria-label={expT('tallyContents')}>
-              {[
-                [expT('cLedgers'), c.ledgers], [expT('cSales'), c.sales], [expT('cCreditNotes'), c.creditNotes],
-                [expT('cReceipts'), c.receipts], [expT('cPurchases'), c.purchases], [expT('cStockItems'), c.stockItems],
-                [expT('cPayments'), c.payments ?? 0], [expT('cJournals'), (c.journals ?? 0) + (c.contras ?? 0)], [expT('cStockJournals'), c.stockJournals ?? 0],
-              ].map(([k, v]) => (
-                <div key={k} className={styles.mini} role="listitem">
-                  <span className={styles.miniValue}>{v}</span>
-                  <span className={styles.miniLabel}>{k}</span>
-                </div>
-              ))}
+            {/* UX-C R4: StatCard tiles (four), the smaller counts in their hints. */}
+            <div className={surface.statGrid} aria-label={expT('tallyContents')} role="group">
+              <StatCard label={expT('cLedgers')} value={c.ledgers} icon={Users} hint={`${expT('cStockItems')}: ${c.stockItems}`} />
+              <StatCard label={expT('cSales')} value={c.sales} icon={ReceiptText} hint={`${expT('cCreditNotes')}: ${c.creditNotes}`} />
+              <StatCard label={expT('cPurchases')} value={c.purchases} icon={Landmark} hint={`${expT('cPayments')}: ${c.payments ?? 0}`} />
+              <StatCard label={expT('cReceipts')} value={c.receipts} icon={Wallet}
+                hint={`${expT('cJournals')}: ${(c.journals ?? 0) + (c.contras ?? 0)} · ${expT('cStockJournals')}: ${c.stockJournals ?? 0}`} />
             </div>
 
             <div className={controls.field}>
@@ -391,10 +369,9 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
                   </div>
                 ))}
               </div>
-              <label className={controls.check} style={{ marginTop: '0.75rem' }}>
-                <input type="checkbox" checked={prefs.includeInventory} onChange={(e) => update({ includeInventory: e.target.checked })} />
-                {expT('postInventory')}
-              </label>
+              <div style={{ marginTop: '0.75rem' }}>
+                <Toggle checked={prefs.includeInventory} onChange={(v) => update({ includeInventory: v })} label={expT('postInventory')} />
+              </div>
               <p className={surface.sectionNote}>
                 {expT('inventoryHint')}
               </p>
@@ -413,19 +390,17 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
               </div>
             )}
 
-            <div className={styles.btnRow}>
-              <button type="button" className={`${controls.btnPrimary} ${controls.btn}`} disabled={noCompany || tally.counts.ledgers === 0}
-                onClick={() => downloadFile(xmlFile('masters'))}>
-                <Download size={16} aria-hidden="true" /> {expT('mastersXml')}
-              </button>
-              <button type="button" className={`${controls.btnPrimary} ${controls.btn}`} disabled={noCompany || voucherTotal === 0}
-                onClick={() => downloadFile(xmlFile('vouchers'))}>
-                <Download size={16} aria-hidden="true" /> {expT('vouchersXml', { n: voucherTotal })}
-              </button>
-              <button type="button" className={`${controls.btnOutline} ${controls.btn}`} disabled={noCompany || voucherTotal === 0}
-                onClick={() => downloadFile(xmlFile('combined'))}>
-                <Download size={16} aria-hidden="true" /> {expT('combined')}
-              </button>
+            <div className={styles.btnRow} data-tally-download>
+              <Menu
+                label={uxcExpT('tally')}
+                triggerClassName={controls.btnPrimary}
+                trigger={<><Download size={16} aria-hidden="true" /> {uxcExpT('tally')} <ChevronDown size={14} aria-hidden="true" /></>}
+                items={[
+                  { label: expT('mastersXml'), icon: <FileCode2 size={16} />, disabled: noCompany || tally.counts.ledgers === 0, onSelect: () => downloadFile(xmlFile('masters')) },
+                  { label: expT('vouchersXml', { n: voucherTotal }), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, onSelect: () => downloadFile(xmlFile('vouchers')) },
+                  { label: expT('combined'), icon: <FileCode2 size={16} />, disabled: noCompany || voucherTotal === 0, onSelect: () => downloadFile(xmlFile('combined')), separator: true },
+                ]}
+              />
             </div>
           </div>
         </section>
@@ -439,7 +414,7 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
               {expT('sendNote', { period: label === 'all-time' ? expT('allTimeLower') : label })}
             </p>
             <div className={styles.btnRow}>
-              <button type="button" className={`${controls.btnPrimary} ${controls.btn}`} disabled={busy || noCompany} onClick={sendAll}>
+              <button type="button" className={`${controls.btnOutline} ${controls.btn}`} disabled={busy || noCompany} onClick={sendAll}>
                 <Send size={16} aria-hidden="true" /> {busy ? expT('downloading') : expT('downloadBundle')}
               </button>
               <button type="button" className={`${controls.btnOutline} ${controls.btn}`} disabled={noCompany} onClick={() => { downloadFile(bundle().combined); notify(expT('jsonDownloaded')); }}>
@@ -470,5 +445,6 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
       </div>
       {toastNode}
     </div>
+    </>
   );
 }

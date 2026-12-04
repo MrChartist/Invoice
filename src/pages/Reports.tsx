@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, IndianRupee, Percent, ReceiptText, Wallet } from 'lucide-react';
+import { AlertTriangle, History, IndianRupee, Percent, ReceiptText, Wallet } from 'lucide-react';
 import {
   cashBook,
   buildVouchers,
@@ -48,7 +48,8 @@ import { REPORTS_PRIMARY, REPORTS_TABS, type ReportsTab } from './page-tabs'; //
 import { TabStrip } from '../components/ui/TabStrip';
 import { EmptyState } from '../components/ui/EmptyState';
 import { reportsEmpty } from '../components/discover';
-import { EmptyActions } from '../components/ui/HeaderActions';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { uxT } from '../i18n/areas/invoicing-ux';
 import { can } from '../lib/access';
 import { discoverT } from '../i18n/areas/discover-r6';
 import controls from '../styles/controls.module.css';
@@ -74,6 +75,8 @@ export function Reports() {
   const [period, setPeriod] = useState<Period>(() => periodForPreset('this_fy'));
   const [version, setVersion] = useState(0);
   const periodRef = useRef<HTMLDivElement>(null);
+  // UX-C: saved views and month-end packs are a dialog behind "More actions" (`?packs=1` from the bell opens it).
+  const [viewsOpen, setViewsOpen] = useState(() => params.get('packs') === '1');
 
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1);
@@ -144,11 +147,16 @@ export function Reports() {
     <Page
       title={repT('title')}
       subtitle={repT('subtitle')}
+      // UX-C R14: a reading page, no primary; saved views in "More actions".
+      actions={<HeaderActions more={[{ label: uxT('rvTitle'), icon: <History size={16} />, onSelect: () => setViewsOpen(true), attrs: { 'data-saved-views': true } }]} />}
       notices={<Suspense fallback={null}><ScreenTip id="reports" /></Suspense>}
     >
 
+      {(viewsOpen || params.get('view')) && (
       <Suspense fallback={null}>
         <ReportViewsBar
+          open={viewsOpen}
+          onClose={() => setViewsOpen(false)}
           current={{ route: '/reports', tab, preset, period }}
           initialViewId={params.get('view')}
           openPacks={params.get('packs') === '1'}
@@ -160,6 +168,7 @@ export function Reports() {
           }}
         />
       </Suspense>
+      )}
 
       <div ref={periodRef}>
         <PeriodBar
@@ -192,11 +201,10 @@ export function Reports() {
       <div className={surface.statGrid}>
         <StatCard label={repT('statNetSales')} icon={IndianRupee} value={`₹${formatMoney(t.taxable)}`} hint={repT('statNetSalesHint')} />
         <StatCard label={repT('statBilled')} icon={ReceiptText} value={`₹${formatMoney(t.total)}`} hint={`${plural(repT, 'invoicesOne', 'invoicesMany', t.count)}${t.creditNotes ? ` · ${plural(repT, 'creditNotesOne', 'creditNotesMany', t.creditNotes)}` : ''}`} />
-        <StatCard label={repT('statReceived')} icon={Wallet} tone="profit" value={`₹${formatMoney(modes.total)}`} hint={plural(repT, 'receiptsOne', 'receiptsMany', modes.count)} />
+        <StatCard label={repT('statReceived')} icon={Wallet} tone={modes.total ? 'profit' : 'default'} value={`₹${formatMoney(modes.total)}`} hint={plural(repT, 'receiptsOne', 'receiptsMany', modes.count)} />
         <StatCard
           label={repT('statTop3')}
           icon={Percent}
-          tone={conc.level === 'high' ? 'loss' : conc.level === 'moderate' ? 'warning' : 'default'}
           value={conc.customers ? `${conc.top3Share.toFixed(1)}%` : '-'}
           hint={conc.customers ? plural(repT, 'customersOne', 'customersMany', conc.customers) : repT('noSalesYet')}
         />

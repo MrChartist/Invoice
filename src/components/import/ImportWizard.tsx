@@ -26,6 +26,7 @@ import { ReviewStep } from './steps/ReviewStep';
 import { ImportStep } from './steps/ImportStep';
 import ctl from '../../styles/controls.module.css';
 import styles from './ImportWizard.module.css';
+import { useAsk } from '../ui/ConfirmDialog';
 
 export interface ImportWizardProps {
   open: boolean;
@@ -58,6 +59,8 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
   const [state, dispatch] = useReducer(wizardReducer, initialKind, (k) => initialWizardState(k, readExisting()));
   const { step, kind, table, mapping, existing, duplicateMode, strictGstin, skipped, filter, running, report } = state;
   useT();
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
+  const askNoUndo = () => ask({ title: 'Import anyway?', message: 'An undo copy could not be saved.' });
   const cancelRef = useRef(false);
   // P1-21 (7Q): stock items / vouchers use import-books.ts, loaded on demand.
   const books = isBooksKind(kind);
@@ -179,7 +182,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
       let result: ImportReport;
       if (openingsPreview) {
         // R6-C3: one undo copy first (like the Tally import), then all or nothing.
-        if (!(await saveSafetySnapshot('import')) && !window.confirm('An undo copy could not be saved. Import anyway?')) {
+        if (!(await saveSafetySnapshot('import')) && !(await askNoUndo())) {
           dispatch({ type: 'runEnded' });
           return;
         }
@@ -187,7 +190,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
       } else if (isBooksKind(preview.kind as ImportKind)) {
         if (!booksLib) throw new Error('The importer is still loading: try again.');
         // P1-21 (7Q): one undo copy for the whole import (owner only), like the Tally import.
-        if (!(await saveSafetySnapshot('import')) && !window.confirm('An undo copy could not be saved. Import anyway?')) {
+        if (!(await saveSafetySnapshot('import')) && !(await askNoUndo())) {
           dispatch({ type: 'runEnded' });
           return;
         }
@@ -339,6 +342,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
           note={openingsNote}
         />
       )}
+      {askNode}
     </Modal>
   );
 }

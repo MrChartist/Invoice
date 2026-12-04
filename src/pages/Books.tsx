@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, CalendarRange, FileUp } from 'lucide-react';
+import { BookOpen, CalendarRange, FileUp, History } from 'lucide-react';
 import {
   buildVouchers,
   loadBooksData,
@@ -36,6 +36,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { HeaderActions } from '../components/ui/HeaderActions';
 import { LearnMore, booksEmpty } from '../components/discover';
 import { discoverT } from '../i18n/areas/discover-r6';
+import { uxT } from '../i18n/areas/invoicing-ux';
 
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
 // R4-C4: "Deleted · Undo" for deletes on this page (restores from the recycle bin) — lazy.
@@ -78,6 +79,8 @@ export function Books() {
   const [viewTick, setViewTick] = useState(0);
   const [data, setData] = useState<BooksData>(() => loadBooksData());
   const [openingOpen, setOpeningOpen] = useState(false);
+  // UX-C: saved views are a dialog behind "More actions"; a linked `?view=` still applies on arrival.
+  const [viewsOpen, setViewsOpen] = useState(false);
   const { notify, toastNode } = useToast();
   // R5-C: pack tabs show only with their pack on (one opened by URL stays listed while shown).
   const shown = useMemo(() => visiblePackTabs(TABS, localDb.settings.get(), tab), [tab]);
@@ -162,6 +165,7 @@ export function Books() {
         // UX-L7: no everyday action here (vouchers are on their tab); the yearly ones sit in "More actions".
         <HeaderActions
           more={[
+            { label: uxT('rvTitle'), icon: <History size={16} />, onSelect: () => setViewsOpen(true), attrs: { 'data-saved-views': true } },
             can('books.edit') && { label: wireT('startNewYear'), icon: <CalendarRange size={16} />, onSelect: () => setWizard('yearend') },
             can('data.restore') && { label: wireT('importTally'), icon: <FileUp size={16} />, onSelect: () => setWizard('tally') },
           ]}
@@ -180,8 +184,11 @@ export function Books() {
       )}
 
       <div className="no-print">
+      {(viewsOpen || params.get('view')) && (
       <Suspense fallback={null}>
         <ReportViewsBar
+          open={viewsOpen}
+          onClose={() => setViewsOpen(false)}
           current={{ route: '/books', tab, preset, period, prefs: getAllReportPrefs() }}
           initialViewId={params.get('view')}
           onApply={(v) => {
@@ -192,6 +199,7 @@ export function Books() {
           }}
         />
       </Suspense>
+      )}
 
       <PeriodBar
         preset={preset}
