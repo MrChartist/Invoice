@@ -475,7 +475,7 @@ try {
     await page.getByRole('button', { name: /preview|view/i }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Document preview' });
     await dialog.getByRole('button', { name: /^Share/ }).click();
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('menuitem', { name: /Client copy/ }).click()]);
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('menuitem', { name: /Customer copy/ }).click()]);
     const html = readFileSync(await dl.path(), 'utf8');
     check(/\.html$/.test(dl.suggestedFilename()) && !/<script/i.test(html) && html.includes('Acme Buyers') && /href="upi:\/\/pay\?pa=e2e@okhdfcbank/.test(html) && /src="data:image\//.test(html) && !html.includes('asset:'),
       `client copy: ${dl.suggestedFilename()}, ${Math.round(html.length / 1024)} KB, no scripts, pay link present`);
@@ -1195,7 +1195,7 @@ try {
     await page.getByTestId('mrp-save').click();
     await page.getByText(/Plan PP\/FY\d\d-\d\d\/0001 saved/).waitFor();
     await readJson(page, 'production_plans', [], (v) => v.length === 1);
-    await page.getByLabel('Vendor', { exact: true }).selectOption({ label: 'E2E Timber' });
+    await page.getByLabel('Supplier', { exact: true }).selectOption({ label: 'E2E Timber' });
     await page.getByTestId('mrp-po').click();
     await page.getByText(/Purchase order PO\/FY\d\d-\d\d\/\d+ created/).waitFor();
     const pos = await readJson(page, 'purchase_orders', [], (v) => v.some((p) => p.vendor_name === 'E2E Timber'));
