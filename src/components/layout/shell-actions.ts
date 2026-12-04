@@ -18,6 +18,8 @@ export const OLD_NAMES: Readonly<Record<string, string[]>> = {
   '/exports': ['exports'],
   '/gateway': ['gateway'],
   '/practice': ['practice desk'],
+  '/manufacturing': ['manufacturing'],
+  '/pos': ['pos quick bill'],
 };
 
 export interface ShellActionsContext {
