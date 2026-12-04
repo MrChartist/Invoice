@@ -14,6 +14,7 @@ import { formatCustomValue, printableValues } from '../../../lib/custom-fields';
 import { ItemCustomLine } from './CustomFieldsBlock';
 import { transportRows } from '../../../lib/transport';
 import { AttentionLine } from './AttentionLine';
+import { ACT_WORDS_PRINT, sectionText } from '../../../lib/ita2025';
 
 interface Props {
   invoice: InvoiceRecord;
@@ -272,6 +273,18 @@ export function GstBody({ invoice, sender, totals, skipEway, works }: Props) {
             <td colSpan={1 + (showUnit ? 1 : 0) + (showDisc ? 1 : 0)} />
             <td className={cn(styles.right, styles.num)}>{currency(totals.total, cur)}</td>
           </tr>
+          {totals.tds_amount > 0 && !invoice.ra_deductions?.length && ( // R11: a works bill prints IT TDS in its deductions block
+            <tr className={styles.gLedger}>
+              <td colSpan={spanBefore} className={styles.right}>Less: TDS{invoice.tds_section && invoice.tds_section !== 'CUSTOM' ? ` (${sectionText(invoice.tds_section, invoice.issue_date, ACT_WORDS_PRINT)})` : ''}</td>
+              <td className={cn(styles.right, styles.num)}>-{money(totals.tds_amount, cur)}</td>
+            </tr>
+          )}
+          {(totals.amount_paid > 0 || (totals.tds_amount > 0 && !invoice.ra_deductions?.length)) && (
+            <tr className={styles.gTotal}>
+              <td colSpan={spanBefore} className={styles.right}>Balance due</td>
+              <td className={cn(styles.right, styles.num)}>{money(totals.balance_due, cur)}</td>
+            </tr>
+          )}
         </tfoot>
       </table>
 

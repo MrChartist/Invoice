@@ -143,6 +143,16 @@ export function isSingleTax(invoice: InvoiceRecord, totals: CalcTotals): boolean
   return invoice.gst_mode === 'SINGLE' && totals.tax_amount > 0;
 }
 
+/** The per-slab tax table: a taxed bill (CGST / SGST, IGST or single tax) with more than one rate. */
+export function showsSlabTable(invoice: InvoiceRecord, totals: CalcTotals): boolean {
+  return ['CGST_SGST', 'IGST', 'SINGLE'].includes(invoice.gst_mode) && totals.tax_amount > 0 && totals.slabs.length > 1;
+}
+
+/** A "Scan to pay" QR is worth printing: nothing is left to pay only when a bill with a total has no balance. */
+export function paysOnPaper(totals: CalcTotals): boolean {
+  return !(totals.total > 0 && totals.balance_due <= 0);
+}
+
 /** TR-A1: the trade-discount snapshot of a line, e.g. "Disc 18 + 4 % + ₹5/unit" ('' without one). */
 export function discountText(item: Partial<Pick<InvoiceItem, 'disc_chain' | 'disc_per_unit'>>): string {
   const chain = (item.disc_chain ?? []).filter((d) => d > 0);

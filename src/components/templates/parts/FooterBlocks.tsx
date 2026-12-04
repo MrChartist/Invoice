@@ -6,7 +6,7 @@ import { amountInWordsHi } from '../../../lib/amount-in-words-hi';
 import type { CalcTotals } from '../../../lib/invoice-calc';
 import type { InvoiceRecord, SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
-import { buildUpiUrl, isRcmTotals, isSingleTax, isTaxed } from '../paper-helpers';
+import { buildUpiUrl, isRcmTotals, isSingleTax, isTaxed, showsSlabTable } from '../paper-helpers';
 import { ACT_WORDS_PRINT, sectionText } from '../../../lib/ita2025';
 import styles from '../invoice-paper.module.css';
 
@@ -108,12 +108,11 @@ export function NotesBlock({ invoice }: { invoice: InvoiceRecord }) {
   );
 }
 
-/** Per-slab tax breakup shown when an invoice mixes GST rates. */
+/** Per-slab tax breakup shown when an invoice mixes GST rates (CGST / SGST, IGST or single tax). */
 export function TaxSummary({ invoice, totals }: Omit<BlockProps, 'sender'>) {
   const { t, currency } = usePaper();
   const taxed = isTaxed(invoice, totals);
-  const singleTax = isSingleTax(invoice, totals);
-  if (!(taxed || singleTax) || totals.slabs.length <= 1) return null;
+  if (!showsSlabTable(invoice, totals)) return null;
   return (
     <table className={styles.summary}>
       <thead>

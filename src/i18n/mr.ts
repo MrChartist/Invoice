@@ -383,6 +383,7 @@ export const mr: Catalogue = {
     'Business tiles': 'व्यवसाय टाइल्स',
     'Customise tiles': 'टाइल्स बदला',
     'Receivables': 'येणी',
+    'To collect': 'येणी',
     'To pay': 'देणी',
     'Cash & bank': 'रोख आणि बँक',
     'GST payable this month': 'या महिन्याचा देय GST',

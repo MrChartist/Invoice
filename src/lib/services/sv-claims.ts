@@ -93,11 +93,21 @@ export function saveClaim(i: ClaimInput): PayerClaim {
   });
 }
 
-/** Data-layer delete (recycle bin). A claim with bills cannot be deleted; its number stays used. */
+/**
+ * A claim's bills that still stand (P2 sweep: billed state is derived, as for repair jobs). A cancelled or deleted
+ * payer / beneficiary bill no longer makes the claim billed; a live re-bill after a rejection does.
+ */
+export function claimLiveBills(c: Pick<PayerClaim, 'payer_invoice_id' | 'beneficiary_invoice_id' | 'rebill_invoice_id'>, live: ReadonlySet<string> = liveInvoiceIds()): { payer?: string; beneficiary?: string; rebill?: string } {
+  const at = (id?: string) => (id && live.has(id) ? id : undefined);
+  return { payer: at(c.payer_invoice_id), beneficiary: at(c.beneficiary_invoice_id), rebill: at(c.rebill_invoice_id) };
+}
+const billed = (c: PayerClaim) => Object.values(claimLiveBills(c)).some(Boolean);
+
+/** Data-layer delete (recycle bin). A claim with live bills cannot be deleted; its number stays used. */
 export function deleteClaim(id: string): void {
   requireAccess('doc.create');
   const c = loadClaims().find((x) => x.id === id);
-  if (c?.payer_invoice_id || c?.beneficiary_invoice_id) throw new Error('This claim has bills. Cancel the bills instead.');
+  if (c && billed(c)) throw new Error('This claim has bills. Cancel the bills instead.');
   setTable(SV_TABLES.claims, loadClaims().filter((x) => x.id !== id));
 }
 
@@ -123,9 +133,9 @@ export function billClaim(claimId: string, lines: readonly InvoiceItem[], a: Spl
   requireAccess('doc.create');
   const claim = loadClaims().find((c) => c.id === claimId);
   if (!claim) throw new Error('Claim not found.');
-  // Loop 10: billed while either of its bills still stands; both cancelled (or deleted), the claim is billed again.
-  const live = liveInvoiceIds();
-  if ((claim.payer_invoice_id && live.has(claim.payer_invoice_id)) || (claim.beneficiary_invoice_id && live.has(claim.beneficiary_invoice_id))) throw new Error(`Claim ${claim.number} is already billed.`);
+  // Loop 10: billed while either of its bills (or its re-bill after a rejection) still stands; all cancelled or
+  // deleted, the claim is billed again.
+  if (billed(claim)) throw new Error(`Claim ${claim.number} is already billed.`);
   const split = splitForPayer(lines, a);
   if (!split.payer.length && !split.beneficiary.length) throw new Error('Nothing to bill.');
   assertUnlocked({ issue_date: date, invoice_number: claim.number }, 'create');

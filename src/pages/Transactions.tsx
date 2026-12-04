@@ -48,7 +48,7 @@ import { ensureRetailHooks } from '../lib/retail/ensure-hooks';
 import { useCan } from '../hooks/useCan';
 import { isLocked } from '../lib/period-lock';
 import { useInvoiceStore } from '../store/useInvoiceStore';
-import { quoteState, quoteTone } from '../lib/quote-status';
+import { proformaState, quoteState, quoteTone } from '../lib/quote-status';
 import { supersededIds } from '../lib/quote-revisions';
 import { s2T } from '../i18n/areas/sales-r2';
 import type {} from '../types/sales-r2';
@@ -273,6 +273,8 @@ export function Transactions() {
           const q = quoteState(inv, links, now);
           return <StatusBadge status={stateLabel(q)} tone={quoteTone(q)} />;
         })()
+      ) : proformaState(inv, links) ? (
+        <StatusBadge status={stateLabel('Converted')} tone={quoteTone('Converted')} />
       ) : inv.doc_type === 'SALES_ORDER' ? (
         (() => {
           const o = orderStates.get(inv.id) ?? 'Open';

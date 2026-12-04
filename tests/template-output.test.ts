@@ -72,7 +72,7 @@ test('a challan printed without amounts stays on the roll (80 mm / compact recei
   const engine = src('TemplateEngine.tsx');
   assert.match(engine, /if \(layout === 'receipt' && hideAmounts\) return <ReceiptBody [^>]*qtyOnly \/>/);
   const rc = src('parts/ReceiptBody.tsx');
-  assert.match(rc, /const upiUrl = qtyOnly \? '' :/);
+  assert.match(rc, /const upiUrl = qtyOnly \|\| !paysOnPaper\(totals\) \? '' :/);
   assert.match(rc, /\{!qtyOnly && <> × \{money\(line\.rate, cur\)\}<\/>\}/);
   assert.match(rc, /\{!qtyOnly && <span className=\{styles\.rcStrong\}>/);
   // Subtotal, tax, total, words and the pay block sit in the money branch only.

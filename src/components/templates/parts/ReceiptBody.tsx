@@ -6,7 +6,7 @@ import type { CalcTotals } from '../../../lib/invoice-calc';
 import { DOCUMENT_LABELS, type InvoiceRecord, type SenderProfile } from '../../../types/invoice';
 import { usePaper } from '../paper-context';
 import { AddressLines, Logo } from './PaperHeader';
-import { buildUpiUrl, isRcmTotals, isTaxed, pharmacistText, posText, rateLines, staffText, svDocTitle, svRegText, visitText, mfSellerText } from '../paper-helpers';
+import { buildUpiUrl, isRcmTotals, isTaxed, paysOnPaper, pharmacistText, posText, rateLines, staffText, svDocTitle, svRegText, visitText, mfSellerText } from '../paper-helpers';
 import styles from '../invoice-paper.module.css';
 import { CustomFieldsBlock, ItemCustomLine } from './CustomFieldsBlock';
 import { TransportBlock } from './TransportBlock';
@@ -41,7 +41,7 @@ export function ReceiptBody({ invoice, sender, totals, qtyOnly }: Props) {
   const rcm = isRcmTotals(totals);
   const cgstSgst = isTaxed(invoice, totals) && !rcm;
   const igst = !cgstSgst && !rcm && invoice.gst_mode !== 'NONE' && totals.tax_amount > 0;
-  const upiUrl = qtyOnly ? '' : buildUpiUrl(sender);
+  const upiUrl = qtyOnly || !paysOnPaper(totals) ? '' : buildUpiUrl(sender);
   // Rule 46(e) / (n): a registered recipient's address, and the place of supply (State) on an inter-state document.
   const toAddress = c.gstin ? [c.address?.replace(/\s*\n\s*/g, ', '), [c.city, c.zip].filter(Boolean).join(' '), c.state].filter(Boolean).join(', ') : '';
   const pos = show.place && invoice.gst_mode === 'IGST' && invoice.place_of_supply ? posText(invoice.place_of_supply) : '';
