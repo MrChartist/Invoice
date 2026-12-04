@@ -265,7 +265,7 @@ try {
     await page.goto(srv.origin + '/settings?tab=features'); // UX-L4: the business type lives in What I use
     await page.getByLabel('Business type').selectOption('kirana');
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await nav.getByRole('link', { name: 'POS' }).waitFor();
+    await nav.getByRole('link', { name: 'Counter (POS)' }).waitFor();
     await nav.getByRole('link', { name: 'Books' }).waitFor({ state: 'detached' });
     const hidden = (await nav.getByRole('link', { name: 'Payroll' }).count()) === 0 && (await nav.getByRole('link', { name: 'GST reports' }).count()) === 0;
     check(hidden, 'Kirana shop mode narrows the sidebar (no Books, Payroll, GST reports; POS shown)');
@@ -2899,14 +2899,14 @@ try {
     // Settings → Features lists the switches.
     const nav = page.getByRole('navigation', { name: /Primary/ });
     await nav.getByRole('link', { name: 'Routes & delivery' }).waitFor();
-    await nav.getByRole('link', { name: 'Manufacturing' }).waitFor();
-    check(true, 'the sidebar lists Routes & delivery and Manufacturing');
+    await nav.getByRole('link', { name: 'Production' }).waitFor();
+    check(true, 'the sidebar lists Routes & delivery and Production');
     await page.goto(srv.origin + '/settings?tab=features'); // UX-L4: the business type lives in What I use
     await page.getByLabel('Business type').selectOption('kirana');
     await page.getByRole('button', { name: 'Save settings' }).click();
     await nav.getByRole('link', { name: 'Payroll' }).waitFor({ state: 'detached' });
-    check((await nav.getByRole('link', { name: 'Routes & delivery' }).count()) === 0 && (await nav.getByRole('link', { name: 'Manufacturing' }).count()) === 0 && (await nav.getByRole('link', { name: 'Tables' }).count()) === 0,
-      'a kirana sees no Tables, Manufacturing or Routes & delivery');
+    check((await nav.getByRole('link', { name: 'Routes & delivery' }).count()) === 0 && (await nav.getByRole('link', { name: 'Production' }).count()) === 0 && (await nav.getByRole('link', { name: 'Tables' }).count()) === 0,
+      'a kirana sees no Tables, Production or Routes & delivery');
     await page.locator('[data-all-tools]').click();
     const tools = page.getByRole('dialog', { name: 'Go To' });
     await tools.getByRole('option', { name: /Books/ }).first().waitFor();
