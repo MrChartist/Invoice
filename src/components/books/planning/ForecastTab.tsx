@@ -18,6 +18,7 @@ import styles from './cashflow.module.css';
 import { useT } from '../../../i18n';
 import { planT } from '../../../i18n/areas/books-planning';
 import { plural } from '../../../i18n/areas/plural';
+import { dlT } from '../dl-words';
 
 const KIND_KEY = {
   receivable: 'kindReceivable',
@@ -150,7 +151,7 @@ export default function ForecastTab({ data }: { data: BooksData }) {
           </label>
         </div>
         <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(`cash-forecast-${today}-${horizon}d.csv`, forecastCsv(f))}>
-          <Download size={16} /> {planT('exportCsv')}
+          <Download size={16} /> {dlT('csv')}
         </button>
       </div>
 
@@ -220,7 +221,7 @@ export default function ForecastTab({ data }: { data: BooksData }) {
             <tbody>
               {f.items.map((it, i) => (
                 <tr key={`${it.kind}-${it.ref}-${it.date}-${i}`}>
-                  <td>{formatDate(it.date)}{it.overdue && <span className={styles.overdue}>{planT('overdue')}</span>}</td>
+                  <td data-col="date">{formatDate(it.date)}{it.overdue && <span className={styles.overdue}>{planT('overdue')}</span>}</td>
                   <td>{planT(KIND_KEY[it.kind])}</td>
                   <td>{it.party}</td>
                   <td>{it.link ? <Link to={it.link}>{it.ref || '-'}</Link> : it.ref || '-'}</td>

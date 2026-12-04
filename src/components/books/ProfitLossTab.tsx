@@ -17,6 +17,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './books.module.css';
 import { useT } from '../../i18n';
 import { booksT } from '../../i18n/areas/books';
+import { dlT } from './dl-words';
 
 export function ProfitLossTab({ data, period }: { data: BooksData; period: Period }) {
   useT();
@@ -59,7 +60,7 @@ export function ProfitLossTab({ data, period }: { data: BooksData; period: Perio
           className={controls.btnOutline}
           onClick={() => downloadCsv(`profit-loss-${basis}-${period.start}_to_${period.end}.csv`, profitLossCsv(pnl))}
         >
-          <Download size={16} /> {booksT('exportCsv')}
+          <Download size={16} /> {dlT('csv')}
         </button>
       </div>
 

@@ -26,7 +26,7 @@ export function Exports() {
           title={discoverT('exportsTitle')}
           text={discoverT(state === 'drafts-only' ? 'exportsDrafts' : 'exportsText')}
           action={
-            <button type="button" className={controls.btnOutline} onClick={() => document.getElementById('ex-period-sel')?.focus()} data-exports-empty>
+            <button type="button" className={controls.btnOutline} onClick={() => document.querySelector<HTMLElement>('[data-period-bar] button')?.focus()} data-exports-empty>
               {discoverT('changePeriod')}
             </button>
           }

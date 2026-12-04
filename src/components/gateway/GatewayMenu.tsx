@@ -26,6 +26,8 @@ import { KeysSwitch } from '../keys/KeysHost';
 import { CreateLedgerDialog } from './CreateLedgerDialog';
 import { ariaKeys } from './keymap';
 import controls from '../../styles/controls.module.css';
+import { Toggle } from '../ui/Toggle';
+import { CaNote } from '../books/CaNote';
 import styles from './Gateway.module.css';
 
 type LedgerKindAction = Exclude<MenuAction, 'date' | 'period'>;
@@ -173,10 +175,8 @@ export function GatewayMenu() {
     <>
       {/* PL: the title and subtitle are the page's (src/pages/Gateway.tsx); this row keeps the menu's switches. */}
       <div className={styles.head}>
-        <label className={styles.toggle} title={gwT('termsHint')}>
-          <input type="checkbox" role="switch" checked={terms} onChange={(e) => setTallyTerms(e.target.checked)} />
-          {gwT('termsLabel')}
-        </label>
+        {/* UX-C R12: a setting that applies at once is a Toggle. */}
+        <Toggle rowClassName={styles.toggle} title={gwT('termsHint')} checked={terms} onChange={setTallyTerms} label={gwT('termsLabel')} />
         <KeysSwitch />
       </div>
       <ButtonBar />
@@ -196,7 +196,7 @@ export function GatewayMenu() {
               <kbd className={styles.fkey}>F2</kbd>
             </button>
           </div>
-          <p className={styles.sub}>{gwT('caNote')}</p>
+          <CaNote>{gwT('caNote')}</CaNote>
         </section>
 
         <nav className={cn(styles.card, styles.menu)} aria-label={gwT('menu')}>

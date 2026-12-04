@@ -246,7 +246,7 @@ export function RcmDocsPanel({ notify }: RcmDocsPanelProps) {
                 {docs.map((d) => (
                   <tr key={d.id}>
                     <th scope="row">{d.number}</th>
-                    <td>{formatDate(d.date)}</td>
+                    <td data-col="date">{formatDate(d.date)}</td>
                     <td>{d.kind === 'SELF_INVOICE' ? (d.consolidated_month ? o7T('rcmKindConsolidated', { month: d.consolidated_month }) : o7T('rcmKindSelf')) : o7T('rcmKindVoucher')}</td>
                     <td>{d.supplier.name}</td>
                     <td>{formatMoney(d.taxable)}</td>

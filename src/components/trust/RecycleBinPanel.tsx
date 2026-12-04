@@ -22,6 +22,7 @@ import { trErr, trT } from '../../i18n/areas/trade-trust-r4';
 import controls from '../../styles/controls.module.css';
 import styles from './trust.module.css';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -32,6 +33,7 @@ const when = (iso: string) => {
 
 export default function RecycleBinPanel({ onClose, notify }: { onClose: () => void; notify?: Notify }) {
   useT();
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [version, setVersion] = useState(0);
   const [q, setQ] = useState('');
   const [pending, setPending] = useState<{ kind: 'unlock'; entry: BinEntry; opts: { withParent?: boolean; withChildren?: boolean } } | { kind: 'delete'; ids: string[] } | null>(null);
@@ -93,7 +95,7 @@ export default function RecycleBinPanel({ onClose, notify }: { onClose: () => vo
     const bills = entries.filter((e) => e.table === 'invoices').map((e) => e.row);
     const kept = bills.length ? await import('../../lib/retail/rt-pharmacy-retention').then((m) => m.retainedAmong(bills, localDayOf(new Date())), () => []) : [];
     const warn = kept.length ? `${trT('binRxRetained', { bills: kept.map((k) => k.number).join(', '), until: kept.reduce((m, k) => (k.until > m ? k.until : m), '') })}\n\n` : '';
-    if (!window.confirm(warn + trT('binConfirmDelete', { n: ids.length }))) return;
+    if (!(await ask({ title: trT('binDeleteForGood'), message: warn + trT('binConfirmDelete', { n: ids.length }), confirmLabel: trT('binDeleteForGood'), destructive: true }))) return;
     if (lockedEntries(entries).length) return setPending({ kind: 'delete', ids });
     try {
       const n = deleteForGood(ids);
@@ -179,6 +181,7 @@ export default function RecycleBinPanel({ onClose, notify }: { onClose: () => vo
           </div>
         )}
       </div>
+      {askNode}
     </Modal>
   );
 }

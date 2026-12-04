@@ -22,6 +22,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './TallyImport.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const MAX_FILE_MB = 128;
 const ROWS = 300;
@@ -51,6 +52,7 @@ const STATUS_KEY: Record<PlannedVoucherStatus, 'stOk' | 'stDuplicate' | 'stLocke
 
 export function TallyImport({ open, onClose, notify }: TallyImportProps) {
   useT();
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const { can } = useCan();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -106,7 +108,7 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
     setBusy(true);
     setError('');
     try {
-      if (!(await saveSafetySnapshot('import')) && !window.confirm(migT('noUndoCopy'))) return;
+      if (!(await saveSafetySnapshot('import')) && !(await ask({ title: migT('impTitle'), message: migT('noUndoCopy') }))) return;
       const res = applyTallyImport(plan, { fileName });
       setResult({ res, check: openingCheck(plan, res.ledgerIds) });
       notify?.(migT('doneTitle'), 'success');
@@ -319,6 +321,7 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
     <Modal open={open} onClose={close} size="xl" title={migT('impTitle')} subtitle={migT('impSubtitle')} footer={footer}>
       {(error || planError) && <p className={styles.errBox} role="alert">{error || planError}</p>}
       {body}
+      {askNode}
     </Modal>
   );
 }

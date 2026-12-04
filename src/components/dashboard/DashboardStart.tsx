@@ -16,6 +16,7 @@ import { frT } from '../../i18n/areas/first-run';
 import controls from '../../styles/controls.module.css';
 import own from '../layout/QuickCreate.module.css';
 import styles from './start.module.css';
+import { useAsk } from '../ui/ConfirmDialog';
 
 // R6-A4 / A6: the What's-new card (once after an upgrade), the Dashboard tip and Help on "What's new" — all lazy.
 const WhatsNewCard = lazy(() => import('./WhatsNewCard'));
@@ -53,8 +54,9 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
       setError((err as Error).message);
     }
   };
-  const hide = () => {
-    if (window.confirm(reachT('ck.hideConfirm'))) save({ ...progress, hidden_at: new Date().toISOString() });
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
+  const hide = async () => {
+    if (await ask({ title: reachT('ck.head'), message: reachT('ck.hideConfirm'), confirmLabel: reachT('ck.hide') })) save({ ...progress, hidden_at: new Date().toISOString() });
   };
   // R6-B4: sample data only ever goes to the separate Demo company (never into this, real, company).
   const tryDemo = () => {
@@ -92,6 +94,7 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
           <span>{frT('demoHint')}</span>
         </p>
       )}
+      {askNode}
       {error && <p role="alert">{error}</p>}
       {showChecklist && (
         <section className={styles.checklist} aria-label={reachT('ck.head')} data-setup-card>
@@ -99,7 +102,7 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
             <h2>{reachT('ck.head')}</h2>
             <span>
               {done > 0 && <>{reachT('ck.doneOf', { done, total: steps.length })}{' '}</>}
-              <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={hide} data-hide-checklist>
+              <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => void hide()} data-hide-checklist>
                 {reachT('ck.hide')}
               </button>
             </span>

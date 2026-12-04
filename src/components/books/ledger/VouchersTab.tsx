@@ -133,7 +133,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                             {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                           </button>
                         </td>
-                        <td>{formatDate(v.date)}</td>
+                        <td data-col="date">{formatDate(v.date)}</td>
                         <td><span className={v.source === 'manual' ? styles.badgeManual : styles.badge}>{voucherTypeLabel(v.kind)}</span></td>
                         <td>
                           {v.link ? <Link className={books.link} to={v.link}>{v.number || ledgerT('open')}</Link> : <span className={surface.mono}>{v.number || '-'}</span>}

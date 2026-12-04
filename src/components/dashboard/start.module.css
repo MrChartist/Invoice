@@ -107,7 +107,12 @@
   margin-bottom: var(--sp-2);
 }
 
+/* UX-C (finding 24): "Skip" stays beside the next step on a phone; the step label wraps instead. */
+.next { flex-wrap: nowrap; }
+.next > button { flex: none; }
 .next > a {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 100%;
   height: auto;
   min-height: 44px;

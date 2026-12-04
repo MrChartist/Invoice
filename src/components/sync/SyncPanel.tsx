@@ -26,6 +26,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './Sync.module.css';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -190,6 +191,7 @@ interface SetupState {
  */
 export function SyncPanel({ notify }: { notify?: Notify }) {
   useT(); // re-render on a language switch (5.4)
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const supported = isSyncSupported();
   const [config, setConfig] = useState<SyncConfig | null | undefined>(undefined);
   const [overview, setOverview] = useState(() => syncOverview());
@@ -271,7 +273,7 @@ export function SyncPanel({ notify }: { notify?: Notify }) {
   };
 
   const turnOff = async () => {
-    if (!window.confirm(syncT('confirmOff'))) return;
+    if (!(await ask({ title: syncT('turnOff'), message: syncT('confirmOff'), confirmLabel: syncT('turnOff'), destructive: true }))) return;
     await disconnectSync();
     setConfig(null);
     refresh();
@@ -297,6 +299,7 @@ export function SyncPanel({ notify }: { notify?: Notify }) {
 
   return (
     <section className={surface.card} aria-labelledby="sync-title">
+      {askNode}
       <header className={surface.cardHead}>
         <span className={surface.cardHeadIcon} id="sync-title">
           <FolderSync size={16} aria-hidden="true" /> {syncT('syncFolder')}

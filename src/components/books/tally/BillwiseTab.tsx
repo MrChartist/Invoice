@@ -135,8 +135,8 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                             </div>
                           )}
                         </td>
-                        <td>{formatDate(b.date)}</td>
-                        <td>{formatDate(b.due)}</td>
+                        <td data-col="date">{formatDate(b.date)}</td>
+                        <td data-col="date">{formatDate(b.due)}</td>
                         <td className={surface.numeric}>{rs(b.payable)}</td>
                         <td className={surface.numeric}>{rs(b.settled)}</td>
                         <td className={surface.numeric}>{rs(b.balance)}</td>
@@ -147,7 +147,7 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                     {p.advances.map((a) => (
                       <tr key={a.id}>
                         <td>{a.kind === 'ADVANCE' ? tallyT('kAdvance') : a.kind === 'NEW_REF' ? tallyT('kNewRef') : tallyT('kOnAccount')} {a.ref}</td>
-                        <td>{formatDate(a.date)}</td>
+                        <td data-col="date">{formatDate(a.date)}</td>
                         <td />
                         <td className={surface.numeric}>{rs(a.amount)}</td>
                         <td />

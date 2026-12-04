@@ -9,10 +9,10 @@ import { cn } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { uxT } from '../../i18n/areas/invoicing-ux';
 import controls from '../../styles/controls.module.css';
-import surface from '../../styles/surface.module.css';
 import ux from './ux.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { Modal } from '../ui/Modal';
 
 const isFolderBackupSupported = () => typeof window !== 'undefined' && typeof (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
 
@@ -29,7 +29,16 @@ export interface ViewState {
  * (one ZIP of P&L, balance sheet, ageing and GSTR-1 / 3B papers; optional monthly schedule that the
  * bell offers — and writes to the backup folder — on the first open after the chosen day).
  */
-export function ReportViewsBar({ current, onApply, initialViewId, openPacks, initialMonth }: { current: ViewState; onApply: (v: SavedView) => void; initialViewId?: string | null; openPacks?: boolean; initialMonth?: string | null }) {
+export function ReportViewsBar({ current, onApply, initialViewId, openPacks, initialMonth, open, onClose }: {
+  current: ViewState;
+  onApply: (v: SavedView) => void;
+  initialViewId?: string | null;
+  openPacks?: boolean;
+  initialMonth?: string | null;
+  /** UX-C: the views live in a dialog opened from "More actions → Saved views"; nothing sits on the page at rest. */
+  open: boolean;
+  onClose: () => void;
+}) {
   useT();
   const [views, setViews] = useState<SavedView[]>(() => loadViews());
   const [name, setName] = useState('');
@@ -85,14 +94,12 @@ export function ReportViewsBar({ current, onApply, initialViewId, openPacks, ini
   };
 
   return (
-    <section className={surface.card} aria-label={uxT('rvTitle')} data-report-views>
+    <Modal open={open} onClose={onClose} title={<><History size={16} aria-hidden="true" /> {uxT('rvTitle')}</>} size="md" dialogProps={{ 'data-report-views': true }}>
       <div className={ux.box}>
         <div className={ux.row}>
-          <History size={16} aria-hidden="true" />
-          <strong>{uxT('rvTitle')}</strong>
           {mine.map((v) => (
             <span key={v.id} className={ux.chip}>
-              <button type="button" className={ux.linkBtn} onClick={() => onApply(v)} title={v.preset === 'custom' && v.period ? `${v.period.start} – ${v.period.end}` : v.preset}>{v.name}</button>
+              <button type="button" className={ux.linkBtn} onClick={() => { onApply(v); onClose(); }} title={v.preset === 'custom' && v.period ? `${v.period.start} – ${v.period.end}` : v.preset}>{v.name}</button>
               <button type="button" className={controls.btnIcon} aria-label={uxT('rvDelete', { name: v.name })} onClick={() => setViews(deleteView(v.id))}><Trash2 size={12} /></button>
             </span>
           ))}
@@ -129,7 +136,7 @@ export function ReportViewsBar({ current, onApply, initialViewId, openPacks, ini
         )}
         {msg && <p className={ux.muted} role="status">{msg}</p>}
       </div>
-    </section>
+    </Modal>
   );
 }
 

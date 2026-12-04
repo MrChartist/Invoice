@@ -8,6 +8,7 @@ import { localDb } from '../../../lib/localDb';
 import { isDateLocked } from '../../../lib/period-lock';
 import { formatDate, formatMoney, todayInput } from '../../../lib/utils';
 import { downloadCsv } from '../download';
+import { dlT } from '../dl-words';
 import controls from '../../../styles/controls.module.css';
 import surface from '../../../styles/surface.module.css';
 import styles from './cashflow.module.css';
@@ -62,7 +63,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
         <div className={surface.cardHead}>
           <span id="fx-realised">{planT('realisedHead', { start: formatDate(period.start), end: formatDate(period.end) })}</span>
           <button type="button" className={controls.btnOutline} disabled={!rows.length} onClick={() => downloadCsv(`fx-realised-${period.start}_to_${period.end}.csv`, realisedCsv(rows, period))}>
-            <Download size={16} /> CSV
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
         <div className={styles.kpis} style={{ padding: '1rem' }}>
@@ -95,7 +96,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
                   const dirty = draft[r.paymentId] !== undefined;
                   return (
                     <tr key={r.paymentId}>
-                      <td>{formatDate(r.date)}</td>
+                      <td data-col="date">{formatDate(r.date)}</td>
                       <td><Link to={`/invoice/${r.invoiceId}`}>{r.invoiceNumber}</Link></td>
                       <td>{r.party}</td>
                       <td className={styles.numeric}>{r.currency} {formatMoney(r.foreign)}</td>
@@ -134,7 +135,7 @@ export default function FxTab({ data, period, onChanged, notify }: { data: Books
         <div className={surface.cardHead}>
           <span id="fx-reval">{planT('revalHead')}</span>
           <button type="button" className={controls.btnOutline} disabled={!rev.rows.length} onClick={() => downloadCsv(`fx-revaluation-${asOf}.csv`, revaluationCsv(rev))}>
-            <Download size={16} /> CSV
+            <Download size={16} /> {dlT('csv')}
           </button>
         </div>
         <div className={styles.toolbar} style={{ padding: '1rem' }}>

@@ -69,7 +69,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
                 <tbody>
                   {pdc.map((r) => (
                     <tr key={`${r.source}:${r.id}`}>
-                      <td>{formatDate(r.date)}</td>
+                      <td data-col="date">{formatDate(r.date)}</td>
                       <td>{r.source === 'voucher' ? tallyT('voucher') : r.direction === 'out' ? tallyT('chequeOut') : tallyT('chequeIn')}</td>
                       <td className={surface.mono}>{r.number}</td>
                       <td>{r.party}</td>
@@ -89,7 +89,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
               <tbody>
                 {rows.map(({ voucher: v, amount }) => (
                   <tr key={v.id}>
-                    <td>{formatDate(v.date)}</td>
+                    <td data-col="date">{formatDate(v.date)}</td>
                     <td className={surface.mono}>{v.number}</td>
                     <td>{VOUCHER_TYPE_LABELS[v.type]}</td>
                     <td>{v.narration}{reg === 'reversing' && v.reverse_on ? <div className={styles.alloc}>{tallyT('reversesOn', { date: formatDate(v.reverse_on) })}</div> : null}</td>

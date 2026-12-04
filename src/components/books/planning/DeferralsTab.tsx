@@ -235,7 +235,7 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
                         <thead><tr><th scope="col">{br2T('share')}</th><th scope="col">{br2T('releaseOn')}</th><th scope="col" className={surface.numeric}>{br2T('colAmount')}</th></tr></thead>
                         <tbody>
                           {preview.slice(0, 24).map((r) => (
-                            <tr key={r.n}><td>{r.n}</td><td>{formatDate(r.date)}</td><td className={surface.numeric}>{rs(r.amount)}</td></tr>
+                            <tr key={r.n}><td>{r.n}</td><td data-col="date">{formatDate(r.date)}</td><td className={surface.numeric}>{rs(r.amount)}</td></tr>
                           ))}
                         </tbody>
                       </table>
@@ -287,7 +287,7 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
                       <div className={books.muted}>{d.kind === 'revenue' ? br2T('fromInvoice') : br2T('fromBill')} · {d.source.party}</div>
                     </td>
                     <td className={surface.numeric}>{rs(d.amount_paise)}</td>
-                    <td>{formatDate(d.start)} · {d.months} · {d.method === 'days' ? br2T('byDays') : br2T('byMonths')}</td>
+                    <td data-col="date">{formatDate(d.start)} · {d.months} · {d.method === 'days' ? br2T('byDays') : br2T('byMonths')}</td>
                     <td>{statusLabel(d.status)}{d.stopped_on ? ` (${formatDate(d.stopped_on)})` : ''}</td>
                     <td className={surface.numeric}>{rs(releasedOf(d))}</td>
                     <td>

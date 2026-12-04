@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Page } from '../components/ui/Page';
 import { useToast } from '../components/ui/useToast';
-import { CalendarRange, ChevronDown, Download, FileJson, FileSpreadsheet, Files, Printer, ShieldAlert } from 'lucide-react';
+import { CalendarRange, ChevronDown, Download, FileJson, FileSpreadsheet, Files, IndianRupee, Printer, ShieldAlert, Wallet } from 'lucide-react';
 import { getTable, peekTable, readRaw, writeRaw } from '../lib/storage';
 import { localDb } from '../lib/localDb';
 import { formatDate, formatMoney } from '../lib/utils';
@@ -83,7 +83,11 @@ import { nodes } from '../i18n/areas/nodes';
 import { helpT } from '../i18n/areas/help-r6';
 import { Term } from '../components/help/Term';
 import { EmptyState } from '../components/ui/EmptyState';
-import { EmptyActions } from '../components/ui/HeaderActions';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { StatCard } from '../components/ui/StatCard';
+import { Modal } from '../components/ui/Modal';
+import { CaNote } from '../components/books/CaNote';
+import { dlT } from '../components/books/dl-words';
 import type { GlossaryId } from '../lib/help/glossary';
 import { printWhenReady } from '../lib/print-fonts';
 import { SelectField } from '../components/ui/SelectField';
@@ -124,6 +128,8 @@ const ExportDesk = lazy(() => import('../components/trade/ExportDesk'));
 // R5-C2: Rule 42 / 43 common-credit working (fees / non-profit / leases packs; its own lazy chunk).
 const CommonCreditView = lazy(() => import('../components/institutions/r5c-lazy').then((l) => l.r5c()).then((m) => ({ default: m.CommonCreditView })));
 const HotelGstTab = lazy(() => import('../components/hotel/hotel-lazy').then((l) => l.hotelChunk()).then((m) => ({ default: m.HotelGstTab }))); // R7-C1 (the pack's chunk)
+// UX-C R3: the JSON header turnover moved out of the filter bar into "More actions".
+const uxcGstT = defineArea({ turnover: 'Turnover for the JSON' } as const, { turnover: 'JSON का टर्नओवर' });
 const ccTabT = defineArea({ tab: 'Common credit (Rule 42 / 43)', hotel: 'Hotel GST' } as const, { tab: 'साझा क्रेडिट (Rule 42 / 43)', hotel: 'होटल GST' });
 // R6-A3 / A6: "About this tab" strip and the one-time tip (lazy); glossary terms on section headings.
 const AboutStrip = lazy(() => import('../components/help/AboutStrip'));
@@ -232,6 +238,7 @@ export function GstReports() {
   };
 
   const lastFyTurnover = Number(turnover.gt) || 0;
+  const [turnoverOpen, setTurnoverOpen] = useState(false);
   const [annualOpen, setAnnualOpen] = useState<'' | 'gstr9' | 'bulk'>('');
   const filerStateCode = useMemo(() => {
     const prof = profiles.find((p) => p?.companyGstin?.trim().toUpperCase() === gstin) ?? localDb.settings.activeProfile();
@@ -377,14 +384,15 @@ export function GstReports() {
 
   /* ── column sets ── */
   const docCols = <T extends DocRow>(isNote = false): Column<T>[] => [
-    { key: 'ctin', label: gstT('colGstin'), render: (r) => <span className={surface.mono}>{r.ctin || '-'}</span> },
-    { key: 'party', label: gstT('colReceiver'), render: (r) => r.partyName || '-' },
+    { key: 'ctin', label: gstT('colGstin'), col: 'id', render: (r) => <span className={surface.mono}>{r.ctin || '-'}</span> },
+    { key: 'party', label: gstT('colReceiver'), col: 'name', render: (r) => r.partyName || '-' },
     {
       key: 'no',
+      col: 'id',
       label: isNote ? gstT('colNoteNo') : gstT('colInvoiceNo'),
       render: (r) => <Link to={`/invoice/${r.invoiceId}`} className={local.issueLink}>{r.number || gstT('noNumber')}</Link>,
     },
-    { key: 'date', label: gstT('colDate'), render: (r) => formatDate(r.date) },
+    { key: 'date', label: gstT('colDate'), col: 'date', render: (r) => formatDate(r.date) },
     { key: 'value', label: gstT('colValue'), numeric: true, render: (r) => <Money value={r.value} />, total: (r) => r.value },
     { key: 'pos', label: gstT('colPos'), render: (r) => pos(r.pos) },
     { key: 'rate', label: gstT('colRate'), numeric: true, render: (r) => r.items.map((i) => i.rate).join(', ') || '-' },
@@ -725,11 +733,12 @@ export function GstReports() {
   const isCsvTab = (csvTabs as string[]).includes(tab);
 
   const t = g1.totals;
-  const tiles: { label: string; value: string; hint: string }[] = [
-    { label: gstT('tileTaxable'), value: formatMoney(t.taxable), hint: gstT('tileTaxableHint', { n: g1.counts.included }) },
-    { label: 'IGST', value: formatMoney(t.igst), hint: gstT('tileIgstHint') },
-    { label: 'CGST + SGST', value: formatMoney(t.cgst + t.sgst), hint: `CGST ${formatMoney(t.cgst)} · SGST ${formatMoney(t.sgst)}` },
-    { label: gstT('tileCash'), value: formatMoney(g3.payment.cash.igst + g3.payment.cash.cgst + g3.payment.cash.sgst), hint: gstT('tileCashHint') },
+  // UX-C R4: StatCard tiles, money with ₹.
+  const tiles = [
+    { label: gstT('tileTaxable'), icon: IndianRupee, value: `₹${formatMoney(t.taxable)}`, hint: gstT('tileTaxableHint', { n: g1.counts.included }) },
+    { label: 'IGST', icon: FileJson, value: `₹${formatMoney(t.igst)}`, hint: gstT('tileIgstHint') },
+    { label: 'CGST + SGST', icon: FileSpreadsheet, value: `₹${formatMoney(t.cgst + t.sgst)}`, hint: `CGST ₹${formatMoney(t.cgst)} · SGST ₹${formatMoney(t.sgst)}` },
+    { label: gstT('tileCash'), icon: Wallet, value: `₹${formatMoney(g3.payment.cash.igst + g3.payment.cash.cgst + g3.payment.cash.sgst)}`, hint: gstT('tileCashHint') },
   ];
 
   return (
@@ -738,7 +747,9 @@ export function GstReports() {
       subtitle={gstT('subtitle')}
       actions={
         // UX-L3: the seven exports in one "Download" menu (the filing strip below keeps its per-form buttons).
-        <Menu
+        // UX-C: the JSON header turnover sits in "More actions".
+        <HeaderActions more={[{ label: uxcGstT('turnover'), icon: <IndianRupee size={16} />, onSelect: () => setTurnoverOpen(true), attrs: { 'data-gst-turnover': true } }]}
+          primary={<Menu
           label={gstT('download')}
           triggerClassName={controls.btnPrimary}
           trigger={<><Download size={16} aria-hidden /> {gstT('download')} {badge} <ChevronDown size={14} aria-hidden /></>}
@@ -757,10 +768,42 @@ export function GstReports() {
             { label: 'GSTR-9', icon: <CalendarRange size={16} />, title: gstT('gstr9Title'), onSelect: () => setAnnualOpen('gstr9') },
             { label: gstT('bulk'), icon: <Files size={16} />, title: gstT('bulkTitle'), onSelect: () => setAnnualOpen('bulk') },
           ]}
-        />
+        />} />
       }
-      notices={<Suspense fallback={null}><ScreenTip id="gst" /></Suspense>}
+      notices={
+        <>
+          <Suspense fallback={null}><ScreenTip id="gst" /></Suspense>
+          {/* R6-A3 / UX-C R15: one fixed line, the CA note pill; the scope / limits text opens from it. */}
+          <details className={local.caMore} data-gst-working-paper>
+            <summary><CaNote>{helpT('workingPaper')} {gstT('disclaimerStrong')} {helpT('scope')}</CaNote></summary>
+            <p className={surface.sectionNote}>{gstT('disclaimer')}</p>
+          </details>
+          {compositionProfile && (
+            <div className={`${surface.card} ${local.disclaimer}`} role="note" data-composition-banner>
+              <ShieldAlert size={18} aria-hidden style={{ flexShrink: 0, color: 'var(--sys-orange-ink)' }} />
+              <span>
+                <strong>{gstT('compositionStrong', { name: compositionProfile.companyName || gstT('thisProfile') })}</strong> {gstT('compositionText')}
+              </span>
+            </div>
+          )}
+        </>
+      }
     >
+      <Modal open={turnoverOpen} onClose={() => setTurnoverOpen(false)} title={uxcGstT('turnover')} size="sm">
+        <div className={controls.field}>
+          <label className={controls.label} htmlFor="gst-turnover-gt">{gstT('lastFyTurnover')}</label>
+          <input id="gst-turnover-gt" className={controls.input} inputMode="decimal" value={turnover.gt} aria-describedby="gst-turnover-hint"
+            onChange={(e) => patchTurnover({ ...turnover, gt: e.target.value.replace(/[^0-9.]/g, '') })} />
+        </div>
+        <div className={controls.field}>
+          <label className={controls.label} htmlFor="gst-turnover-cur">{gstT('thisFyTurnover')}</label>
+          <input id="gst-turnover-cur" className={controls.input} inputMode="decimal" value={turnover.curGt} aria-describedby="gst-turnover-hint"
+            onChange={(e) => patchTurnover({ ...turnover, curGt: e.target.value.replace(/[^0-9.]/g, '') })} />
+        </div>
+        <p className={controls.hint} id="gst-turnover-hint">
+          {nodes(gstT('turnoverHint'), { gt: <code>gt</code>, curGt: <code>cur_gt</code> })}
+        </p>
+      </Modal>
 
       {annualOpen && (
         <Suspense fallback={null}>
@@ -792,7 +835,16 @@ export function GstReports() {
         </Suspense>
       )}
 
-      <section className={`${surface.card} ${styles.filters}`} aria-label={gstT('filters')} data-gst-filters>
+      <div className={surface.statGrid}>
+        {tiles.map((x) => <StatCard key={x.label} label={x.label} icon={x.icon} value={x.value} hint={x.hint} />)}
+      </div>
+
+      <TabStrip label={gstT('sections')} idPrefix="gst" panelId="gst-panel" value={tab} onChange={setTab}
+        items={GST_TAB_ORDER.filter(listed).map((id) => ({ id, label: tabLabel(TABS.find((x) => x.id === id)) ?? id, count: counts[id], group: groupOfTab(id) }))}
+        groups={GST_TAB_GROUPS.map((g) => ({ id: g.id, label: fiT(GROUP_LABEL[g.id]) }))}
+        primary={GST_PRIMARY.map((p) => (typeof p === 'string' ? p : { ...p, label: fiT(GROUP_LABEL[p.group]) }))} />
+
+      <div className={styles.filters} role="group" aria-label={gstT('filters')} data-gst-filters data-filter-bar>
         <PeriodPicker value={period} onChange={setPeriod} fyOptions={fyOptions} />
         <label className={local.periodField}>
           <span className={controls.label}>{gstT('filerGstin')}</span>
@@ -803,34 +855,20 @@ export function GstReports() {
             ))}
           </SelectField>
         </label>
-        <label className={local.periodField}>
-          <span className={controls.label}>{gstT('lastFyTurnover')}</span>
-          <input className={controls.input} inputMode="decimal" placeholder="0" value={turnover.gt}
-            onChange={(e) => patchTurnover({ ...turnover, gt: e.target.value.replace(/[^0-9.]/g, '') })} />
-        </label>
-        <label className={local.periodField}>
-          <span className={controls.label}>{gstT('thisFyTurnover')}</span>
-          <input className={controls.input} inputMode="decimal" placeholder="0" value={turnover.curGt}
-            onChange={(e) => patchTurnover({ ...turnover, curGt: e.target.value.replace(/[^0-9.]/g, '') })} />
-        </label>
-        <p className={controls.hint} style={{ margin: 0, flexBasis: '100%' }}>
-          {nodes(gstT('turnoverHint'), { gt: <code>gt</code>, curGt: <code>cur_gt</code> })}
-        </p>
         {period.kind !== 'month' && (
           <p className={controls.hint} style={{ margin: 0 }}>
             {gstT('qrmpHint', { fp: g1.fp })}
           </p>
         )}
-      </section>
-
-      {/* R6-A3: one fixed line; the scope / limits text moved behind "Scope and limits" and into Help on this screen. */}
-      <div className={`${surface.card} ${local.disclaimer}`} role="note" data-gst-working-paper>
-        <ShieldAlert size={18} aria-hidden style={{ flexShrink: 0, color: 'var(--sys-orange-ink)' }} />
-        <details>
-          <summary>{helpT('workingPaper')} <strong>{gstT('disclaimerStrong')}</strong> {helpT('scope')}</summary>
-          {gstT('disclaimer')}
-        </details>
       </div>
+
+      <FilingStrip period={period} label={label} gstin={gstin} frequency={filerFrequency} checkCount={checkCount} onCheck={() => setPending({ form: null })}
+        portalErrors={portalErrors} portalLabel={dkT('tab.portal')} onPortalErrors={() => setTab('portal-files')} canDownload={hasData && !!gstin}
+        onDownload={(f) => guarded(f, f === 'GSTR1' ? downloadGstr1 : f === 'IFF' ? downloadIff : downloadGstr3b)} version={stripVersion}
+        needGstinTitle={!gstin ? { GSTR1: gstT('needGstin1'), IFF: gstT('needGstin1'), GSTR3B: gstT('needGstin3b') } : undefined} onError={(m) => notify(m, 'error')} />
+
+      <ReconBanner issues={issues} />
+
       {!hasData && !g3.purchasesConsidered && (
         <div className={surface.card} data-gst-empty>
           <EmptyState
@@ -848,52 +886,22 @@ export function GstReports() {
         </div>
       )}
 
-      {compositionProfile && (
-        <div className={`${surface.card} ${local.disclaimer}`} role="note" data-composition-banner>
-          <ShieldAlert size={18} aria-hidden style={{ flexShrink: 0, color: 'var(--sys-orange-ink)' }} />
-          <span>
-            <strong>{gstT('compositionStrong', { name: compositionProfile.companyName || gstT('thisProfile') })}</strong> {gstT('compositionText')}
-          </span>
-        </div>
-      )}
-
-      <FilingStrip period={period} label={label} gstin={gstin} frequency={filerFrequency} checkCount={checkCount} onCheck={() => setPending({ form: null })}
-        portalErrors={portalErrors} portalLabel={dkT('tab.portal')} onPortalErrors={() => setTab('portal-files')} canDownload={hasData && !!gstin}
-        onDownload={(f) => guarded(f, f === 'GSTR1' ? downloadGstr1 : f === 'IFF' ? downloadIff : downloadGstr3b)} version={stripVersion}
-        needGstinTitle={!gstin ? { GSTR1: gstT('needGstin1'), IFF: gstT('needGstin1'), GSTR3B: gstT('needGstin3b') } : undefined} onError={(m) => notify(m, 'error')} />
-
-      <ReconBanner issues={issues} />
-
-      <div className={surface.statGrid}>
-        {tiles.map((x) => (
-          <div key={x.label} className={surface.stat}>
-            <div className={surface.statTop}><span className={surface.statLabel}>{x.label}</span></div>
-            <div className={surface.statValue}>{x.value}</div>
-            <div className={surface.statHint}>{x.hint}</div>
-          </div>
-        ))}
-      </div>
-
-      <section className={`${surface.card} ${styles.sections}`} aria-label={gstT('sections')}>
-        <TabStrip className={local.tabStrip} label={gstT('sections')} idPrefix="gst" panelId="gst-panel" value={tab} onChange={setTab}
-          items={GST_TAB_ORDER.filter(listed).map((id) => ({ id, label: tabLabel(TABS.find((x) => x.id === id)) ?? id, count: counts[id], group: groupOfTab(id) }))}
-          groups={GST_TAB_GROUPS.map((g) => ({ id: g.id, label: fiT(GROUP_LABEL[g.id]) }))}
-          primary={GST_PRIMARY.map((p) => (typeof p === 'string' ? p : { ...p, label: fiT(GROUP_LABEL[p.group]) }))} />
-        <Suspense fallback={null}><AboutStrip /></Suspense>
+      <section className={surface.card} aria-label={gstT('sections')}>
+        {(hasData || g3.purchasesConsidered) && <Suspense fallback={null}><AboutStrip /></Suspense>}
         <div className={local.tabBody} role="tabpanel" id="gst-panel" aria-labelledby={`gst-tab-${tab}`}>
           <div className={local.toolbar}>
             <h2 className={local.tbHeading}>{TAB_TERM[tab] ? <Term id={TAB_TERM[tab]!}>{tabLabel(TABS.find((x) => x.id === tab))}</Term> : tabLabel(TABS.find((x) => x.id === tab))}{tab === 'compliance' || tab === 'hsnmaster' || tab === 'rcmdocs' || tab === 'isd' || tab === 'ewbcons' ? '' : tab === 'recon' || tab === 'gstr9c' ? ` · FY ${String(period.fyStart).slice(2)}-${String(period.fyStart + 1).slice(2)}` : ` · ${label}`}</h2>
             {isCsvTab && (
-              <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`}
-                onClick={() => download(`${fileBase}_${tab}.csv`, 'text/csv', sectionCsv(g1, tab as SectionId))}>
-                <Download size={14} aria-hidden /> {gstT('downloadCsv')}
-              </button>
-            )}
-            {isCsvTab && (
-              <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`}
-                onClick={() => void downloadSectionXlsx()}>
-                <Download size={14} aria-hidden /> {gstT('downloadXlsx')}
-              </button>
+              <span className={local.toolbar} data-filter-end>
+                <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`}
+                  onClick={() => download(`${fileBase}_${tab}.csv`, 'text/csv', sectionCsv(g1, tab as SectionId))}>
+                  <Download size={14} aria-hidden /> {gstT('downloadCsv')}
+                </button>
+                <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`}
+                  onClick={() => void downloadSectionXlsx()}>
+                  <Download size={14} aria-hidden /> {dlT('excel')}
+                </button>
+              </span>
             )}
           </div>
           {tab === 'overview' ? (
