@@ -334,7 +334,8 @@ const walks = {
     await go(page, '/transactions');
     const draft = page.locator('main tr').filter({ hasText: 'Draft' }).filter({ hasText: 'Kiran Exports' }).first();
     await draft.waitFor();
-    await draft.getByRole('button', { name: /^Edit/ }).first().click();
+    await draft.getByRole('button', { name: /^Actions:/ }).first().click(); // UX-C R7: Edit is in the row menu
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
     await page.waitForURL(/\/invoice\//);
     await page.getByRole('button', { name: /^Save/ }).first().click();
     const sheet = page.locator('[data-send-sheet]');

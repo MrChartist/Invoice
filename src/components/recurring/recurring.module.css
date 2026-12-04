@@ -229,5 +229,4 @@
   .itemRow > button { min-height: 44px; width: 100%; }
   .itemHead { display: none; }
   .cardTop { flex-direction: column; }
-  .actions > button { flex: 1 1 auto; }
 }

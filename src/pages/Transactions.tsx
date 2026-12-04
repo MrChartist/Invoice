@@ -12,9 +12,11 @@ import {
   Eye,
   FilePlus2,
   FileText,
+  Hourglass,
   Layers,
   Lock,
   Pencil,
+  Receipt,
   Search,
   Trash2,
   X,
@@ -30,9 +32,9 @@ import { wireT } from '../i18n/areas/wiring';
 import { BranchFilter } from '../components/branches/BranchFilter';
 import { branchPredicates } from '../lib/branch';
 import { EmptyState } from '../components/ui/EmptyState';
-import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
 import { Avatar } from '../components/ui/Avatar';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { ConfirmDialog, useAsk } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { useT } from '../i18n';
 import '../i18n/en-pages'; // page strings (5.4)
@@ -128,6 +130,7 @@ export function Transactions() {
   const navigate = useNavigate();
   const loadInvoice = useInvoiceStore((s) => s.loadInvoice);
   const { notify, toastNode } = useToast();
+  const { ask, askNode } = useAsk();
   const { t, lang } = useT();
 
   const [version, setVersion] = useState(0);
@@ -345,7 +348,7 @@ export function Transactions() {
       for (const n of notes) {
         const issues = liveRemovalIssues({ refType: 'invoice', refId: n.id });
         if (issues.errors.length) return notify(`${n.invoice_number}: ${issues.errors[0]}`, 'error');
-        if (issues.warnings.length && !window.confirm(`${n.invoice_number}: ${issues.warnings.join(' ')}\n\nDelete anyway?`)) return;
+        if (issues.warnings.length && !(await ask({ title: salesT('tx.deleteOneTitle'), message: `${n.invoice_number}: ${issues.warnings.join(' ')}`, confirmLabel: salesT('delete'), destructive: true }))) return;
       }
     }
     // QA6-1 F16: the delete is committed at once (to the recycle bin), so a reload, a closed tab or a crash cannot bring
@@ -453,9 +456,10 @@ export function Transactions() {
     >
 
       <div className={surface.statGrid}>
-        <StatCard label={salesT('tx.billed')} value={formatCurrency(summary.billed)} icon={FileText} hint={salesT('tx.issued', { n: summary.count })} />
+        {/* UX-C B4: the same name, icon and colour as Home's tiles (Billed / Received / Outstanding). */}
+        <StatCard label={salesT('tx.billed')} value={formatCurrency(summary.billed)} icon={Receipt} tile="blue" hint={salesT('tx.issued', { n: summary.count })} />
         <StatCard label={salesT('tx.received')} value={formatCurrency(summary.received)} icon={Banknote} tone="profit" />
-        <StatCard label={salesT('tx.outstanding')} value={formatCurrency(summary.outstanding)} icon={FileText} tone="warning" />
+        <StatCard label={salesT('tx.outstanding')} value={formatCurrency(summary.outstanding)} icon={Hourglass} tone="warning" />
       </div>
 
       <SplitView
@@ -476,7 +480,8 @@ export function Transactions() {
         }
       >
       <section className={surface.card}>
-        <div className={styles.toolbar}>
+        {/* UX-C R5: one filter bar: search, status .seg, selects, the date pair, on / off chips, then Clear. */}
+        <div className={styles.toolbar} data-filter-bar>
           <label className={styles.search}>
             <Search size={16} />
             <input
@@ -500,9 +505,6 @@ export function Transactions() {
               </button>
             ))}
           </div>
-        </div>
-
-        <div className={styles.filters}>
           <SelectField className={controls.select} aria-label={salesT('tx.docType')} value={docType} onChange={(e) => setDocType(e.target.value as DocumentType | '')}>
             <option value="">{salesT('tx.allTypes')}</option>
             {docTypes.map((t) => (
@@ -517,22 +519,24 @@ export function Transactions() {
               ))}
             </SelectField>
           )}
-          <label className={styles.range}>
-            <span>{salesT('tx.from')}</span>
-            <DateField className={controls.input} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} range={{ from, to, edge: 'from', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.fromDate')} />
-          </label>
-          <label className={styles.range}>
-            <span>{salesT('tx.to')}</span>
-            <DateField className={controls.input} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} range={{ from, to, edge: 'to', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.toDate')} />
-          </label>
           <BranchFilter value={branch} onChange={setBranch} testId="tx-branch" />
-          {superseded.size > 0 && (
+          <span className={styles.dates} data-filter-dates>
             <label className={styles.range}>
-              <input type="checkbox" checked={showSuperseded} onChange={(e) => setShowSuperseded(e.target.checked)} data-show-superseded /> <span>{s2T('q.showSuperseded')}</span>
+              <span>{salesT('tx.from')}</span>
+              <DateField className={controls.input} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} range={{ from, to, edge: 'from', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.fromDate')} />
             </label>
+            <label className={styles.range}>
+              <span>{salesT('tx.to')}</span>
+              <DateField className={controls.input} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} range={{ from, to, edge: 'to', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.toDate')} />
+            </label>
+          </span>
+          {superseded.size > 0 && (
+            <button type="button" className={cn('chip', showSuperseded && 'on')} aria-pressed={showSuperseded} onClick={() => setShowSuperseded((v) => !v)} data-show-superseded>
+              {s2T('q.showSuperseded')}
+            </button>
           )}
           {(docType || from || to || branch) && (
-            <button type="button" className={controls.btnGhost} onClick={() => { setDocType(''); setFrom(''); setTo(''); setBranch(''); }}>
+            <button type="button" className={controls.btnGhost} onClick={() => { setDocType(''); setFrom(''); setTo(''); setBranch(''); }} data-filter-end>
               {salesT('tx.clearFilters')}
             </button>
           )}
@@ -581,7 +585,7 @@ export function Transactions() {
                 }
                 onClick={() => setDeleting(visibleSelected)}
               >
-                <Trash2 size={16} /> {salesT('delete')}
+                {salesT('delete')}
               </button>
             )}
             <button type="button" className={controls.btnGhost} onClick={() => setSelected(new Set())} aria-label={salesT('tx.clearSelection')}>
@@ -644,7 +648,7 @@ export function Transactions() {
                       <td className={styles.cCheck}>
                         <input type="checkbox" checked={selected.has(inv.id)} onChange={() => toggle(inv.id)} aria-label={salesT('tx.select', num)} />
                       </td>
-                      <td className={styles.cDoc}>
+                      <td className={styles.cDoc} data-col="id">
                         <Link to={`/invoice/${inv.id}`} className={styles.docLink} title={inv.invoice_number}>
                           {inv.invoice_number}
                         </Link>
@@ -654,51 +658,45 @@ export function Transactions() {
                           {salesT(inv.doc_type === 'QUOTATION' ? 'tx.validUntil' : 'tx.due', { date: formatDate(inv.due_date) || '-' })}
                         </div>
                       </td>
-                      <td className={styles.cClient}>
+                      <td className={styles.cClient} data-col="name">
                         <div className={styles.client}>
                           <Avatar name={inv.client?.name || '?'} size={28} square />
                           <span title={inv.client?.name || undefined}>{inv.client?.name || '-'}</span>
                         </div>
                       </td>
-                      <td className={cn(styles.nowrap, styles.cDate)} data-priority="2">
+                      <td className={cn(styles.nowrap, styles.cDate)} data-priority="2" data-col="date">
                         {formatDate(inv.issue_date)}
                         <div className={cn(styles.docType, status === 'Overdue' && styles.overdueText)}>
                           {salesT(inv.doc_type === 'QUOTATION' ? 'tx.validUntil' : 'tx.due', { date: formatDate(inv.due_date) || '-' })}
                         </div>
                       </td>
                       <td className={styles.cStatus} data-priority="2">{statusOf(inv)}</td>
-                      <td className={cn(surface.numeric, styles.cTotal)} data-priority="3">{formatCurrency(inv.total, inv.currency)}</td>
-                      <td className={cn(surface.numeric, styles.cBal)}>
+                      <td className={cn(surface.numeric, styles.cTotal)} data-priority="3" data-col="num">{formatCurrency(inv.total, inv.currency)}</td>
+                      <td className={cn(surface.numeric, styles.cBal)} data-col="num">
                         {isRevenueDoc(inv) ? formatCurrency(due, inv.currency) : '-'}
                         <div className={cn(surface.foldP3, styles.docType)}>{salesT('tx.colTotal')} {formatCurrency(inv.total, inv.currency)}</div>
                       </td>
                       <td className={styles.cAct}>
-                        <div className={surface.rowActions}>
-                          {canPay && can('payment.record') && (
-                            <button type="button" className={controls.btnIcon} onClick={() => setPayFor(inv)} disabled={locked} title={locked ? lockedTitle : salesT('tx.recordPayment')} aria-label={salesT('tx.recordPaymentFor', num)}>
-                              <Banknote size={16} />
-                              <span className={styles.payLabel} aria-hidden>₹ {salesT('tx.received')}</span>
+                        {/* UX-C R7: one labelled action (Record payment; the slot stays when nothing is due, so the
+                            column lines up), the rest in the row's "⋯" menu with Delete last and red. */}
+                        <RowActions
+                          label={`${salesT('actions')}: ${inv.invoice_number || inv.client?.name || docLabel(inv.doc_type in DOCUMENT_LABELS ? inv.doc_type : 'INVOICE')}`}
+                          primary={canPay && can('payment.record') ? (
+                            <button type="button" className={cn('btn sm', styles.payBtn)} onClick={() => setPayFor(inv)} disabled={locked} title={locked ? lockedTitle : undefined} aria-label={salesT('tx.recordPaymentFor', num)}>
+                              <Banknote size={16} aria-hidden="true" /> {salesT('tx.recordPayment')}
                             </button>
-                          )}
-                          <button type="button" className={controls.btnIcon} onClick={() => handlePreview(inv)} title={salesT('tx.previewPdf')} aria-label={salesT('tx.previewOf', num)}>
-                            <Eye size={16} />
-                          </button>
-                          {can('doc.edit') && (
-                            <button type="button" className={controls.btnIcon} onClick={() => navigate(`/invoice/${inv.id}`)} disabled={locked} title={locked ? lockedTitle : salesT('edit')} aria-label={salesT('tx.editOf', num)}>
-                              <Pencil size={16} />
-                            </button>
-                          )}
-                          {can('doc.create') && (
-                            <button type="button" className={controls.btnIcon} onClick={() => handleDuplicate(inv)} title={salesT('tx.duplicate')} aria-label={salesT('tx.duplicateOf', num)}>
-                              <Copy size={16} />
-                            </button>
-                          )}
-                          {mayDelete(inv) && (
-                            <button type="button" className={controls.btnDanger} onClick={() => setDeleting([inv])} disabled={locked} title={locked ? lockedTitle : salesT('delete')} aria-label={salesT('tx.deleteOf', num)}>
-                              <Trash2 size={16} />
-                            </button>
-                          )}
-                        </div>
+                          ) : can('payment.record') ? (
+                            <span className={cn('btn sm', styles.payBtn, styles.paySlot)} aria-hidden="true" data-pay-slot>
+                              <Banknote size={16} /> {salesT('tx.recordPayment')}
+                            </span>
+                          ) : null}
+                          more={[
+                            { label: salesT('tx.previewPdf'), icon: <Eye size={16} />, onSelect: () => handlePreview(inv), attrs: { 'data-row-preview': true } },
+                            can('doc.edit') && { label: salesT('edit'), icon: <Pencil size={16} />, onSelect: () => navigate(`/invoice/${inv.id}`), disabled: locked, title: locked ? lockedTitle : undefined },
+                            can('doc.create') && { label: salesT('tx.duplicate'), icon: <Copy size={16} />, onSelect: () => handleDuplicate(inv) },
+                            mayDelete(inv) && { label: salesT('delete'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setDeleting([inv]), disabled: locked, title: locked ? lockedTitle : undefined, attrs: { 'data-row-delete': true } },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -775,6 +773,7 @@ export function Transactions() {
           </div>
         )}
       </Modal>
+      {askNode}
       {toastNode}
     </Page>
   );
