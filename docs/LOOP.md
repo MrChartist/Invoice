@@ -249,5 +249,5 @@ full gate after each merge).
   Supplier, sentence case), F editor, form dialogs and native dialogs in pack desks (F merged last, 6f52d2b); a
   Fable-reviewed polish lane for C / D / E (2ff46de). Guards: `tests/uxc-frame.test.ts`, `uxc-forms`, `uxc-dialogs`.
   Dialogs focus a field, else a non-destructive body button, else the title (R11); key menus (F10, Alt+Y, company)
-  focus their first item so letter keys work. Core +~19 kB across all lanes.
+  focus their first item so letter keys work. Core about +10 kB across all lanes (3,248.0 kB after every merge, first paint 178.2).
 - [ ] Final gate, docs (PENDING / PROGRESS / What's new) and the PR body updated.
