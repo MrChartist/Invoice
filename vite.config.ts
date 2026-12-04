@@ -35,6 +35,18 @@ const VENDOR_UI = /node_modules[\\/](lucide-react|zustand|clsx)[\\/]/
 const graph = createGraph({ vendor: [VENDOR_REACT, VENDOR_UI], root: fileURLToPath(new URL('.', import.meta.url)) })
 // PERF-5: first-paint files (always loaded before any import()) left out of the dynamic-import preload lists.
 const preload = preloadTrim()
+// PERF-10: chunk / CSS file names. Only the vendor chunks (long-term caching) and the language packs (`lang-*`, checked by
+// name in check-bundle-size) keep their name; every other chunk and stylesheet is `c<hash>` (the `c` keeps a file from
+// starting with `-` / `_`, which some static hosts hide). A file name is repeated in ~9,500 import statements and
+// preload lists, each chunk gzipped on its own, so the names cost ≈ 53 kB gz of core. build-meta/chunks.json still maps
+// every file to its group name and modules.
+const KEEP_NAME = /^(?:vendor-(?:react|ui)(?:\.css)?$|lang-)/
+const SHORT_JS = 'assets/c[hash:7].js'
+const chunkFileName = (c: { name: string }) => (KEEP_NAME.test(c.name) ? 'assets/[name]-[hash:7].js' : SHORT_JS)
+const assetFileName = (a: { names?: string[] }) => {
+  const name = a.names?.[0] ?? ''
+  return name.endsWith('.css') && !KEEP_NAME.test(name) ? 'assets/c[hash:7][extname]' : 'assets/[name]-[hash:7][extname]'
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -66,9 +78,10 @@ export default defineConfig({
         // PERF-5: 7-character hashes (default 8): every file name is repeated in ~10,000 import statements and
         // preload lists, and a hash character does not compress (−10 kB core). 7 is rolldown's minimum while a build
         // has fewer than 4,096 chunks (it fails the build, never silently, if that is ever not enough).
-        entryFileNames: 'assets/[name]-[hash:7].js',
-        chunkFileNames: 'assets/[name]-[hash:7].js',
-        assetFileNames: 'assets/[name]-[hash:7][extname]',
+        // PERF-10: short names (KEEP_NAME above).
+        entryFileNames: SHORT_JS,
+        chunkFileNames: chunkFileName,
+        assetFileNames: assetFileName,
         // Long-term-cacheable vendor chunks. Do NOT add a manual chunk for the PDF
         // stack (jspdf/html2canvas/html-to-image/dompurify): rolldown hoists shared
         // CJS interop helpers into it, which makes vendor-react import it and defeats
