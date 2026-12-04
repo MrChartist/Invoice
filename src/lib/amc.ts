@@ -98,7 +98,7 @@ export interface AmcStatus {
 
 export function contractStatus(c: AmcContract, today: string): AmcStatus {
   const schedule = visitSchedule(c);
-  const done = Math.min(c.visits?.length ?? 0, schedule.length);
+  const done = Math.min((c.visits ?? []).filter((v) => v.kind !== 'complaint').length, schedule.length); // R22-C3: a complaint uses up no scheduled visit
   const nextVisit = schedule[done] ?? null;
   const daysToEnd = daysBetween(today, c.end);
   const notice = c.renew_notice_days ?? 30;

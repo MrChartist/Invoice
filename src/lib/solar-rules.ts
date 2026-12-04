@@ -77,4 +77,9 @@ export const DISCOM_FEE_RULES: readonly SoRule<{ charge_head_id: 'rule33' }>[] =
 
 /* ── R22-B ── */
 /* ── R22-C ── */
+
+/** SO16: a renewal after the free CMC is a paid AMC (a hint on the CMC view; the bill takes the SAC typed). */
+export const CMC_RENEWAL_HINTS: readonly SoRule<{ rate: number }>[] = [
+  { from: '2017-07-01', value: { rate: 18 }, source: 'Paid AMC after the free CMC: 18 %, SAC typed (SO16)', verified: false },
+];
 /* ── R22-D ── */

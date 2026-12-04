@@ -1,7 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, HandCoins, Pencil, Plus, Printer, Trash2, Undo2 } from 'lucide-react';
+import { Download, HandCoins, Plus } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
+import { RowActions } from '../ui/HeaderActions';
 import { EmptyState } from '../ui/EmptyState';
 import {
   AdvanceError,
@@ -50,6 +52,7 @@ const METHODS = ['Bank transfer', 'UPI', 'Cash', 'Cheque', 'Other'];
 /** Advance receipts register (5.3): record, print, apply to invoices, refund. */
 export default function AdvancesTab({ partyKey = '', notify, onChanged }: AdvancesTabProps) {
   useT(); // re-render on a language switch (5.4)
+  const { ask, askNode } = useAsk();
   const [version, setVersion] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => ({ advances: loadAdvances(), payments: localDb.payments.getAll(), invoices: localDb.invoices.getAll() }), [version]);
@@ -76,8 +79,8 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
     if (message) notify(message);
   };
 
-  const remove = (a: AdvanceRecord) => {
-    if (!window.confirm(rcvT('confirmDelete', { number: a.number }))) return;
+  const remove = async (a: AdvanceRecord) => {
+    if (!(await ask({ title: rcvT('deleteOf', { number: a.number }), message: rcvT('confirmDelete', { number: a.number }), confirmLabel: rcvT('delete'), destructive: true }))) return;
     try {
       deleteAdvance(a.id);
       changed(rcvT('deleted', { number: a.number }));
@@ -86,8 +89,8 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
     }
   };
 
-  const removeRefund = (a: AdvanceRecord, r: AdvanceRefund) => {
-    if (!window.confirm(rcvT('confirmRemoveRefund', { number: r.number }))) return;
+  const removeRefund = async (a: AdvanceRecord, r: AdvanceRefund) => {
+    if (!(await ask({ title: rcvT('confirmRemoveRefund', { number: r.number }), message: a.number, confirmLabel: rcvT('remove'), destructive: true }))) return;
     try {
       deleteRefund(a.id, r.id);
       changed(rcvT('refundRemoved', { number: r.number }));
@@ -154,43 +157,33 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
                   <Fragment key={a.id}>
                     <tr>
                       <td>
-                        <strong className={surface.mono}>{a.number}</strong>
+                        <strong className={surface.mono} data-col="id">{a.number}</strong>
                         <span className={styles.sub}>{formatDate(a.date)} · {methodLabel(a.method)}{a.reference ? ` · ${a.reference}` : ''}</span>
                       </td>
                       <td>
                         {a.client.company || a.client.name}
                         <span className={styles.sub}>{a.supply === 'goods' ? rcvT('goods') : rcvT('services')} · {a.tax_rate}% · {rcvT('pos', { code: a.place_of_supply })}</span>
                       </td>
-                      <td className={styles.numeric}>{money(a.amount)}</td>
-                      <td className={styles.numeric}>{a.tax.applies ? money(tax) : '-'}</td>
-                      <td className={styles.numeric}>{b.adjusted + b.refunded > 0 ? money(b.adjusted + b.refunded) : '-'}</td>
+                      <td className={styles.numeric} data-col="num">{money(a.amount)}</td>
+                      <td className={styles.numeric} data-col="num">{a.tax.applies ? money(tax) : '-'}</td>
+                      <td className={styles.numeric} data-col="num">{b.adjusted + b.refunded > 0 ? money(b.adjusted + b.refunded) : '-'}</td>
                       <td className={`${styles.numeric} ${b.open > 0.004 ? styles.open : ''}`}>{money(b.open)}</td>
                       <td>
-                        <div className={styles.actions}>
-                          <button type="button" className={controls.btnIcon} title={rcvT('printVoucher')} aria-label={rcvT('printVoucherOf', { number: a.number })} onClick={() => openPrintable(advanceVoucherHtml(a), a.number)}>
-                            <Printer size={15} />
-                          </button>
-                          {movable && (
-                            <button type="button" className={`${controls.btn} ${controls.btnOutline} ${controls.btnSm}`} aria-label={rcvT('applyOf', { number: a.number })} onClick={() => setApplying(a)}>
+                        {/* UX-C (R7): "Apply" visible while money is open; print, refund, edit and delete in the row menu. */}
+                        <RowActions
+                          label={rcvT('actions') + ': ' + a.number}
+                          primary={movable && (
+                            <button type="button" className="btn sm" aria-label={rcvT('applyOf', { number: a.number })} onClick={() => setApplying(a)}>
                               {rcvT('apply')}
                             </button>
                           )}
-                          {movable && (
-                            <button type="button" className={controls.btnIcon} title={rcvT('refund')} aria-label={rcvT('refundOf', { number: a.number })} onClick={() => setRefunding(r)}>
-                              <Undo2 size={15} />
-                            </button>
-                          )}
-                          {!frozen && (
-                            <button type="button" className={controls.btnIcon} title={rcvT('edit')} aria-label={rcvT('editOf', { number: a.number })} onClick={() => { setEditing(a); setFormOpen(true); }}>
-                              <Pencil size={15} />
-                            </button>
-                          )}
-                          {!frozen && (
-                            <button type="button" className={controls.btnDanger} title={rcvT('delete')} aria-label={rcvT('deleteOf', { number: a.number })} onClick={() => remove(a)}>
-                              <Trash2 size={15} />
-                            </button>
-                          )}
-                        </div>
+                          more={[
+                            { label: rcvT('printVoucher'), onSelect: () => openPrintable(advanceVoucherHtml(a), a.number) },
+                            movable && { label: rcvT('refund'), onSelect: () => setRefunding(r) },
+                            !frozen && { label: rcvT('edit'), onSelect: () => { setEditing(a); setFormOpen(true); } },
+                            !frozen && { label: rcvT('delete'), destructive: true, separator: true, onSelect: () => void remove(a) },
+                          ]}
+                        />
                       </td>
                     </tr>
                     {(r.adjustments.length > 0 || (a.refunds ?? []).length > 0) && (
@@ -207,7 +200,7 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
                             <span key={rf.id} className={styles.sub}>
                               {rcvT('refundedLine', { date: formatDate(rf.date), amount: money(rf.amount), number: rf.number })}{' '}
                               <button type="button" className={controls.btnGhost} onClick={() => printRefund(a, rf)}>{rcvT('printRefund')}</button>
-                              {canEdit && <button type="button" className={controls.btnGhost} onClick={() => removeRefund(a, rf)}>{rcvT('remove')}</button>}
+                              {canEdit && <button type="button" className={controls.btnGhost} onClick={() => void removeRefund(a, rf)}>{rcvT('remove')}</button>}
                             </span>
                           ))}
                         </td>
@@ -232,6 +225,7 @@ export default function AdvancesTab({ partyKey = '', notify, onChanged }: Advanc
       )}
 
       {refunding && <RefundModal row={refunding} onClose={() => setRefunding(null)} onDone={(msg) => { setRefunding(null); changed(msg); }} />}
+      {askNode}
     </div>
   );
 }

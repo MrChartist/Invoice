@@ -79,7 +79,7 @@ async function wizard(page, { group, picks = [], business = 'Asha Studio', gstin
         await d.getByLabel(/State of business/).selectOption('27');
       }
     }
-    if (/How clients pay you/.test(t)) await d.getByLabel('UPI ID').fill('asha@okhdfcbank');
+    if (/How customers pay you/.test(t)) await d.getByLabel('UPI ID').fill('asha@okhdfcbank');
     const fin = d.getByRole('button', { name: /Finish/ });
     if (await fin.count()) {
       await fin.click();
@@ -128,7 +128,7 @@ async function firstInvoice(s, { client, item, rate }) {
   const { page } = s;
   // The wizard opens the editor for a service business; no reload in between (the store's first draft predates it).
   if (!/\/invoice/.test(page.url())) await go(page, '/invoice');
-  await page.getByLabel('Client name').fill(client);
+  await page.getByLabel('Customer name').fill(client);
   await page.getByLabel('Item 1 name').fill(item);
   await page.getByLabel('Item 1 rate').fill(String(rate));
   check(await page.getByText('Add your business details first').count() === 0, `${s.name} ${s.w}: the editor shows the business the wizard saved`);
@@ -265,7 +265,7 @@ const walks = {
     await wizard(page, { group: 'trade', picks: [/Wholesale/], business: 'Asha Traders', gstin: GSTIN });
     // Quote → invoice.
     await go(page, '/invoice?type=QUOTATION');
-    await page.getByLabel('Client name').fill('Kiran Exports');
+    await page.getByLabel('Customer name').fill('Kiran Exports');
     await page.getByLabel('Item 1 name').fill('Rice bag');
     await page.getByLabel('Item 1 quantity').fill('10');
     await page.getByLabel('Item 1 rate').fill('1000');
@@ -288,7 +288,7 @@ const walks = {
     check(/INV\/FY\d\d-\d\d\/0001 saved/.test(inv1) && /11,800\.00/.test(inv1), 'gst: quote → tax invoice INV/…/0001 for ₹11,800');
     // Proforma → invoice.
     await go(page, '/invoice?type=PROFORMA');
-    await page.getByLabel('Client name').fill('Mehta Stores');
+    await page.getByLabel('Customer name').fill('Mehta Stores');
     await page.getByLabel('Item 1 name').fill('Wheat bag');
     await page.getByLabel('Item 1 quantity').fill('5');
     await page.getByLabel('Item 1 rate').fill('1000');
@@ -320,10 +320,10 @@ const walks = {
     await go(page, '/expenses');
     await page.getByRole('button', { name: 'Add bill' }).first().click();
     const bill = page.getByRole('dialog', { name: 'Add purchase bill' });
-    await bill.getByRole('button', { name: 'New vendor' }).click();
-    await bill.getByLabel('Vendor name').fill('Shree Suppliers');
+    await bill.getByRole('button', { name: 'New supplier' }).click();
+    await bill.getByLabel('Supplier name').fill('Shree Suppliers');
     await bill.getByLabel('GSTIN (optional)').fill(VENDOR_GSTIN);
-    await bill.getByRole('button', { name: 'Save vendor' }).click();
+    await bill.getByRole('button', { name: 'Save supplier' }).click();
     await bill.getByLabel('Bill number').fill('SS-101');
     await bill.getByLabel('Line 1 item').fill('Rice bag');
     await bill.getByLabel('Line 1 quantity').fill('20');
@@ -333,7 +333,7 @@ const walks = {
     await bill.getByRole('button', { name: 'Save bill' }).click();
     await bill.waitFor({ state: 'detached' });
     const exp = await mainText(page);
-    check(/ITC available ₹800\.00/.test(exp) && /Payables ₹16,800\.00/.test(exp), 'gst: Purchases shows ₹800 ITC and ₹16,800 payable');
+    check(/GST you can claim \(ITC\) ₹800\.00/.test(exp) && /To pay ₹16,800\.00/.test(exp), 'gst: Purchases shows ₹800 ITC and ₹16,800 payable');
     await go(page, '/gst-reports');
     await page.getByRole('heading', { name: 'GST reports' }).first().waitFor();
     check(true, 'gst: the GST page opens after a bill');
@@ -341,7 +341,7 @@ const walks = {
     await go(page, '/recurring');
     await page.getByRole('button', { name: 'New schedule' }).first().click();
     const rd = page.getByRole('dialog', { name: 'New recurring invoice' });
-    await rd.getByLabel('Client').selectOption({ label: 'Kiran Exports' });
+    await rd.getByLabel('Customer').selectOption({ label: 'Kiran Exports' });
     await rd.getByLabel('Item 1 name').fill('Monthly supply {month}');
     await rd.getByLabel('Item 1 rate').fill('2000');
     await rd.getByText('Create a Draft to review').click();
@@ -381,7 +381,7 @@ const walks = {
     await chooser.setFiles(file);
     const ask = t.page.getByRole('dialog', { name: 'Restore this backup?' });
     await ask.waitFor();
-    check(/1 invoice\(s\) and 1 client\(s\)/.test(await ask.innerText()), 'backup: the restore dialog counts what the file holds');
+    check(/1 invoice\(s\) and 1 customer\(s\)/.test(await ask.innerText()), 'backup: the restore dialog counts what the file holds');
     await Promise.all([t.page.waitForEvent('load', { timeout: 20000 }).catch(() => {}), ask.getByRole('button', { name: 'Restore', exact: true }).click()]);
     await t.page.waitForTimeout(1500);
     await go(t.page, '/transactions');
@@ -439,7 +439,7 @@ const walks = {
   },
 
   async phone() {
-    const kinds = { kirana: ['shop', [/Kirana/, /Grocery/], 'POS'], freelancer: ['services', [/Services \/ freelancer/, /Professional services/], 'Invoices'], restaurant: ['food', [/Restaurant/], 'POS'] };
+    const kinds = { kirana: ['shop', [/Kirana/, /Grocery/], 'Counter (POS)'], freelancer: ['services', [/Services \/ freelancer/, /Professional services/], 'Invoices'], restaurant: ['food', [/Restaurant/], 'Counter (POS)'] };
     let last;
     for (const [kind, [group, picks, second]] of Object.entries(kinds)) {
       const s = await fresh(`phone-${kind}`, 375);
@@ -460,12 +460,12 @@ const walks = {
       const create = page.getByRole('dialog', { name: 'Create new' });
       await create.getByRole('link', { name: 'Sale invoice' }).click();
       await page.waitForURL(/\/invoice/);
-      await page.getByLabel('Client name').waitFor();
+      await page.getByLabel('Customer name').waitFor();
       check(await page.getByText('Add your business details first').count() === 0, `phone ${kind}: "+" → Sale invoice opens with the business filled in`);
       if (kind === 'freelancer') {
         // P2 sweep: a long document name does not cut the phone Save label ("Save deliv…").
         await go(page, '/invoice?type=DELIVERY_CHALLAN');
-        await page.getByLabel('Client name').waitFor();
+        await page.getByLabel('Customer name').waitFor();
         const cut = await page.evaluate(() => [...document.querySelectorAll('[data-save-main] .trunc')].filter((e) => e.getClientRects().length).map((e) => [e.textContent, e.scrollWidth > e.clientWidth + 1]));
         check(cut.length > 0 && cut.every(([, c]) => !c), `phone ${kind}: the Save label of a delivery challan is not cut (${JSON.stringify(cut)})`);
         // Dashboard tile word follows the menu.

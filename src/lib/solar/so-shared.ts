@@ -29,4 +29,8 @@ export const SO_STAGES = ['survey', 'feasibility', 'agreement', 'material', 'ins
 
 /* ── R22-B ── */
 /* ── R22-C ── */
+/** C1: the installation checklist (typed ticks): earthing, lightning arrester, ACDB, DCDB, geo-tagged photos. */
+export const SO_CHECKS = ['earthing', 'la', 'acdb', 'dcdb', 'photos'] as const;
+/** C4: voucher class and the two ledgers of the optional CMC provision (SO15). */
+export const SO_CMC = { cls: 'CMC provision', expense: 'CMC expense', provision: 'Provision for CMC' } as const;
 /* ── R22-D ── */

@@ -20,6 +20,8 @@ import { soAdvanceTax } from './so-bill';
 import { soDefaultsFor } from './so-settings';
 import { jobHasDocuments } from './so-job';
 import { soT } from '../../i18n/areas/solar-r22a';
+import { loadSolarJobs } from './so-save';
+import { postCmcProvision } from './so-recv-io';
 
 export interface ContractIn { job: SolarJob; split: SoSplit; basis: 'inclusive' | 'exclusive'; kit?: { name: string; hsn?: string }; kwp: number; date: string }
 
@@ -31,11 +33,14 @@ function contractDoc(docType: 'QUOTATION' | 'INVOICE', q: ContractIn, extra: Par
   const sender = localDb.settings.activeProfile() ?? null;
   const client = clientOf(q.job);
   const made = contractLines(q.split, { kitName: q.kit?.name ?? '', kitHsn: q.kit?.hsn || s.goods_hsn || '8541', sac: s.svc_sac || '9954', contract: q.job.id, kwp: q.kwp, newId: generateId });
+  const sn = docType === 'INVOICE' ? (q.job.install?.serials ?? []).map((x) => x.serial) : [];
   const pos = q.job.site.state_code.padStart(2, '0');
   const home = senderStateCode(sender);
   const rec: InvoiceRecord = {
     ...makeDraft({ settings, sender, docType, templateId: localDb.template.get() }),
-    id: generateId(), issue_date: q.date, due_date: addDaysInput(docType === 'QUOTATION' ? 15 : Number(settings.defaultDueDays) || 15, q.date), status: 'Sent', client, items: made.items,
+    id: generateId(), issue_date: q.date, due_date: addDaysInput(docType === 'QUOTATION' ? 15 : Number(settings.defaultDueDays) || 15, q.date), status: 'Sent', client,
+    // R22-C1: the installation record's serials print on the bill's kit line (the serial annexure).
+    items: sn.length ? made.items.map((it) => (made.lines[it.id]?.part === 'goods' ? { ...it, serials: sn } : it)) : made.items,
     place_of_supply: pos, gst_mode: !home || home === pos ? 'CGST_SGST' : 'IGST', supply_type: client.gstin?.trim() ? 'B2B' : 'B2C', notes: `Solar job: ${q.job.discom} ${q.job.consumer_no}`,
     ...extra,
     so: { job_id: q.job.id, split: splitSnap(q.split, q.basis, q.kwp), lines: made.lines, ...extra.so },
@@ -71,6 +76,12 @@ export function billJob(q: ContractIn): { invoice: InvoiceRecord; adjusted: numb
     } catch (e) {
       failed.push(`${o.advance.number}: ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+  // R22-C4: the optional CMC provision journal (off unless a rate per kWp is set; SO15).
+  try {
+    postCmcProvision(loadSolarJobs().find((j) => j.id === q.job.id) ?? q.job, q.date);
+  } catch (e) {
+    failed.push(e instanceof Error ? e.message : String(e));
   }
   return { invoice, adjusted: Math.round(adjusted * 100) / 100, failed };
 }

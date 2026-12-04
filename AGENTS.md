@@ -312,9 +312,10 @@ keys listed in `DEVICE_LOCAL_KEYS`, and `theme`). Never use `localStorage` direc
   module that writes a Round 22 table must `import './so-registry'`**, and so do `sync-engine.ts` and
   `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Round 22 invoice snapshots live under ONE record key `so`
   (`R22_RECORD_KEYS`, spread into `R9_RECORD_KEYS`) — never add keys. Build group `f-solar`. Rule values in
-  `src/lib/solar-rules.ts` (lazy only, date-keyed, `verified` per row, `tests/so-rules.test.ts`). CA ids `SO1`–`SO36`.
+  `src/lib/solar-rules.ts` (lazy only, date-keyed, `verified` per row, `tests/so-rules.test.ts`). CA ids `SO1`–`SO37`.
   Shipped in 3.3.0: A (jobs, quote, 70:30 contract via `so-split.ts`, the editor's `SolarContractPanel`, paper part
-  `SolarSplit`) and B (Money / Subsidy views); C / D moved to Round 23. One bridge `so-issue-io.ts` (quotation, "Bill job"
+  `SolarSplit`) and B (Money / Subsidy views); C (installation record `so-install.ts`, handover pack `so-handover.ts`, 5-year CMC on `amc_contracts` linked
+  to the job, optional CMC provision, off by default) shipped in Round 23; D moved on. One bridge `so-issue-io.ts` (quotation, "Bill job"
   through ONE `saveMany` then `applyAdvance`, job advances). A job advance is taxed on the service share only:
   `AdvanceInput.share` → `AdvanceTax.share`, and `advanceMovements` reports the taxable value of that share (11A / 11B).
   Notes: `docs/features/solar-r22.md`.

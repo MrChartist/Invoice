@@ -402,6 +402,8 @@ export const PACK_TABS: readonly PackTab[] = [
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=quote', labelKey: 'r22.solar.quote' },
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=money', labelKey: 'r22.solar.money' },
   { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=subsidy', labelKey: 'r22.solar.subsidy' },
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=install', labelKey: 'r22.solar.install' }, // R22-C (Round 23)
+  { pack: 'solar', alsoPacks: ['kusum'], path: '/time?tab=solar&view=cmc', labelKey: 'r22.solar.cmc' },
 ];
 
 /**
