@@ -22,7 +22,7 @@ row in `src/lib/**`, `grep -rn "TODO\|FIXME\|XXX" src` (no real ones: the only h
 | Waiting on the owner | 13 (§3) | Owner |
 | CA review pack (`CA_REVIEW.md`) | 821 items (207 ★), 0 answered | CA |
 | Rows marked `verified: false` in `src/lib/**` | 176 | CA (then code appends dated rows) |
-| Bundle headroom (4 Dec 2026, after the loop's QA batches and UX lanes) | first paint 4.5 kB left; core precache **18.0 kB** left (Round 23 needs a reclaim first); Hindi pack 1.6 kB left; `lazy-leaves-ui` 5.4 kB left | Code (constraint on all of the above) |
+| Bundle headroom (4 Dec 2026, after the loop's QA batches and UX lanes) | first paint 4.4 kB left; core precache **18.3 kB** left (Round 23 needs a reclaim first); Hindi pack 1.6 kB left; `lazy-leaves-ui` 5.4 kB left | Code (constraint on all of the above) |
 
 **Bundle on `337d3fb`** (`npm run build`, `check:size`): initial JS 179.7 / 185 kB · entry 91.4 / 100 kB · core precache
 3,290.3 / 3,300 kB · Hindi pack 396.1 / 400 kB · regional pack 20.7 / 25 kB · Hindi in core 10.2 / 36 kB ·

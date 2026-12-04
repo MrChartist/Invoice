@@ -220,6 +220,6 @@ Lanes: `calc` (invoice maths) · `gstr` (GSTR-1 / 3B) · `einv` (e-Invoice / e-W
   - [x] UX-L8 words: Ctrl+K titles and help topics use the new names, old names stay as synonyms (`PAGE_OLD_NAMES`),
     Settings words land on the L4 sections, the palette leaves out pages the business type never uses
     (`offForBusiness`), editor section numbers and `noNum` gone. Hindi −8 B, core −0.9 kB.
-- [x] BLOCKED Round 23 (R22-C, then D): core is 3,282 kB against the loop's 3,285 ceiling (needs ≥ 15 kB room); the
+- [x] BLOCKED Round 23 (R22-C, then D): core is 3,281.7 kB against the loop's 3,285 ceiling (needs ≥ 15 kB room); the
   lanes' correctness fixes used the room PERF-9 freed. Next step is another core reclaim, then Round 23.
 - [x] Every lane ticked or retired: PR opened for the owner's review.
