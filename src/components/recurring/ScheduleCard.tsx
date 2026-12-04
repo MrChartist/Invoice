@@ -8,13 +8,18 @@ import {
 import { cn, formatCurrency, formatDate, todayInput } from '../../lib/utils';
 import { localDb } from '../../lib/localDb';
 import surface from '../../styles/surface.module.css';
-import controls from '../../styles/controls.module.css';
 import styles from './recurring.module.css';
 import { useT } from '../../i18n';
 import { frequencyText, recT } from '../../i18n/areas/recurring';
+import { RowActions } from '../ui/HeaderActions';
+
+/** "active" → "Active": a status pill in sentence case (R15). */
+const sentence = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export interface ScheduleCardProps {
   schedule: RecurringSchedule;
+  /** The row menu's name ("Actions: <schedule>"). */
+  menuLabel: string;
   onEdit: (s: RecurringSchedule) => void;
   onRunNow: (s: RecurringSchedule) => void;
   onPause: (s: RecurringSchedule) => void;
@@ -34,6 +39,7 @@ function relativeDay(target: string, today: string): { text: string; tone?: stri
 
 export function ScheduleCard({
   schedule: s,
+  menuLabel,
   onEdit,
   onRunNow,
   onPause,
@@ -73,7 +79,7 @@ export function ScheduleCard({
               status === 'ended' && styles.badgeEnded,
             )}
           >
-            {recT(`status.${status}`)}
+            {sentence(recT(`status.${status}`))}
           </span>
         </div>
       </div>
@@ -99,44 +105,24 @@ export function ScheduleCard({
         </div>
       </div>
 
+      {/* UX-C R7: Run now stays on the card (secondary); Pause / Resume, Skip next, Edit, End and Delete sit in "⋯". */}
       <div className={styles.actions}>
-        {status !== 'ended' && (
-          <button type="button" className={cn(controls.btnPrimary, controls.btnSm)} onClick={() => onRunNow(s)}>
-            <Zap size={14} /> {recT('runNow')}
-          </button>
-        )}
-        {status === 'active' && (
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => onPause(s)}>
-            <Pause size={14} /> {recT('pause')}
-          </button>
-        )}
-        {status === 'paused' && (
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => onResume(s)}>
-            <Play size={14} /> {recT('resume')}
-          </button>
-        )}
-        {status !== 'ended' && (
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => onSkip(s)}>
-            <SkipForward size={14} /> {recT('skipNext')}
-          </button>
-        )}
-        <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => onEdit(s)}>
-          <Edit3 size={14} /> {recT('edit')}
-        </button>
-        {status !== 'ended' && (
-          <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => onStop(s)}>
-            <Square size={14} /> {recT('end')}
-          </button>
-        )}
-        <button
-          type="button"
-          className={controls.btnDanger}
-          onClick={() => onDelete(s)}
-          aria-label={recT('deleteOf', { name: s.name })}
-          title={recT('deleteSchedule')}
-        >
-          <Trash2 size={16} />
-        </button>
+        <RowActions
+          label={menuLabel}
+          primary={status !== 'ended' && (
+            <button type="button" className="btn sm" onClick={() => onRunNow(s)}>
+              <Zap size={14} aria-hidden="true" /> {recT('runNow')}
+            </button>
+          )}
+          more={[
+            status === 'active' && { label: recT('pause'), icon: <Pause size={16} />, onSelect: () => onPause(s) },
+            status === 'paused' && { label: recT('resume'), icon: <Play size={16} />, onSelect: () => onResume(s) },
+            status !== 'ended' && { label: recT('skipNext'), icon: <SkipForward size={16} />, onSelect: () => onSkip(s) },
+            { label: recT('edit'), icon: <Edit3 size={16} />, onSelect: () => onEdit(s) },
+            status !== 'ended' && { label: recT('end'), icon: <Square size={16} />, onSelect: () => onStop(s) },
+            { label: recT('deleteSchedule'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => onDelete(s), attrs: { 'data-row-delete': true } },
+          ]}
+        />
       </div>
 
       {recent.length > 0 && (

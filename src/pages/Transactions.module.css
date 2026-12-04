@@ -2,10 +2,22 @@
 .toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
+  gap: var(--sp-2) var(--sp-3);
   flex-wrap: wrap;
   padding: var(--sp-4) var(--card-pad) var(--sp-3);
+}
+
+.toolbar > select {
+  width: auto;
+  min-width: 9rem;
+}
+
+/* From and To stay one unbreakable pair (R5). */
+.dates {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 .search {
@@ -77,19 +89,6 @@
   color: var(--sys-orange);
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: 0 var(--card-pad) var(--sp-3);
-}
-
-.filters > select {
-  width: auto;
-  min-width: 9rem;
-}
-
 .range {
   display: flex;
   align-items: center;
@@ -149,11 +148,13 @@
   }
 }
 @media (pointer: fine) {
-  table.ledger td.cAct button { --b-h: 2rem; --b-pad: 0.5rem; }
+  table.ledger td.cAct :is(button, .payBtn) { --b-h: 2rem; --b-pad: 0.5rem; }
 }
 
-/* 8I quick win: phones show a visible label on the record-payment (Banknote) row button. */
-.payLabel { display: none; }
+/* The row's one labelled action; an empty slot keeps the "⋯" column lined up when nothing is due (R7). */
+.cAct { text-align: right; }
+.payBtn { white-space: nowrap; }
+.paySlot { visibility: hidden; }
 
 /* ── Phones (page.module.css shows every cell under 37.5em): each ledger row becomes a compact card ── */
 @media (max-width: 37.4375em) {
@@ -190,9 +191,12 @@
   table.ledger td.cBal { grid-area: bal; font-size: var(--text-base); color: var(--label-2); }
   table.ledger td.cBal::before { content: 'Balance '; font-family: var(--font-body); font-size: var(--text-xs); }
   table.ledger td.cAct { grid-area: act; margin: 0 calc(-1 * var(--sp-2)); }
-  table.ledger td.cAct > div { display: flex; justify-content: space-between; }
-  .payLabel { display: inline; margin-left: var(--sp-1); font-weight: 600; white-space: nowrap; }
+  table.ledger td.cAct { display: flex; justify-content: flex-end; }
+  .paySlot { display: none; }
   .search { max-width: none; flex-basis: 100%; }
+  .dates { flex: 1 1 100%; }
+  .dates > label { flex: 1 1 0; min-width: 0; }
+  .dates input { min-width: 0; width: 100%; }
 }
 
 /* The filter segments stay one line and scroll sideways on a phone (spec 3.7: never two lines). */

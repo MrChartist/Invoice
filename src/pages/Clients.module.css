@@ -20,14 +20,17 @@
 .totals { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); }
 .total { display: flex; flex-direction: column; gap: var(--sp-0-5); }
 .totalLabel { font-size: var(--text-base); color: var(--label-2); font-weight: 500; }
-.get, .give { font-family: var(--font-display); font-size: 1.375rem; font-weight: var(--fw-num); font-variant-numeric: tabular-nums; }
+.get, .give, .zero { font-family: var(--font-display); font-size: 1.375rem; font-weight: var(--fw-num); font-variant-numeric: tabular-nums; }
 .get { color: var(--sys-green-ink); }
 .give { color: var(--sys-red-ink); }
-.khataActions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+/* A zero is never red or green (R4). */
+.zero { color: var(--label); }
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .chip { composes: chip from global; }
 .chipOn { composes: chip on from global; }
+.sort { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.sortLabel { font-size: var(--text-sm); color: var(--label-2); white-space: nowrap; }
 .sort select { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
 
 .collect, .advance, .settled { font-weight: 600; white-space: nowrap; }
@@ -35,8 +38,8 @@
 .advance { color: var(--sys-red-ink); }
 .settled { color: var(--label-2); font-weight: 500; }
 .overdue { font-size: var(--text-sm); color: var(--sys-red-ink); white-space: nowrap; }
-.acts { flex-wrap: wrap; justify-content: flex-end; }
-.money { padding-inline: var(--sp-2); }
+.cAct { text-align: right; }
+.money { padding-inline: var(--sp-2); white-space: nowrap; }
 
 .search {
   composes: search from '../styles/controls.module.css';
@@ -102,7 +105,6 @@
   @container table (52.125em <= width < 74.6875em) {
     table.directory :is(th, td)[data-priority='3'] { display: none; }
   }
-  table.directory td.cAct { min-width: 12rem; }
 }
 @media (pointer: fine) {
   table.directory td.cAct :is(a, button) { --b-h: 2rem; }
@@ -142,8 +144,6 @@
   table.directory td.cLoc { grid-area: loc; }
   table.directory td.cGst { grid-area: gst; justify-self: end; font-size: var(--text-sm); }
   table.directory td.cAct { grid-area: act; margin: 0 calc(-1 * var(--sp-2)); }
-  table.directory td.cAct > div { display: flex; justify-content: flex-end; }
+  table.directory td.cAct { display: flex; justify-content: flex-end; }
   .search { max-width: none; flex: 1 1 100%; }
-  .khataActions { width: 100%; }
-  .khataActions > * { flex: 1 1 auto; }
 }

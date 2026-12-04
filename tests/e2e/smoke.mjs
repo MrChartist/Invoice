@@ -371,7 +371,9 @@ try {
     await page.goto(srv.origin + '/transactions');
     await page.getByText('Acme Buyers').first().waitFor();
     check(true, 'invoice appears in the list');
-    await page.getByRole('button', { name: /preview|view/i }).first().click();
+    // UX-C R7: Preview sits in the row's "⋯" menu.
+    await page.getByRole('button', { name: /^Actions: INV/ }).first().click();
+    await page.getByRole('menuitem', { name: /preview/i }).click();
     const dialog = page.getByRole('dialog', { name: 'Document preview' });
     await dialog.waitFor();
     const focusInside = await page.evaluate(() => !!document.activeElement?.closest('[aria-label="Document preview"]'));
@@ -538,7 +540,10 @@ try {
     const row = page.locator('tr[data-client-row="Acme Buyers"]');
     await row.getByText('To collect ₹2,540.00').waitFor();
     check(true, 'balance-first Clients list: Acme Buyers shows "To collect ₹2,540.00"');
-    const wa = (await row.locator('a[data-wa-statement]').getAttribute('href')) ?? '';
+    // UX-C R7: the WhatsApp statement is in the row's "⋯" menu; the item carries its wa.me link.
+    await row.getByRole('button', { name: 'Actions: Acme Buyers' }).click();
+    const wa = (await page.getByRole('menuitem', { name: 'WhatsApp statement' }).getAttribute('data-wa-statement')) ?? '';
+    await page.keyboard.press('Escape');
     const text = decodeURIComponent(wa.split('?text=')[1] ?? '');
     check(wa.startsWith('https://wa.me/') && /upi:\/\/pay\?pa=e2e@okhdfcbank/.test(text) && /am=2540\.00/.test(text),
       `WhatsApp statement link carries a upi:// link for the net due (${text.replace(/\s+/g, ' ').slice(0, 90)}…)`);
@@ -600,7 +605,8 @@ try {
     const paid = (await readJson(page, 'invoices', [], (v) => v[0]?.status === 'Paid'))[0];
     check(paid.status === 'Paid' && paid.balance_due === 0, `bulk mark paid settles the invoice (${paid.status}, balance ${paid.balance_due})`);
 
-    await page.getByRole('button', { name: /^Delete INV/ }).first().click();
+    await page.getByRole('button', { name: /^Actions: INV/ }).first().click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     // R4-C4: Alt+Z runs the latest Undo while its toast is shown.
     await page.getByRole('button', { name: 'Undo' }).waitFor();
@@ -1702,7 +1708,8 @@ try {
 
   await step('delete without undo really deletes, even when the tab is reloaded with the Undo toast still up', async () => {
     await page.goto(srv.origin + '/transactions');
-    await page.getByRole('button', { name: /^Delete INV/ }).first().click();
+    await page.getByRole('button', { name: /^Actions: INV/ }).first().click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
     // R4-C4: an Undo toast waits for the user (no auto-dismiss). QA6-1 F16: the delete is committed at once (to the
     // recycle bin), so a reload that never touches the toast cannot bring the invoice back.
@@ -1716,7 +1723,7 @@ try {
     await page.waitForTimeout(500);
     const left = (await readJson(page, 'invoices', [], (v) => v.length === 0)).length;
     check(left === 0, `still deleted after a reload (${left} left)`);
-    check(await page.getByRole('button', { name: /^Delete INV/ }).count() === 0, 'the list does not show it after the reload');
+    check(await page.getByRole('button', { name: /^Actions: INV/ }).count() === 0, 'the list does not show it after the reload');
   });
 
   await step('R4-C4: the deleted invoice is in Recently deleted; restoring it brings it back with the same number', async () => {
@@ -2256,8 +2263,10 @@ try {
 
     await page.goto(srv.origin + '/transactions');
     await page.getByText('Acme Buyers').first().waitFor();
-    check(await page.getByRole('button', { name: /^Delete INV/ }).count() === 0 && await page.getByRole('button', { name: /^Preview INV/ }).count() > 0,
+    await page.getByRole('button', { name: /^Actions: INV/ }).first().click();
+    check(await page.getByRole('menuitem', { name: 'Delete' }).count() === 0 && await page.getByRole('menuitem', { name: 'Preview / PDF' }).count() > 0,
       'viewer: invoices can be previewed but not deleted');
+    await page.keyboard.press('Escape');
 
     await page.goto(srv.origin + '/invoice');
     await page.getByText('cannot create documents', { exact: false }).waitFor();
