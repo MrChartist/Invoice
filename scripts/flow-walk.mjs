@@ -252,7 +252,8 @@ const walks = {
     // P2 sweep: the Tables header fits a 375 px phone (no sideways scroll).
     await go(page, '/tables');
     await page.locator('[data-page-head]').first().waitFor();
-    const over = await page.evaluate(() => [...document.querySelectorAll('[data-page-head], [data-page-head] *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').map((e) => e.className || e.tagName));
+    const over = await page.evaluate(() => [...document.querySelectorAll('[data-page-head], [data-page-head] *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').map((e) => e.className || e.tagName)
+      .concat(document.documentElement.scrollWidth > innerWidth + 1 ? ['page'] : []));
     check(!over.length, `restaurant: the Tables header does not scroll sideways at 375 px (${over.join(', ')})`);
     await shot(s, 'end');
     return s;
