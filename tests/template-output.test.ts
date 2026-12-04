@@ -146,3 +146,11 @@ test('bilingual title: the Hindi line prints only under the document type\'s own
   assert.match(h, /function hiTitle[\s\S]*!svDocTitle\(invoice\) && \(invoice\.print_title \|\| label\) === label/);
   assert.doesNotMatch(h, /\{DOC_TITLE_HI\[invoice\.doc_type\]\}/);
 });
+
+test('breakSlices: a 1-2 px sliver past a full page (sub-pixel rounding) is not a blank page of its own', () => {
+  assert.equal(breakSlices(1124, 1123).length, 1);
+  assert.equal(breakSlices(1125, 1123).length, 1);
+  assert.equal(breakSlices(1126, 1123).length, 2);
+  assert.equal(breakSlices(2248, 1123).length, 2);
+  assert.equal(breakSlices(1, 1123).length, 1);
+});

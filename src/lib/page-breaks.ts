@@ -22,6 +22,8 @@ export function breakSlices(total: number, pageH: number, keep: readonly KeepRan
   const ranges = keep.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a && b - a <= pageH);
   const slices: { top: number; height: number }[] = [];
   for (let top = 0; top < end;) {
+    // A sliver of 2 px or less past a full page (sub-pixel rounding of the paper's height) is not a page of its own.
+    if (slices.length && end - top <= 2) break;
     let cut = top + pageH;
     if (cut < end) {
       // Move above every block the cut splits; a move can land inside an outer block, so repeat until clear.
