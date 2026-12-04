@@ -44,6 +44,29 @@ export function HeaderActions({ primary, more = [], children }: HeaderActionsPro
 }
 
 /**
+ * UXC-A0: a list row's actions, one visible primary (or none) plus a "⋯" menu for the rest (destructive last, with
+ * `separator`). `label` names the menu and its trigger ("Actions for INV/FY26-27/0001"). Clicks inside never reach
+ * a clickable row.
+ *
+ *   <RowActions label={`Actions for ${inv.number}`} primary={<button className="btn sm">Record payment</button>}
+ *     more={[{ label: 'Edit', onSelect }, { label: 'Delete', destructive: true, separator: true, onSelect }]} />
+ */
+export function RowActions({ label, primary, more = [] }: {
+  label: string;
+  primary?: ReactNode;
+  /** Falsy rows are left out. */
+  more?: readonly (MenuItem | false | null | undefined)[];
+}) {
+  const items = more.filter((m): m is MenuItem => !!m);
+  return (
+    <span data-row-actions style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-1)' }} onClick={(e) => e.stopPropagation()}>
+      {primary}
+      {items.length > 0 && <Menu label={label} triggerLabel={label} triggerClassName="btn icon sm quiet" items={items} trigger={<span aria-hidden="true">⋯</span>} />}
+    </span>
+  );
+}
+
+/**
  * UX-L7: the actions row of a list's `<EmptyState action>`: one primary, one import where an importer exists, then
  * "Learn more" (Help on `help`, like R6-B3's `LearnMore`). Lives here so a page with a header menu adds no chunk for it.
  *

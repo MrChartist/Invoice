@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Modal } from './Modal';
 import { t, useT } from '../../i18n';
@@ -78,4 +78,43 @@ export function ConfirmDialog({
       )}
     </Modal>
   );
+}
+
+/** What `useAsk().ask` takes: the ConfirmDialog's words (no open / onConfirm / onClose). */
+export type AskOptions = Omit<ConfirmDialogProps, 'open' | 'onConfirm' | 'onClose'>;
+
+/**
+ * UXC-A0: the app's confirm, in place of the browser's native dialog (shaped like useToast):
+ *   const { ask, askNode } = useAsk();
+ *   if (!(await ask({ title, message, confirmLabel, destructive: true }))) return;
+ *   … render {askNode}
+ * Resolves true on the confirm button, false on Cancel / Escape / backdrop; focus starts on Cancel. A second ask
+ * while one is open answers the first one false.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the contract keeps the hook beside its dialog
+export function useAsk() {
+  const [req, setReq] = useState<(AskOptions & { resolve: (ok: boolean) => void }) | null>(null);
+  const ask = useCallback(
+    (opts: AskOptions) =>
+      new Promise<boolean>((resolve) => {
+        setReq((prev) => {
+          prev?.resolve(false);
+          return { ...opts, resolve };
+        });
+      }),
+    [],
+  );
+  // Confirm calls onConfirm then onClose: the promise keeps the first answer.
+  const askNode = req ? (
+    <ConfirmDialog
+      {...req}
+      open
+      onConfirm={() => req.resolve(true)}
+      onClose={() => {
+        req.resolve(false);
+        setReq(null);
+      }}
+    />
+  ) : null;
+  return { ask, askNode };
 }
