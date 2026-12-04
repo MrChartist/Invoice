@@ -154,6 +154,8 @@ const walks = {
     // Without a share sheet the PDF is made in the preview, which stays open: close it, then take the money.
     const preview = page.getByRole('dialog', { name: 'Document preview' });
     if (await preview.count()) {
+      // P2 sweep: the preview is in the dialog stack, so floating banners (the phone backup nudge) stay under it.
+      check(await page.evaluate(() => document.documentElement.hasAttribute('data-modal')), `freelancer ${w}: the open preview sets html[data-modal]`);
       await page.keyboard.press('Escape');
       await preview.waitFor({ state: 'detached' });
     }
@@ -247,6 +249,11 @@ const walks = {
     await q.press('Enter');
     await page.locator('[data-order-line="Dal fry"]').waitFor();
     check(true, 'restaurant: the new dish goes on the table order');
+    // P2 sweep: the Tables header fits a 375 px phone (no sideways scroll).
+    await go(page, '/tables');
+    await page.locator('[data-page-head]').first().waitFor();
+    const over = await page.evaluate(() => [...document.querySelectorAll('[data-page-head], [data-page-head] *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible').map((e) => e.className || e.tagName));
+    check(!over.length, `restaurant: the Tables header does not scroll sideways at 375 px (${over.join(', ')})`);
     await shot(s, 'end');
     return s;
   },
@@ -289,6 +296,14 @@ const walks = {
     await closeSheet(page);
     const inv2 = await convert(/Convert to Tax Invoice/);
     check(/INV\/FY\d\d-\d\d\/0002 saved/.test(inv2) && /5,900\.00/.test(inv2), 'gst: proforma → tax invoice INV/…/0002 for ₹5,900');
+    // P2 sweep: the converted proforma reads "Converted" in the list, like a quotation.
+    const inv2Url = new URL(page.url()).pathname;
+    await go(page, '/transactions?type=PROFORMA');
+    const pfRow = page.locator('main tr').filter({ hasText: 'Mehta Stores' }).first();
+    await pfRow.waitFor();
+    check(/Converted/.test(await pfRow.innerText()), `gst: the converted proforma reads Converted (${(await pfRow.innerText()).replace(/\s+/g, ' ')})`);
+    await go(page, inv2Url);
+    await page.getByRole('button', { name: /^Convert/ }).first().waitFor();
     // Credit note on the second invoice: 2 of 5 bags back.
     await page.getByRole('button', { name: /^Convert/ }).first().click();
     await page.getByRole('menuitem', { name: 'Create credit note' }).click();
@@ -446,6 +461,24 @@ const walks = {
       await page.waitForURL(/\/invoice/);
       await page.getByLabel('Client name').waitFor();
       check(await page.getByText('Add your business details first').count() === 0, `phone ${kind}: "+" → Sale invoice opens with the business filled in`);
+      if (kind === 'freelancer') {
+        // P2 sweep: a long document name does not cut the phone Save label ("Save deliv…").
+        await go(page, '/invoice?type=DELIVERY_CHALLAN');
+        await page.getByLabel('Client name').waitFor();
+        const cut = await page.evaluate(() => [...document.querySelectorAll('[data-save-main] .trunc')].filter((e) => e.getClientRects().length).map((e) => [e.textContent, e.scrollWidth > e.clientWidth + 1]));
+        check(cut.length > 0 && cut.every(([, c]) => !c), `phone ${kind}: the Save label of a delivery challan is not cut (${JSON.stringify(cut)})`);
+        // Dashboard tile word follows the menu.
+        await go(page, '/');
+        check(await page.locator('main').getByText('Receivables', { exact: true }).count() === 0, `phone ${kind}: the Dashboard says To collect, not Receivables`);
+        // Recurring with no customers offers "Add customer".
+        await go(page, '/recurring');
+        await page.getByRole('button', { name: 'New schedule' }).first().click();
+        const rd = page.getByRole('dialog', { name: 'New recurring invoice' });
+        await rd.waitFor();
+        check(await rd.locator('[data-rec-add-client]').count() === 1, `phone ${kind}: Recurring with no customers offers Add customer`);
+        await page.keyboard.press('Escape');
+        await rd.waitFor({ state: 'detached' });
+      }
       await s.context.close();
       if (s.errors.length) check(false, `phone ${kind}: page errors ${s.errors.join(' | ')}`);
       last = null;
