@@ -233,10 +233,21 @@ full gate after each merge).
   to ≤ 179.9 kB if it can be done without moving correctness checks out of the paths that need them.
   Done (f56fc5c): chunk / stylesheet files named `c[hash:7]` (vendor and `lang-*` keep names). Core 3,281.1 → 3,227.8 kB
   (−53.3), first paint 180.6 → 178.3, entry 90.0, Hindi 397.1. Notes: `docs/qa/performance.md` → PERF-10.
-- [ ] P2 sweep: the leftovers listed in §6 (paper, flows, data, packs, UI) that need no owner / CA answer.
+- [x] P2 sweep: the leftovers listed in §6 (paper, flows, data, packs, UI) that need no owner / CA answer.
+  Done (d48ab67): stock (GRN billed quantity in base units), packs (claims read live bills, no double billing of a
+  re-billed claim), flows (preview in the modal stack, converted proforma, Recurring Add customer, phone Save label,
+  To collect tile), paper and data items; flow-walk checks for each. Native dialogs it left in ClaimsTab / DevicesDesk /
+  WorkshopDesk are allow-listed in `tests/uxc-dialogs.test.ts` ("P2 sweep").
 - [x] Round 23 = R22-C (installation record, handover pack, CMC) after PERF-10, then R22-D if room stays ≥ 15 kB.
   R22-C done (be9fb8f): C1–C4, CA note SO37, core +9.8 kB (PRD cap 7: the optional CMC provision was kept on
-  purpose). R22-D next once the UX-C lanes are merged (room ≈ 47 kB under the 3,285 ceiling).
-- [ ] UX-C consistency pass (owner, 4 Dec 2026: "review the UI/UX and make it consistent"): plan in
+  purpose). R22-D DEFERRED (owner, 4 Dec 2026: "finish the work as soon as possible"): left for the next round,
+  room ≈ 38 kB under the 3,285 ceiling.
+- [x] UX-C consistency pass (owner, 4 Dec 2026: "review the UI/UX and make it consistent"): plan in
   `docs/prd/ux-consistency.md` (Fable). A0 contracts first, then lanes A–G as Opus agents; F merges last.
+  Done: A0 contracts (`useAsk` / `useAskText`, `RowActions`, `Field`, filter-bar and column hooks, Page `tiles`),
+  A frame and primitives, B lists, C money screens, D counter and stock, E reports and tax, G words (Customer /
+  Supplier, sentence case), F editor, form dialogs and native dialogs in pack desks (F merged last, 6f52d2b); a
+  Fable-reviewed polish lane for C / D / E (2ff46de). Guards: `tests/uxc-frame.test.ts`, `uxc-forms`, `uxc-dialogs`.
+  Dialogs focus a field, else a non-destructive body button, else the title (R11); key menus (F10, Alt+Y, company)
+  focus their first item so letter keys work. Core +~19 kB across all lanes.
 - [ ] Final gate, docs (PENDING / PROGRESS / What's new) and the PR body updated.

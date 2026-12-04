@@ -37,7 +37,7 @@ figure, blocks a workflow or makes a vertical unusable at scale · **M** missing
 
 | # | Item | Impact | Size | Source | Checked in code |
 |---|---|---|---|---|---|
-| 1 | **Done** (Round 19 built: `src/lib/logistics/`, R19-A … D merged; `LG` in the CA-id regexes). Round 22 solar A + B built (3.3.0, [`features/solar-r22.md`](features/solar-r22.md)); **next: Round 23** = R22-C / D ([`prd/round-22.md`](prd/round-22.md), [`LOOP.md`](LOOP.md) §2) | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | `src/lib/logistics/` |
+| 1 | **Done** (Round 19 built: `src/lib/logistics/`, R19-A … D merged; `LG` in the CA-id regexes). Round 22 solar A + B built (3.3.0, [`features/solar-r22.md`](features/solar-r22.md)); **Round 23**: R22-C done (installation record, handover pack, CMC); **R22-D deferred** to the next round ([`prd/round-22.md`](prd/round-22.md), [`LOOP.md`](LOOP.md) §2) | H | L (4 pkgs) | [`prd/round-19.md`](prd/round-19.md) | `src/lib/logistics/` |
 | 2 | **Done** — society unit import (CSV / XLSX) (`society/hs-units-import.ts`, from `UnitsView`) | H | M | [`features/society-r18.md`](features/society-r18.md) | `hs-units-import.ts` |
 | 3 | **Done** (`storage.ts` row-level storage: chunks of 16 rows from 128 rows on, lazy atomic migration, head etag across tabs, DB v4; [`ARCHITECTURE.md`](ARCHITECTURE.md) → Row-level storage, `tests/storage-rows.test.ts`) — **Row-level storage of `invoices`** (rest of PERF-3) — every save / `payments.record` re-stringifies the whole table (≈ 0.5 s at 36 MB; 40–80 ms per payment at 5,000 invoices). `saveMany` fixed batches only | H (heavy users) | L | [`ROADMAP.md`](ROADMAP.md) PERF-3, [`prd/qa-round-19.md`](prd/qa-round-19.md) U6, [`prd/round-16.md`](prd/round-16.md) §1.3 | `storage.ts` `setTable` unchanged |
 | 4 | **Done** — society unit delete (`deleteUnit` in `hs-units-save.ts`, button on `UnitForm`) | M | S | `society-r18.md` R18-A | `UnitForm.tsx` |
@@ -133,6 +133,7 @@ folder sync on Chrome / Edge desktop only; PIN is a lock, not encryption.
 | O11 | GSTR-3B Table 5 NONGST row: add a "non-GST supply" marker on purchase lines (e.g. petrol from the oil company) so the row fills | Needs a new purchase-line field; loop 10 carry lane |
 | O12 | Default terms text says "Payment due within 14 days" while the wizard sets 15 (services) / 30 (wholesale) due days: derive the text from the due days? | Changes what the wizard saves (`tests/onboarding-kinds.test.ts` deep-equal); loop 10 flows lane |
 | O13 | Purchase return of free units only: the line has rate 0 and is filtered out, so free units go back only by a stock adjustment. Allow it? | Loop 10 stock lane |
+| O14 | Marketplace "owed": should credit notes against a settled order reduce what the marketplace owes? Today they are ignored | Raised by the UX-C C / D / E review; changes the settlement figure, so it waits for the owner |
 
 ## 4. Waiting on a CA
 
