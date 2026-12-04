@@ -23,9 +23,9 @@ import { senderStateCode } from '../../store/invoice-defaults';
 import { doctorsDb } from '../../lib/retail/rt-pharmacy-rx';
 import { loadAppointments } from '../../lib/services/sv-appointments';
 import { loadStaff } from '../../lib/services/sv-staff';
-import { loadClaims } from '../../lib/services/sv-claims';
+import { claimLiveBills, loadClaims } from '../../lib/services/sv-claims';
 import { loadPayouts, paidOut } from '../../lib/services/sv-payouts';
-import { ageOn, clinicLine, findPatients, liveInvoice, loadPatients, readClinicSettings, saveClinicSettings, savePatient, uhidOf } from '../../lib/services/sv-patients';
+import { ageOn, clinicLine, findPatients, liveInvoice, liveInvoiceIds, loadPatients, readClinicSettings, saveClinicSettings, savePatient, uhidOf } from '../../lib/services/sv-patients';
 import { billVisit, loadVisits, saveVisit, updateVisit, visitFromAppointment } from '../../lib/services/sv-opd';
 import { addCharge, admissionLines, applyDeposits, attachDeposit, depositsOpen, discharge, finalBill, interimHtml, linesGross, loadAdmissions, saveAdmission } from '../../lib/services/sv-ipd';
 import { advanceSample, billOrder, bookOutsourcedBill, enterResults, flagOf, loadOrders, loadTests, logDelivery, outsourcedDue, parseRanges, parseResultsCsv, rangesText, resultKey, saveOrder, saveTest, tatBreached, testsCsvRows, testsFromCsv } from '../../lib/services/sv-lab';
@@ -284,7 +284,10 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
   const [sel, setSel] = useState('');
   /* eslint-disable react-hooks/exhaustive-deps */
   const list = useMemo(() => loadAdmissions().sort((a, b) => b.admit_date.localeCompare(a.admit_date)), [tick]);
-  const claims = useMemo(() => loadClaims().filter((c) => !c.payer_invoice_id), [tick]);
+  const claims = useMemo(() => {
+    const live = liveInvoiceIds();
+    return loadClaims().filter((c) => !claimLiveBills(c, live).payer);
+  }, [tick]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const stock = useMemo(() => getTable<{ id: string; name: string; hsn?: string; sale_price?: number }>('stock_items').filter((x) => x?.name), []);
   const rooms = s.rooms ?? [];

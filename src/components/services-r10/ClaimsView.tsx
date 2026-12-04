@@ -11,7 +11,8 @@ import type { ClaimKind, PayerClaim } from '../../types/services-r10';
 import { getTable } from '../../lib/storage';
 import { localDb } from '../../lib/localDb';
 import { formatCurrency, formatDate, todayInput } from '../../lib/utils';
-import { billClaim, claimOutstanding, loadClaims, markClaimPaid, rejectAndRebill, saveClaim, writeOffShort } from '../../lib/services/sv-claims';
+import { billClaim, claimLiveBills, claimOutstanding, loadClaims, markClaimPaid, rejectAndRebill, saveClaim, writeOffShort } from '../../lib/services/sv-claims';
+import { liveInvoiceIds } from '../../lib/services/sv-patients';
 import { useT } from '../../i18n';
 import { svT, type SvKey } from '../../i18n/areas/services-r10a';
 import controls from '../../styles/controls.module.css';
@@ -33,6 +34,7 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
   /* eslint-disable react-hooks/exhaustive-deps */
   const claims = useMemo(() => loadClaims().sort((a, b) => b.date.localeCompare(a.date)), [tick]);
   const invoices = useMemo(() => getTable<InvoiceRecord>('invoices'), [tick]);
+  const live = useMemo(() => liveInvoiceIds(invoices), [invoices]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const clients = useMemo(() => localDb.clients.getAll().filter((c) => c.id && c.name?.trim()), []);
   const drafts = invoices.filter((i) => i.status === 'Draft' && (i.doc_type === 'INVOICE' || i.doc_type === 'TAX_INVOICE') && !i.sv?.claim);
@@ -85,12 +87,13 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
               <tbody>
                 {claims.map((c) => {
                   const o = claimOutstanding(c, invoices, today);
+                  const lb = claimLiveBills(c, live);
                   return (
                     <tr key={c.id} data-claim={c.number}>
                       <td>{c.number}</td><td>{formatDate(c.date)}</td><td>{c.payer_name}</td><td>{c.beneficiary_name}</td><td>{formatCurrency(c.approved)}</td><td>{svT(`cs.${c.status}`)}</td>
                       <td>{o.due ? `${formatCurrency(o.due)} · ${o.age} ${svT('c.age')}` : '-'}</td>
                       <td>
-                        {!c.payer_invoice_id && !c.beneficiary_invoice_id && (
+                        {!lb.payer && !lb.beneficiary && !lb.rebill && (
                           <>
                             <SelectField className={controls.select} value={src[c.id] ?? ''} onChange={(e) => setSrc({ ...src, [c.id]: e.target.value })} aria-label={svT('c.source')} data-claim-source>
                               <option value="">{svT('c.source')}</option>
@@ -99,7 +102,7 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
                             <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} onClick={() => bill(c)} data-claim-bill>{svT('c.bill')}</button>
                           </>
                         )}
-                        {c.payer_invoice_id && (c.status === 'billed' || c.status === 'approved') && (
+                        {lb.payer && (c.status === 'billed' || c.status === 'approved') && (
                           <>
                             <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => run(() => markClaimPaid(c.id))}>{svT('c.paid')}</button>
                             {o.due > 0 && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => run(() => writeOffShort(c.id, today))}>{svT('c.writeOff')}</button>}
