@@ -36,6 +36,8 @@ export interface MenuProps {
   /** The trigger's content; Menu draws the trigger button itself. Leave out with `at`. */
   trigger?: ReactNode;
   triggerClassName?: string;
+  /** aria-label of the trigger, for a glyph-only trigger (RowActions' "⋯"). */
+  triggerLabel?: string;
   /** Edge of the trigger the menu lines up with. */
   align?: 'start' | 'end';
   /** Context menu: open at this viewport point (right-click); `onClose` is then required. */
@@ -53,7 +55,7 @@ export interface MenuProps {
  *   <Menu label="Share" trigger={<><Share2 size={16} /> Share</>} triggerClassName={controls.btnOutline} items={[…]} />
  *   {ctx && <Menu label="Row actions" at={ctx} onClose={() => setCtx(null)} items={[…]} />}
  */
-export function Menu({ label, items, trigger, triggerClassName, align = 'end', at, onClose, className }: MenuProps) {
+export function Menu({ label, items, trigger, triggerClassName, triggerLabel, align = 'end', at, onClose, className }: MenuProps) {
   const [openState, setOpen] = useState(false);
   const open = !!at || openState;
   const [sheet, setSheet] = useState(() => !!at && isPhone());
@@ -163,6 +165,7 @@ export function Menu({ label, items, trigger, triggerClassName, align = 'end', a
         ref={triggerRef}
         type="button"
         className={triggerClassName}
+        aria-label={triggerLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open && !sheet ? id : undefined}

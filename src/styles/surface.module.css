@@ -14,6 +14,16 @@
 .pageSubtitle { composes: subtitle from './page.module.css'; }
 .pageActions { composes: actions from './page.module.css'; }
 
+/* ── UXC-A0 hooks (inert until lane A styles them) ─────────────── */
+/* Attribute names other lanes put in markup now; no rule reads them yet:
+     [data-filter-bar]    a list's filter row (search, .seg, selects, the date pair, trailing items)
+     [data-filter-dates]  the from / to date pair inside it, kept together
+     [data-filter-end]    items pushed to the trailing end of the filter row
+     [data-col="date" | "id" | "num" | "name"]  a table cell's kind (date / id no-wrap, num right + tabular,
+                          name one line with an ellipsis). Payroll grids already use data-col with other values
+                          (keyboard moves, components/payroll/shared.ts): select by these four values, never bare [data-col].
+     [data-row-actions]   RowActions' wrapper (ui/HeaderActions.tsx) */
+
 /* ── Cards (owner: P2) ────────────────────────────────────────── */
 /* IOS-UI.md 2.1: frameless inset card on the grouped page (D4: --card-edge is a frame only in high contrast). */
 .card {
@@ -363,6 +373,22 @@
 .emptyIcon svg {
   width: 28px;
   height: 28px;
+}
+
+/* EmptyState size="sm" (UXC-A0): inside a card or table. */
+.empty[data-size='sm'] {
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-4);
+}
+
+.empty[data-size='sm'] > .emptyIcon {
+  width: 40px;
+  height: 40px;
+}
+
+.empty[data-size='sm'] svg {
+  width: 20px;
+  height: 20px;
 }
 
 .emptyTitle {
