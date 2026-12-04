@@ -66,6 +66,7 @@ export function DocumentActions({
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false); // R3-C2
+  const [quoteErr, setQuoteErr] = useState(''); // UX-C R9: a refused outcome is inline text, not a browser alert
   const [saved, setSaved] = useState<InvoiceRecord | undefined>(() => localDb.invoices.getById(invoiceId));
 
   // Re-read the stored row whenever the editor saves or an action changes it.
@@ -154,9 +155,10 @@ export function DocumentActions({
         const setOutcome = (outcome: 'Accepted' | 'Declined' | undefined) => {
           try {
             localDb.invoices.setQuoteStatus(saved.id, outcome);
+            setQuoteErr('');
             reloadEditor();
           } catch (err) {
-            window.alert((err as Error).message);
+            setQuoteErr((err as Error).message);
           }
         };
         return (
@@ -180,6 +182,7 @@ export function DocumentActions({
               </>
             )}
             {saved.acceptance && <span className={styles.row}>{uxT('accDone', { signer: saved.acceptance.signer })}</span>}
+            {quoteErr && <p className={controls.error} role="alert">{quoteErr}</p>}
             {acceptOpen && (
               <Suspense fallback={null}>
                 <AcceptQuoteDialog quote={saved} open={acceptOpen} onClose={() => setAcceptOpen(false)} onDone={reloadEditor} />

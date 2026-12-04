@@ -7,6 +7,7 @@ import { allotShares, applicationMoney, certificateHtml, deleteShareRow, distinc
 import { readAgriSettings, saveAgriSettings } from '../../lib/agri/ag-settings';
 import { B, Form, Tbl } from './agd-kit';
 import { company, fmt, printPaper, useRun, type Done } from './agd-ui';
+import { Toggle } from '../ui/Toggle';
 
 const sk = (k: string) => agdT(`sk.${k.replace(/_(in|out)$/, '')}` as AgdKey);
 
@@ -24,7 +25,7 @@ export default function ShareRegisterView({ onDone, mode }: { onDone: Done; mode
     return (
       <>
         <Form v={f} set={setF} f={[['asOf', 'asOf', 'd']]}>
-          <label><input type="checkbox" checked={!!s.coop?.primary_producers} onChange={(e) => run(() => { saveAgriSettings({ coop: { ...s.coop, primary_producers: e.target.checked } }); })} /> {agdT('primaryProducers')}</label>
+          <Toggle label={agdT('primaryProducers')} checked={!!s.coop?.primary_producers} onChange={(on) => run(() => { saveAgriSettings({ coop: { ...s.coop, primary_producers: on } }); })} />
         </Form>
         <Tbl head={['folio', 'member', 'shares', 'paidUp', 'since', 'ceased', 'certificates']} rows={registerAt(members, rows, f.asOf).map((r) => [r.folio, r.member.name, r.shares, fmt(r.paid), r.joined, r.ceased ?? '', r.certificates.join(', ')])} />
       </>

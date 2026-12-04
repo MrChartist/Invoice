@@ -54,7 +54,7 @@ export function DebitNoteModal({ invoice, open, onClose, onCreated }: DebitNoteM
     >
       <div className={styles.form}>
         <label className={controls.field}>
-          <span className={controls.label}>{salesT('dn.reason')}</span>
+          <span className={controls.label}>{salesT('reason')}</span>
           <input className={controls.input} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={salesT('dn.reasonPh')} />
         </label>
         {lines.map((l, i) => (

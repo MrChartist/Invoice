@@ -97,14 +97,12 @@ function CreditNoteForm({ invoice, onClose, onCreated }: CreditNoteModalProps) {
           <button type="button" className={controls.btnOutline} onClick={onClose}>
             {salesT('cancel')}
           </button>
-          <button
-            type="button"
-            className={controls.btnPrimary}
-            onClick={submit}
-            disabled={!rec || nothingLeft}
-          >
-            {salesT('cr.title')}
-          </button>
+          {/* UX-C R9: never disabled for a gap: pressing it shows what is missing; with nothing left to credit it is not offered. */}
+          {!nothingLeft && (
+            <button type="button" className={controls.btnPrimary} onClick={submit}>
+              {salesT('cr.title')}
+            </button>
+          )}
         </>
       }
     >

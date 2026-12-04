@@ -20,10 +20,12 @@ import { B, Shell, Tbl } from '../institutions/Views';
 import { attempt, printPage, rs, today, useView, type Notify } from '../institutions/ui';
 import { DonationForm } from './DonationForm';
 import { Form10bdPanel } from './Form10bdPanel';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const VIEWS = ['receipts', 'form10bd'] as const;
 
 export default function DonationsTab({ notify }: { notify: Notify }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   useT();
   const [view, go] = useView(VIEWS);
   // The default "General fund" is created once, the first time the tab opens with the pack on.
@@ -47,12 +49,13 @@ export default function DonationsTab({ notify }: { notify: Notify }) {
             return [`${d.number}${d.cancelled ? ` · ${iT('cancelled')}` : ''}`, d.date, d.anonymous ? iT('anonymous') : donor?.name, donationSectionText(d.section, d.date, ita25Words()), iT(`mode.${d.mode}`), rs(d.amount), <>
               <B sm l={iT('print')} on={() => print(d)} />
               {donor?.phone && <a className={`${controls.btnOutline} ${controls.btnSm}`} href={whatsappLink(donor.phone, iT('thanks', { name: donor.name, amount: rs(d.amount), number: d.number }))} target="_blank" rel="noreferrer">WhatsApp</a>}
-              {!d.cancelled && <B g sm l={iT('cancel')} on={() => { const why = window.prompt(iT('reason')); if (why) attempt(notify, () => { cancelDonation(d.id, why, today()); refresh(); }, iT('saved')); }} />}
+              {!d.cancelled && <B g sm l={iT('cancel')} on={async () => { const why = await askText({ title: `${iT('cancel')} ${d.number}?`, label: iT('reason'), confirmLabel: `${iT('cancel')} ${d.number}` }); if (why) attempt(notify, () => { cancelDonation(d.id, why, today()); refresh(); }, iT('saved')); }} />}
             </>];
           })} />
         </div>
       )}
       {view === 'form10bd' && <Form10bdPanel notify={notify} tick={tick} refresh={refresh} />}
+      {askTextNode}
     </Shell>
   );
 }

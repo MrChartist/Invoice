@@ -17,8 +17,10 @@ import type { Client } from '../../types/invoice';
 import controls from '../../styles/controls.module.css';
 import { Field, In, Pick, type Notify } from './so-ui';
 import { num, row } from '../../lib/solar/so-fmt';
+import { useAsk } from '../ui/ConfirmDialog';
 
 export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJob; jobs: readonly SolarJob[]; clients: readonly Client[]; notify: Notify; onDone: () => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const [j, setJ] = useState<Omit<SolarJob, 'id'> & { id?: string }>(() => job ?? blankJob(todayInput()));
   const set = (p: Partial<SolarJob>) => setJ((x) => ({ ...x, ...p }));
@@ -31,8 +33,8 @@ export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJ
       onDone();
     } catch (e) { notify((e as Error).message, 'error'); }
   };
-  const del = () => {
-    if (!job || !window.confirm(soT('hDelAsk'))) return;
+  const del = async () => {
+    if (!job || !(await ask({ title: soT('hDelAsk'), message: [job.site.address, job.consumer_no].filter(Boolean).join(' · '), confirmLabel: soT('del'), destructive: true }))) return;
     try { deleteSolarJob(job.id); notify(soT('deleted')); onDone(); } catch (e) { notify((e as Error).message, 'error'); }
   };
   const setState = (code: string) => setJ((x) => ({ ...x, site: { ...x.site, state_code: code }, special_category: code ? specialFor(code, x.date) : x.special_category }));
@@ -97,8 +99,9 @@ export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJ
       <div style={row}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-so-save>{soT('save')}</button>
         <button type="button" className={controls.btnOutline} onClick={onDone}>{soT('cancel')}</button>
-        {job && <button type="button" className={controls.btnDanger} onClick={del} data-so-delete>{soT('del')}</button>}
+        {job && <button type="button" className={controls.btnDanger} onClick={() => void del()} data-so-delete>{soT('del')}</button>}
       </div>
+      {askNode}
     </section>
   );
 }

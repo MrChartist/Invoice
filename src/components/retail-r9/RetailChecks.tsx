@@ -12,6 +12,7 @@ import type { GuardMode, RetailSettings } from '../../types/retail-r9';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { SelectField } from '../ui/SelectField';
+import { Toggle } from '../ui/Toggle';
 
 export default function RetailChecks({ notify }: { notify: (msg: string, kind?: 'error') => void }) {
   useT();
@@ -26,9 +27,7 @@ export default function RetailChecks({ notify }: { notify: (msg: string, kind?: 
     }
   };
   const check = (label: string, on: boolean, patch: (v: boolean) => Partial<RetailSettings>, key: string) => (
-    <label className={controls.check}>
-      <input type="checkbox" checked={on} disabled={!owner} onChange={(e) => save(patch(e.target.checked))} data-retail-check={key} /> {label}
-    </label>
+    <Toggle label={label} checked={on} disabled={!owner} onChange={(v) => save(patch(v))} data-retail-check={key} />
   );
   return (
     <section className={surface.card} aria-labelledby="retail-checks" data-retail-checks>

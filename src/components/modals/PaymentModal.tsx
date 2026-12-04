@@ -210,6 +210,9 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
     }
   };
 
+  // UX-C R9: an amount problem shows under the amount field.
+  const amountErr = !!error && (error === t('pay.errAmount') || error === t('pay.errMore', { amount: formatCurrency(balance, live.currency) }));
+
   return (
     <>
     {askNode}
@@ -224,9 +227,12 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
           <button type="button" className={controls.btnOutline} onClick={onClose}>
             {t('common.close')}
           </button>
-          <button type="submit" form="payment-form" className={controls.btnPrimary} disabled={balance <= 0 || locked}>
-            {t('pay.submit')}
-          </button>
+          {/* UX-C R9: no disabled primary: the act exists only while there is a balance to record (the panel says why not). */}
+          {balance > 0 && !locked && (
+            <button type="submit" form="payment-form" className={controls.btnPrimary}>
+              {t('pay.submit')}
+            </button>
+          )}
         </>
       }
     >
@@ -274,9 +280,10 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                aria-invalid={Boolean(error) || undefined}
+                aria-invalid={amountErr || undefined}
                 autoFocus
               />
+              {amountErr && <span className={controls.error} role="alert">{error}</span>}
             </label>
             <label className={controls.field}>
               <span className={controls.label}>{t('pay.dateReceived')}</span>
@@ -332,7 +339,7 @@ export function PaymentModal({ invoice, onClose, onChanged }: PaymentModalProps)
               <SettleRestFields invoice={live} due={balance} amount={Number(amount)} date={date} value={settle} onChange={setSettle} />
             </Suspense>
           )}
-          {error && <p className={controls.error} role="alert">{error}</p>}
+          {error && !amountErr && <p className={controls.error} role="alert">{error}</p>}
         </form>
       ) : locked ? null : settled ? (
         <div className={styles.paidPanel} role="status">

@@ -15,9 +15,11 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { Field } from './ps-ui';
 import { runWith, type PsDeskProps } from './ps-run';
+import { useAsk } from '../ui/ConfirmDialog';
 
 export default function ConflictsView({ notify }: Pick<PsDeskProps, 'notify'>) {
   const run = runWith(notify);
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [tick, setTick] = useState(0);
   const [text, setText] = useState('');
   const [hits, setHits] = useState<ConflictHit[] | null>(null);
@@ -58,10 +60,11 @@ export default function ConflictsView({ notify }: Pick<PsDeskProps, 'notify'>) {
         <div className={surface.tableWrap}>
           <table className={surface.table} data-conflict-checks>
             <thead><tr><th>{psT('date')}</th><th>{pmT('terms')}</th><th>{psT('status')}</th><th>{psT('reason')}</th><th /></tr></thead>
-            <tbody>{checks.map((c) => <tr key={c.id}><td>{c.date}</td><td>{c.terms.join(', ')}</td><td>{pmT(`res.${c.result}`)}</td><td>{[c.reason, c.consent_note].filter(Boolean).join(' · ')}</td><td>{can('master.edit') && <button type="button" className={controls.btnOutline} onClick={() => window.confirm(r16bT('delAsk', { name: c.terms.join(', ') })) && run(() => (deleteCheck(c.id), true), r16bT('deleted')) && setTick((x) => x + 1)} data-conflict-del>{r16bT('del')}</button>}</td></tr>)}</tbody>
+            <tbody>{checks.map((c) => <tr key={c.id}><td>{c.date}</td><td>{c.terms.join(', ')}</td><td>{pmT(`res.${c.result}`)}</td><td>{[c.reason, c.consent_note].filter(Boolean).join(' · ')}</td><td>{can('master.edit') && <button type="button" className={controls.btnOutline} onClick={async () => (await ask({ title: r16bT('del'), message: r16bT('delAsk', { name: c.terms.join(', ') }), confirmLabel: r16bT('del'), destructive: true })) && run(() => (deleteCheck(c.id), true), r16bT('deleted')) && setTick((x) => x + 1)} data-conflict-del>{r16bT('del')}</button>}</td></tr>)}</tbody>
           </table>
         </div>
       </div>
+      {askNode}
     </div>
   );
 }

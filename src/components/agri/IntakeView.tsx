@@ -12,6 +12,7 @@ import { Num, Sel, Table, Txt } from './mill-ui';
 import { T, W, n, opt, row, useRun, type Done } from './mill-kit';
 import controls from '../../styles/controls.module.css';
 import { SelectField } from '../ui/SelectField';
+import { useAskText } from '../ui/ConfirmDialog';
 
 const KINDS: readonly WbsPartyKind[] = ['farmer', 'trader', 'agency', 'other'];
 const USES: readonly WbsUse[] = ['purchase', 'cmr', 'job', 'sale', 'other'];
@@ -26,6 +27,7 @@ async function readScale(): Promise<{ kg: number; stable: boolean } | null> {
 }
 
 export default function IntakeView({ onDone }: { onDone: Done }) {
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const [tick, run] = useRun(onDone);
   const [day, setDay] = useState(today());
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -98,7 +100,7 @@ export default function IntakeView({ onDone }: { onDone: Done }) {
               <button type="button" className={B.os} disabled={!cmr[s.id]} onClick={() => run(() => { addPaddyLot(cmr[s.id], { date: s.date, wbs_id: s.id }); return T('lotAdded'); })}>{T('forCmr')}</button></>}
             <input className={controls.input} style={{ maxWidth: 150 }} placeholder={W('principal')} aria-label={W('principal')} value={job[s.id] ?? name(s)} onChange={(e) => setJob({ ...job, [s.id]: e.target.value })} />
             <button type="button" className={B.os} onClick={() => run(() => T('jobReceived', { n: receiveForJob(s.id, { name: job[s.id] ?? s.party_name ?? '' }).jwpNumber }))}>{T('forJob')}</button>
-            <button type="button" className={B.gs} onClick={() => run(() => { const r = window.prompt(W('cancelReason')); if (r) cancelSlip(s.id, r); })}>{W('cancel')}</button>
+            <button type="button" className={B.gs} onClick={async () => { const r = await askText({ title: `${W('cancel')} ${s.number}?`, label: W('cancelReason'), confirmLabel: `${W('cancel')} ${s.number}` }); if (r) run(() => { cancelSlip(s.id, r); }); }}>{W('cancel')}</button>
           </>}
         </span>,
       ])} />
@@ -110,6 +112,7 @@ export default function IntakeView({ onDone }: { onDone: Done }) {
       {([['byCommodity', report.byCommodity, (k: string) => k], ['byParty', report.byParty, (k: string) => T(`pk.${k as WbsPartyKind}`)], ['byUse', report.byUse, (k: string) => T(`u.${k as WbsUse}`)]] as const).map(([h, rows, label]) => (
         <Table key={h} d={h} head={[T(h), T('slips'), T('net'), T('moisture')]} rows={rows.map((g) => [label(g.key), g.slips, kg(g.net_kg), g.avg_moisture ?? '-'])} />
       ))}
+      {askTextNode}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import { edT } from '../../i18n/areas/editor';
 import { ita25Words } from '../../i18n/areas/ita2025';
 import { sectionText, withActRef } from '../../lib/ita2025';
 import styles from './AdvancedTaxPanel.module.css';
+import { Field } from '../ui/TypedInput';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
@@ -68,10 +69,13 @@ export function AdvancedTaxPanel({ open }: { open?: boolean } = {}) {
           </SelectField>
           {(s.supply_type === 'EXPORT_LUT' || s.supply_type === 'SEZ_WITHOUT_PAYMENT') && (
             <div className={styles.row}>
-              <input className={styles.field} aria-label={edT('atLut')} placeholder={edT('atLut')} value={s.lut_number ?? ''}
-                onChange={(e) => s.setLut(e.target.value, s.lut_date ?? '')} />
-              <DateField className={styles.field} aria-label={edT('atLutDate')} value={s.lut_date ?? ''}
-                onChange={(e) => s.setLut(s.lut_number ?? '', e.target.value)} />
+              {/* UX-C R12: visible labels above the LUT fields (the placeholder was the label). */}
+              <Field label={edT('atLut')} className={styles.grow}>
+                <input className={styles.field} value={s.lut_number ?? ''} onChange={(e) => s.setLut(e.target.value, s.lut_date ?? '')} />
+              </Field>
+              <Field label={edT('atLutDate')} className={styles.grow}>
+                <DateField className={styles.field} value={s.lut_date ?? ''} onChange={(e) => s.setLut(s.lut_number ?? '', e.target.value)} />
+              </Field>
             </div>
           )}
           {(s.supply_type === 'EXPORT_LUT' || s.supply_type === 'SEZ_WITHOUT_PAYMENT') && <Suspense fallback={null}><LutHint /></Suspense>}

@@ -38,6 +38,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAsk, useAskText } from '../ui/ConfirmDialog';
 
 type Done = (msg: string, error?: boolean) => void;
 const VIEWS = [['rates', Scale], ['tags', Tags], ['oldgold', Landmark], ['karigar', Calculator]] as const;
@@ -141,6 +142,7 @@ function RatesView({ onDone }: { onDone: Done }) {
 const BLANK_TAG = { item: '', metal: 'gold' as Metal, purity: '22K', gross_wt: 0, stone_wt: 0, stone_value: 0, wastage_pct: 0, making: { basis: 'per_gram' as MakingBasis, value: 0 }, hallmark_charge: 0, huid: '', design_no: '', bulk: '' };
 
 function TagsView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [tick, run] = useRun(onDone);
   const [f, setF] = useState(BLANK_TAG);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -199,7 +201,7 @@ function TagsView({ onDone }: { onDone: Done }) {
                     <td className={surface.mono}>{t.tag}</td><td>{t.item_name}</td><td>{purityLabel(t.metal, t.purity)}</td>
                     <td className={surface.numeric}>{g3(t.gross_wt)}</td><td className={surface.numeric}>{g3(t.net_wt)}</td>
                     <td>{t.huid ?? (t.metal === 'gold' ? <small style={{ color: 'var(--sys-orange-ink)' }}>{rteT('noHuid')}</small> : '-')}</td>
-                    <td><button type="button" className={ghost} onClick={() => window.confirm(rteT('confirmDel', { tag: t.tag })) && run(() => (deleteTag(t.id, data.tr), `${t.tag} ✓`))}>{rteT('del')}</button></td>
+                    <td><button type="button" className={ghost} onClick={async () => (await ask({ title: rteT('confirmDel', { tag: t.tag }), message: t.item_name, confirmLabel: rteT('del'), destructive: true })) && run(() => (deleteTag(t.id, data.tr), `${t.tag} ✓`))}>{rteT('del')}</button></td>
                   </tr>
                 ))}
               </tbody>
@@ -207,6 +209,7 @@ function TagsView({ onDone }: { onDone: Done }) {
           </div>
         </>
       )}
+      {askNode}
     </>
   );
 }
@@ -216,6 +219,8 @@ function TagsView({ onDone }: { onDone: Done }) {
 const BLANK_OG = { name: '', phone: '', pan: '', form60: false, metal: 'gold' as Metal, gross: 0, stone: 0, purity_pct: 0, melt_pct: 0, rate: 0, basis: 'fine' as 'fine' | 'purity', test: '', bill: '' };
 
 function OldGoldView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
+  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   const [tick, run] = useRun(onDone);
   const day = todayInput();
   const [f, setF] = useState(BLANK_OG);
@@ -235,8 +240,8 @@ function OldGoldView({ onDone }: { onDone: Done }) {
     setF(BLANK_OG);
     return rteT('ogSaved', { number: p.bill_number, value: formatCurrency(p.total) }) + (inv ? ` ${rteT('ogSettled', { bill: inv.invoice_number })}` : '');
   });
-  const settle = (id: string) => {
-    const no = window.prompt(rteT('billNo'));
+  const settle = async (id: string) => {
+    const no = await askText({ title: rteT('settle'), label: rteT('billNo'), confirmLabel: rteT('settle') });
     if (!no) return;
     run(() => {
       const inv = findBill(no);
@@ -245,14 +250,17 @@ function OldGoldView({ onDone }: { onDone: Done }) {
       return rteT('ogSettled', { bill: inv.invoice_number });
     });
   };
-  const pay = (id: string, cash: boolean) => run(() => {
+  const pay = async (id: string, cash: boolean) => {
     const p = purchasesDb.get(id)!;
     const open = num(p.total) - num(p.amount_paid);
     const warn = cash ? cashPaymentIssue(cashPaidToday(p.vendor_id, day) + open, day) : '';
-    if (warn && !window.confirm(warn)) return rteT('cancelled');
-    paymentsDb.record(id, { amount: open, date: day, method: cash ? 'Cash' : 'Bank transfer' });
-    return rteT('ogPaid', { number: p.bill_number }) + (warn ? ` ${warn}` : '');
-  });
+    const ok = !warn || (await ask({ title: rteT('payCash'), message: warn, confirmLabel: rteT('payCash') }));
+    run(() => {
+      if (!ok) return rteT('cancelled');
+      paymentsDb.record(id, { amount: open, date: day, method: cash ? 'Cash' : 'Bank transfer' });
+      return rteT('ogPaid', { number: p.bill_number }) + (warn ? ` ${warn}` : '');
+    });
+  };
   return (
     <>
       <h3 className={surface.cardHeadIcon}><Landmark size={16} aria-hidden="true" /> {rteT('ogTitle')}</h3>
@@ -288,9 +296,9 @@ function OldGoldView({ onDone }: { onDone: Done }) {
                   <td className={surface.numeric}>{p.exchanged ? formatCurrency(p.exchanged) : '-'}</td>
                   <td className={surface.numeric}>{formatCurrency(p.open)}</td>
                   <td style={{ textAlign: 'right' }}>{p.open > 0.004 && <>
-                    <button type="button" className={sm} onClick={() => settle(p.id)} data-og-settle>{rteT('settle')}</button>
-                    <button type="button" className={ghost} onClick={() => pay(p.id, true)}>{rteT('payCash')}</button>
-                    <button type="button" className={ghost} onClick={() => pay(p.id, false)}>{rteT('payBank')}</button>
+                    <button type="button" className={sm} onClick={() => void settle(p.id)} data-og-settle>{rteT('settle')}</button>
+                    <button type="button" className={ghost} onClick={() => void pay(p.id, true)}>{rteT('payCash')}</button>
+                    <button type="button" className={ghost} onClick={() => void pay(p.id, false)}>{rteT('payBank')}</button>
                   </>}</td>
                 </tr>
               ))}
@@ -298,6 +306,8 @@ function OldGoldView({ onDone }: { onDone: Done }) {
           </table>
         </div>
       )}
+      {askNode}
+      {askTextNode}
     </>
   );
 }
@@ -307,6 +317,7 @@ function OldGoldView({ onDone }: { onDone: Done }) {
 const BLANK_K = { karigar: '', kind: 'issue' as 'issue' | 'receipt' | 'return_metal', item: '', metal: 'gold' as Metal, purity: '24K', gross: 0, net: 0, touch: 0, pieces: 0, wastage: 0, basis: 'per_gram' as 'per_gram' | 'per_piece', labour: 0, consume: '', tags: '' };
 
 function KarigarView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const [tick, run] = useRun(onDone);
   const day = todayInput();
   const [f, setF] = useState(BLANK_K);
@@ -363,10 +374,11 @@ function KarigarView({ onDone }: { onDone: Done }) {
         <ul className={controls.hint}>
           {[...d.moves].reverse().slice(0, 50).map((m) => (
             <li key={m.id}>{m.number} · {m.date} · {m.karigar_name} · {rteT(`k.${m.kind}`)} · {g3(m.lines.reduce((x, l) => x + l.fine_wt, 0))} g {rteT('fine')}{m.wastage_fine ? ` · ${rteT('wastageAllowed')} ${g3(m.wastage_fine)}` : ''}{m.labour ? ` · ${formatCurrency(m.labour.amount)}` : ''}{' '}
-              <button type="button" className={ghost} onClick={() => window.confirm(rteT('confirmDel', { tag: m.number })) && run(() => (deleteKarigarMove(m.id), `${m.number} ✓`))}>{rteT('del')}</button></li>
+              <button type="button" className={ghost} onClick={async () => (await ask({ title: rteT('confirmDel', { tag: m.number }), message: m.karigar_name, confirmLabel: rteT('del'), destructive: true })) && run(() => (deleteKarigarMove(m.id), `${m.number} ✓`))}>{rteT('del')}</button></li>
           ))}
         </ul>
       )}
+      {askNode}
     </>
   );
 }

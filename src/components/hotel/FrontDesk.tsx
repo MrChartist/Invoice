@@ -44,6 +44,7 @@ import { escHtml as esc } from '../../lib/html-esc';
 import FolioView from './FolioView'; // R7-B: in this chunk (a lazy view chunk cost ~2.8 kB gz of split overhead)
 import { SelectField } from '../ui/SelectField';
 import { TypedInput } from '../ui/TypedInput';
+import { useAsk } from '../ui/ConfirmDialog';
 
 /* ── Small kit ─────────────────────────────────────────────────── */
 
@@ -328,7 +329,7 @@ function Booking({ ctx, d, close }: { ctx: Ctx; d: { res?: string; preset?: Part
   const plans = plansFor(m.plans, String(f.bill || ''));
   return (
     <Modal open size="lg" onClose={close} title={prev ? `${prev.number} · ${hT(`st.${prev.status}`)}` : hT('newBooking')}
-      footer={<>{live && <button type="button" className={B.p} onClick={save} data-res-save>{hT('save')}</button>}<button type="button" className={B.o} onClick={close}>{hT('close')}</button></>}>
+      footer={<><button type="button" className={B.o} onClick={close}>{hT('close')}</button>{live && <button type="button" className={B.p} onClick={save} data-res-save>{hT('save')}</button>}</>}>
       <div className={styles.stack}>
         <Grid>
           <Fields v={f} set={(p) => setF({ ...f, ...p })} off={!live} spec={[
@@ -388,6 +389,7 @@ const toGuest = (g: GuestDraft, masked: boolean): GuestInput => ({
 });
 
 function CheckIn({ ctx, d, close }: { ctx: Ctx; d: { ci?: string; line?: string }; close: () => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const m = useMemo(() => ({ rooms: hotelDb.rooms(), types: hotelDb.roomTypes(), plans: hotelDb.ratePlans(), all: hotelDb.reservations(), guests: hotelDb.guests(), s: hotelDb.settings() }), []);
   const res = m.all.find((r) => r.id === d.ci);
   const line = res?.lines.find((l) => l.id === d.line);
@@ -398,7 +400,7 @@ function CheckIn({ ctx, d, close }: { ctx: Ctx; d: { ci?: string; line?: string 
   const departure = line && res ? lineDates(res, line).departure : shiftDay(arrival, Math.max(1, Number(w.nights) || 1));
   const rooms = freeRooms(line?.room_type_id ?? String(w.type), arrival, departure, { rooms: m.rooms, reservations: m.all, exceptResId: res?.id })
     .filter((r) => !occupiedRooms(m.all).has(r.id)).sort((a, b) => +readyForCheckIn(b) - +readyForCheckIn(a));
-  const go = (force = false) => {
+  const go = async (force = false) => {
     try {
       const gs = guests.map((g) => toGuest(g, !!w.masked));
       const roomId = String(w.room || rooms[0]?.id || '');
@@ -408,9 +410,9 @@ function CheckIn({ ctx, d, close }: { ctx: Ctx; d: { ci?: string; line?: string 
       });
       const no = m.rooms.find((r) => r.id === roomId)?.number;
       const rows = hotelDb.guests().filter((g) => out.line.guest_ids?.includes(g.id)).map((g) => [g.name, g.phone, g.nationality, shownId(g)]);
-      if (window.confirm(`${hT('regCard')}?`)) printHtml(`<h2>${esc(localDb.settings.activeProfile()?.companyName)} · ${hT('regCard')}</h2><p>${esc(out.res.number)} · ${hT('room')} ${esc(no)} · ${esc(arrival)} → ${esc(departure)} · ${money(out.line.nightly[0]?.total ?? 0)}</p>${table([hT('name'), hT('phone'), hT('nationality'), hT('idNo')], rows)}<p>${esc(m.s.terms)}</p><p><br>${hT('signature')}: ________________</p>`, `${out.res.number}-card`);
       ctx.notify(out.formCIncomplete ? hT('formCLater') : hT('saved'), out.formCIncomplete ? 'error' : 'success');
       ctx.refresh();
+      if (await ask({ title: hT('regCard'), message: `${out.res.number} · ${hT('room')} ${no ?? ''}`, confirmLabel: hT('regCard') })) printHtml(`<h2>${esc(localDb.settings.activeProfile()?.companyName)} · ${hT('regCard')}</h2><p>${esc(out.res.number)} · ${hT('room')} ${esc(no)} · ${esc(arrival)} → ${esc(departure)} · ${money(out.line.nightly[0]?.total ?? 0)}</p>${table([hT('name'), hT('phone'), hT('nationality'), hT('idNo')], rows)}<p>${esc(m.s.terms)}</p><p><br>${hT('signature')}: ________________</p>`, `${out.res.number}-card`);
       close();
     } catch (e) {
       if (e instanceof NeedsConfirm) setConfirm(e.message);
@@ -429,9 +431,9 @@ function CheckIn({ ctx, d, close }: { ctx: Ctx; d: { ci?: string; line?: string 
   return (
     <Modal open size="lg" onClose={close} title={res ? `${hT('checkIn')} ${res.number}` : hT('walkIn')}
       footer={<>
-        {confirm && <button type="button" className={B.o} onClick={() => go(true)}>{hT('forceRoom')}</button>}
-        <button type="button" className={B.p} onClick={() => go()} data-check-in-go><KeyRound size={16} aria-hidden="true" /> {hT('checkIn')}</button>
         <button type="button" className={B.o} onClick={close}>{hT('close')}</button>
+        {confirm && <button type="button" className={B.o} onClick={() => void go(true)}>{hT('forceRoom')}</button>}
+        <button type="button" className={B.p} onClick={() => void go()} data-check-in-go><KeyRound size={16} aria-hidden="true" /> {hT('checkIn')}</button>
       </>}>
       <div className={styles.stack}>
         <Grid>
@@ -450,6 +452,7 @@ function CheckIn({ ctx, d, close }: { ctx: Ctx; d: { ci?: string; line?: string 
         <Row><button type="button" className={B.os} onClick={() => setGuests([...guests, { nationality: 'IN', idType: 'aadhaar' }])}>{hT('addGuest')}</button></Row>
         {!vaultEnabled() && <p className={styles.note}>{hT('vaultTip')}</p>}
       </div>
+      {askNode}
     </Modal>
   );
 }
@@ -478,13 +481,14 @@ function Register({ ctx }: { ctx: Ctx }) {
 /* ── Night audit (A6) ──────────────────────────────────────────── */
 
 function Audit({ ctx }: { ctx: Ctx }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const nights = auditNights(ctx.day, todayIso());
   const d = useMemo(() => ({ res: hotelDb.reservations(), guests: hotelDb.guests(), audits: hotelDb.audits().slice(-15).reverse() }), [ctx.tick]); // eslint-disable-line react-hooks/exhaustive-deps
   // QA9 H10: 31 March interim invoices are offered while the business date is 31 March (before the roll), dated 31 March.
   const yearEnd = isYearEnd(ctx.day) && hotelDb.settings().interim_year_end && d.res.some((r) => r.lines.some((l) => l.status === 'checked_in'));
   const pc = nights.length ? preCheck(nights[0], d.res, d.guests) : null;
-  const go = () => {
-    if (nights.length > 1 && !window.confirm(hT('catchUp', { n: nights.length, list: nights.join(', ') }))) return;
+  const go = async () => {
+    if (nights.length > 1 && !(await ask({ title: hT('runAudit'), message: hT('catchUp', { n: nights.length, list: nights.join(', ') }), confirmLabel: hT('runAudit') }))) return;
     const r = runAudit();
     if (r.done.length) ctx.notify(hT('auditDone', { d: r.done.map((x) => x.audit.business_date).join(', ') }));
     if (r.stopped) ctx.notify(hT('stopped', { d: r.stopped.night, reason: r.stopped.reason }), 'error');
@@ -510,7 +514,7 @@ function Audit({ ctx }: { ctx: Ctx }) {
         {list('formCWarn', pc.formC)}
       </>}
       <Row>
-        <button type="button" className={B.p} disabled={!nights.length || !!(pc && (pc.dueOuts.length || pc.arrivals.length))} onClick={go} data-run-audit>
+        <button type="button" className={B.p} disabled={!nights.length || !!(pc && (pc.dueOuts.length || pc.arrivals.length))} onClick={() => void go()} data-run-audit>
           <Clock size={16} aria-hidden="true" /> {hT('runAudit')}{nights.length > 1 ? ` (${nights.length})` : ''}
         </button>
         {!nights.length && <span className={styles.note}>{hT('noNights')}</span>}
@@ -520,6 +524,7 @@ function Audit({ ctx }: { ctx: Ctx }) {
       {yearEnd && <Row><span className={styles.warn}>{hT('yearEnd')}</span>
         <button type="button" className={B.o} onClick={() => ctx.run(() => yearEndInterims(ctx.day))} data-year-end-interims>{bT('yearEndGo')}</button></Row>}
       <Tbl head={head} rows={rows} />
+      {askNode}
     </div>
   );
 }

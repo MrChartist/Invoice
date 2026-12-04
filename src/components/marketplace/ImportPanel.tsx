@@ -19,6 +19,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './marketplace.module.css';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 const SHOW = 12;
 
@@ -33,6 +34,7 @@ function Notes({ rows, tone }: { rows: { line: number; message: string }[]; tone
 }
 
 export function ImportPanel(props: PanelProps & { onUnmapped: (u: Unmapped) => void }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const { channel, notify, refresh, onUnmapped } = props;
   const [kind, setKind] = useState<'sales' | 'returns'>('sales');
   const [preset, setPreset] = useState<string>('amazon_mtr_b2c');
@@ -99,8 +101,8 @@ export function ImportPanel(props: PanelProps & { onUnmapped: (u: Unmapped) => v
       notify(errText(err), 'error');
     }
   };
-  const undo = (id: string) => {
-    if (!window.confirm(mT('undoConfirm'))) return;
+  const undo = async (id: string) => {
+    if (!(await ask({ title: mT('undo'), message: mT('undoConfirm'), confirmLabel: mT('undo'), destructive: true }))) return;
     try {
       undoSalesImport(id);
       setTick((n) => n + 1);
@@ -184,7 +186,7 @@ export function ImportPanel(props: PanelProps & { onUnmapped: (u: Unmapped) => v
                   <td>{h.period_from ?? ''} – {h.period_to ?? ''}</td>
                   <td className={surface.numeric}>{h.doc_ids?.length ?? 0}</td>
                   <td>{h.undone_at ? mT('undone') : (
-                    <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={() => undo(h.id)}><RotateCcw size={14} aria-hidden="true" /> {mT('undo')}</button>
+                    <button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={() => void undo(h.id)}><RotateCcw size={14} aria-hidden="true" /> {mT('undo')}</button>
                   )}</td>
                 </tr>
               ))}
@@ -192,6 +194,7 @@ export function ImportPanel(props: PanelProps & { onUnmapped: (u: Unmapped) => v
           </table>
         </div>
       )}
+      {askNode}
     </div>
   );
 }

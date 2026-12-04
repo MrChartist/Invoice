@@ -34,6 +34,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Done = (msg: string, error?: boolean) => void;
 const VIEWS = ['rx', 'doctors', 'registers', 'refills', 'prices'] as const;
@@ -123,6 +124,7 @@ function RxView({ onDone }: { onDone: Done }) {
 const BLANK: Partial<Doctor> & { name: string } = { name: '' };
 
 function DoctorsView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const day = todayInput();
   const [form, setForm] = useState(BLANK);
   const [from, setFrom] = useState(monthStart(day));
@@ -146,7 +148,7 @@ function DoctorsView({ onDone }: { onDone: Done }) {
           <span key="a" className={surface.rowActions}>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setForm(d)}>{rtbT('edit')}</button>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => { doctorsDb.save({ ...d, active: d.active === false }); return rtbT('doctorSaved', { name: d.name }); })}>{d.active === false ? rtbT('activate') : rtbT('deactivate')}</button>
-            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${rtbT('delete')} ${d.name}`} onClick={() => window.confirm(rtbT('confirmDelete', { name: d.name })) && run(() => { doctorsDb.remove(d.id); return rtbT('deleted'); })}><Trash2 size={14} aria-hidden="true" /></button>
+            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${rtbT('delete')} ${d.name}`} onClick={async () => (await ask({ title: rtbT('delete'), message: rtbT('confirmDelete', { name: d.name }), confirmLabel: rtbT('delete'), destructive: true })) && run(() => { doctorsDb.remove(d.id); return rtbT('deleted'); })}><Trash2 size={14} aria-hidden="true" /></button>
           </span>,
         ])}
       />
@@ -156,6 +158,7 @@ function DoctorsView({ onDone }: { onDone: Done }) {
         <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} disabled={!sales.length} onClick={() => downloadText(`doctor-wise-sales-${from}-${to}.csv`, doctorSalesCsv(sales, { from, to }), 'text/csv')}><Download size={14} aria-hidden="true" /> CSV</button>
       </div>
       <Table head={[rtbT('doctorName'), rtbT('regNo'), rtbT('bills'), rtbT('value'), rtbT('scheduledLines')]} rows={sales.map((s) => [s.name, s.reg, s.bills, s.value.toFixed(2), s.scheduledLines])} />
+      {askNode}
     </>
   );
 }
@@ -251,6 +254,7 @@ function Licences({ onDone }: { onDone: Done }) {
 /* ── refills: due list, Bill now ── */
 
 function RefillsView({ onDone }: { onDone: Done }) {
+  const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   const day = todayInput();
   const navigate = useNavigate();
   const { tick, run } = useRun(onDone);
@@ -286,10 +290,11 @@ function RefillsView({ onDone }: { onDone: Done }) {
           <>{r.name}{r.active ? '' : ` · ${rtbT('inactive')}`}</>, r.every_days, r.next_due,
           <span key="a" className={surface.rowActions}>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => { saveRefill({ ...r, active: !r.active }); return rtbT('saved'); })}>{r.active ? rtbT('deactivate') : rtbT('activate')}</button>
-            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${rtbT('delete')} ${r.name}`} onClick={() => window.confirm(rtbT('confirmDelete', { name: r.name })) && run(() => { removeRefill(r.id); return rtbT('deleted'); })}><Trash2 size={14} aria-hidden="true" /></button>
+            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${rtbT('delete')} ${r.name}`} onClick={async () => (await ask({ title: rtbT('delete'), message: rtbT('confirmDelete', { name: r.name }), confirmLabel: rtbT('delete'), destructive: true })) && run(() => { removeRefill(r.id); return rtbT('deleted'); })}><Trash2 size={14} aria-hidden="true" /></button>
           </span>,
         ])}
       />
+      {askNode}
     </>
   );
 }
