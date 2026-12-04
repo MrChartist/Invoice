@@ -312,11 +312,11 @@ export function Receivables() {
               ? rcvT('netOfCredits', { gross: fmt(report.totals.gross), credits: fmt(report.totals.creditNotes + report.totals.advances) })
               : report.totals.billCount === 1 ? rcvT('openBillsOne') : rcvT('openBillsMany', { n: report.totals.billCount })
           } />
-        <Stat label={rcvT('overdue')} value={fmt(report.totals.overdue)} icon={AlertTriangle} tone="loss"
+        <Stat label={rcvT('overdue')} value={fmt(report.totals.overdue)} icon={AlertTriangle} tone={report.totals.overdue > 0.004 ? 'loss' : undefined}
           hint={report.totals.gross > 0 ? rcvT('pctOfOpen', { pct: Math.round((report.totals.overdue / report.totals.gross) * 100) }) : rcvT('allClear')} />
         <Stat label={rcvT('dso')} value={dso === null ? '-' : rcvT('days', { n: dso })} icon={Clock}
           hint={rcvT('dsoHint')} />
-        <Stat label={rcvT('efficiency')} value={efficiency === null ? '-' : `${efficiency}%`} icon={Percent}
+        <Stat label={rcvT('efficiency')} value={efficiency === null ? '-' : pct1(efficiency)} icon={Percent}
           hint={rcvT('efficiencyHint')} />
       </div>
 
@@ -366,7 +366,7 @@ export function Receivables() {
                       <td className={surface.numeric}>{formatMoney(r.billed, currency)}</td>
                       <td className={surface.numeric}>{r.credited ? formatMoney(r.credited, currency) : '-'}</td>
                       <td className={surface.numeric}>{formatMoney(r.received, currency)}</td>
-                      <td className={surface.numeric}>{r.efficiency === null ? '-' : `${r.efficiency}%`}</td>
+                      <td className={surface.numeric}>{r.efficiency === null ? '-' : pct1(r.efficiency)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -400,6 +400,9 @@ export function Receivables() {
     </Page>
   );
 }
+
+/** UX-C (R13): a percentage shows at most one decimal. */
+const pct1 = (n: number) => `${Math.round(n * 10) / 10}%`;
 
 function Header({ children }: { children?: ReactNode }) {
   return (
@@ -503,7 +506,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
                 </div>
                 <ShareBar percent={debtorShare(report, p)} />
                 <span className={surface.statHint}>
-                  {rcvT('shareOf', { pct: debtorShare(report, p) })}{p.oldestOverdueDays > 0 ? rcvT('oldest', { n: p.oldestOverdueDays }) : ''}
+                  {rcvT('shareOf', { pct: Math.round(debtorShare(report, p) * 10) / 10 })}{p.oldestOverdueDays > 0 ? rcvT('oldest', { n: p.oldestOverdueDays }) : ''}
                 </span>
               </li>
             ))}
@@ -579,7 +582,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
                         )}
                         </div>
                       </th>
-                      {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric}>{m(p.buckets[b])}</td>)}
+                      {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric} data-col="num">{m(p.buckets[b])}</td>)}
                       <td className={surface.numeric}>{m(p.creditNotes + p.advances)}</td>
                       <td className={`${surface.numeric} ${p.net < 0 ? styles.credit : ''}`}><strong>{formatMoney(p.net, currency)}</strong></td>
                       {interest && <td className={surface.numeric} data-ageing-interest-cell>{m(interest.get(p.key) ?? 0)}</td>}
@@ -599,7 +602,7 @@ function AgingTab({ report, currency, fmt, onStatement, lateFeeRules, onLateFee,
             <tfoot>
               <tr className={styles.totalRow} aria-rowindex={virtual.enabled ? ariaIndex.total : undefined}>
                 <th scope="row">{rcvT('total')}</th>
-                {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric}>{m(report.totals.buckets[b])}</td>)}
+                {AGING_BUCKETS.map((b) => <td key={b} className={surface.numeric} data-col="num">{m(report.totals.buckets[b])}</td>)}
                 <td className={surface.numeric}>{m(report.totals.creditNotes + report.totals.advances)}</td>
                 <td className={surface.numeric}>{formatMoney(report.totals.net, currency)}</td>
                 {interest && <td className={surface.numeric}>{m(report.parties.reduce((a, p) => a + (interest.get(p.key) ?? 0), 0))}</td>}

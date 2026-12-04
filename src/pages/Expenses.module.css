@@ -1,16 +1,18 @@
 
+/* UX-C (R5): one wrapping row: search, status .seg, selects, the date pair (kept together), Clear trailing. */
 .toolbar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--sp-3);
   padding: var(--sp-4) var(--card-pad) var(--sp-3);
 }
 
-.toolbarRow {
+.dates {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .search {
@@ -47,6 +49,9 @@
   }
   .dateField {
     flex: 1 1 140px;
+  }
+  .dates {
+    flex: 1 1 100%;
   }
 }
 

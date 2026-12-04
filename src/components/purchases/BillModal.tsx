@@ -9,6 +9,7 @@ import { supplierPayableOf } from '../../lib/purchase-normalize';
 import type { BillSeed } from '../../lib/purchase-orders';
 import { addDaysInput, formatCurrency, todayInput } from '../../lib/utils';
 import { Modal } from '../ui/Modal';
+import { useAsk } from '../ui/ConfirmDialog';
 import { localDb } from '../../lib/localDb';
 import { BillableFields } from './BillableFields';
 import { CostCentreSelect } from '../cost-centres/CostCentreSelect';
@@ -28,7 +29,7 @@ import { buildItemIndex, loadSettings, stockDb } from '../../lib/inventory';
 import { billTrackingIssues, liveTrackingInputs } from '../../lib/stock-tracking';
 import { godownsDb } from '../../lib/godowns';
 import { MAIN_GODOWN_ID } from '../../types/stock';
-import { useT } from '../../i18n';
+import { t, useT } from '../../i18n';
 import { purT, purCategory } from '../../i18n/areas/purchases';
 import { TdsBillPanel } from './TdsBillPanel';
 import { saveBillGuarded } from '../../lib/bill-guard';
@@ -84,13 +85,15 @@ export function BillModal({ open, onClose, purchase, seed, ...rest }: BillModalP
   useT(); // re-render on a language switch (5.4)
   // QA-3 F12: Esc, the backdrop and × ask before throwing away typed lines (the form's Cancel button is explicit).
   const dirty = useRef(false);
-  const guardedClose = useCallback(() => {
-    if (dirty.current && !window.confirm(purT('discardBill'))) return;
+  const { ask, askNode } = useAsk();
+  const guardedClose = useCallback(async () => {
+    if (dirty.current && !(await ask({ title: purT('discardBill'), message: '', confirmLabel: t('common.discard'), destructive: true }))) return;
     dirty.current = false;
     onClose();
-  }, [onClose]);
+  }, [onClose, ask]);
   // Re-mount the form per bill so state initialises from props without effects.
   return (
+    <>
     <Modal
       open={open}
       onClose={guardedClose}
@@ -100,6 +103,8 @@ export function BillModal({ open, onClose, purchase, seed, ...rest }: BillModalP
     >
       <BillForm key={purchase?.id ?? (seed ? `po-${seed.po_id}` : 'new')} purchase={purchase ?? undefined} seed={purchase ? undefined : seed ?? undefined} onClose={onClose} dirtyRef={dirty} {...rest} />
     </Modal>
+    {askNode}
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AGING_BUCKETS, compactMoney, niceMax, type AgingBucketLabel, type MonthRow } from '../../lib/receivables';
-import { formatMoney } from '../../lib/utils';
+import { formatCurrency, formatMoney } from '../../lib/utils';
 import { bucketLabel, rcvT } from '../../i18n/areas/receivables';
 import { dateLocale, getLanguage } from '../../i18n';
 import charts from '../../styles/charts.module.css';
@@ -30,11 +30,11 @@ export function AgingStack({
       <div
         className={styles.stack}
         role="img"
-        aria-label={rcvT('chAgeAria', { list: AGING_BUCKETS.map((b) => `${bucketLabel(b, ageing)}: ${formatMoney(buckets[b], currency)}`).join('; ') })}
+        aria-label={rcvT('chAgeAria', { list: AGING_BUCKETS.map((b) => `${bucketLabel(b, ageing)}: ${formatCurrency(buckets[b], currency)}`).join('; ') })}
       >
         {AGING_BUCKETS.map((b, i) =>
           buckets[b] > 0 ? (
-            <div key={b} className={`${styles.seg} ${TONE[i]}`} style={{ flexGrow: buckets[b] }} title={`${bucketLabel(b, ageing)}: ${formatMoney(buckets[b], currency)}`} />
+            <div key={b} className={`${styles.seg} ${TONE[i]}`} style={{ flexGrow: buckets[b] }} title={`${bucketLabel(b, ageing)}: ${formatCurrency(buckets[b], currency)}`} />
           ) : null,
         )}
       </div>
@@ -42,7 +42,7 @@ export function AgingStack({
         {AGING_BUCKETS.map((b, i) => (
           <li key={b} className={`${styles.legendItem} ${TONE[i]}`}>
             <span className={styles.legendLabel}><span className={charts.dot} />{bucketLabel(b, ageing)}</span>
-            <span className={styles.legendValue}>{formatMoney(buckets[b], currency)}</span>
+            <span className={styles.legendValue}>{formatCurrency(buckets[b], currency)}</span>
             <span className={styles.legendPct}>{total > 0 ? rcvT('chPctBills', { pct: Math.round((buckets[b] / total) * 100) }) : '-'}</span>
           </li>
         ))}
@@ -103,7 +103,7 @@ export function CollectionsChart({ rows, currency }: { rows: MonthRow[]; currenc
             const [yy, mm] = r.month.split('-');
             return (
               <g key={r.month} className={styles.bar}>
-                <title>{rcvT('chBarTitle', { month: `${monthName(Number(mm))} ${yy}`, billed: formatMoney(billed, currency), received: formatMoney(r.received, currency) }) + (r.efficiency !== null ? ` (${r.efficiency}%)` : '')}</title>
+                <title>{rcvT('chBarTitle', { month: `${monthName(Number(mm))} ${yy}`, billed: formatMoney(billed, currency), received: formatMoney(r.received, currency) }) + (r.efficiency !== null ? ` (${Math.round(r.efficiency * 10) / 10}%)` : '')}</title>
                 <path className={`${charts.svgMark} ${charts.s1}`} d={topBar(cx - bw - 1, y(billed), bw, Math.max(ih - (y(billed) - pad.t), 0))} />
                 <path className={`${charts.svgMark} ${charts.s2}`} d={topBar(cx + 1, y(r.received), bw, Math.max(ih - (y(r.received) - pad.t), 0))} />
                 {r.efficiency !== null && (

@@ -9,6 +9,7 @@ import { decideEpayBatch, epayBatchCleared, loadEpayBatches, matchResponse, need
 import { can } from '../../../lib/access';
 import { formatDate, formatMoney } from '../../../lib/utils';
 import { fxbT } from '../../../i18n/areas/extras-7u';
+import { t } from '../../../i18n';
 import controls from '../../../styles/controls.module.css';
 import surface from '../../../styles/surface.module.css';
 import styles from './bankdocs.module.css';
@@ -27,6 +28,8 @@ export default function EpayConfirmPanel({ notify, version, onFile }: { notify: 
   // Review M3: amount-only matches the user ticked (row ids); reset with every new file.
   const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(() => new Set());
   const result = useMemo(() => (batch && response ? matchResponse(batch, response) : null), [batch, response]);
+  // UX-C (R8): the reason for a rejection is a labelled field under the buttons (was a native prompt); null = not rejecting.
+  const [why, setWhy] = useState<string | null>(null);
 
   if (!batches.length) return <p className={styles.muted}>{fxbT('noBatches')}</p>;
 
@@ -64,8 +67,9 @@ export default function EpayConfirmPanel({ notify, version, onFile }: { notify: 
   // 8.46: a batch sent for approval — the owner approves (and downloads the file) or rejects it with a reason.
   const decide = (approve: boolean) => {
     if (!batch) return;
-    const note = approve ? '' : window.prompt(fxbT('rejectWhy')) ?? '';
-    if (!approve && !note.trim()) return;
+    const note = approve ? '' : (why ?? '').trim();
+    if (!approve && !note) return;
+    setWhy(null);
     try {
       const b = decideEpayBatch(batch.id, approve ? 'approved' : 'rejected', note);
       if (approve) onFile(b);
@@ -93,9 +97,17 @@ export default function EpayConfirmPanel({ notify, version, onFile }: { notify: 
             {ap.state === 'pending' && can('doc.approve') && (
               <>
                 <button type="button" className={controls.btnPrimary} onClick={() => decide(true)}><CheckCheck size={16} /> {fxbT('approveDl')}</button>
-                <button type="button" className={controls.btnOutline} onClick={() => decide(false)}>{fxbT('reject')}</button>
+                {why === null && <button type="button" className={controls.btnOutline} onClick={() => setWhy('')}>{fxbT('reject')}</button>}
               </>
             )}
+          </div>
+        )}
+        {ap?.state === 'pending' && why !== null && (
+          <div className={styles.toolbar} data-epay-reject>
+            <label className={controls.field}><span className={controls.label}>{fxbT('rejectWhy')}</span>
+              <input className={controls.input} autoFocus value={why} onChange={(e) => setWhy(e.target.value)} /></label>
+            <button type="button" className={controls.btnOutline} onClick={() => setWhy(null)}>{t('common.cancel')}</button>
+            <button type="button" className={controls.btnDestructive} disabled={!why.trim()} onClick={() => decide(false)}>{fxbT('reject')}</button>
           </div>
         )}
         {ap?.state === 'approved' && batch && <div className={styles.toolbar}><button type="button" className={controls.btnOutline} onClick={() => onFile(batch)}>{fxbT('download')}</button></div>}

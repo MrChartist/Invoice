@@ -1,11 +1,11 @@
-import { Banknote, Paperclip, Pencil, Trash2 } from 'lucide-react';
+import { Banknote, Paperclip } from 'lucide-react';
 import type { PurchaseRecord } from '../../types/purchases';
 import { balanceOf, deriveStatus } from '../../lib/purchases';
 import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { PurchaseStatusBadge } from './PurchaseStatusBadge';
 import { useT } from '../../i18n';
 import { purT, purCategory } from '../../i18n/areas/purchases';
-import controls from '../../styles/controls.module.css';
+import { RowActions } from '../ui/HeaderActions';
 import surface from '../../styles/surface.module.css';
 import styles from './purchases.module.css';
 import tabStyles from './VendorsTab.module.css';
@@ -43,11 +43,12 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
             const status = deriveStatus(p, today);
             const balance = balanceOf(p);
             const tax = p.cgst + p.sgst + p.igst;
+            const named = `${p.vendor_name} ${p.bill_number ?? ''}`.trim();
             return (
               <tr key={p.id} {...list.row(i)}>
-                <td>
+                <td data-col="name">
                   <div className={tabStyles.name}>
-                    <span>{p.vendor_name || '-'}</span>
+                    <span className={styles.oneLine} title={p.vendor_name || undefined}>{p.vendor_name || '-'}</span>
                     <span className={styles.kindTag}>{p.kind === 'EXPENSE' ? purT('kindExpense') : purT('kindBill')}</span>
                     {p.attachments?.length ? (
                       <span className={styles.kindTag} title={purT(p.attachments.length === 1 ? 'attachedOne' : 'attachedMany', { n: p.attachments.length })} aria-label={purT(p.attachments.length === 1 ? 'attachedOne' : 'attachedMany', { n: p.attachments.length })}>
@@ -57,7 +58,7 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
                   </div>
                   {p.bill_number && <div className={tabStyles.sub}>{p.bill_number}</div>}
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>
+                <td data-col="date" style={{ whiteSpace: 'nowrap' }}>
                   {formatDate(p.date)}
                   {p.due_date && p.kind === 'PURCHASE' && (
                     <div className={cn(tabStyles.sub, status === 'Overdue' && styles.overdue)}>{purT('due', { date: formatDate(p.due_date) })}</div>
@@ -65,30 +66,27 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
                 </td>
                 <td>{purCategory(p.category)}</td>
                 <td><PurchaseStatusBadge status={status} /></td>
-                <td className={surface.numeric}>
+                <td className={surface.numeric} data-col="num">
                   {tax > 0 ? formatCurrency(tax) : '-'}
                   {p.itc_eligible && tax > 0 && <div><span className={styles.itcTag}>ITC</span></div>}
                 </td>
-                <td className={surface.numeric}>{formatCurrency(p.total)}</td>
-                <td className={surface.numeric}>{balance > 0 ? formatCurrency(balance) : '-'}</td>
+                <td className={surface.numeric} data-col="num">{formatCurrency(p.total)}</td>
+                <td className={surface.numeric} data-col="num">{balance > 0 ? formatCurrency(balance) : '-'}</td>
                 <td>
-                  <div className={surface.rowActions}>
-                    <button
-                      type="button"
-                      className={controls.btnIcon}
-                      title={balance > 0 ? purT('recordPayment') : purT('paymentHistory')}
-                      aria-label={purT('paymentsFor', { name: `${p.vendor_name} ${p.bill_number}` })}
-                      onClick={() => onPay(p)}
-                    >
-                      <Banknote size={16} />
-                    </button>
-                    <button type="button" className={controls.btnIcon} title={purT('edit')} aria-label={purT('editNamed', { name: `${p.vendor_name} ${p.bill_number}` })} onClick={() => onEdit(p)}>
-                      <Pencil size={16} />
-                    </button>
-                    <button type="button" className={controls.btnDanger} title={purT('delete')} aria-label={purT('deleteNamed', { name: `${p.vendor_name} ${p.bill_number}` })} onClick={() => onDelete(p)}>
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
+                  {/* UX-C (R7): "Pay" visible while something is due; history, edit and delete in the row menu. */}
+                  <RowActions
+                    label={purT('thActions') + ': ' + named}
+                    primary={balance > 0 && (
+                      <button type="button" className="btn sm" onClick={() => onPay(p)} aria-label={purT('paymentsFor', { name: named })}>
+                        <Banknote size={14} aria-hidden="true" /> {purT('recordPayment')}
+                      </button>
+                    )}
+                    more={[
+                      balance <= 0 && { label: purT('paymentHistory'), onSelect: () => onPay(p) },
+                      { label: purT('edit'), onSelect: () => onEdit(p) },
+                      { label: purT('delete'), destructive: true, separator: true, onSelect: () => onDelete(p) },
+                    ]}
+                  />
                 </td>
               </tr>
             );

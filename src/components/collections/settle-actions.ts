@@ -35,8 +35,27 @@ export function settleAfter<T>(run: () => T, settle: { invoiceId: string; reason
   });
 }
 
-/** After a receipt is removed: offer to cancel the settlement notes raised on the bill (never automatic). */
-export function offerCancelSettlement(invoiceId: string, confirm: (text: string) => boolean = (t) => window.confirm(t)): string[] {
+/**
+ * After a receipt is removed: offer to cancel the settlement notes raised on the bill (never automatic).
+ * UX-C (R8): the question comes from the caller (`useAsk`), never a native dialog: `askCancelSettlement(id, (text) =>
+ * ask({ title, message: text, confirmLabel, destructive: true }))`.
+ */
+export async function askCancelSettlement(invoiceId: string, confirm: (text: string) => boolean | Promise<boolean>): Promise<string[]> {
+  const done: string[] = [];
+  for (const note of settlementNotesFor(invoiceId)) {
+    if (!(await confirm(colT('settleUndo', { number: note.invoice_number })))) continue;
+    cancelFinancialNote(note.id);
+    done.push(colT('settleNoteCancelled', { number: note.invoice_number }));
+  }
+  return done;
+}
+
+/**
+ * The synchronous form (kept for callers that have not moved to `askCancelSettlement`). Without a `confirm`
+ * it cancels nothing: there is no native dialog any more (UX-C).
+ * @deprecated use `askCancelSettlement` with `useAsk`.
+ */
+export function offerCancelSettlement(invoiceId: string, confirm: (text: string) => boolean = () => false): string[] {
   const done: string[] = [];
   for (const note of settlementNotesFor(invoiceId)) {
     if (!confirm(colT('settleUndo', { number: note.invoice_number }))) continue;

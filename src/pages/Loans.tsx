@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Download, HandCoins, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Download, HandCoins, Plus, Undo2 } from 'lucide-react';
 import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
+import { useAsk } from '../components/ui/ConfirmDialog';
+import { defineArea } from '../i18n/area';
 import { useToast } from '../components/ui/useToast';
 import {
   deleteLoan,
@@ -40,12 +43,17 @@ interface Draft {
   notes: string;
 }
 
+/** UX-C (R10): the empty list's title; its sentence is the second half of `loans.empty`. */
+const loanUxT = defineArea({ emptyTitle: 'No loans yet' } as const, { emptyTitle: 'अभी कोई लोन नहीं' });
+const emptyText = () => { const parts = loansT('empty').split(/(?<=[.।])\s+/); return parts.length > 1 ? parts.slice(1).join(' ') : parts[0]; };
+
 const blank = (): Draft => ({ lender: '', principal: '', rate: '', tenure: '12', date: todayInput(), firstEmi: todayInput(), payFrom: A.bank, notes: '' });
 
 /** Loans & EMI tracker (8H): business loans, their schedule, EMI payments and statement. */
 export function Loans() {
   useT();
   const { notify, toastNode } = useToast();
+  const { ask, askNode } = useAsk();
   const { can } = useCan();
   const editable = can('books.edit');
   const [tick, setTick] = useState(0);
@@ -119,7 +127,7 @@ export function Loans() {
     <Page
       title={loansT('title')}
       subtitle={loansT('subtitle')}
-      actions={editable && !draft ? <button type="button" className={controls.btnPrimary} onClick={() => setDraft(blank())}><Plus size={16} /> {loansT('add')}</button> : undefined}
+      actions={<HeaderActions primary={editable && !draft && <button type="button" className={controls.btnPrimary} onClick={() => setDraft(blank())}><Plus size={16} /> {loansT('add')}</button>} />}
     >
 
       {draft && (
@@ -152,7 +160,12 @@ export function Loans() {
         </section>
       )}
 
-      {loans.length === 0 && !draft && <EmptyState icon={HandCoins} title={loansT('title')} text={loansT('empty')} />}
+      {loans.length === 0 && !draft && (
+        <EmptyState icon={HandCoins} title={loanUxT('emptyTitle')} text={emptyText()}
+          action={<EmptyActions help="loans" data-loans-empty>
+            {editable && <button type="button" className={controls.btnPrimary} onClick={() => setDraft(blank())}><Plus size={16} /> {loansT('add')}</button>}
+          </EmptyActions>} />
+      )}
 
       {loans.map((loan) => {
         const st = loanStatement(loan, today);
@@ -164,6 +177,13 @@ export function Loans() {
               <button type="button" className={controls.btnGhost} aria-expanded={open} onClick={() => setOpenId(open ? null : loan.id)}>
                 <HandCoins size={16} aria-hidden="true" /> {loan.lender} · {loan.number}
               </button>
+              {/* UX-C (R7): the statement and Delete in the loan's menu (Delete only before any payment, after a question). */}
+              <RowActions label={`${loan.lender} · ${loan.number}`} more={[
+                { label: loansT('statement'), icon: <Download size={16} />, onSelect: () => statementCsv(loan) },
+                editable && loan.payments.length === 0 && { label: loansT('delete'), destructive: true, separator: true, onSelect: async () => {
+                  if (await ask({ title: `${loansT('delete')}: ${loan.number}`, message: `${loan.lender} · ${formatCurrency(loan.principal)}`, confirmLabel: loansT('delete'), destructive: true })) run(() => (deleteLoan(loan.id), loansT('delete')));
+                } },
+              ]} />
               <span className={controls.hint}>
                 {loansT('emi')} {formatCurrency(st.emi)} · {loansT('outstanding')} {formatCurrency(st.outstanding)} ·{' '}
                 {loan.closed ? loansT('closed') : st.next ? loansT('nextEmi', { n: st.next.n, date: formatDate(st.next.date) }) : loansT('allPaid')}
@@ -179,14 +199,10 @@ export function Loans() {
                   {editable && !loan.disbursal_voucher_id && (
                     <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => run(() => (postDisbursement(loan.id), loansT('disbursed')))}>{loansT('disburse')}</button>
                   )}
-                  <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => statementCsv(loan)}><Download size={14} /> {loansT('statement')}</button>
                   <SelectField className={controls.select} value={fy} onChange={(e) => setFy(Number(e.target.value))} aria-label={loansT('certPeriod')}>
                     {[0, 1, 2, 3].map((k) => getIndianFY(today).startYear - k).map((y) => <option key={y} value={y}>FY {y}-{String((y + 1) % 100).padStart(2, '0')}</option>)}
                   </SelectField>
                   <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => certificateCsv(loan)} data-loan-cert><Download size={14} /> {loansT('certificate')}</button>
-                  {editable && loan.payments.length === 0 && (
-                    <button type="button" className={controls.btnDanger} onClick={() => run(() => (deleteLoan(loan.id), loansT('delete')))} aria-label={loansT('delete')}><Trash2 size={16} /></button>
-                  )}
                 </div>
                 <table className={surface.table} aria-label={loansT('schedule')}>
                   <thead>
@@ -243,6 +259,7 @@ export function Loans() {
           </section>
         );
       })}
+      {askNode}
       {toastNode}
     </Page>
   );
