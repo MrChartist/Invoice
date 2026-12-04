@@ -53,9 +53,9 @@ Items marked ★ are the ones beta testers' figures are most likely to depend on
 | 18. Co-operative housing societies, apartment associations and RWAs (Round 18, planned) | HS1–HS70 | 70 | 19 |
 | 19. Freight forwarders, customs brokers, courier and warehouses (Round 19, planned) | LG1–LG44 | 44 | 13 |
 | 21. Petrol pumps, CNG stations and LPG distributors (Round 21, planned) | FU1–FU30 | 30 | 9 |
-| 22. Solar rooftop installers, EPC contractors and solar-pump vendors (Round 22, planned) | SO1–SO36 | 36 | 14 |
+| 22. Solar rooftop installers, EPC contractors and solar-pump vendors (Round 22, planned) | SO1–SO37 | 37 | 14 |
 | QA loop 10 (batch 2b, `crossdoc`, `money`, `exports`, `packs`) | XD1–XD15 | 15 | 0 |
-| **Total** | | **821** | **207** |
+| **Total** | | **822** | **207** |
 
 ---
 
@@ -1493,9 +1493,9 @@ whole (`tests/docs-links.test.ts`).
 
 `FU` ids are counted once here. The ★ items (FU1, FU2, FU3, FU4, FU12, FU18, FU20, FU21, FU23) change what a document prints or a return reports.
 
-## 22. Solar rooftop installers, solar EPC contractors and solar-pump vendors (Round 22, ids SO1–SO36)
+## 22. Solar rooftop installers, solar EPC contractors and solar-pump vendors (Round 22, ids SO1–SO37)
 
-Added with `docs/prd/round-22.md` (§9: SO1–SO36) when the PRD was drafted. Built in 3.3.0: R22-A and R22-B (rows marked (R22-A) / (R22-B)); the rows marked (R22-C) / (R22-D) moved to Round 23 with those packages (bundle stop rule, `docs/features/solar-r22.md`) and are not built yet. It covers PM Surya Ghar
+Added with `docs/prd/round-22.md` (§9: SO1–SO36) when the PRD was drafted. Built in 3.3.0: R22-A and R22-B (rows marked (R22-A) / (R22-B)); R22-C built in Round 23 (rows marked (R22-C), SO37 added with it); the rows marked (R22-D) moved to Round 23 with that package (bundle stop rule, `docs/features/solar-r22.md`) and are not built yet. It covers PM Surya Ghar
 rooftop vendors, C&I solar EPC contractors and PM-KUSUM solar-pump vendors. `SO` ("solar") ends in `O`, and no prefix
 is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/docs-links.test.ts`).
 
@@ -1524,8 +1524,8 @@ is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/
 | SO13 | Eligibility hints: DCR modules, grid-connected only, once per installation, relocated not eligible, prior CFA capacity counts to 3 kW, CFA on DC module capacity. Anything else that should zero the estimate? | Hints with reasons | (R22-A) `PMSG_ELIGIBILITY_RULES` | 2024-02-13 | P guideline 5(k)–(p), 6(o) |
 | SO14 | ALMM List-II cells for CFA installations commissioned from 1 Jun 2026; "Give It Up" installs exempt till 31 Mar 2027. Right? | Hint only | (R22-C) `ALMM_CELL_RULES`; install record | 2026-06-01 | S SolarQuarter, TaiyangNews, Angel One (unverified) |
 | SO15 ★ | The free 5-year CMC (guideline 7(d)) is included in the contract price: (a) defer part of the revenue (AS 9 / Ind AS 115) or provide for the expected cost (AS 29 / Ind AS 37)? (b) Any separate GST on the CMC element? | No split for GST; provision optional, off | (R22-C) `solar/so-cmc.ts`, `so-provision.ts`; `PMSG_CMC_RULES` | 2024-02-13 | P guideline 7(d) for the duty; accounting by the developers |
-| SO16 | Paid AMC after the 5-year CMC: 18 %, which SAC (998719 / 998729)? | 18 %, SAC typed | (R22-C) CMC renewal through `amc.ts` (not edited) | - | - |
-| SO17 | OEM warranty replacement given free to the customer within warranty: no GST, no invoice (Circular 195/07/2023-GST)? The app records a stock swap at zero value. | As stated | (R22-C) `solar/so-cmc.ts` | 2023-07-17 | Circular 195/07/2023-GST (recalled, unverified) |
+| SO16 | Paid AMC after the 5-year CMC: 18 %, which SAC (998719 / 998729)? | 18 %, SAC typed | (R22-C) CMC renewal through `amc.ts` (renewal unchanged); `CMC_RENEWAL_HINTS` | - | - |
+| SO17 | OEM warranty replacement given free to the customer within warranty: no GST, no invoice (Circular 195/07/2023-GST)? The app records a stock swap at zero value. | As stated | (R22-C) `solar/so-stock-io.ts` `swapSerial` | 2023-07-17 | Circular 195/07/2023-GST (recalled, unverified) |
 | SO18 | DISCOM fees (application, meter testing, net-meter fee) paid in the customer's name and recovered at actual: pure agent (Rule 33), outside the value? | As stated (`charge_head_id: 'rule33'`) | (R22-B) DISCOM fee helper | - | Existing R8 / R14 rule |
 | SO19 ★ | A net meter bought by the vendor and fitted with the system: part of the 70:30 gross, or a separate supply of a meter (9028) at its own rate? | Inside the gross; switch "Bill the net meter separately" | (R22-B) `solar/so-bill.ts` | - | Developers' reading |
 | SO20 | 194C on payments by business customers (1 % / 2 %; Sec 393 Table S. No. 6 from 1 Apr 2026): right section for a supply-dominant contract, or 194Q / none on the goods share? Individuals paying for personal purposes do not deduct. | 194C on the whole | `tds-rules.ts`, `ita2025.ts` (not edited) | 2026-04-01 | Existing rows; S taxgarden |
@@ -1543,8 +1543,9 @@ is `O` (`S` is in neither CA-id pattern): the patterns read `SO1` whole (`tests/
 | SO32 | National vendor registration bank guarantee (₹25 lakh reported) and its margin money: accounting only (deposit), alert on expiry. Right? | Alert only | (R22-D) `solar/so-statutory.ts`; `VENDOR_REG_HINTS` | - | S energetica-india (unverified) |
 | SO33 | Electrical contractor licence (State) and CEA safety regulations: any consequence the app should state on bills? | Alert only | (R22-D) statutory list | - | - |
 | SO34 | (Market) 34,219 registered vendors (29,469 active) and 26–40 lakh installations (reports disagree). Official count? | - | - | - | S SolarQuarter, Swarajya, press |
-| SO35 | Records: serials, DCR certificates and geo-tagged photos kept per job for scheme inspections; any retention period beyond the 72 months of Sec 36? | Keep all | (R22-C) install record, attachments | - | - |
+| SO35 | Records: serials, DCR certificates and geo-tagged photos kept per job for scheme inspections; any retention period beyond the 72 months of Sec 36? | Keep all | (R22-C) `solar/so-install.ts` install record; photos on the job bill's attachments | - | - |
 | SO36 | Section labels by date on TDS working papers (194C → Sec 393 Table S. No. 6 from 1 Apr 2026). | Existing labels | `ita2025.ts` (not edited) | 2026-04-01 | Existing rows |
+| SO37 | Optional CMC provision (SO15 (a)): booked at the job bill (Dr CMC expense, Cr Provision for CMC, ₹ per kWp typed) and released evenly over the CMC years on each anniversary of commissioning, one journal per FY. Should the provision instead be used against actual repair cost and the unused balance written back at the end? | Off by default; even release when on | (R22-C) `solar/so-provision.ts`, `so-recv-io.ts` `postCmcProvision` | - | Developers' reading |
 
 `SO` ids are counted once here. The ★ items (SO1, SO2, SO3, SO4, SO5, SO6, SO7, SO8, SO9, SO15, SO19, SO23, SO24, SO28) change what a document prints or a return reports.
 

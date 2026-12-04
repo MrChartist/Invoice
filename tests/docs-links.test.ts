@@ -114,5 +114,5 @@ test('R22: CA-id patterns read SO ids whole', () => {
   assert.deepEqual([...'see CA_REVIEW SO11 and CA_REVIEW P1'.matchAll(CITED_RE)].map((m) => m[1]), ['SO11', 'P1']);
   const full = readFileSync('docs/CA_REVIEW.md', 'utf8');
   const so = [...full.matchAll(/^\| (SO\d+)(?: ★)? \|/gm)].map((m) => m[1]);
-  assert.deepEqual(so, Array.from({ length: 36 }, (_, i) => `SO${i + 1}`), 'SO1–SO36 listed once, in order');
+  assert.deepEqual(so, Array.from({ length: 37 }, (_, i) => `SO${i + 1}`), 'SO1–SO37 listed once, in order (R22-C added SO37)');
 });
