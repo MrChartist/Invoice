@@ -3,8 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import type { InvoiceRecord } from '../../types/invoice';
 import { buildReminder, suggestStage } from '../../lib/reminders';
 import { whatsappLink } from '../../lib/share';
-import { receivableBalance } from '../../lib/rcm';
-import { bulkWriteOff, creditsByBill, writeOffAmount, writeOffBlock } from '../../lib/write-off';
+import { bulkWriteOff, creditsByBill, remindRows, writeOffAmount, writeOffBlock } from '../../lib/write-off';
 import { cn, formatCurrency, todayInput } from '../../lib/utils';
 import { round2 } from '../../lib/invoice-calc';
 import { Modal } from '../ui/Modal';
@@ -30,9 +29,10 @@ export function BulkCollectDialog({ mode, invoices, onClose, onDone }: { mode: '
   const [date, setDate] = useState(todayInput());
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
-  const open = useMemo(() => invoices.filter((i) => receivableBalance(i) > 0.004 && i.status !== 'Draft' && i.status !== 'Cancelled'), [invoices]);
-  // QA5 F2: the amount each write-off settles is the true due (credit notes and FCNs applied), as in the data layer.
-  const credits = useMemo(() => (mode === 'writeoff' && invoices.length ? creditsByBill() : new Map<string, number>()), [mode, invoices]);
+  // QA5 F2: the amount each write-off settles is the true due (credit notes and FCNs applied), as in the data layer;
+  // P2 sweep: the Remind list shows that due too (and the message asks for it).
+  const credits = useMemo(() => (invoices.length ? creditsByBill() : new Map<string, number>()), [invoices]);
+  const open = useMemo(() => remindRows(invoices, credits), [invoices, credits]);
   const eligible = useMemo(() => invoices.filter((i) => !writeOffBlock(i, credits)), [invoices, credits]);
   const total = round2(eligible.reduce((s, i) => s + writeOffAmount(i, credits), 0));
 
@@ -40,13 +40,13 @@ export function BulkCollectDialog({ mode, invoices, onClose, onDone }: { mode: '
     return (
       <Modal open onClose={onClose} title={uxT('bkRemindTitle', { n: open.length })} subtitle={uxT('bkRemindSub')} size="md">
         <ul className={ux.list} data-bulk-remind>
-          {open.map((inv) => {
-            const stage = suggestStage(inv);
-            const msg = buildReminder(inv, stage);
+          {open.map(({ inv, due, credited }) => {
+            const stage = suggestStage(inv, new Date(), credited);
+            const msg = buildReminder(inv, stage, 'en', new Date(), { credited });
             const done = sent.has(inv.id);
             return (
               <li key={inv.id}>
-                <span>{inv.invoice_number} · {inv.client?.name} · {formatCurrency(receivableBalance(inv), inv.currency)}</span>
+                <span>{inv.invoice_number} · {inv.client?.name} · {formatCurrency(due, inv.currency)}</span>
                 <a
                   className={cn(done ? controls.btnGhost : controls.btnOutline, controls.btnSm)}
                   href={whatsappLink(inv.client?.phone, msg.body)}
