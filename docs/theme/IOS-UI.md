@@ -522,6 +522,10 @@ compose them; they never restyle them.
   the opener. Menus (and `RowActions`' "⋯"): ArrowDown / ArrowUp on the trigger open on the first / last item, arrows,
   Home and End move (popover and phone action sheet), Escape closes and returns focus to the trigger. Phone page heads:
   the actions wrap under the title and the primary takes the free width (R2), never a sideways-scrolling row.
+- **UX-C R3 slot order**: head, KPI tiles, tabs, filter bar, content. `<Page tiles={…} tabs={…}>` renders them in that
+  order (`tiles` sits between the header and the tabs); a page that builds its own tab strip puts the `TabStrip` as the
+  first child after the tiles, never inside a card. `HeaderActions` children (Payroll's month picker) wrap with the
+  buttons on a phone: a field child keeps its own width and the primary takes what is left of its row.
 
 ### 2.7 Badges and status pills
 

@@ -20,7 +20,7 @@ import controls from '../../styles/controls.module.css';
 import own from './dist.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
-import { useAskText } from '../masters/useAskText';
+import { useAskText } from '../ui/ConfirmDialog';
 
 type Section = 'issue' | 'claims' | 'receive' | 'destroy';
 

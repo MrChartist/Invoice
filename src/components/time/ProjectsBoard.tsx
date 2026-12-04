@@ -25,7 +25,7 @@ import { isPackOn } from '../../lib/industry-packs';
 import { localDb } from '../../lib/localDb';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
-import { useAskText } from '../masters/useAskText';
+import { useAskText } from '../ui/ConfirmDialog';
 // R14 (PS-A): professional rows, only while the `practice` pack is on (one small lazy chunk).
 const MatterLink = lazy(() => import('../prof/ProfRows').then((m) => ({ default: m.MatterLink })));
 

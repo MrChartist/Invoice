@@ -116,3 +116,22 @@ test('dead frame rules stay gone (they paid for the rules above)', () => {
   assert.doesNotMatch(src('styles/surface.module.css'), /^\.(ident|cardBodyFlush)\b/m);
   assert.doesNotMatch(src('styles/controls.module.css'), /\.money(Wrap|Symbol|Input)\b/);
 });
+
+test('useAskText lives beside useAsk: labelled by useId, empty answer shown inline, help line and optional flag', () => {
+  const s = src('components/ui/ConfirmDialog.tsx');
+  assert.match(s, /export function useAskText\(/);
+  assert.match(s, /const id = useId\(\);/);
+  assert.doesNotMatch(s, /"ask-text"/, 'no fixed id');
+  assert.match(s, /if \(v \|\| req\?\.optional\) return close\(v\);\s*setEmpty\(true\);/, 'an empty required value says why instead of doing nothing');
+  assert.match(s, /\{empty && <span id=\{`\$\{id\}-err`\} className=\{controls\.error\} role="alert">\{askT\('empty'\)\}<\/span>\}/);
+  assert.match(s, /\{req\.help && <span id=\{`\$\{id\}-help`\} className=\{controls\.hint\}>/);
+  assert.match(s, /optional\?: boolean;/);
+  assert.throws(() => readFileSync(new URL('../src/components/masters/useAskText.tsx', import.meta.url)), 'one copy only');
+});
+
+test('RowActions keep the trigger slot so rows line up; Page has a tiles slot between head and tabs', () => {
+  const h = src('components/ui/HeaderActions.tsx');
+  assert.match(h, /justifyContent: 'flex-end'/);
+  assert.match(h, /<span aria-hidden="true" data-row-slot style=\{\{ flex: 'none', width: '2\.25rem' \}\} \/>/);
+  assert.match(src('components/ui/Page.tsx'), /\{tiles\}\s*\{tabs\}/);
+});

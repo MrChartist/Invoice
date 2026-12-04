@@ -43,6 +43,8 @@ export function HeaderActions({ primary, more = [], children }: HeaderActionsPro
   );
 }
 
+const ROW_STYLE = { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 'var(--sp-1)' } as const;
+
 /**
  * UXC-A0: a list row's actions, one visible primary (or none) plus a "⋯" menu for the rest (destructive last, with
  * `separator`). `label` names the menu and its trigger ("Actions for INV/FY26-27/0001"). Clicks inside never reach
@@ -58,10 +60,13 @@ export function RowActions({ label, primary, more = [] }: {
   more?: readonly (MenuItem | false | null | undefined)[];
 }) {
   const items = more.filter((m): m is MenuItem => !!m);
+  // UX-C R7: end-aligned, and a row with no menu keeps the trigger's slot, so every row's actions line up.
   return (
-    <span data-row-actions style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-1)' }} onClick={(e) => e.stopPropagation()}>
+    <span data-row-actions style={ROW_STYLE} onClick={(e) => e.stopPropagation()}>
       {primary}
-      {items.length > 0 && <Menu label={label} triggerLabel={label} triggerClassName="btn icon sm quiet" items={items} trigger={<span aria-hidden="true">⋯</span>} />}
+      {items.length > 0
+        ? <Menu label={label} triggerLabel={label} triggerClassName="btn icon sm quiet" items={items} trigger={<span aria-hidden="true">⋯</span>} />
+        : <span aria-hidden="true" data-row-slot style={{ flex: 'none', width: '2.25rem' }} />}
     </span>
   );
 }
