@@ -51,6 +51,7 @@ import { RECEIVABLES_PRIMARY, RECEIVABLES_TABS, type ReceivablesTab } from './pa
 import { TabStrip } from '../components/ui/TabStrip';
 import { SelectField } from '../components/ui/SelectField';
 import { DateField } from '../components/ui/DateField';
+import { dlT } from '../components/books/dl-words';
 
 // The TDS register, its 26AS parser and Form 16A tracking load only when opened.
 // Bulk statements / confirmation letters (WP-4): loaded with the PDF stack only when opened.
@@ -280,7 +281,7 @@ export function Receivables() {
               currency === 'INR' && can('payment.record') && { label: uxT('bkOpenBtn'), icon: <ListChecks size={16} />, onSelect: () => setBulkAct(true),
                 disabled: report.totals.billCount === 0, attrs: { 'data-receivables-bulk-open': true } },
               { label: printT('bulkStatements'), icon: <FileStack size={16} />, onSelect: () => setBulkOpen(true), disabled: report.parties.length === 0 },
-              { label: rcvT('exportCsv'), icon: <Download size={16} />, separator: true,
+              { label: dlT('csv'), icon: <Download size={16} />, separator: true,
                 onSelect: () => downloadTextFile(`Receivables_aging_${todayInput()}.csv`, agingCsv(report, Object.fromEntries(AGING_BUCKETS.map((b) => [b, bucketLabel(b, ageing)])), interest)) },
             ]}
           />

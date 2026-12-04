@@ -4,7 +4,6 @@ import { Page } from '../components/ui/Page';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
 import { useAsk } from '../components/ui/ConfirmDialog';
-import { defineArea } from '../i18n/area';
 import { useToast } from '../components/ui/useToast';
 import {
   deleteLoan,
@@ -42,10 +41,6 @@ interface Draft {
   payFrom: string;
   notes: string;
 }
-
-/** UX-C (R10): the empty list's title; its sentence is the second half of `loans.empty`. */
-const loanUxT = defineArea({ emptyTitle: 'No loans yet' } as const, { emptyTitle: 'अभी कोई लोन नहीं' });
-const emptyText = () => { const parts = loansT('empty').split(/(?<=[.।])\s+/); return parts.length > 1 ? parts.slice(1).join(' ') : parts[0]; };
 
 const blank = (): Draft => ({ lender: '', principal: '', rate: '', tenure: '12', date: todayInput(), firstEmi: todayInput(), payFrom: A.bank, notes: '' });
 
@@ -161,7 +156,7 @@ export function Loans() {
       )}
 
       {loans.length === 0 && !draft && (
-        <EmptyState icon={HandCoins} title={loanUxT('emptyTitle')} text={emptyText()}
+        <EmptyState icon={HandCoins} title={loansT('emptyTitle')} text={loansT('emptyText')}
           action={<EmptyActions help="loans" data-loans-empty>
             {editable && <button type="button" className={controls.btnPrimary} onClick={() => setDraft(blank())}><Plus size={16} /> {loansT('add')}</button>}
           </EmptyActions>} />
@@ -181,7 +176,7 @@ export function Loans() {
               <RowActions label={`${loan.lender} · ${loan.number}`} more={[
                 { label: loansT('statement'), icon: <Download size={16} />, onSelect: () => statementCsv(loan) },
                 editable && loan.payments.length === 0 && { label: loansT('delete'), destructive: true, separator: true, onSelect: async () => {
-                  if (await ask({ title: `${loansT('delete')}: ${loan.number}`, message: `${loan.lender} · ${formatCurrency(loan.principal)}`, confirmLabel: loansT('delete'), destructive: true })) run(() => (deleteLoan(loan.id), loansT('delete')));
+                  if (await ask({ title: `${loansT('delete')}: ${loan.number}`, message: `${loan.lender} · ${formatCurrency(loan.principal)}`, confirmLabel: loansT('delete'), destructive: true })) run(() => (deleteLoan(loan.id), loansT('deleted')));
                 } },
               ]} />
               <span className={controls.hint}>

@@ -108,7 +108,7 @@ export function TallyImport({ open, onClose, notify }: TallyImportProps) {
     setBusy(true);
     setError('');
     try {
-      if (!(await saveSafetySnapshot('import')) && !(await ask({ title: migT('impTitle'), message: migT('noUndoCopy') }))) return;
+      if (!(await saveSafetySnapshot('import')) && !(await ask({ title: `${vtT('importAnyway')}?`, message: vtT('noUndoCopy'), confirmLabel: vtT('importAnyway'), destructive: true }))) return;
       const res = applyTallyImport(plan, { fileName });
       setResult({ res, check: openingCheck(plan, res.ledgerIds) });
       notify?.(migT('doneTitle'), 'success');

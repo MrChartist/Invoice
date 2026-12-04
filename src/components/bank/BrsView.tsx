@@ -11,6 +11,7 @@ import { bankT } from '../../i18n/areas/bank';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './reconcile.module.css';
+import { dlT } from '../books/dl-words';
 
 const sum = (xs: readonly BrsItem[]) => round2(xs.reduce((t, x) => t + x.amount, 0));
 const money = (n: number) => `₹${formatMoney(n)}`;
@@ -53,7 +54,7 @@ export function BrsView({ brs, bankLabel, openingMissing }: BrsViewProps) {
         </p>
         <div className={styles.toolbarGroup}>
           <button type="button" className={controls.btnOutline} onClick={() => downloadCsv(`brs-${brs.asOf}.csv`, brsCsv(brs))}>
-            <Download size={16} /> {bankT('exportCsv')}
+            <Download size={16} /> {dlT('csv')}
           </button>
           <button type="button" className={controls.btnOutline} onClick={() => setPrinting(true)}>
             <Printer size={16} /> {bankT('print')}

@@ -129,7 +129,8 @@ const ExportDesk = lazy(() => import('../components/trade/ExportDesk'));
 const CommonCreditView = lazy(() => import('../components/institutions/r5c-lazy').then((l) => l.r5c()).then((m) => ({ default: m.CommonCreditView })));
 const HotelGstTab = lazy(() => import('../components/hotel/hotel-lazy').then((l) => l.hotelChunk()).then((m) => ({ default: m.HotelGstTab }))); // R7-C1 (the pack's chunk)
 // UX-C R3: the JSON header turnover moved out of the filter bar into "More actions".
-const uxcGstT = defineArea({ turnover: 'Turnover for the JSON' } as const, { turnover: 'JSON का टर्नओवर' });
+const uxcGstT = defineArea({ turnover: 'Turnover for the JSON', done: 'Done', noTurnover: 'Turnover for the JSON is empty: the file carries 0' } as const,
+  { turnover: 'JSON का टर्नओवर', done: 'हो गया', noTurnover: 'JSON का टर्नओवर खाली है: फ़ाइल में 0 जाएगा' });
 const ccTabT = defineArea({ tab: 'Common credit (Rule 42 / 43)', hotel: 'Hotel GST' } as const, { tab: 'साझा क्रेडिट (Rule 42 / 43)', hotel: 'होटल GST' });
 // R6-A3 / A6: "About this tab" strip and the one-time tip (lazy); glossary terms on section headings.
 const AboutStrip = lazy(() => import('../components/help/AboutStrip'));
@@ -309,13 +310,16 @@ export function GstReports() {
       live = false;
     };
   }, [invoices, period]);
+  const noTurnoverText = uxcGstT('noTurnover');
   const preflightInput = useMemo(() => {
     const irnIds = new Set(getTable<{ invoice_id?: string; irn?: string }>(EINVOICE_META_TABLE).filter((m) => m?.irn && m.invoice_id).map((m) => m.invoice_id as string));
     const s = localDb.settings.get();
     const active = s.profiles.find((p) => p.id === s.activeProfileId) ?? null;
     const exceptions = gstExceptions(invoices, { ...periodRange(period), irnIds, aato: (inv) => aatoFor(inv, s.profiles, active), today: todayIso(), gstin });
-    return { exceptions, issues: psIssues.length ? [...issues, ...psIssues] : issues, gaps, lut: lutFindings, bandTick };
-  }, [invoices, period, gstin, issues, gaps, lutFindings, bandTick, psIssues]);
+    // UX-C: an empty turnover goes into the JSON as 0, so the download check names it (More actions → Turnover).
+    const noGt: typeof issues = hasData && !turnover.gt ? [{ id: 'TURNOVER_EMPTY', code: 'TURNOVER_EMPTY', severity: 'warning', message: noTurnoverText }] : [];
+    return { exceptions, issues: [...issues, ...psIssues, ...noGt], gaps, lut: lutFindings, bandTick };
+  }, [invoices, period, gstin, issues, gaps, lutFindings, bandTick, psIssues, hasData, turnover.gt, noTurnoverText]);
   const preflight = useMemo(() => buildPreflight(preflightInput), [preflightInput]);
   const checkCount = preflightCount(preflight);
   // R3-C4: unresolved portal errors of this period × GSTIN add an optional step to the filing strip.
@@ -736,8 +740,8 @@ export function GstReports() {
   // UX-C R4: StatCard tiles, money with ₹.
   const tiles = [
     { label: gstT('tileTaxable'), icon: IndianRupee, value: `₹${formatMoney(t.taxable)}`, hint: gstT('tileTaxableHint', { n: g1.counts.included }) },
-    { label: 'IGST', icon: FileJson, value: `₹${formatMoney(t.igst)}`, hint: gstT('tileIgstHint') },
-    { label: 'CGST + SGST', icon: FileSpreadsheet, value: `₹${formatMoney(t.cgst + t.sgst)}`, hint: `CGST ₹${formatMoney(t.cgst)} · SGST ₹${formatMoney(t.sgst)}` },
+    { label: 'IGST', icon: IndianRupee, value: `₹${formatMoney(t.igst)}`, hint: gstT('tileIgstHint') },
+    { label: 'CGST + SGST', icon: IndianRupee, value: `₹${formatMoney(t.cgst + t.sgst)}`, hint: `CGST ₹${formatMoney(t.cgst)} · SGST ₹${formatMoney(t.sgst)}` },
     { label: gstT('tileCash'), icon: Wallet, value: `₹${formatMoney(g3.payment.cash.igst + g3.payment.cash.cgst + g3.payment.cash.sgst)}`, hint: gstT('tileCashHint') },
   ];
 
@@ -773,9 +777,10 @@ export function GstReports() {
       notices={
         <>
           <Suspense fallback={null}><ScreenTip id="gst" /></Suspense>
-          {/* R6-A3 / UX-C R15: one fixed line, the CA note pill; the scope / limits text opens from it. */}
+          {/* R6-A3 / UX-C R15: one fixed line, the CA note pill and a visible "Scope and limits" link that opens the text. */}
           <details className={local.caMore} data-gst-working-paper>
-            <summary><CaNote>{helpT('workingPaper')} {gstT('disclaimerStrong')} {helpT('scope')}</CaNote></summary>
+            <summary><CaNote>{helpT('workingPaper')} {gstT('disclaimerStrong')}</CaNote>
+              <span className={`lk ${local.caScope}`}>{helpT('scope')} <ChevronDown size={14} aria-hidden /></span></summary>
             <p className={surface.sectionNote}>{gstT('disclaimer')}</p>
           </details>
           {compositionProfile && (
@@ -789,7 +794,8 @@ export function GstReports() {
         </>
       }
     >
-      <Modal open={turnoverOpen} onClose={() => setTurnoverOpen(false)} title={uxcGstT('turnover')} size="sm">
+      <Modal open={turnoverOpen} onClose={() => setTurnoverOpen(false)} title={uxcGstT('turnover')} size="sm"
+        footer={<button type="button" className={controls.btnPrimary} onClick={() => setTurnoverOpen(false)} data-turnover-done>{uxcGstT('done')}</button>}>
         <div className={controls.field}>
           <label className={controls.label} htmlFor="gst-turnover-gt">{gstT('lastFyTurnover')}</label>
           <input id="gst-turnover-gt" className={controls.input} inputMode="decimal" value={turnover.gt} aria-describedby="gst-turnover-hint"

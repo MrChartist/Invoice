@@ -32,8 +32,7 @@ import { BankAccountsCard } from '../components/bank/BankAccountsCard';
 import { formatDate, formatMoney } from '../lib/utils';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
-import { HeaderActions } from '../components/ui/HeaderActions';
-import { LearnMore } from '../components/discover';
+import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { ImportPanel } from '../components/bank/ImportPanel';
@@ -284,11 +283,7 @@ export function Reconcile() {
           icon={Landmark}
           title={discoverT('reconTitle')}
           text={discoverT('reconText')}
-          action={
-            <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }} data-recon-empty>
-              <LearnMore topic="reconcile" />
-            </div>
-          }
+          action={<EmptyActions help="reconcile" data-recon-empty />}
         />
         <div data-recon-accounts>{accountsCard}</div>
         {accountPicker}

@@ -17,7 +17,7 @@ import { formatDate } from '../../lib/utils';
 import type { Employee } from '../../types/payroll';
 import { Modal } from '../ui/Modal';
 import { EmptyState } from '../ui/EmptyState';
-import { RowActions } from '../ui/HeaderActions';
+import { EmptyActions, RowActions } from '../ui/HeaderActions';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { payrollT as pT } from '../../i18n/areas/payroll';
 import controls from '../../styles/controls.module.css';
@@ -33,6 +33,8 @@ interface Props {
   /** UXC-D: the page head asked for a new employee. */
   adding?: boolean;
   onAddClose?: () => void;
+  /** UX-C R10: the empty state's one ink action opens the same form as the head's "Add employee". */
+  onAdd?: () => void;
 }
 
 const blank = (code: string): EmployeeInput => ({ code, name: '', tax_regime: 'new', pf: true, esi: true, pt: true, active: true });
@@ -42,7 +44,7 @@ function nextCode(list: readonly Employee[]): string {
   return `E${String(n).padStart(3, '0')}`;
 }
 
-export function EmployeesTab({ version, refresh, notify, adding, onAddClose }: Props) {
+export function EmployeesTab({ version, refresh, notify, adding, onAddClose, onAdd }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const employees = useMemo(() => loadEmployees(), [version]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -76,8 +78,11 @@ export function EmployeesTab({ version, refresh, notify, adding, onAddClose }: P
           <h2 className={styles.h2}>{pT('employees.title')}</h2>
         </div>
         {employees.length === 0 ? (
-          // The page head carries "Add employee" (one action per screen, R1).
-          <EmptyState icon={UserRound} title={pT('employees.emptyTitle')} text={pT('employees.emptyText')} />
+          // R10: one ink action (the head's "Add employee" form) and "Learn more".
+          <EmptyState icon={UserRound} title={pT('employees.emptyTitle')} text={pT('employees.emptyText')}
+            action={<EmptyActions help="payroll:employees" data-pay-empty>
+              {onAdd && <button type="button" className={controls.btnPrimary} onClick={onAdd}><Plus size={16} aria-hidden="true" /> {pT('employees.add')}</button>}
+            </EmptyActions>} />
         ) : (
           <div className={surface.tableWrap}>
             <table className={surface.table}>

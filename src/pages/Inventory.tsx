@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, Edit3, FolderTree, PackagePlus, Plus, Ruler,
+  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, FolderTree, PackagePlus, Plus, Ruler,
   Search, Trash2, TrendingDown, Warehouse,
 } from 'lucide-react';
 import { cn, formatMoney, formatDate, todayInput } from '../lib/utils';
@@ -476,15 +476,13 @@ export function Inventory() {
                       <td className={surface.numeric} data-col="num">{p.item.track_stock && p.item.reorder_level ? p.item.reorder_level : '-'}</td>
                       <td><StockChip status={p.status} /></td>
                       <td>
-                        {/* UXC-D (R7): one labelled action, the rest (delete last, red) in the row menu. */}
+                        {/* UXC-D (R7): "Edit item" visible on every row (the action column lines up); Adjust stock, ledger and delete (last, red) in the row menu. */}
                         <RowActions
                           label={`${invT('thActions')}: ${p.item.name}`}
-                          primary={p.item.track_stock
-                            ? <button type="button" className="btn sm" aria-label={`${invT('adjust')}: ${p.item.name}`} onClick={() => setAdjustId(p.item.id)}>{invT('adjust')}</button>
-                            : <button type="button" className="btn sm" aria-label={`${invT('editItem')}: ${p.item.name}`} onClick={() => setEditing({ item: p.item, isNew: false })}>{invT('editItem')}</button>}
+                          primary={<button type="button" className="btn sm" aria-label={`${invT('editItem')}: ${p.item.name}`} onClick={() => setEditing({ item: p.item, isNew: false })}>{invT('editItem')}</button>}
                           more={[
+                            p.item.track_stock && { label: invT('adjust'), icon: <TrendingDown size={16} />, onSelect: () => setAdjustId(p.item.id) },
                             { label: invT('ledger'), icon: <BookOpen size={16} />, onSelect: () => setLedgerId(p.item.id) },
-                            p.item.track_stock && { label: invT('editItem'), icon: <Edit3 size={16} />, onSelect: () => setEditing({ item: p.item, isNew: false }) },
                             { label: invT('deleteItem'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setDeleting(p.item) },
                           ]}
                         />

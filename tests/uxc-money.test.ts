@@ -61,7 +61,7 @@ test('UX-C R1: one ink button in the Cheques head; Issue cheque and the download
   const head = chq.slice(chq.indexOf('<HeaderActions'), chq.indexOf(']}', chq.indexOf('more={[')));
   assert.equal(head.match(/btnPrimary/g)?.length, 1);
   assert.match(head, /chqT\('issue'\)/);
-  assert.match(head, /dlCsv/);
+  assert.match(head, /dlT\('csv'\)/, 'the download is named as the act (Download CSV)');
 });
 
 test('UX-C R7: no bare delete bin in the money lists; Delete sits in a row menu', () => {
@@ -76,11 +76,17 @@ test('UX-C R7: no bare delete bin in the money lists; Delete sits in a row menu'
 
 test('UX-C R10: Loans empty state is "No loans yet" with the action inside; Bank has one Add account', () => {
   const loans = code('src/pages/Loans.tsx');
-  assert.match(loans, /emptyTitle: 'No loans yet'/);
-  assert.match(loans, /title=\{loanUxT\('emptyTitle'\)\}/);
+  assert.match(read('src/i18n/areas/loans.ts'), /emptyTitle: 'No loans yet',\n\s+emptyText: 'Add a term/, 'title and sentence are two keys');
+  assert.match(loans, /title=\{loansT\('emptyTitle'\)\} text=\{loansT\('emptyText'\)\}/);
+  assert.doesNotMatch(loans, /loanUxT|emptyText\(\)/, 'no split of one sentence at run time');
+  // The delete toast says what was done, not the button word.
+  assert.match(loans, /deleteLoan\(loan\.id\), loansT\('deleted'\)/);
   assert.match(loans, /<EmptyActions help="loans"/);
   const rec = code('src/pages/Reconcile.tsx');
   assert.doesNotMatch(rec, /reconAccount/, 'the empty state no longer repeats "Add bank account"');
+  assert.match(rec, /action=\{<EmptyActions help="reconcile" data-recon-empty \/>\}/, 'the shared empty actions (Learn more)');
+  assert.doesNotMatch(read('src/i18n/areas/discover-r6.ts'), /reconAccount/, 'the unused string is gone');
+  assert.match(code('src/components/advances/AdvancesTab.tsx'), /styles\.open : ''\}`\} data-col="num">\{money\(b\.open\)\}/, 'the open cell is a number column');
 });
 
 test('UX-C R4 / R13: no red on a zero, ₹ on the ageing buckets, one decimal on percentages', () => {
@@ -92,6 +98,19 @@ test('UX-C R4 / R13: no red on a zero, ₹ on the ageing buckets, one decimal on
   assert.doesNotMatch(rcv, /`\$\{(r\.)?efficiency\}%`/, 'efficiency goes through pct1');
   const charts = code('src/components/receivables/Charts.tsx');
   assert.match(charts, /legendValue\}>\{formatCurrency\(buckets\[b\]/, 'bucket amounts carry ₹');
+});
+
+test('UX-C R14: one download word: the money lists use dlT("csv"), no area keeps its own exportCsv', () => {
+  for (const f of ['src/pages/Expenses.tsx', 'src/pages/Receivables.tsx', 'src/components/receivables/TdsTab.tsx', 'src/components/bank/BrsView.tsx', 'src/pages/Cheques.tsx']) {
+    assert.match(code(f), /dlT\('csv'\)/, f);
+    assert.doesNotMatch(code(f), /T\('exportCsv'\)/, f);
+  }
+  for (const a of ['purchases', 'receivables', 'bank']) assert.doesNotMatch(read(`src/i18n/areas/${a}.ts`), /exportCsv:/, a);
+  // Strings live in areas: the cheque note and the Purchases status "All" (not the kind's word).
+  assert.match(code('src/pages/Cheques.tsx'), /chqT\('linkGone'\)/);
+  assert.doesNotMatch(code('src/pages/Cheques.tsx'), />Linked payment/);
+  assert.doesNotMatch(code('src/pages/Expenses.tsx'), /kindAll/);
+  assert.match(code('src/pages/Expenses.tsx'), /confirmLabel: purT\('deleteAnyway'\)/, 'the stock-warning delete names the act');
 });
 
 test('UX-C: the settlement offer has no native default', () => {

@@ -173,7 +173,7 @@ export default function ProjectsBoard({ clients, prefs, entries, invoices, proje
   };
   const rename = async (from: string) => {
     // UXC-D: an in-app dialog with one labelled field (R8), not the browser's prompt.
-    const to = await askText({ title: svcT('renameColumn'), label: svcT('renameColumn'), confirmLabel: svcT('renameColumn'), value: from });
+    const to = await askText({ title: svcT('renameColumn'), label: svcT('newName'), confirmLabel: svcT('renameColumn'), value: from });
     if (!to) return;
     const r = renameColumn(settings, tasks, from, to);
     run(() => {

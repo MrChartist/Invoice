@@ -60,7 +60,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
   const { step, kind, table, mapping, existing, duplicateMode, strictGstin, skipped, filter, running, report } = state;
   useT();
   const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
-  const askNoUndo = () => ask({ title: 'Import anyway?', message: 'An undo copy could not be saved.' });
+  const askNoUndo = () => ask({ title: `${vtT('importAnyway')}?`, message: vtT('noUndoCopy'), confirmLabel: vtT('importAnyway'), destructive: true });
   const cancelRef = useRef(false);
   // P1-21 (7Q): stock items / vouchers use import-books.ts, loaded on demand.
   const books = isBooksKind(kind);

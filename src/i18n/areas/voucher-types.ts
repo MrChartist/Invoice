@@ -88,6 +88,8 @@ export const vtT = defineArea(
     kVouchers: 'Vouchers (journal / payment / receipt / contra)',
     kVouchersText: 'Manual vouchers, one line per row, grouped by voucher number. Never invoices or bills.',
     undoHint: 'A safety copy is taken before the import: Settings → Data → "Undo last import" puts everything back in one step.',
+    importAnyway: 'Import anyway',
+    noUndoCopy: 'The undo copy could not be stored on this device.',
     undo: 'Undo this import',
     undone: 'The import was undone.',
 
@@ -174,6 +176,8 @@ export const vtT = defineArea(
     kVouchers: 'वाउचर (जर्नल / भुगतान / प्राप्ति / कॉन्ट्रा)',
     kVouchersText: 'मैनुअल वाउचर, हर पंक्ति में एक लाइन, वाउचर संख्या से समूहित। कभी इनवॉइस या बिल नहीं।',
     undoHint: 'आयात से पहले सुरक्षा प्रति ली जाती है: सेटिंग्स → डेटा → "अंतिम आयात पूर्ववत करें" एक कदम में सब वापस कर देता है।',
+    importAnyway: 'फिर भी आयात करें',
+    noUndoCopy: 'इस डिवाइस पर वापसी की प्रति नहीं रखी जा सकी।',
     undo: 'यह आयात पूर्ववत करें',
     undone: 'आयात पूर्ववत किया गया।',
 
