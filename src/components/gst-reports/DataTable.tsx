@@ -72,7 +72,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, emptyText }: Data
                 if (!c.total) return <td key={c.key}>{i === 0 ? gvT('total') : ''}</td>;
                 const sum = round2(rows.reduce((s, r) => s + c.total!(r), 0));
                 return (
-                  <td key={c.key} data-col="num" className={surface.numeric}>
+                  <td key={c.key} className={surface.numeric}>
                     {c.totalFormat ? c.totalFormat(sum) : <Money value={sum} />}
                   </td>
                 );

@@ -181,21 +181,21 @@ export default function ForecastTab({ data }: { data: BooksData }) {
             <thead>
               <tr>
                 <th>{planT('colWeek')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('colOpening')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('moneyIn')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('moneyOut')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('colNet')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('colClosing')}</th>
+                <th className={styles.numeric}>{planT('colOpening')}</th>
+                <th className={styles.numeric}>{planT('moneyIn')}</th>
+                <th className={styles.numeric}>{planT('moneyOut')}</th>
+                <th className={styles.numeric}>{planT('colNet')}</th>
+                <th className={styles.numeric}>{planT('colClosing')}</th>
               </tr>
             </thead>
             <tbody>
               {f.buckets.map((b) => (
                 <tr key={b.start}>
                   <td>{short(b.start)} – {short(b.end)}</td>
-                  <td data-col="num" className={styles.numeric}>{formatMoney(b.opening)}</td>
+                  <td className={styles.numeric}>{formatMoney(b.opening)}</td>
                   <td className={`${styles.numeric} ${styles.pos}`}>{b.inflow ? formatMoney(b.inflow) : '-'}</td>
                   <td className={`${styles.numeric} ${styles.neg}`}>{b.outflow ? formatMoney(b.outflow) : '-'}</td>
-                  <td data-col="num" className={styles.numeric}>{formatMoney(b.net)}</td>
+                  <td className={styles.numeric}>{formatMoney(b.net)}</td>
                   <td className={`${styles.numeric} ${b.closing < 0 ? styles.neg : ''}`}>{formatMoney(b.closing)}</td>
                 </tr>
               ))}
@@ -215,7 +215,7 @@ export default function ForecastTab({ data }: { data: BooksData }) {
                 <th>{planT('colParty')}</th>
                 <th>{planT('colReference')}</th>
                 <th>{planT('colBasis')}</th>
-                <th data-col="num" className={styles.numeric}>{planT('colAmount')}</th>
+                <th className={styles.numeric}>{planT('colAmount')}</th>
               </tr>
             </thead>
             <tbody>

@@ -83,10 +83,10 @@ test('R3: TDS tiles sit above the tabs and the Act note is a notice; GST turnove
 });
 
 test('R15: one CA note (the indigo pill) on Books, GST, TDS, CA desk and the Tally screen', () => {
-  const pill = src('components/books/CaNote.module.css');
+  const pill = src('components/books/CaNote.tsx');
   assert.match(pill, /--sys-indigo-soft/);
-  assert.match(pill, /--sys-indigo-ink/);
-  assert.match(src('components/books/books.module.css'), /\.indicative \{ composes: pill from '\.\/CaNote\.module\.css'; \}/);
+  assert.match(pill, /surface\.sysIndigo/, 'indigo ink from the shared badge');
+  assert.match(src('components/books/books.module.css'), /\.indicative \{ composes: badge sysIndigo from '\.\.\/\.\.\/styles\/surface\.module\.css';/);
   for (const f of ['pages/GstReports.tsx', 'components/tds/TdsTabs.tsx', 'pages/Practice.tsx', 'components/gateway/GatewayMenu.tsx']) {
     assert.match(src(f), /<CaNote\b/, `${f} draws the CA note pill`);
   }
@@ -138,12 +138,13 @@ test('R15 / R13: borderless CA desk cards, equal GST step cards, data-col on rep
   assert.match(src('components/practice/practice.module.css'), /\.section \{[^}]*border: var\(--card-edge\)/);
   assert.match(src('components/gst-reports/filing.module.css'), /\.strip \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 11rem\), 1fr\)\)/);
   assert.match(src('components/gst-reports/DataTable.tsx'), /data-col=\{colOf\(c\)\}/);
-  // Every numeric cell of the lane's report tables names its column kind.
+  // Numeric cells keep the shared .numeric / .num class (right-aligned, tabular, one line: what data-col="num" asks
+  // for); date cells of the lane's report tables name their column kind.
   for (const f of OWNED.filter((f) => /components\/(books|reports|tds|gst-reports)\//.test(f))) {
-    const s = src(f);
-    const bare = s.match(/<t[dh](?:(?!data-col)[^>{])*className=\{(surface|styles)\.(numeric|num)\}/g) ?? [];
-    assert.equal(bare.length, 0, `${f}: numeric cells without data-col (${bare[0]})`);
+    const bare = src(f).match(/<td>\{formatDate\(/g) ?? [];
+    assert.equal(bare.length, 0, `${f}: date cells without data-col`);
   }
+  assert.match(src('components/gst-reports/desks-r3.module.css'), /\.num \{[^}]*white-space: nowrap/);
   assert.match(src('pages/Practice.tsx'), /<td data-col="date">\{r\.lastVoucher/);
 });
 

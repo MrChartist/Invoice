@@ -120,9 +120,9 @@ export default function EwayDesk({ notify }: { notify: Notify }) {
                   <th scope="col">{dkT('ew.colEwb')}</th>
                   <th scope="col">{dkT('ew.colDoc')}</th>
                   <th scope="col">{dkT('ew.colVehicle')}</th>
-                  <th scope="col" data-col="num" className={styles.num}>{dkT('ew.colKm')}</th>
+                  <th scope="col" className={styles.num}>{dkT('ew.colKm')}</th>
                   <th scope="col">{dkT('ew.colValid')}</th>
-                  <th scope="col" data-col="num" className={styles.num}>{dkT('ew.colHours')}</th>
+                  <th scope="col" className={styles.num}>{dkT('ew.colHours')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +132,7 @@ export default function EwayDesk({ notify }: { notify: Notify }) {
                     <td className={styles.mono}>{r.ewayNo}</td>
                     <td><Link to={`/invoice/${r.invoiceId}`}>{r.number || '-'}</Link><div className={styles.note}>{r.party}</div></td>
                     <td className={styles.mono}>{r.vehicle || <span className={styles.error}>{dkT('ew.noPartB')}</span>}</td>
-                    <td data-col="num" className={styles.num}>{r.distance || '-'}</td>
+                    <td className={styles.num}>{r.distance || '-'}</td>
                     <td>
                       <span className={STATUS_CLASS[r.status]}>{when(r.expiresAt)}</span>
                       <div className={styles.note}>
@@ -141,7 +141,7 @@ export default function EwayDesk({ notify }: { notify: Notify }) {
                       </div>
                       {r.extension && <div className={styles.error}>{dkT('ew.extendNow', { km: r.distance || '-' })}</div>}
                     </td>
-                    <td data-col="num" className={styles.num}>{r.hoursLeft ?? '-'}</td>
+                    <td className={styles.num}>{r.hoursLeft ?? '-'}</td>
                   </tr>
                 ))}
               </tbody>

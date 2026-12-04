@@ -7,7 +7,6 @@ import { parseTable } from '../../lib/csv';
 import { invoiceAmountMapped, isBooksKind, isOpeningsKind, missingRequired, type ImportKind } from '../../lib/import-mapping';
 import { reloadAfterFlush } from '../../lib/storage';
 import { useT } from '../../i18n';
-import { defineArea } from '../../i18n/area';
 import { vtT } from '../../i18n/areas/voucher-types';
 import {
   applyImport,
@@ -41,12 +40,6 @@ export interface ImportWizardProps {
 const STEPS = ['Choose file', 'Map columns', 'Review rows', 'Import'] as const;
 const MAX_BYTES = 25 * 1024 * 1024;
 
-// UX-C R8: the in-app confirm when the undo copy could not be stored.
-const wizT = defineArea(
-  { noUndoTitle: 'Import anyway?', noUndoMsg: 'An undo copy could not be saved on this device.' } as const,
-  { noUndoTitle: 'फिर भी आयात करें?', noUndoMsg: 'इस डिवाइस पर वापसी की प्रति नहीं रखी जा सकी।' },
-);
-
 function readExisting(): ExistingData {
   return {
     clients: localDb.clients.getAll(),
@@ -67,7 +60,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
   const { step, kind, table, mapping, existing, duplicateMode, strictGstin, skipped, filter, running, report } = state;
   useT();
   const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
-  const askNoUndo = () => ask({ title: wizT('noUndoTitle'), message: wizT('noUndoMsg') });
+  const askNoUndo = () => ask({ title: 'Import anyway?', message: 'An undo copy could not be saved.' });
   const cancelRef = useRef(false);
   // P1-21 (7Q): stock items / vouchers use import-books.ts, loaded on demand.
   const books = isBooksKind(kind);

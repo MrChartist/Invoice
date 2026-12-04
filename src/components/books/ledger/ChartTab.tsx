@@ -172,7 +172,7 @@ export function ChartTab({ ledger, asOf, onChanged, onOpenAccount, notify }: Pro
               <tr>
                 <th scope="col">{ledgerT('colCode')}</th>
                 <th scope="col">{ledgerT('colAccount')}</th>
-                <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colBalance')}</th>
+                <th scope="col" className={surface.numeric}>{ledgerT('colBalance')}</th>
                 <th scope="col" className="no-print"><span className={surface.srOnly}>{ledgerT('actions')}</span></th>
               </tr>
             </thead>
@@ -194,7 +194,7 @@ export function ChartTab({ ledger, asOf, onChanged, onOpenAccount, notify }: Pro
                           <button type="button" className={styles.rowButton} onClick={() => onOpenAccount(a.id)}>{a.name}</button>
                           {!a.system && <> <span className={styles.badgeManual}>{ledgerT('yours')}</span></>}
                         </td>
-                        <td data-col="num" className={surface.numeric}>{drCr(balances.get(a.id) ?? 0)}</td>
+                        <td className={surface.numeric}>{drCr(balances.get(a.id) ?? 0)}</td>
                         <td className="no-print">
                           {!a.system && !used.has(a.id) && (
                             <button type="button" className={controls.btnIcon} aria-label={ledgerT('deleteName', { name: a.name })} onClick={() => remove(a.id)}>

@@ -8,3 +8,8 @@
 @media (max-width: 37.4375em) {
   .filters { gap: 0.75rem 1rem; }
 }
+
+/* UX-C R15: the CA note pill opens the scope / limits text (no disclosure triangle, the pill is the summary). */
+.caMore { align-self: flex-start; max-width: 100%; }
+.caMore > summary { list-style: none; cursor: pointer; display: inline-flex; max-width: 100%; margin-bottom: 0.5rem; }
+.caMore > summary::-webkit-details-marker { display: none; }

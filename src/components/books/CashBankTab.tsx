@@ -157,15 +157,15 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
                   <th scope="col">{booksT('colParticulars')}</th>
                   <th scope="col">{booksT('colType')}</th>
                   <th scope="col">{booksT('colMethod')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colReceipt')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colPayment')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{booksT('colBalance')}</th>
+                  <th scope="col" className={surface.numeric}>{booksT('colReceipt')}</th>
+                  <th scope="col" className={surface.numeric}>{booksT('colPayment')}</th>
+                  <th scope="col" className={surface.numeric}>{booksT('colBalance')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className={styles.dayRow}>
                   <td colSpan={6}>{booksT('openingBalance')}</td>
-                  <td data-col="num" className={surface.numeric}>{formatMoney(book.opening)}</td>
+                  <td className={surface.numeric}>{formatMoney(book.opening)}</td>
                 </tr>
                 {book.rows.map((r) => (
                   <tr key={r.voucher.id}>
@@ -186,14 +186,14 @@ export function CashBankTab({ vouchers, openings, period, onEditOpening }: CashB
                     <td>{r.voucher.method ? methodLabel(r.voucher.method) : r.voucher.method}</td>
                     <td className={`${surface.numeric} ${r.receipt ? styles.pos : ''}`}>{r.receipt ? formatMoney(r.receipt) : ''}</td>
                     <td className={`${surface.numeric} ${r.payment ? styles.neg : ''}`}>{r.payment ? formatMoney(r.payment) : ''}</td>
-                    <td data-col="num" className={surface.numeric}>{formatMoney(r.balance)}</td>
+                    <td className={surface.numeric}>{formatMoney(r.balance)}</td>
                   </tr>
                 ))}
                 <tr className={styles.totalRow}>
                   <td colSpan={4}>{booksT('closingBalance')}</td>
-                  <td data-col="num" className={surface.numeric}>{formatMoney(book.totalReceipts)}</td>
-                  <td data-col="num" className={surface.numeric}>{formatMoney(book.totalPayments)}</td>
-                  <td data-col="num" className={surface.numeric}>{formatMoney(book.closing)}</td>
+                  <td className={surface.numeric}>{formatMoney(book.totalReceipts)}</td>
+                  <td className={surface.numeric}>{formatMoney(book.totalPayments)}</td>
+                  <td className={surface.numeric}>{formatMoney(book.closing)}</td>
                 </tr>
               </tbody>
             </table>

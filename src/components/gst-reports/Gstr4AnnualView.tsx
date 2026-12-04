@@ -139,20 +139,20 @@ export default function Gstr4AnnualView({ invoices, purchases, fyStart, gstin, f
           <thead>
             <tr>
               <th scope="col">{gstGapT('head')}</th>
-              <th scope="col" data-col="num" className={surface.numeric}>{gstGapT('taxPayable')}</th><th scope="col">{gstGapT('taxPaid')}</th>
-              <th scope="col" data-col="num" className={surface.numeric}>{gstGapT('intPayable')}</th><th scope="col">{gstGapT('intPaid')}</th>
-              <th scope="col" data-col="num" className={surface.numeric}>{gstGapT('feePayable')}</th><th scope="col">{gstGapT('feePaid')}</th>
+              <th scope="col" className={surface.numeric}>{gstGapT('taxPayable')}</th><th scope="col">{gstGapT('taxPaid')}</th>
+              <th scope="col" className={surface.numeric}>{gstGapT('intPayable')}</th><th scope="col">{gstGapT('intPaid')}</th>
+              <th scope="col" className={surface.numeric}>{gstGapT('feePayable')}</th><th scope="col">{gstGapT('feePaid')}</th>
             </tr>
           </thead>
           <tbody>
             {annual.table8.map((r) => (
               <tr key={r.head}>
                 <th scope="row">{headLabel(r.head)}</th>
-                <td data-col="num" className={surface.numeric}><Money value={r.taxPayable} /></td>
+                <td className={surface.numeric}><Money value={r.taxPayable} /></td>
                 <td>{num(r.taxPaid, (v) => setHead('tax_paid', r.head, v), gstGapT('headPaid', { head: headLabel(r.head) }))}</td>
-                <td data-col="num" className={surface.numeric}><Money value={r.interestPayable} /></td>
+                <td className={surface.numeric}><Money value={r.interestPayable} /></td>
                 <td>{num(r.interestPaid, (v) => setHead('interest_paid', r.head, v), gstGapT('headIntPaid', { head: headLabel(r.head) }))}</td>
-                <td data-col="num" className={surface.numeric}><Money value={r.lateFeePayable} /></td>
+                <td className={surface.numeric}><Money value={r.lateFeePayable} /></td>
                 <td>{num(r.lateFeePaid, (v) => setHead('late_fee_paid', r.head, v), gstGapT('headFeePaid', { head: headLabel(r.head) }))}</td>
               </tr>
             ))}

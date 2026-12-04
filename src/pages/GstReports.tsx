@@ -774,9 +774,10 @@ export function GstReports() {
         <>
           <Suspense fallback={null}><ScreenTip id="gst" /></Suspense>
           {/* R6-A3 / UX-C R15: one fixed line, the CA note pill; the scope / limits text opens from it. */}
-          <CaNote more={gstT('disclaimer')} data-gst-working-paper>
-            {helpT('workingPaper')} {gstT('disclaimerStrong')} {helpT('scope')}
-          </CaNote>
+          <details className={local.caMore} data-gst-working-paper>
+            <summary><CaNote>{helpT('workingPaper')} {gstT('disclaimerStrong')} {helpT('scope')}</CaNote></summary>
+            <p className={surface.sectionNote}>{gstT('disclaimer')}</p>
+          </details>
           {compositionProfile && (
             <div className={`${surface.card} ${local.disclaimer}`} role="note" data-composition-banner>
               <ShieldAlert size={18} aria-hidden style={{ flexShrink: 0, color: 'var(--sys-orange-ink)' }} />

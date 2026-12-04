@@ -104,11 +104,11 @@ function TrialBalanceRoot({ ledger, period, stock }: Props) {
                 <tr>
                   <th scope="col">{reportsT('code')}</th>
                   <th scope="col">{reportsT('particulars')}</th>
-                  {prefs.showOpening && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('opening')}</th>}
-                  {prefs.showTransactions && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>}
-                  {prefs.showTransactions && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>}
-                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('closing')}</th>
-                  {compare && <th scope="col" data-col="num" className={surface.numeric}>{reportsT('closing')} {formatDate(prevPeriod.end)}</th>}
+                  {prefs.showOpening && <th scope="col" className={surface.numeric}>{reportsT('opening')}</th>}
+                  {prefs.showTransactions && <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>}
+                  {prefs.showTransactions && <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>}
+                  <th scope="col" className={surface.numeric}>{reportsT('closing')}</th>
+                  {compare && <th scope="col" className={surface.numeric}>{reportsT('closing')} {formatDate(prevPeriod.end)}</th>}
                 </tr>
               </thead>
               <tbody id={nav.bodyId}>
@@ -119,27 +119,27 @@ function TrialBalanceRoot({ ledger, period, stock }: Props) {
                       <td style={{ paddingLeft: `${0.75 + (prefs.detailed ? 0 : r.depth * 1.25)}rem` }}>
                         <button type="button" className={r.kind === 'group' ? styles.rowButtonGroup : styles.rowButton} onClick={() => open(i)}>{r.label}</button>
                       </td>
-                      {prefs.showOpening && <td data-col="num" className={surface.numeric}>{drCr(r.opening)}</td>}
-                      {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>}
-                      {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>}
-                      <td data-col="num" className={surface.numeric}>{drCr(r.closing)}</td>
-                      {compare && <td data-col="num" className={surface.numeric}>{drCr(prevOf(r))}</td>}
+                      {prefs.showOpening && <td className={surface.numeric}>{drCr(r.opening)}</td>}
+                      {prefs.showTransactions && <td className={surface.numeric}>{r.debit ? money(r.debit) : ''}</td>}
+                      {prefs.showTransactions && <td className={surface.numeric}>{r.credit ? money(r.credit) : ''}</td>}
+                      <td className={surface.numeric}>{drCr(r.closing)}</td>
+                      {compare && <td className={surface.numeric}>{drCr(prevOf(r))}</td>}
                     </tr>
                   </Fragment>
                 ))}
                 <tr className={books.totalRow}>
                   <td colSpan={2}>{ledgerT('total')}</td>
-                  {prefs.showOpening && <td data-col="num" className={surface.numeric}>{money(tb.totals.openingDr)} Dr / {money(tb.totals.openingCr)} Cr</td>}
-                  {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{money(tb.totals.debit)}</td>}
-                  {prefs.showTransactions && <td data-col="num" className={surface.numeric}>{money(tb.totals.credit)}</td>}
-                  <td data-col="num" className={surface.numeric}>{money(tb.totals.closingDr)} Dr / {money(tb.totals.closingCr)} Cr</td>
-                  {compare && prevTb && <td data-col="num" className={surface.numeric}>{money(prevTb.totals.closingDr)} Dr / {money(prevTb.totals.closingCr)} Cr</td>}
+                  {prefs.showOpening && <td className={surface.numeric}>{money(tb.totals.openingDr)} Dr / {money(tb.totals.openingCr)} Cr</td>}
+                  {prefs.showTransactions && <td className={surface.numeric}>{money(tb.totals.debit)}</td>}
+                  {prefs.showTransactions && <td className={surface.numeric}>{money(tb.totals.credit)}</td>}
+                  <td className={surface.numeric}>{money(tb.totals.closingDr)} Dr / {money(tb.totals.closingCr)} Cr</td>
+                  {compare && prevTb && <td className={surface.numeric}>{money(prevTb.totals.closingDr)} Dr / {money(prevTb.totals.closingCr)} Cr</td>}
                 </tr>
                 {stock && (
                   <tr>
                     <td colSpan={cols - 1} className={books.muted}>{reportsT('tbStockMemo', { method: stock.label })}</td>
-                    <td data-col="num" className={surface.numeric}>{money(stock.value(period.end))}</td>
-                    {compare && <td data-col="num" className={surface.numeric}>{money(stock.value(prevPeriod.end))}</td>}
+                    <td className={surface.numeric}>{money(stock.value(period.end))}</td>
+                    {compare && <td className={surface.numeric}>{money(stock.value(prevPeriod.end))}</td>}
                   </tr>
                 )}
               </tbody>

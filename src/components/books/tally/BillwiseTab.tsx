@@ -108,11 +108,11 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                   <th scope="col">{tallyT('bill')}</th>
                   <th scope="col">{tallyT('billDate')}</th>
                   <th scope="col">{tallyT('due')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{tallyT('payable')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{tallyT('settled')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{tallyT('balance')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{tallyT('overdue')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{tallyT('msme')}</th>
+                  <th scope="col" className={surface.numeric}>{tallyT('payable')}</th>
+                  <th scope="col" className={surface.numeric}>{tallyT('settled')}</th>
+                  <th scope="col" className={surface.numeric}>{tallyT('balance')}</th>
+                  <th scope="col" className={surface.numeric}>{tallyT('overdue')}</th>
+                  <th scope="col" className={surface.numeric}>{tallyT('msme')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,7 +120,7 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                   <Fragment key={partyKey(p)}>
                     <tr className={styles.partyHead}>
                       <td colSpan={5}>{p.vendor}</td>
-                      <td data-col="num" className={surface.numeric}>{rs(p.net)}</td>
+                      <td className={surface.numeric}>{rs(p.net)}</td>
                       <td colSpan={2} />
                     </tr>
                     {p.bills.map((b) => (
@@ -137,11 +137,11 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                         </td>
                         <td data-col="date">{formatDate(b.date)}</td>
                         <td data-col="date">{formatDate(b.due)}</td>
-                        <td data-col="num" className={surface.numeric}>{rs(b.payable)}</td>
-                        <td data-col="num" className={surface.numeric}>{rs(b.settled)}</td>
-                        <td data-col="num" className={surface.numeric}>{rs(b.balance)}</td>
-                        <td data-col="num" className={surface.numeric}>{b.overdueDays || ''}</td>
-                        <td data-col="num" className={surface.numeric}>{b.msmeInterest ? rs(b.msmeInterest) : ''}</td>
+                        <td className={surface.numeric}>{rs(b.payable)}</td>
+                        <td className={surface.numeric}>{rs(b.settled)}</td>
+                        <td className={surface.numeric}>{rs(b.balance)}</td>
+                        <td className={surface.numeric}>{b.overdueDays || ''}</td>
+                        <td className={surface.numeric}>{b.msmeInterest ? rs(b.msmeInterest) : ''}</td>
                       </tr>
                     ))}
                     {p.advances.map((a) => (
@@ -149,9 +149,9 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                         <td>{a.kind === 'ADVANCE' ? tallyT('kAdvance') : a.kind === 'NEW_REF' ? tallyT('kNewRef') : tallyT('kOnAccount')} {a.ref}</td>
                         <td data-col="date">{formatDate(a.date)}</td>
                         <td />
-                        <td data-col="num" className={surface.numeric}>{rs(a.amount)}</td>
+                        <td className={surface.numeric}>{rs(a.amount)}</td>
                         <td />
-                        <td data-col="num" className={surface.numeric}>−{rs(a.unallocated)}</td>
+                        <td className={surface.numeric}>−{rs(a.unallocated)}</td>
                         <td colSpan={2}>
                           {canEdit && !a.noteId /* WP-3: a debit note's on-account part is managed on the Returns tab */ && !a.openingId /* R6-C2: on the party's opening bills */ && (
                             <span className={books.toolbarGroup}>
@@ -168,9 +168,9 @@ export function BillwiseTab({ asOf, notify, onChanged }: { asOf: string; notify:
                 ))}
                 <tr className={books.totalRow}>
                   <td colSpan={5}>{tallyT('total')}</td>
-                  <td data-col="num" className={surface.numeric}>{rs(totals.net)}</td>
+                  <td className={surface.numeric}>{rs(totals.net)}</td>
                   <td />
-                  <td data-col="num" className={surface.numeric}>{totals.msmeInterest ? rs(totals.msmeInterest) : ''}</td>
+                  <td className={surface.numeric}>{totals.msmeInterest ? rs(totals.msmeInterest) : ''}</td>
                 </tr>
               </tbody>
             </table>

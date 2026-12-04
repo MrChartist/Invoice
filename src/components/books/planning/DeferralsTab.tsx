@@ -232,10 +232,10 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
                     <div className={surface.tableWrap}>
                       <table className={surface.table}>
                         <caption className={surface.srOnly}>{br2T('preview')}</caption>
-                        <thead><tr><th scope="col">{br2T('share')}</th><th scope="col">{br2T('releaseOn')}</th><th scope="col" data-col="num" className={surface.numeric}>{br2T('colAmount')}</th></tr></thead>
+                        <thead><tr><th scope="col">{br2T('share')}</th><th scope="col">{br2T('releaseOn')}</th><th scope="col" className={surface.numeric}>{br2T('colAmount')}</th></tr></thead>
                         <tbody>
                           {preview.slice(0, 24).map((r) => (
-                            <tr key={r.n}><td>{r.n}</td><td data-col="date">{formatDate(r.date)}</td><td data-col="num" className={surface.numeric}>{rs(r.amount)}</td></tr>
+                            <tr key={r.n}><td>{r.n}</td><td data-col="date">{formatDate(r.date)}</td><td className={surface.numeric}>{rs(r.amount)}</td></tr>
                           ))}
                         </tbody>
                       </table>
@@ -272,10 +272,10 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
               <thead>
                 <tr>
                   <th scope="col">{br2T('colSource')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colAmount')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colAmount')}</th>
                   <th scope="col">{br2T('colPeriod')}</th>
                   <th scope="col">{br2T('colStatus')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colReleased')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colReleased')}</th>
                   <th scope="col"><span className={surface.srOnly}>{br2T('stop')}</span></th>
                 </tr>
               </thead>
@@ -286,10 +286,10 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
                       <span className={surface.mono}>{d.source.number || '-'}</span> {d.source.name}
                       <div className={books.muted}>{d.kind === 'revenue' ? br2T('fromInvoice') : br2T('fromBill')} · {d.source.party}</div>
                     </td>
-                    <td data-col="num" className={surface.numeric}>{rs(d.amount_paise)}</td>
+                    <td className={surface.numeric}>{rs(d.amount_paise)}</td>
                     <td data-col="date">{formatDate(d.start)} · {d.months} · {d.method === 'days' ? br2T('byDays') : br2T('byMonths')}</td>
                     <td>{statusLabel(d.status)}{d.stopped_on ? ` (${formatDate(d.stopped_on)})` : ''}</td>
-                    <td data-col="num" className={surface.numeric}>{rs(releasedOf(d))}</td>
+                    <td className={surface.numeric}>{rs(releasedOf(d))}</td>
                     <td>
                       {editable && d.status === 'active' && (
                         <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => stop(d)} aria-label={br2T('stopAria', { number: d.source.number ?? '' })}>{br2T('stop')}</button>
@@ -316,28 +316,28 @@ export default function DeferralsTab({ period, notify }: { period: Period; notif
               <thead>
                 <tr>
                   <th scope="col">{br2T('colSource')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colOpening')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colDeferred')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colReleased')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{br2T('colClosing')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colOpening')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colDeferred')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colReleased')}</th>
+                  <th scope="col" className={surface.numeric}>{br2T('colClosing')}</th>
                 </tr>
               </thead>
               <tbody>
                 {register.rows.map((r) => (
                   <tr key={r.deferral.id}>
                     <td>{r.deferral.source.number} {r.deferral.source.name}</td>
-                    <td data-col="num" className={surface.numeric}>{rs(r.opening)}</td>
-                    <td data-col="num" className={surface.numeric}>{rs(r.deferred)}</td>
-                    <td data-col="num" className={surface.numeric}>{rs(r.released)}</td>
-                    <td data-col="num" className={surface.numeric}>{rs(r.closing)}</td>
+                    <td className={surface.numeric}>{rs(r.opening)}</td>
+                    <td className={surface.numeric}>{rs(r.deferred)}</td>
+                    <td className={surface.numeric}>{rs(r.released)}</td>
+                    <td className={surface.numeric}>{rs(r.closing)}</td>
                   </tr>
                 ))}
                 <tr className={books.totalRow}>
                   <td>{br2T('total')}</td>
-                  <td data-col="num" className={surface.numeric}>{rs(register.totals.opening)}</td>
-                  <td data-col="num" className={surface.numeric}>{rs(register.totals.deferred)}</td>
-                  <td data-col="num" className={surface.numeric}>{rs(register.totals.released)}</td>
-                  <td data-col="num" className={surface.numeric} data-defer-closing>{rs(register.totals.closing)}</td>
+                  <td className={surface.numeric}>{rs(register.totals.opening)}</td>
+                  <td className={surface.numeric}>{rs(register.totals.deferred)}</td>
+                  <td className={surface.numeric}>{rs(register.totals.released)}</td>
+                  <td className={surface.numeric} data-defer-closing>{rs(register.totals.closing)}</td>
                 </tr>
               </tbody>
             </table>

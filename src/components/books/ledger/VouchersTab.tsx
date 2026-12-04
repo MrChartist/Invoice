@@ -118,7 +118,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                   <th scope="col">{ledgerT('colType')}</th>
                   <th scope="col">{ledgerT('colVchNo')}</th>
                   <th scope="col">{ledgerT('colPartyNarration')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{ledgerT('colAmount')}</th>
+                  <th scope="col" className={surface.numeric}>{ledgerT('colAmount')}</th>
                   <th scope="col" className="no-print"><span className={surface.srOnly}>{ledgerT('actions')}</span></th>
                 </tr>
               </thead>
@@ -142,7 +142,7 @@ export function VouchersTab({ ledger, period, onChanged, onOpenAccount, notify }
                           {v.party && <div>{v.party}</div>}
                           {v.narration && <div className={books.narration}>{v.narration}</div>}
                         </td>
-                        <td data-col="num" className={surface.numeric}>{money(total(v))}</td>
+                        <td className={surface.numeric}>{money(total(v))}</td>
                         <td className="no-print">
                           <div className={books.toolbarGroup}>
                             <button type="button" className={controls.btnIcon} aria-label={printT('printVoucher', { number: v.number || v.kind })} onClick={() => printVoucher(v)}>

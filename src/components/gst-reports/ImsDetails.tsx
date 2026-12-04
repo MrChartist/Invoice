@@ -80,7 +80,7 @@ export function ImsSummaryPanel({
             <tr>
               <th scope="col">{imsT('colFigure')}</th>
               {HEADS.map((h) => <th key={h} scope="col" className={surface.numeric}>{HEAD_LABEL[h]}</th>)}
-              <th scope="col" data-col="num" className={surface.numeric}>{imsT('total')}</th>
+              <th scope="col" className={surface.numeric}>{imsT('total')}</th>
             </tr>
           </thead>
           <tbody>
@@ -88,7 +88,7 @@ export function ImsSummaryPanel({
               <tr key={label}>
                 <th scope="row">{label}</th>
                 {HEADS.map((k) => <td key={k} className={surface.numeric}><Money value={h[k]} /></td>)}
-                <td data-col="num" className={surface.numeric} data-ims-total={label === imsT('reduction') ? 'reduction' : 'partial'}><Money value={headsTotal(h)} /></td>
+                <td className={surface.numeric} data-ims-total={label === imsT('reduction') ? 'reduction' : 'partial'}><Money value={headsTotal(h)} /></td>
               </tr>
             ))}
           </tbody>

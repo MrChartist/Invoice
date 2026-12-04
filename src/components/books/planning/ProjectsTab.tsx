@@ -185,7 +185,7 @@ export function ProjectsTab({ ledger, period, notify }: Props) {
                       {pnl.columns.map((c) => (
                         <th key={c.key} scope="col" className={`${surface.numeric} ${styles.nowrap}`}>{columnLabel(c.label)}</th>
                       ))}
-                      <th scope="col" data-col="num" className={surface.numeric}>{planT('total')}</th>
+                      <th scope="col" className={surface.numeric}>{planT('total')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -203,7 +203,7 @@ export function ProjectsTab({ ledger, period, notify }: Props) {
                               {pnl.columns.map((c) => (
                                 <td key={c.key} className={surface.numeric}>{r.amounts[c.key] ? signed(r.amounts[c.key]) : '-'}</td>
                               ))}
-                              <td data-col="num" className={surface.numeric}>{signed(r.total)}</td>
+                              <td className={surface.numeric}>{signed(r.total)}</td>
                             </tr>
                           ))}
                         </Fragment>
@@ -218,7 +218,7 @@ export function ProjectsTab({ ledger, period, notify }: Props) {
                         const m = marginPercent(pnl.totals[c.key]);
                         return <td key={c.key} className={surface.numeric}>{m === null ? '-' : `${m}%`}</td>;
                       })}
-                      <td data-col="num" className={surface.numeric}>{marginPercent(pnl.grand) === null ? '-' : `${marginPercent(pnl.grand)}%`}</td>
+                      <td className={surface.numeric}>{marginPercent(pnl.grand) === null ? '-' : `${marginPercent(pnl.grand)}%`}</td>
                     </tr>
                     {totalsRow(planT('secIndirect'), (t) => t.indirectExpenses)}
                     {totalsRow(planT('netProfitLoss'), (t) => t.netProfit, true)}

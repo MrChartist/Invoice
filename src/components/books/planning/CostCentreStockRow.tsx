@@ -35,7 +35,7 @@ export default function CostCentreStockRow({ columns, centres, period, cellClass
       <tr data-cc-stock={pick}>
         <td className={cellClass}>{ccsT(pick)}</td>
         {columns.map((c) => <td key={c.key} className={surface.numeric}>{byCol.get(c.key) ? money(byCol.get(c.key)![pick]) : '-'}</td>)}
-        <td data-col="num" className={surface.numeric}>{money(total)}</td>
+        <td className={surface.numeric}>{money(total)}</td>
       </tr>
     );
   };

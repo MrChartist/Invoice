@@ -97,8 +97,8 @@ export function DayBookTab({ ledger, period }: { ledger: Ledger; period: Period 
                   <th scope="col">{reportsT('particulars')}</th>
                   <th scope="col">{reportsT('vchType')}</th>
                   <th scope="col">{reportsT('vchNo')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('debit')}</th>
-                  <th scope="col" data-col="num" className={surface.numeric}>{reportsT('credit')}</th>
+                  <th scope="col" className={surface.numeric}>{reportsT('debit')}</th>
+                  <th scope="col" className={surface.numeric}>{reportsT('credit')}</th>
                 </tr>
               </thead>
               <tbody id={nav.bodyId}>
@@ -122,7 +122,7 @@ export function DayBookTab({ ledger, period }: { ledger: Ledger; period: Period 
                             <button type="button" className={styles.rowButton} onClick={() => openVoucher(v)}>{v.number || reportsT('open')}</button>
                           )}
                         </td>
-                        <td data-col="num" className={surface.numeric} colSpan={2}>{money(e.amount)}</td>
+                        <td className={surface.numeric} colSpan={2}>{money(e.amount)}</td>
                       </tr>
                       {(prefs.detailed || open.has(v.id)) && nav.shown(i) &&
                         v.lines.map((l, k) => (
@@ -135,8 +135,8 @@ export function DayBookTab({ ledger, period }: { ledger: Ledger; period: Period 
                             </td>
                             <td />
                             <td />
-                            <td data-col="num" className={surface.numeric}>{l.dr ? money(l.dr) : ''}</td>
-                            <td data-col="num" className={surface.numeric}>{l.cr ? money(l.cr) : ''}</td>
+                            <td className={surface.numeric}>{l.dr ? money(l.dr) : ''}</td>
+                            <td className={surface.numeric}>{l.cr ? money(l.cr) : ''}</td>
                           </tr>
                         ))}
                     </Fragment>
@@ -144,8 +144,8 @@ export function DayBookTab({ ledger, period }: { ledger: Ledger; period: Period 
                 })}
                 <tr className={books.totalRow}>
                   <td colSpan={4}>{reportsT('dayBookTotal', { count: book.entries.length })}</td>
-                  <td data-col="num" className={surface.numeric}>{money(book.totalDebit)}</td>
-                  <td data-col="num" className={surface.numeric}>{money(book.totalCredit)}</td>
+                  <td className={surface.numeric}>{money(book.totalDebit)}</td>
+                  <td className={surface.numeric}>{money(book.totalCredit)}</td>
                 </tr>
               </tbody>
             </table>

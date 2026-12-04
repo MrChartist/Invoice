@@ -332,10 +332,10 @@ export function Gstr2bView({ period, gstin, filerStateCode, notify }: Gstr2bView
                 ] as [string, Heads3][]).map(([label, h]) => (
                   <tr key={label}>
                     <th scope="row" style={{ fontWeight: 500 }}>{label}</th>
-                    <td data-col="num" className={surface.numeric}><Money value={h.igst} /></td>
-                    <td data-col="num" className={surface.numeric}><Money value={h.cgst} /></td>
-                    <td data-col="num" className={surface.numeric}><Money value={h.sgst} /></td>
-                    <td data-col="num" className={surface.numeric}><Money value={total3(h)} /></td>
+                    <td className={surface.numeric}><Money value={h.igst} /></td>
+                    <td className={surface.numeric}><Money value={h.cgst} /></td>
+                    <td className={surface.numeric}><Money value={h.sgst} /></td>
+                    <td className={surface.numeric}><Money value={total3(h)} /></td>
                   </tr>
                 ))}
               </tbody>

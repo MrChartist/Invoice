@@ -156,7 +156,7 @@
   color: var(--sys-orange-ink);
 }
 
-.indicative { composes: pill from './CaNote.module.css'; } /* UX-C R15: the one CA note (indigo pill) */
+.indicative { composes: badge sysIndigo from '../../styles/surface.module.css'; background-color: var(--sys-indigo-soft); white-space: normal; } /* UX-C R15: the CA note pill */
 
 /* ── Two-column statements (P&L, balance sheet) ───────────────── */
 .twoCol {

@@ -36,7 +36,7 @@ export function RatioTab({ ledger, period, asOf, onOpenAccount }: { ledger: Ledg
           <thead>
             <tr>
               <th scope="col">{title}</th>
-              <th scope="col" data-col="num" className={surface.numeric}>{tallyT('value')}</th>
+              <th scope="col" className={surface.numeric}>{tallyT('value')}</th>
               <th scope="col">{tallyT('formula')}</th>
             </tr>
           </thead>
@@ -50,7 +50,7 @@ export function RatioTab({ ledger, period, asOf, onOpenAccount }: { ledger: Ledg
                     ratioLabel(x)
                   )}
                 </td>
-                <td data-col="num" className={surface.numeric} data-ratio={x.id}>{show(x)}</td>
+                <td className={surface.numeric} data-ratio={x.id}>{show(x)}</td>
                 <td className={styles.formula}>{ratioFormula(x)}</td>
               </tr>
             ))}

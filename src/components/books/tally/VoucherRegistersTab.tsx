@@ -65,7 +65,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
             pdc.length === 0 ? <p className={`${books.muted} ${surface.cardBody}`}>{tallyT('emptyReg')}</p> : (
               <table className={surface.table}>
                 <caption className={surface.srOnly}>{labels[reg]}</caption>
-                <thead><tr><th scope="col">{tallyT('date')}</th><th scope="col">{tallyT('source')}</th><th scope="col">{tallyT('number')}</th><th scope="col">{tallyT('party')}</th><th scope="col" data-col="num" className={surface.numeric}>{tallyT('amount')}</th><th scope="col">{tallyT('status')}</th></tr></thead>
+                <thead><tr><th scope="col">{tallyT('date')}</th><th scope="col">{tallyT('source')}</th><th scope="col">{tallyT('number')}</th><th scope="col">{tallyT('party')}</th><th scope="col" className={surface.numeric}>{tallyT('amount')}</th><th scope="col">{tallyT('status')}</th></tr></thead>
                 <tbody>
                   {pdc.map((r) => (
                     <tr key={`${r.source}:${r.id}`}>
@@ -73,7 +73,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
                       <td>{r.source === 'voucher' ? tallyT('voucher') : r.direction === 'out' ? tallyT('chequeOut') : tallyT('chequeIn')}</td>
                       <td className={surface.mono}>{r.number}</td>
                       <td>{r.party}</td>
-                      <td data-col="num" className={surface.numeric}>{formatMoney(r.amount / 100)}</td>
+                      <td className={surface.numeric}>{formatMoney(r.amount / 100)}</td>
                       <td>{r.status === 'pending' ? tallyT('pending') : tallyT('matured')}</td>
                     </tr>
                   ))}
@@ -85,7 +85,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
           ) : (
             <table className={surface.table}>
               <caption className={surface.srOnly}>{labels[reg]}</caption>
-              <thead><tr><th scope="col">{tallyT('date')}</th><th scope="col">{tallyT('number')}</th><th scope="col">{tallyT('type')}</th><th scope="col">{tallyT('narration')}</th><th scope="col">{tallyT('classLabel')}</th><th scope="col" data-col="num" className={surface.numeric}>{tallyT('amount')}</th><th scope="col">{tallyT('action')}</th></tr></thead>
+              <thead><tr><th scope="col">{tallyT('date')}</th><th scope="col">{tallyT('number')}</th><th scope="col">{tallyT('type')}</th><th scope="col">{tallyT('narration')}</th><th scope="col">{tallyT('classLabel')}</th><th scope="col" className={surface.numeric}>{tallyT('amount')}</th><th scope="col">{tallyT('action')}</th></tr></thead>
               <tbody>
                 {rows.map(({ voucher: v, amount }) => (
                   <tr key={v.id}>
@@ -94,7 +94,7 @@ export function VoucherRegistersTab({ today, notify, onChanged }: { today: strin
                     <td>{VOUCHER_TYPE_LABELS[v.type]}</td>
                     <td>{v.narration}{reg === 'reversing' && v.reverse_on ? <div className={styles.alloc}>{tallyT('reversesOn', { date: formatDate(v.reverse_on) })}</div> : null}</td>
                     <td>{v.voucher_class ?? ''}</td>
-                    <td data-col="num" className={surface.numeric}>{formatMoney(amount / 100)}</td>
+                    <td className={surface.numeric}>{formatMoney(amount / 100)}</td>
                     <td>{reg === 'optional' && canEdit && <button type="button" className={controls.btnOutline} onClick={() => regularise(v.id, v.number)}>{tallyT('makeRegular')}</button>}</td>
                   </tr>
                 ))}
