@@ -17,6 +17,17 @@ export interface LinkLike {
   final?: boolean;
 }
 
+/** A `converted` link from this document (quotation, proforma) in `doc_links`. */
+export const wasConverted = (id: string, links: readonly LinkLike[]): boolean => links.some((l) => l.from_id === id && l.relation === 'converted');
+
+/**
+ * P2 sweep: a proforma turned into an invoice reads "Converted" in lists, like a quotation (derived from the link, never
+ * stored; its stored status stays, and receivables / reminders already leave proformas out). Otherwise null.
+ */
+export function proformaState(p: Pick<InvoiceRecord, 'id' | 'doc_type' | 'status'>, links: readonly LinkLike[]): 'Converted' | null {
+  return p.doc_type === 'PROFORMA' && p.status !== 'Cancelled' && wasConverted(p.id, links) ? 'Converted' : null;
+}
+
 export function quoteState(
   q: Pick<InvoiceRecord, 'id' | 'status' | 'due_date' | 'quote_status'>,
   links: readonly LinkLike[] = [],

@@ -37,7 +37,10 @@ export function SaveSplit({ label, choice, readOnly, draft, onSave, onSaveNew, o
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const doc = lang === 'en' ? label.toLowerCase() : label;
-  const main = choice === 'print' ? uxT('savePrint') : choice === 'whatsapp' ? uxT('saveWhatsapp') : t('editor.saveDoc', { doc });
+  const full = choice === 'print' ? uxT('savePrint') : choice === 'whatsapp' ? uxT('saveWhatsapp') : t('editor.saveDoc', { doc });
+  // P2 sweep: the phone bar (not `big`) says just "Save" for a plain save, so a long document name ("Save delivery
+  // challan") is not cut to "Save deliv…"; the full words stay its accessible name and tooltip.
+  const main = !big && choice === 'save' ? t('common.save') : full;
   const items: [string, string, () => void][] = [
     ['save', t('editor.saveDoc', { doc }), () => onSave('save')],
     ['print', uxT('savePrint'), () => onSave('print')],
@@ -85,7 +88,7 @@ export function SaveSplit({ label, choice, readOnly, draft, onSave, onSaveNew, o
   return (
     <div ref={wrap} className={cn(styles.saveWrap, className)}>
       <div className={cn('join', styles.saveJoin)} role="group" aria-label={uxT('saveGroup')}>
-        <button type="button" className={cn('btn primary', big && 'lg')} onClick={() => onSave(choice)} disabled={readOnly} title={readOnly ? t('editor.lockedTitle') : t('editor.saveTitle')} data-save-main>
+        <button type="button" className={cn('btn primary', big && 'lg')} onClick={() => onSave(choice)} disabled={readOnly} title={readOnly ? t('editor.lockedTitle') : main === full ? t('editor.saveTitle') : full} aria-label={main === full ? undefined : full} data-save-main>
           <Save size={big ? 18 : 16} /> <span className="trunc">{main}</span>
         </button>
         <button

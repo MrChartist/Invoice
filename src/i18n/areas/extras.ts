@@ -163,7 +163,7 @@ export const tilesT = defineArea(
     catalogueDone: 'Catalogue saved: share the HTML file or host it anywhere',
     catCurrency: 'Catalogue currency (blank = ₹)',
     catRate: '₹ per unit (typed, no live rates)',
-    receivables: 'Receivables',
+    receivables: 'To collect',
     payables: 'Payables',
     cashBank: 'Cash & bank',
     gstDue: 'GST payable this month',
@@ -196,7 +196,7 @@ export const tilesT = defineArea(
     catCurrency: 'कैटलॉग मुद्रा (ख़ाली = ₹)',
     catRate: '₹ प्रति इकाई (आप भरें, लाइव दर नहीं)',
 
-    receivables: 'प्राप्य राशि',
+    receivables: 'लेना बाकी',
     payables: 'देय राशि',
     cashBank: 'नकद और बैंक',
     gstDue: 'इस महीने देय GST',
