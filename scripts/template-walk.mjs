@@ -101,7 +101,9 @@ async function walk(docs, paper, pick) {
 for (const [kind, num] of docs) {
   const search = page.getByRole('searchbox').first();
   if (await search.count()) { await search.fill(num); await page.waitForTimeout(400); }
-  await page.getByRole('button', { name: `Preview ${num}` }).first().click();
+  // UX-C (R7): Preview sits in the row menu ("Actions: <number>").
+  await page.getByRole('button', { name: `Actions: ${num}`, exact: true }).first().click();
+  await page.locator('[data-row-preview]').first().click();
   const dialog = page.getByRole('dialog', { name: 'Document preview' });
   await dialog.waitFor();
   const select = dialog.getByLabel('Template', { exact: true });

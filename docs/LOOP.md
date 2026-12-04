@@ -250,4 +250,6 @@ full gate after each merge).
   Fable-reviewed polish lane for C / D / E (2ff46de). Guards: `tests/uxc-frame.test.ts`, `uxc-forms`, `uxc-dialogs`.
   Dialogs focus a field, else a non-destructive body button, else the title (R11); key menus (F10, Alt+Y, company)
   focus their first item so letter keys work. Core about +10 kB across all lanes (3,248.0 kB after every merge, first paint 178.2).
-- [ ] Final gate, docs (PENDING / PROGRESS / What's new) and the PR body updated.
+- [x] Final gate, docs (PENDING / PROGRESS / What's new) and the PR body updated.
+  Gate green after every merge: tsc, lint (0 errors, 34 warnings), 4,652 tests, build, check:size (178.2 / 3,248.0),
+  e2e, check:templates (249 renders, 0 issues), check:flows. What's new unchanged (3.3.0 entry; no version bump).
