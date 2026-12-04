@@ -212,7 +212,7 @@ try {
     check(s.onboarded === true && p.companyName === 'E2E Trader' && p.stateCode === '27' && p.upiId === 'e2e@okhdfcbank',
       `wizard saves the profile (${p.companyName}, state ${p.stateCode}, ${p.upiId}) and opens the editor`);
     // loop10 flows (P0): the editor the wizard opens (no reload) carries the business it just saved, so it can save.
-    await page.getByLabel('Client name').waitFor();
+    await page.getByLabel('Customer name').waitFor();
     check(await page.getByText('Add your business details first').count() === 0, 'the editor opened by the wizard shows the new business, not "Add your business details first"');
   });
 
@@ -311,7 +311,7 @@ try {
 
   await step('create and save an invoice', async () => {
     await page.goto(srv.origin + '/invoice');
-    await page.getByLabel('Client name').fill('Acme Buyers');
+    await page.getByLabel('Customer name').fill('Acme Buyers');
     await page.getByLabel('Item 1 name').fill('Consulting');
     await page.getByLabel('Item 1 quantity').fill('2');
     await page.getByLabel('Item 1 rate').fill('1500');
@@ -341,7 +341,7 @@ try {
 
   await step('typeahead fills client and item from what was saved', async () => {
     await page.goto(srv.origin + '/invoice');
-    const name = page.getByLabel('Client name');
+    const name = page.getByLabel('Customer name');
     await name.fill('');
     await name.pressSequentially('acm');
     await page.getByRole('option', { name: /Acme Buyers/ }).waitFor();
@@ -702,9 +702,9 @@ try {
     await page.goto(srv.origin + '/expenses');
     await page.getByRole('button', { name: /Add bill/ }).click();
     const dlg = page.getByRole('dialog', { name: 'Add purchase bill' });
-    await dlg.getByRole('button', { name: /New vendor/ }).click();
+    await dlg.getByRole('button', { name: /New supplier/ }).click();
     await dlg.locator('#bill-vendor-vname').fill('Rao Associates');
-    await dlg.getByRole('button', { name: 'Save vendor' }).click();
+    await dlg.getByRole('button', { name: 'Save supplier' }).click();
     await dlg.locator('#bill-no').fill('RA/1');
     await dlg.getByLabel('Line 1 item').fill('Audit fee');
     await dlg.getByLabel('Line 1 rate').fill('100000');
@@ -1058,7 +1058,7 @@ try {
       taxable: 850, cgst: 51, sgst: 51, igst: 0, itc_eligible: true, total: 952, amount_paid: 0,
     }]);
     await page.goto(srv.origin + '/invoice');
-    await page.getByLabel('Client name').fill('Ravi Medicals');
+    await page.getByLabel('Customer name').fill('Ravi Medicals');
     await page.getByLabel('Item 1 name').fill('Cough Syrup');
     await page.getByLabel('Item 1 HSN or SAC').fill('3004');
     await page.getByLabel('Item 1 quantity').fill('2');
@@ -1946,7 +1946,7 @@ try {
     await page.locator('[data-meta-edit]').click(); // A5: document details are one line until edited
     const type = await page.getByRole('combobox', { name: /^Type/ }).first().inputValue();
     check(type === 'BILL_OF_SUPPLY', `a composition profile opens a Bill of Supply (${type})`);
-    await page.getByLabel('Client name').fill('Corner Shop');
+    await page.getByLabel('Customer name').fill('Corner Shop');
     await page.getByLabel('Item 1 name').fill('Biscuits');
     await page.getByLabel('Item 1 quantity').fill('10');
     await page.getByLabel('Item 1 rate').fill('100');
@@ -2023,7 +2023,7 @@ try {
     await page.goto(srv.origin + '/invoice');
     await page.locator('[data-meta-edit]').click();
     await page.locator('#doc-cost-centre').selectOption({ label: 'Website revamp · Project' });
-    await page.getByLabel('Client name').fill('Acme Buyers');
+    await page.getByLabel('Customer name').fill('Acme Buyers');
     await page.getByLabel('Item 1 name').fill('Design sprint');
     await page.getByLabel('Item 1 quantity').fill('1');
     await page.getByLabel('Item 1 rate').fill('10000');
@@ -2338,7 +2338,7 @@ try {
     check((await page.getByLabel('Billing address').count()) === 0 && (await page.locator('[data-party-more]').count()) === 1, 'billing address sits behind More details');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, `no horizontal scroll in the editor at 390 px (${overflow})`);
-    await page.getByLabel('Client name').fill('Gamma Eight');
+    await page.getByLabel('Customer name').fill('Gamma Eight');
     await page.getByLabel('Item 1 name').fill('Audit 8G');
     await page.getByLabel('Item 1 quantity').fill('1');
     await page.getByLabel('Item 1 rate').fill('1000');
@@ -2569,7 +2569,7 @@ try {
     await type.waitFor({ timeout: 15000 });
     const stripFirst = await page.evaluate(() => {
       const strip = document.querySelector('[data-meta-summary]');
-      const client = document.querySelector('input[aria-label="Client name"], input[placeholder="Client name *"]');
+      const client = document.querySelector('input[aria-label="Customer name"], input[placeholder="Customer name"]');
       return !!strip && !!client && !!(strip.compareDocumentPosition(client) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     check(stripFirst, 'F21: the document strip comes before the parties');
@@ -2579,7 +2579,7 @@ try {
     check(saveOpts === 'Save invoice|Save & print|Save & WhatsApp|Save & new|Save draft', `UX-L6: one Save, its menu holds the other saves (${saveOpts})`);
     await page.keyboard.press('Escape');
     await type.selectOption('QUOTATION');
-    await page.getByLabel('Client name').fill('E2E Quote Party');
+    await page.getByLabel('Customer name').fill('E2E Quote Party');
     await page.getByLabel('Item 1 name').fill('E2E Chairs');
     await page.getByLabel('Item 1 rate').fill('1000');
     await page.keyboard.press('Control+s');
@@ -2779,7 +2779,7 @@ try {
     await page.locator('[data-live-preview-toggle]').click();
     const pane = page.locator('[data-live-preview]');
     await pane.waitFor({ timeout: 15000 });
-    await page.getByLabel('Client name').fill('Pane Client R3C');
+    await page.getByLabel('Customer name').fill('Pane Client R3C');
     await page.getByLabel('Item 1 name').fill('Pane line R3C');
     await page.getByLabel('Item 1 quantity').fill('1');
     await page.getByLabel('Item 1 rate').fill('500');
@@ -3115,7 +3115,7 @@ try {
     await writeJson(page, 'party_rates', [{ id: 'e2e-pr', side: 'sale', party_id: buyer.id, party_name: buyer.name, item_id: 'e2e-mcb', item_name: 'E2E Havells MCB', rate: 900, valid_from: old }]);
     const before = new Set((prev.invoices ?? []).map((i) => i.id));
     await page.goto(srv.origin + '/invoice');
-    await page.getByLabel('Client name').fill(buyer.name);
+    await page.getByLabel('Customer name').fill(buyer.name);
     await page.getByLabel('Item 1 name').fill('E2E Havells');
     await page.getByRole('option', { name: /E2E Havells MCB/ }).first().click({ timeout: 15000 });
     await page.getByText('Party rate price').first().waitFor({ timeout: 15000 });
@@ -3471,7 +3471,7 @@ try {
     // RT-E2: bill it in the editor.
     const before = new Set((await readJson(page, 'invoices', [])).map((i) => i.id));
     await page.goto(srv.origin + '/invoice');
-    await page.getByLabel('Client name').fill('E2E Mrs Rao');
+    await page.getByLabel('Customer name').fill('E2E Mrs Rao');
     await page.getByLabel('Item 1 name').fill('E2E Rings');
     const row = page.locator('[data-jewel-row]').first();
     await row.locator('[data-jw="tag"]').selectOption(tag.tag, { timeout: 15000 });
@@ -5239,9 +5239,9 @@ try {
     await page.goto(srv.origin + '/expenses');
     await page.getByRole('button', { name: /Add bill/ }).click();
     const bd = page.getByRole('dialog', { name: 'Add purchase bill' });
-    await bd.getByRole('button', { name: /New vendor/ }).click();
+    await bd.getByRole('button', { name: /New supplier/ }).click();
     await bd.locator('#bill-vendor-vname').fill('E2E Sea View Resort');
-    await bd.getByRole('button', { name: 'Save vendor' }).click();
+    await bd.getByRole('button', { name: 'Save supplier' }).click();
     await bd.locator('#bill-no').fill('SVR/9');
     await bd.getByLabel('Line 1 item').fill('Rooms, 5 nights');
     await bd.getByLabel('Line 1 rate').fill('42000');
@@ -5513,9 +5513,9 @@ try {
     await page.goto(srv.origin + '/expenses');
     await page.getByRole('button', { name: /Add bill/ }).click();
     const bd = page.getByRole('dialog', { name: 'Add purchase bill' });
-    await bd.getByRole('button', { name: /New vendor/ }).click();
+    await bd.getByRole('button', { name: /New supplier/ }).click();
     await bd.locator('#bill-vendor-vname').fill('E2E Cement Co');
-    await bd.getByRole('button', { name: 'Save vendor' }).click();
+    await bd.getByRole('button', { name: 'Save supplier' }).click();
     await bd.locator('#bill-no').fill('CEM/16');
     await bd.getByLabel('Line 1 item').fill('Cement, 200 bags');
     await bd.getByLabel('Line 1 rate').fill('100000');
@@ -6438,7 +6438,7 @@ try {
       localStorage.setItem('mrchartist_tally_layout', 'prime');
     });
     await page.goto(srv.origin + '/invoice');
-    await page.getByLabel('Client name').fill('Go To Draft Co');
+    await page.getByLabel('Customer name').fill('Go To Draft Co');
     await page.locator('main h1').first().click();
     await page.locator('body[data-key-sheets]').waitFor({ state: 'attached', timeout: 15000 }); // QA25: the bell has mounted the menu sheets and their keys
     await page.keyboard.press('Alt+g');
@@ -6450,7 +6450,7 @@ try {
     await page.waitForURL(/r=tb|tab=tb/);
     await page.getByTestId('goto-back').click();
     await page.waitForURL(/\/invoice$/);
-    check((await page.getByLabel('Client name').inputValue()) === 'Go To Draft Co', 'Alt+G "trial" opens the trial balance; "Back to …" returns to the editor with the draft');
+    check((await page.getByLabel('Customer name').inputValue()) === 'Go To Draft Co', 'Alt+G "trial" opens the trial balance; "Back to …" returns to the editor with the draft');
     await page.goto(srv.origin + '/');
     await page.getByText('Stored on this device').waitFor();
     await page.locator('body[data-key-sheets]').waitFor({ state: 'attached', timeout: 15000 }); // QA25: Alt+Y is handled once the sheets are mounted
@@ -6630,7 +6630,7 @@ try {
     await page.getByText('Stored on this device').waitFor();
     await page.keyboard.press('F8');
     await page.waitForURL(/\/invoice$/);
-    const party = page.getByLabel('Client name');
+    const party = page.getByLabel('Customer name');
     await party.fill('R20B Keys Traders');
     await party.press('Alt+c');
     const add = page.getByRole('dialog', { name: 'Ledger Creation' });
