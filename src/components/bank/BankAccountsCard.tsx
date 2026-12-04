@@ -12,6 +12,8 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import bank from './reconcile.module.css';
 import { DateField } from '../ui/DateField';
+import { RowActions } from '../ui/HeaderActions';
+import { useAsk } from '../ui/ConfirmDialog';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 
@@ -57,6 +59,7 @@ const toDraft = (a?: BankAccount): Draft => ({
  */
 export function BankAccountsCard({ accounts, statements, payments, onChange, notify }: Props) {
   useT(); // re-render on a language switch (5.4)
+  const { ask, askNode } = useAsk();
   const [draft, setDraft] = useState<Draft | null>(null);
   // R14 (PS-B3): the client-money tick, for a law firm / CA firm (packs `legal`, `cafirm`) or an account already marked.
   const [cmOn] = useState(() => ((s: { industry_packs?: unknown }) => Array.isArray(s.industry_packs) && s.industry_packs.some((p) => p === 'legal' || p === 'cafirm'))(localDb.settings.get() as never));
@@ -101,7 +104,8 @@ export function BankAccountsCard({ accounts, statements, payments, onChange, not
     }
   };
 
-  const remove = (a: BankAccount) => {
+  const remove = async (a: BankAccount) => {
+    if (!(await ask({ title: `${bankT('delete')}: ${a.name}`, message: a.number || maskAccountNo(a.account_no ?? '') || a.name, confirmLabel: bankT('delete'), destructive: true }))) return;
     try {
       bankAccountsDb.remove(a.id, inUse(a.id));
       onChange(bankAccountsDb.all());
@@ -136,15 +140,15 @@ export function BankAccountsCard({ accounts, statements, payments, onChange, not
                 {a.opening !== undefined && a.opening_as_of ? bankT('openingOn', { amount: `₹${formatMoney(a.opening)}`, date: a.opening_as_of }) : ''}
                 {a.active === false ? bankT('inactive') : ''}
               </span>
-              <span className={bank.toolbarGroup}>
-                <button type="button" className={controls.btnOutline} onClick={() => setDraft(toDraft(a))}>{bankT('edit')}</button>
-                {a.id !== DEFAULT_BANK_ID && (
-                  <button type="button" className={controls.btnOutline} onClick={() => toggle(a)}>{a.active === false ? bankT('reactivate') : bankT('deactivate')}</button>
-                )}
-                {a.id !== DEFAULT_BANK_ID && !inUse(a.id) && (
-                  <button type="button" className={controls.btnOutline} onClick={() => remove(a)}>{bankT('delete')}</button>
-                )}
-              </span>
+              {/* UX-C (R7): Edit visible; deactivate and delete (asked first) in the row menu. */}
+              <RowActions
+                label={a.name}
+                primary={<button type="button" className="btn sm" onClick={() => setDraft(toDraft(a))}>{bankT('edit')}</button>}
+                more={[
+                  a.id !== DEFAULT_BANK_ID && { label: a.active === false ? bankT('reactivate') : bankT('deactivate'), onSelect: () => toggle(a) },
+                  a.id !== DEFAULT_BANK_ID && !inUse(a.id) && { label: bankT('delete'), destructive: true, separator: true, onSelect: () => void remove(a) },
+                ]}
+              />
             </div>
           ))}
         </div>
@@ -208,6 +212,7 @@ export function BankAccountsCard({ accounts, statements, payments, onChange, not
           </form>
         )}
       </div>
+      {askNode}
     </section>
   );
 }

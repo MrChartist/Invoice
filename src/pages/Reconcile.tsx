@@ -32,6 +32,7 @@ import { BankAccountsCard } from '../components/bank/BankAccountsCard';
 import { formatDate, formatMoney } from '../lib/utils';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { LearnMore } from '../components/discover';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
@@ -235,16 +236,18 @@ export function Reconcile() {
     notify(bankT(confirmable.length === 1 ? 'confirmedOne' : 'confirmedMany', { n: confirmable.length }));
   };
 
+  const focusImport = () => document.querySelector<HTMLElement>('[data-recon-import] input, [data-recon-import] button')?.focus();
   const header = (
     <PageHead
       title={bankT('title')}
       subtitle={bankT('subtitle')}
       actions={
-        statements.length > 0 && (
-          <button type="button" className={controls.btnPrimary} onClick={() => selectTab('import')}>
+        // UX-C (R1): "Import statement" is the page's one primary, also before the first import (it opens the importer).
+        <HeaderActions primary={
+          <button type="button" className={controls.btnPrimary} onClick={() => (statements.length > 0 ? selectTab('import') : focusImport())}>
             <Upload size={16} /> {bankT('importStatement')}
           </button>
-        )
+        } />
       }
     />
   );
@@ -275,19 +278,14 @@ export function Reconcile() {
   if (statements.length === 0 && tab !== 'documents' && tab !== 'rules') {
     return (
       <Page head={header}>
-        {/* R6-B3: nothing imported yet — what the screen needs, and the two first steps. */}
+        {/* R6-B3 / UX-C (R10): nothing imported yet: one empty block; the import is the head's primary, the accounts
+            card below holds the one "Add account". */}
         <EmptyState
           icon={Landmark}
           title={discoverT('reconTitle')}
           text={discoverT('reconText')}
           action={
             <div className={surface.pageActions} style={{ justifyContent: 'center', flexWrap: 'wrap' }} data-recon-empty>
-              <button type="button" className={controls.btnPrimary} onClick={() => document.querySelector<HTMLElement>('[data-recon-import] input, [data-recon-import] button')?.focus()}>
-                {bankT('importStatement')}
-              </button>
-              <button type="button" className={controls.btnOutline} onClick={() => document.querySelector<HTMLElement>('[data-recon-accounts] button')?.focus()}>
-                {discoverT('reconAccount')}
-              </button>
               <LearnMore topic="reconcile" />
             </div>
           }
