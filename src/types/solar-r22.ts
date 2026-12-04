@@ -140,7 +140,10 @@ export interface SoInstall {
   serials?: { item_id: string; serial: string; role: SoRole }[];
   dcr_lots?: { item_id: string; cert_no: string; qty: number }[];
   photos?: string[];
+  /** C1: typed ticks of `SO_CHECKS` (earthing, lightning arrester, ACDB, DCDB, geo-tagged photos). */
   checks?: Record<string, boolean>;
+  /** C2: OEM warranties printed on the handover pack, years (panel product, panel performance, inverter). */
+  warranty?: { module?: number; perf?: number; inverter?: number };
 }
 
 /** D3: a vendor registration / licence / bank guarantee with its expiry. */
@@ -179,5 +182,24 @@ declare module '../lib/inventory' {
   interface StockItem {
     /** A3: a solar component. */
     so?: SoItem;
+  }
+}
+
+/* ════════════════════════════════════════ R22-C ════════════════════════════════════════ */
+
+export interface SolarJob {
+  /** C4: the CMC provision of this job (off unless `cmc_provision_per_kwp` is set): amount, release start, posted journals (`create` / FY label → voucher id). */
+  cmc_prov?: { amount: number; start: string; posted: Record<string, string> };
+}
+
+declare module '../lib/amc' {
+  interface AmcContract {
+    /** C3: the free 5-year CMC of a solar job (`value: 0`, from the commissioning date). */
+    so?: { job_id: string; kind: 'cmc' };
+  }
+  interface AmcVisit {
+    /** C3: a complaint does not use up a scheduled visit; `resolved` = the day it was put right. */
+    kind?: 'visit' | 'complaint';
+    resolved?: string;
   }
 }

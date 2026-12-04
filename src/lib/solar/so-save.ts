@@ -8,10 +8,11 @@ import { generateId, getTable, setTable, KEYS } from '../storage';
 import { requireAccess } from '../access';
 import { assertUnlocked } from '../period-lock';
 import { soT } from '../../i18n/areas/solar-r22a';
-import type { SolarJob } from '../../types/solar-r22';
+import type { SoInstall, SolarJob } from '../../types/solar-r22';
 import type { StockItem } from '../inventory';
 import { cleanJob, jobHasDocuments, validateJob, type SoDoc } from './so-job';
 import { SO_TABLES } from './so-shared';
+import { applyInstall, cleanInstall, installCheck, type InstItem } from './so-install';
 
 export const loadSolarJobs = (): SolarJob[] => getTable<SolarJob>(SO_TABLES.jobs).filter((j) => j && typeof j.id === 'string' && typeof j.date === 'string');
 const lockOf = (j: Pick<SolarJob, 'id' | 'date'>) => ({ id: j.id, issue_date: j.date, invoice_number: `solar-job:${j.id}` });
@@ -50,4 +51,12 @@ export function tagSolarItem(itemId: string, so: StockItem['so']): void {
   const all = getTable<StockItem>('stock_items');
   if (!all.some((i) => i.id === itemId)) return;
   setTable('stock_items', all.map((i) => (i.id === itemId ? ({ ...i, so: so?.role ? so : undefined } as StockItem) : i)));
+}
+
+/** R22-C1: Save the installation record on the job (errors throw; returns the hints). */
+export function saveInstall(job: SolarJob, raw: SoInstall, items: readonly InstItem[], known?: (itemId: string, serial: string) => boolean): { job: SolarJob; hints: string[] } {
+  const ins = cleanInstall(raw);
+  const r = installCheck(job, ins, items, known);
+  if (r.errors.length) throw new Error(r.errors[0]);
+  return { job: saveSolarJob(applyInstall(job, ins, r.nonDcr)).job, hints: r.hints };
 }

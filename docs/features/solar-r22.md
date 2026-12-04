@@ -101,3 +101,53 @@ subsidy reminder is a note on the Subsidy view, not a row in the follow-ups queu
 on the solar views (the receivables ageing screen is unchanged).
 
 **Bundle.** Core 3,283.7 → 3,289.3 kB (+5.6, cap 7). First paint 179.7 kB, Hindi pack 396.0 / 400.
+
+## R22-C (Round 23): installation record, handover pack, 5-year CMC, CMC provision
+
+**Installation record (C1).** View `install` (`InstallView`, desk icon `Tags`). Per job: panel and inverter serials
+(typed one per line, scanned, or imported from a CSV / text file: first column), the stock item of each, DCR certificates
+per lot, the checklist `SO_CHECKS` (earthing, lightning arrester, ACDB, DCDB, geo-tagged photos) and the OEM warranty years.
+`so-install.ts` (pure) `installCheck`: more panel serials than the job's panel count, or a serial typed twice, is refused;
+fewer is a hint; serials the stock engine does not know (tracked items, `so-stock-io.ts` `serialKnown`) are listed; on a
+PM Surya Ghar job a panel item marked not DCR (`StockItem.so.dcr === false`) sets `non_dcr` and the subsidy estimate goes to
+0 with the reason (5(m)), DCR certificates covering fewer panels and panels not flagged ALMM List-II on a job commissioned
+from 1 Jun 2026 (`ALMM_CELL_RULES`, SO14) are hints. The record lives on `solar_jobs.install`; "Bill job" prints its
+serials on the kit line (`InvoiceItem.serials`, the serial annexure).
+
+**Handover pack (C2).** "Handover pack" on the Installation view prints (`escHtml`, A4, `printHtmlDocument`) the model of
+`so-handover.ts`: customer, site, DISCOM and consumer no., capacity, commissioning and net-meter dates, subsidy status, the
+installer's contacts, serials by item, DCR certificates, warranties (typed, else the items' warranty months) and the CMC
+terms. Labels are English + Hindi (the area's two tables, loaded on print; no Hindi in the English chunk).
+
+**5-year CMC (C3).** Saving a job with its commissioning date creates ONE `amc_contracts` row (`so-recv-io.ts`
+`ensureCmc`, idempotent by `AmcContract.so.job_id`): `value: 0`, from commissioning for `cmc_years`, `cmc_visits` a year,
+`so = { job_id, kind: 'cmc' }`; the job keeps `cmc_id`. The AMC reminders, Dashboard tile and renewal are unchanged. View
+`cmc` (`CmcView`): "Create CMC" for commissioned jobs without one, each CMC's next visit, open complaints and end, the
+reminders, a visit / complaint log (`AmcVisit.kind: 'complaint'` with `resolved`), the OEM warranty swap
+(`so-stock-io.ts` `swapSerial`: old serial back in, new serial out, both at no value, stock count unchanged; the job's
+serial list swaps; SO17) and the renewal hint (`CMC_RENEWAL_HINTS`, SO16). Platform change (one line): `amc.ts`
+`contractStatus` counts only non-complaint visits, so a complaint uses up no scheduled visit.
+
+**CMC provision (C4).** Off unless `solar_settings.cmc_provision_per_kwp` is set (owner, on the CMC view). "Bill job" then
+posts a journal (class "CMC provision", `saveVoucher`): Dr CMC expense, Cr Provision for CMC = kWp × rate; "Post releases
+due" posts one release per FY per job on each anniversary of commissioning (else the bill date), evenly over the CMC years
+(`so-provision.ts` `provisionPlan`). Posted journals are recorded on the job (`cmc_prov.posted`, FY label → voucher id), so
+none posts twice; a refused journal (period lock, rights) leaves the earlier ones recorded. Ledgers "CMC expense"
+(indirect expenses) and "Provision for CMC" (provisions) are created on first use. SO15 ★ and the new SO37 (release method).
+
+**Deviations.** Photos are not stored on the job: the checklist ticks "Geo-tagged photos" and the photos go on the job
+bill's attachments (registering `solar_jobs` as an attachment owner would have touched first paint). Warranty years are
+typed on the installation record (defaulting from the items' warranty months), not new item fields. Visits and
+complaints are logged with today's date.
+
+**Data.** No new table, object key or series: `solar_jobs.install` / `cmc_id` / `cmc_prov` (C block of
+`types/solar-r22.ts`), `AmcContract.so`, `AmcVisit.kind` / `resolved` (additive), `solar_settings.cmc_provision_per_kwp`
+(declared by A). Bridges `so-stock-io.ts` (stock tracking, warranty swap) and `so-recv-io.ts` (AMC rows, provision
+journals) join `so-issue-io.ts` (3 of 4). Help topics `time:solar:install`, `time:solar:cmc`; `PACK_TABS` rows
+`r22.solar.install`, `r22.solar.cmc`. Tests `so-install`, `so-cmc`.
+
+**Bundle.** Core 3,227.8 → 3,237.6 kB (+9.8 against the PRD's 7 kB C cap; under the loop ceiling 3,285, so no cut was
+taken: the lead's brief kept the provision). First paint 178.3 kB (unchanged), entry 90.0, Hindi pack 397.1 → 398.0 / 400,
+Hindi in core 10.1, lazy-leaves 17.9 / 20, lazy-leaves-ui 22.3 / 28. The pure engines (`so-install`, `so-cmc`,
+`so-provision`, `so-handover`) sit in `f-solar`; `saveInstall` lives in `so-save.ts` (the writer) so `so-install.ts` stays
+in the family.

@@ -24,8 +24,10 @@ export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJ
   const set = (p: Partial<SolarJob>) => setJ((x) => ({ ...x, ...p }));
   const save = () => {
     try {
-      const { hints } = saveSolarJob(j);
+      const { job: saved, hints } = saveSolarJob(j);
       notify([soT('saved'), ...hints].join(' '), hints.length ? 'info' : 'success');
+      // R22-C3: the commissioning date creates the job's free CMC once (an AMC row; idempotent).
+      if (saved.stages.commissioned) void import('../../lib/solar/so-recv-io').then((m) => m.ensureCmc(saved)).catch((e: Error) => notify(e.message, 'error'));
       onDone();
     } catch (e) { notify((e as Error).message, 'error'); }
   };

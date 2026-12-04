@@ -302,6 +302,9 @@ export const TOPICS: readonly HelpTopic[] = [
   t('time:solar:money', 'Money', 'पैसा', 'Money by stage, job bills (one write, advances adjusted) and advances taxed on the installation share only.', 'Each milestone.', { statutory: ca(['SO5', 'SO8']) }),
   t('time:solar:subsidy', 'Subsidy', 'सब्सिडी', 'Subsidy expected, e-token and credit per job; waiting for subsidy vs overdue; the loan case.', 'Each inspection and credit.', { statutory: ca(['SO9', 'SO10', 'SO31']) }),
   t('time:solar:quote', 'Quote', 'कोटेशन', 'Price with or without GST, the 70:30 shares, the subsidy estimate and your customer\'s net cost; makes a quotation.', 'Each enquiry.', { statutory: ca(['SO1', 'SO5', 'SO11']) }),
+  // R22-C (Round 23)
+  t('time:solar:install', 'Installation', 'इंस्टॉलेशन', 'Panel and inverter serials, DCR certificates, ALMM hint, checklist; prints the handover pack.', 'Each installation.', { statutory: ca(['SO13', 'SO14', 'SO35']) }),
+  t('time:solar:cmc', 'CMC', 'CMC', 'The free 5-year CMC from commissioning: visits, complaints, warranty swaps, optional provision.', 'Each visit or complaint.', { statutory: ca(['SO15', 'SO16', 'SO17', 'SO37']) }),
   // R18-A: the Society desk on Recurring (B–D add bills, gst, dues, funds, registers). Working papers — verify with your CA.
   t('recurring:society', 'Society', 'सोसाइटी', 'Societies, apartment associations and RWAs: units, members and the tariff.', 'Each change.', { statutory: ca(['HS1', 'HS28']) }),
   t('recurring:society:units', 'Units', 'यूनिट', 'Flats and shops: areas, cost, owner, tenant, parking. Import a CSV / XLSX sheet (Template button): a preview first, all or nothing, with an undo copy. Delete (to the recycle bin) works only for a unit with no bills and no member; close a billed unit instead.', 'Each new member.', { statutory: ca(['HS8', 'HS34']) }),
