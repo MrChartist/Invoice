@@ -5,7 +5,7 @@ export const sT = defineArea(
   {
     // common
     actions: 'Actions', addLine: 'Add line', balance: 'Balance', batch: 'Batch', branch: 'Branch', allBranches: 'All branches', noBranch: 'No branch',
-    cancel: 'Cancel', close: 'Close', csv: 'CSV', customer: 'Customer', date: 'Date', details: 'Details', from: 'From', to: 'To',
+    cancel: 'Cancel', close: 'Close', csv: 'Download CSV', customer: 'Customer', date: 'Date', details: 'Details', from: 'From', to: 'To',
     history: 'History', item: 'Item', items: 'Items', itemN: 'Item {n}', number: 'Number', qty: 'Qty', qtyN: 'Quantity {n}', unitN: 'Unit {n}',
     rate: 'Rate', remove: 'Remove', removeLine: 'Remove line {n}', save: 'Save', saved: 'Saved', settings: 'Settings', status: 'Status',
     store: 'Store', allStores: 'All stores', undo: 'Undo', vendor: 'Supplier', chooseItem: 'Choose an item',
@@ -73,7 +73,7 @@ export const sT = defineArea(
   } as const,
   {
     actions: 'कार्य', addLine: 'पंक्ति जोड़ें', balance: 'शेष', batch: 'बैच', branch: 'शाखा', allBranches: 'सभी शाखाएँ', noBranch: 'कोई शाखा नहीं',
-    cancel: 'रद्द करें', close: 'बंद करें', csv: 'CSV', customer: 'ग्राहक', date: 'तारीख़', details: 'विवरण', from: 'से', to: 'तक',
+    cancel: 'रद्द करें', close: 'बंद करें', csv: 'CSV डाउनलोड', customer: 'ग्राहक', date: 'तारीख़', details: 'विवरण', from: 'से', to: 'तक',
     history: 'इतिहास', item: 'आइटम', items: 'आइटम', itemN: 'आइटम {n}', number: 'नंबर', qty: 'मात्रा', qtyN: 'मात्रा {n}', unitN: 'इकाई {n}',
     rate: 'दर', remove: 'हटाएँ', removeLine: 'पंक्ति {n} हटाएँ', save: 'सहेजें', saved: 'सहेजा गया', settings: 'सेटिंग्स', status: 'स्थिति',
     store: 'स्टोर', allStores: 'सभी स्टोर', undo: 'वापस लें', vendor: 'सप्लायर', chooseItem: 'आइटम चुनें',

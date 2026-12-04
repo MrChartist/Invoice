@@ -41,7 +41,7 @@ export const TOPICS: readonly HelpTopic[] = [
   }),
   // R20-D: Go To over any screen, the Company / Data / Import menus and the list keys (Tally keys on).
   t('tally-keys:goto', 'Go To and menus', 'गो टू और मेनू', 'Alt+G opens any screen over this one; a "Back to" chip returns. Alt+K company, Alt+Y data, Alt+O import menus.', 'With Tally keys on.', {
-    steps: ['Alt+G, type "trial" or "day book", Enter. Ctrl+G goes there with no chip.', 'F3 switches company; Ctrl+F3 locks; Ctrl+Alt+N opens notifications.', 'On invoices, clients, bills and suppliers: ↑ ↓ and Enter open a row.'],
+    steps: ['Alt+G, type "trial" or "day book", Enter. Ctrl+G goes there with no chip.', 'F3 switches company; Ctrl+F3 locks; Ctrl+Alt+N opens notifications.', 'On invoices, customers, bills and suppliers: ↑ ↓ and Enter open a row.'],
     related: rel(['Tally screen', '/gateway']),
   }),
   // R20-C: report keys (Tally keys on; the Key bar lists them on every report).

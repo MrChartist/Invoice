@@ -8,7 +8,7 @@ import { defineArea } from '../area';
 export const payrollT = defineArea(
   {
     title: 'Payroll',
-    subtitle: 'Employees, pay heads, salary structures, attendance, the monthly payroll run, payslips and PF / ESI / PT / TDS working papers: Tally-style.',
+    subtitle: 'Employees, salaries, attendance, the monthly run, payslips and PF / ESI / PT / TDS papers.',
     month: 'Month',
     footer: 'Payroll figures are working papers: verify with your CA. Statutory rates are kept by effective date.',
     actions: 'Actions',
@@ -476,7 +476,7 @@ export const payrollT = defineArea(
   } as const,
   {
     title: 'पेरोल',
-    subtitle: 'कर्मचारी, पे हेड, वेतन संरचना, उपस्थिति, मासिक पेरोल, पे-स्लिप और PF / ESI / PT / TDS वर्किंग पेपर: Tally जैसा।',
+    subtitle: 'कर्मचारी, वेतन, हाज़िरी, मासिक रन, पे-स्लिप और PF / ESI / PT / TDS कागज़।',
     month: 'महीना',
     footer: 'पेरोल के आंकड़े वर्किंग पेपर हैं: verify with your CA. वैधानिक दरें लागू होने की तारीख के अनुसार रखी जाती हैं।',
     actions: 'कार्रवाई',

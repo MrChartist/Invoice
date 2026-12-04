@@ -61,7 +61,7 @@ export const hi: Messages = {
   // ── Navigation / app shell ────────────────────────────────────────
   'nav.dashboard': 'डैशबोर्ड',
   'nav.newInvoice': 'नया इनवॉइस',
-  'nav.pos': 'POS बिलिंग',
+  'nav.pos': 'काउंटर (POS)',
   'nav.tables': 'टेबल',
   'nav.frontDesk': 'फ्रंट डेस्क', // R7-A
   'nav.invoices': 'इनवॉइस',
@@ -339,7 +339,7 @@ export const hi: Messages = {
   'parties.billTo': 'बिल प्राप्तकर्ता',
   'parties.findClient': 'ग्राहक खोजें',
   'parties.clientName': 'ग्राहक का नाम',
-  'parties.clientNamePh': 'ग्राहक का नाम *',
+  'parties.clientNamePh': 'ग्राहक का नाम',
   'parties.company': 'कंपनी',
   'parties.companyPh': 'कंपनी (वैकल्पिक)',
   'parties.billingAddress': 'बिलिंग पता',

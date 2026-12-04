@@ -105,7 +105,7 @@ export const edT = defineArea(
     ecoHowAria: 'How the operator is involved',
     ecoTable14a: 'GSTR-1 Table 14(a), with the operator GSTIN in B2B / B2C.',
     ecoTable14b: 'GSTR-1 Table 14(b) and GSTR-3B 3.1.1(ii), value only.',
-    snOwnGstin: 'The client GSTIN is your own GSTIN. Check the party: an invoice to yourself is reported as a B2B supply.',
+    snOwnGstin: 'The customer GSTIN is your own GSTIN. Check the party: an invoice to yourself is reported as a B2B supply.',
     'exempt.EXEMPT': 'Exempt supply',
     'exempt.NIL': 'Nil-rated supply',
     'exempt.NON_GST': 'Non-GST supply',
@@ -143,7 +143,7 @@ export const edT = defineArea(
     cfTitle: 'More details',
     cfManage: 'Manage fields',
     cfPrinted: '(printed)',
-    cfClient: 'client',
+    cfClient: 'customer',
     tpAria: 'Invoice template',
   } as const,
   {

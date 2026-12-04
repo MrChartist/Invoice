@@ -93,7 +93,7 @@ export const secT = defineArea(
     on: 'On',
     off: 'Off',
     vaultIntro:
-      "Encrypts everything this app stores on this device (invoices, clients, books, settings) with AES-256. The key is unlocked by a passphrase you type each time the app opens, so someone who copies this browser's data cannot read it. Unlike the PIN, this protects the stored data itself. While the app is open and unlocked, the data is in memory as usual.",
+      "Encrypts everything this app stores on this device (invoices, customers, books, settings) with AES-256. The key is unlocked by a passphrase you type each time the app opens, so someone who copies this browser's data cannot read it. Unlike the PIN, this protects the stored data itself. While the app is open and unlocked, the data is in memory as usual.",
     vaultUnsupported: "Vault mode needs this browser's database (IndexedDB) and a secure (https) page, which are not available here.",
     plainFolder: 'Automatic folder backups are not encrypted. Set a backup passphrase under Data & backup so copies outside the vault are protected too.',
     turnOn: 'Turn on vault mode',
@@ -125,7 +125,7 @@ export const secT = defineArea(
     decrypting: 'Decrypting…',
     decrypt: 'Decrypt',
     restore: 'Restore',
-    contains: 'Contains {invoices} invoice(s) and {clients} client(s).',
+    contains: 'Contains {invoices} invoice(s) and {clients} customer(s).',
     replaceWarn: 'Everything currently on this device will be replaced by this backup (your PIN is kept).',
   } as const,
   {

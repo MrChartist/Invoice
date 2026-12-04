@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const loansT = defineArea(
   {
     title: 'Loans & EMIs',
-    subtitle: 'Business loans: reducing-balance EMI schedule, EMI payments split into interest and principal, loan statement.',
+    subtitle: 'Business loans with the EMI schedule, interest and principal split, and statement.',
     add: 'Add loan',
     empty: 'No loans yet. Add a term, vehicle or machinery loan to see its EMI schedule.',
     lender: 'Lender',
@@ -63,7 +63,7 @@ export const loansT = defineArea(
   } as const,
   {
     title: 'लोन और EMI',
-    subtitle: 'कारोबारी लोन: घटते बैलेंस पर EMI शेड्यूल, EMI भुगतान ब्याज और मूलधन में बँटे हुए, लोन स्टेटमेंट।',
+    subtitle: 'व्यापार ऋण: EMI सूची, ब्याज और मूलधन का बँटवारा, और विवरण।',
     add: 'लोन जोड़ें',
     empty: 'अभी कोई लोन नहीं। EMI शेड्यूल देखने के लिए टर्म, वाहन या मशीनरी लोन जोड़ें।',
     lender: 'ऋणदाता',

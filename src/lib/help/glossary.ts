@@ -16,7 +16,7 @@ const g = (term: string, def: string, app: string, hiDef: string, hiApp: string,
 });
 
 export const GLOSSARY = {
-  b2b: g('B2B', 'Sales to buyers registered under GST (they have a GSTIN). Reported invoice by invoice in GSTR-1 Table 4.', 'Every non-draft tax invoice to a client with a GSTIN.',
+  b2b: g('B2B', 'Sales to buyers registered under GST (they have a GSTIN). Reported invoice by invoice in GSTR-1 Table 4.', 'Every non-draft tax invoice to a customer with a GSTIN.',
     'GST में पंजीकृत ख़रीदारों (जिनके पास GSTIN है) को बिक्री। GSTR-1 टेबल 4 में हर इनवॉइस अलग से।', 'GSTIN वाले ग्राहक को हर जारी टैक्स इनवॉइस।', ['G13']),
   b2cl: g('B2CL', 'Large inter-State sales to unregistered buyers, above a threshold set by notification. GSTR-1 Table 5, invoice by invoice.', 'Invoices above the threshold as the app applies it by invoice date; smaller ones go to B2CS.',
     'बिना पंजीकरण वाले ख़रीदारों को बड़ी अंतर-राज्यीय बिक्री, अधिसूचित सीमा से ऊपर। GSTR-1 टेबल 5।', 'सीमा, जैसी ऐप इनवॉइस की तारीख़ से लागू करता है; छोटे इनवॉइस B2CS में।', ['G1']),
@@ -142,10 +142,10 @@ export const GLOSSARY = {
   'without-itc': g('Without ITC', 'A lower GST rate on which the supplier may not take credit of the tax paid on inputs used for that supply.', 'Salons, gyms and some hospital rooms: purchase bills with ITC get a caution, and the Rule 42 working counts that turnover as exempt.',
     'कम GST दर जिस पर आपूर्तिकर्ता उस आपूर्ति के इनपुट पर चुकाए कर का क्रेडिट नहीं ले सकता।', 'सैलून, जिम और कुछ अस्पताल कमरे: ITC वाले ख़रीद बिल पर चेतावनी आती है, और Rule 42 गणना उस टर्नओवर को छूट गिनती है।', ['SV11', 'SV12']),
   // R14: professional-firm terms (PS-A)
-  'realisation': g('Realisation', 'How much of the value of the time worked turns into fees billed (billing realisation) and money collected (collection realisation).', 'Time & projects → WIP & billing → Realisation: billed ÷ standard, collected ÷ billed and collected ÷ standard, by timekeeper, client, matter or work type.',
-    'काम किए समय के मूल्य का कितना हिस्सा बिल हुआ (बिलिंग वसूली दर) और कितना पैसा वसूला गया (वसूली दर)।', 'समय → अबिल्ड कार्य और बिलिंग → वसूली दर: बिल ÷ मानक, वसूला ÷ बिल और वसूला ÷ मानक, टाइमकीपर, क्लाइंट, मामले या काम के प्रकार के अनुसार।', ['PS42']),
-  'write-down': g('Write-down / write-up', 'The difference between what the time is worth at its rates (standard value) and what the fee note charges for it.', 'The pre-bill records it with a reason on the fee note only; the client copy never shows it.',
-    'समय का दरों पर मूल्य (मानक मूल्य) और फ़ीस नोट में उसके लिए ली गई राशि का अंतर।', 'प्री-बिल इसे कारण के साथ केवल फ़ीस नोट पर दर्ज करता है; क्लाइंट की प्रति पर यह कभी नहीं छपता।', ['PS41', 'PS35']),
+  'realisation': g('Realisation', 'How much of the value of the time worked turns into fees billed (billing realisation) and money collected (collection realisation).', 'Time & projects → WIP & billing → Realisation: billed ÷ standard, collected ÷ billed and collected ÷ standard, by timekeeper, customer, matter or work type.',
+    'काम किए समय के मूल्य का कितना हिस्सा बिल हुआ (बिलिंग वसूली दर) और कितना पैसा वसूला गया (वसूली दर)।', 'समय → अबिल्ड कार्य और बिलिंग → वसूली दर: बिल ÷ मानक, वसूला ÷ बिल और वसूला ÷ मानक, टाइमकीपर, ग्राहक, मामले या काम के प्रकार के अनुसार।', ['PS42']),
+  'write-down': g('Write-down / write-up', 'The difference between what the time is worth at its rates (standard value) and what the fee note charges for it.', 'The pre-bill records it with a reason on the fee note only; the customer copy never shows it.',
+    'समय का दरों पर मूल्य (मानक मूल्य) और फ़ीस नोट में उसके लिए ली गई राशि का अंतर।', 'प्री-बिल इसे कारण के साथ केवल फ़ीस नोट पर दर्ज करता है; ग्राहक की प्रति पर यह कभी नहीं छपता।', ['PS41', 'PS35']),
   'unbilled-work': g('Unbilled work (WIP)', 'Time and recoverable costs worked but not yet billed.', 'Time & projects → WIP & billing → WIP ages it by 30 / 60 / 90 days; the year-end paper values it less the expected write-down.',
     'किया गया काम और वसूली योग्य खर्चे जिनका अभी बिल नहीं बना।', 'समय → अबिल्ड कार्य और बिलिंग → अबिल्ड कार्य इसे 30 / 60 / 90 दिन में बाँटता है; वर्ष-अंत कागज़ इसे अनुमानित कटौती घटाकर आँकता है।', ['PS23', 'PS43']),
   // R13: manufacturing terms (MF-A)
@@ -158,7 +158,7 @@ export const GLOSSARY = {
   // R12: agri terms (AG-A)
   'farmer-voucher': g('Farmer purchase voucher (FPV)', 'Our own numbered voucher for produce bought from a farmer, who issues no invoice: weighment, quality cuts and the agriculturist declaration.', 'Items & stock → Farm → Vouchers makes it; it is an ordinary purchase bill, so stock and the GST return read it.',
     'किसान से ख़रीदी उपज के लिए हमारा अपना क्रमांकित वाउचर, क्योंकि किसान बिल नहीं देता: तौल, गुणवत्ता कटौती और कृषक घोषणा।', 'माल / स्टॉक → खेती → वाउचर इसे बनाता है; यह सामान्य ख़रीद बिल है, इसलिए स्टॉक और GST रिटर्न इसे पढ़ते हैं।', ['AG1', 'AG11']),
-  'rule-6dde': g('Rule 6DD(e)', 'Cash paid to the cultivator, grower or producer of agricultural, dairy, poultry or fish produce is outside the cash-payment disallowance (Sec 40A(3)).', 'A cash payment to a farmer vendor or a pooled farmer cycle shows this note instead of the cash warning; keep the farmer\'s acknowledgement.',
+  'rule-6dde': g('Rule 6DD(e)', 'Cash paid to the cultivator, grower or producer of agricultural, dairy, poultry or fish produce is outside the cash-payment disallowance (Sec 40A(3)).', 'A cash payment to a farmer supplier or a pooled farmer cycle shows this note instead of the cash warning; keep the farmer\'s acknowledgement.',
     'खेती, डेयरी, मुर्गी या मछली उपज के उत्पादक किसान को नक़द भुगतान नक़द-भुगतान अस्वीकृति (धारा 40A(3)) से बाहर है।', 'किसान विक्रेता या साझा किसान चक्र को नक़द भुगतान पर नक़द चेतावनी की जगह यह नोट दिखता है; किसान की पावती रखें।', ['AG14']),
   'pooled-cycle': g('Pooled cycle bill', 'One purchase bill per centre per payment cycle for many farmers, with the farmer-wise split kept on the cycle.', 'Items & stock → Farm → Cycles: close the cycle, download the bank file, send slips, then record the payment.',
     'कई किसानों के लिए हर केंद्र पर हर भुगतान चक्र का एक ख़रीद बिल, किसान-वार बँटवारा चक्र पर रहता है।', 'माल / स्टॉक → खेती → चक्र: चक्र बंद करें, बैंक फ़ाइल लें, पर्चियाँ भेजें, फिर भुगतान दर्ज करें।', ['AG26', 'AG27']),

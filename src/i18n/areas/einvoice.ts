@@ -94,7 +94,7 @@ export const einvT = defineArea(
     selectAll: 'Select all',
     colNumber: 'Number',
     colDate: 'Date',
-    colClient: 'Client',
+    colClient: 'Customer',
     colTotal: 'Total',
     colPortal: 'Portal',
     includeDoc: 'Include {number}',

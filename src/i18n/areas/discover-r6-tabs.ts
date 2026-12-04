@@ -17,7 +17,7 @@ export const tabsT = defineArea(
     'page.books': 'Books',
     'page.gst': 'GST reports',
     'page.tds': 'TDS & TCS',
-    'page.mfg': 'Manufacturing',
+    'page.mfg': 'Production',
     'page.payroll': 'Payroll',
     'page.expenses': 'Purchases & expenses',
     'page.receivables': 'To collect',
@@ -125,8 +125,8 @@ export const tabsT = defineArea(
     // Purchases & expenses
     'expenses.bills': 'Bills & expenses',
     'expenses.orders': 'Purchase orders',
-    'expenses.vendors': 'Vendors (suppliers)',
-    'expenses.returns': 'Purchase returns & GRN',
+    'expenses.vendors': 'Suppliers',
+    'expenses.returns': 'Purchase returns & goods received',
     'expenses.inbox': 'Documents inbox',
     // To collect (formerly Receivables)
     'receivables.aging': 'Who owes (ageing)',
@@ -201,7 +201,7 @@ export const tabsT = defineArea(
     // R10: service desks (also "Industry packs" rows)
     'time.matters': 'Matters, engagements, conflict checks, letters', 'time.exportsvc': 'Exports of services: Sec 2(6) check, EDF, realisation, refund, platforms', 'time.wip': 'WIP, pre-bill, realisation, utilisation, year end', // R14 (PS-A)
     'time.trips': 'Trips: trip and event files, bookings, costing, margin, tour GST regimes, air tickets, supplier statements (BSP, bed bank), cancellations, overseas tour TCS, event budgets, commission invoices, ticket re-issue', // R15-B; R15-C, R15-D, R16-C appended
-    'time.deploy': 'Deploy: security / housekeeping / manpower sites, posts and rates, reverse charge on guards, school exemption; duty register (muster), payroll attendance, bills from the muster, client TDS; client PF / ESI compliance pack (TRRN, ESI challan, hold), minimum-wage and Labour Code checks, site P&L; wage-revision arrears debit notes, TDS receivable, PSARA / licence renewals', // R17-A (B–D append); R17-B; R17-C; R17-D
+    'time.deploy': 'Deploy: security / housekeeping / manpower sites, posts and rates, reverse charge on guards, school exemption; duty register (muster), payroll attendance, bills from the muster, customer TDS; customer PF / ESI compliance pack (TRRN, ESI challan, hold), minimum-wage and Labour Code checks, site P&L; wage-revision arrears debit notes, TDS receivable, PSARA / licence renewals', // R17-A (B–D append); R17-B; R17-C; R17-D
     'time.solar': 'Solar: rooftop, EPC and pump jobs, stages, DISCOM, subsidy expected, 70:30 contract bills', // R22-A
     'time.shipments': 'Shipments: freight job files, chargeable weight, charge heads, job billing, job margin, overseas agents, courier manifests, reports', // R19-A (B–D append)
     'time.firm': 'Firm: partners, appropriation, 194T, presumptive paper, 194J', 'time.cadesk': 'CA desk: compliance work to bill, fee schedule, UDIN register', // R14 (PS-D)
@@ -342,8 +342,8 @@ export const tabsT = defineArea(
     'payroll.more': 'Form 10E · नियम 3 · बीमांकिक',
     'expenses.bills': 'बिल और खर्च',
     'expenses.orders': 'खरीद ऑर्डर',
-    'expenses.vendors': 'विक्रेता (सप्लायर)',
-    'expenses.returns': 'खरीद वापसी और GRN',
+    'expenses.vendors': 'सप्लायर',
+    'expenses.returns': 'खरीद वापसी और प्राप्त माल',
     'expenses.inbox': 'दस्तावेज़ इनबॉक्स',
     'receivables.aging': 'बकाया एजिंग',
     'receivables.statements': 'पार्टी खाता विवरण',

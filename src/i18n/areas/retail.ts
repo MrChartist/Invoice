@@ -202,7 +202,7 @@ export const retailT = defineArea(
     pickTitle: 'Payment in: from whom?',
     pickSub: 'Pick the party; the ₹ Received sheet opens next.',
     pickPh: 'Search name or phone',
-    pickNone: 'No matching party. Add the client first.',
+    pickNone: 'No matching party. Add the customer first.',
     // share target
     shareBill: 'Capture as supplier bill (read e-invoice QR)',
     shareExpense: 'New expense with this file',
@@ -393,7 +393,7 @@ export const retailT = defineArea(
     pickTitle: 'पैसा आया: किससे?',
     pickSub: 'पार्टी चुनें; फिर ₹ मिला शीट खुलेगी।',
     pickPh: 'नाम या फ़ोन खोजें',
-    pickNone: 'कोई पार्टी नहीं मिली। पहले क्लाइंट जोड़ें।',
+    pickNone: 'कोई पार्टी नहीं मिली। पहले ग्राहक जोड़ें।',
     shareBill: 'सप्लायर बिल के रूप में लें (e-invoice QR पढ़ें)',
     shareExpense: 'इस फ़ाइल के साथ नया ख़र्च',
     shareAsk: 'यह फ़ाइल क्या है?',

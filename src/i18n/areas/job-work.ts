@@ -193,7 +193,7 @@ export const jwT = defineArea({
   // rejections in
   rejTitle: 'Rejections in',
   rejIntro: 'A customer rejects goods sent on a delivery challan before it is invoiced: the goods come back into stock and the challan balance falls, so the invoice made from the challan bills only what was kept.',
-  rejNoStock: 'Delivery challans do not reduce stock (Inventory settings), so a rejection only reduces the challan balance.',
+  rejNoStock: 'Delivery challans do not reduce stock (Items & stock settings), so a rejection only reduces the challan balance.',
   newRejection: 'New rejection in',
   challan: 'Delivery challan',
   noChallans: 'No open delivery challan (live and not yet invoiced).',

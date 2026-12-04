@@ -8,7 +8,7 @@ import { defineArea } from '../area';
 
 export const lgT = defineArea(
   {
-    jobs: 'Jobs', rates: 'Rates', job: 'Job', shipment: 'Shipment', mode: 'Mode', dir: 'Direction', status: 'Status', date: 'Date', client: 'Client', agent: 'Overseas agent', salesperson: 'Salesperson', branch: 'Branch', fy: 'Year', all: 'All', total: 'Total',
+    jobs: 'Jobs', rates: 'Rates', job: 'Job', shipment: 'Shipment', mode: 'Mode', dir: 'Direction', status: 'Status', date: 'Date', client: 'Customer', agent: 'Overseas agent', salesperson: 'Salesperson', branch: 'Branch', fy: 'Year', all: 'All', total: 'Total',
     origin: 'Origin', destination: 'Destination', route: 'Route', dest_country: 'Destination country (ISO)', incoterm: 'Incoterm', shipper: 'Shipper', consignee: 'Consignee', legs: 'Legs',
     mbl: 'MBL', hbl: 'HBL', mawb: 'MAWB', hawb: 'HAWB', vessel: 'Vessel', voyage: 'Voyage', flight: 'Flight', igm: 'IGM', sb_no: 'Shipping bill', sb_date: 'SB date', boe_no: 'Bill of entry', boe_date: 'BOE date',
     containers: 'Containers', container: 'Container no.', size: 'Size', addRow: 'Add row', pkgs: 'Packages', gross_kg: 'Gross kg', cbm: 'CBM', dims: 'L × W × H (cm) × pcs', chargeable: 'Chargeable', teu: 'TEU', note: 'Note',     newJob: 'New job', open: 'Open', dup: 'Duplicate', saved: 'Saved.', close: 'Close job', reopen: 'Re-open', none: 'No jobs yet.',
@@ -17,7 +17,7 @@ export const lgT = defineArea(
     modes: 'Sea FCL,Sea LCL,Air,Road,Rail,Multimodal,Courier', dirs: 'Export,Import,Domestic,Cross-trade', statuses: 'Enquiry,Booked,In transit,Arrived,Delivered,Closed,Cancelled', legList: 'Road,Rail,Sea,Air,Inland water',
     kinds: 'Sea freight,Air freight,Road freight,Rail freight,Multimodal,Courier,Origin,Destination,Documentation,Clearance (CHA),C&F,Handling,Storage,GTA leg,Insurance,Customs duty,CFS,Port,DO,Demurrage,Commission,Other',
     roles: 'Own supply,Pure agent (Rule 33),Exempt', units: 'kg,CBM,W/M,Container,Shipment,Bill,Package,Day,% of value,Typed',
-    eDate: 'Choose the job date.', eClient: 'Choose the client.', ePorts: 'Type the origin and the destination.', eCountry: 'Export by sea / air: type the destination country (2 letters).',
+    eDate: 'Choose the job date.', eClient: 'Choose the customer.', ePorts: 'Type the origin and the destination.', eCountry: 'Export by sea / air: type the destination country (2 letters).',
     eBox: 'Container {c}: 4 letters and 7 digits.', hDigit: 'Container {c}: check digit does not match (ISO 6346).', eHouse: 'This house bill is already on job {n}.', hDoc: 'SB / BOE date is over 30 days before the job date.',
     eNoJob: 'Job not found.', eBilled: 'This job has a live document; cancel it first.',   } as const,
   {

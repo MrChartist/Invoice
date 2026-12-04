@@ -11,7 +11,7 @@ export const cvT = defineArea(
     tickets: 'Air tickets', addTicket: 'Add ticket', pax: 'Passenger', airline: 'Airline', tno: 'Ticket no.', pnr: 'PNR', sector: 'Sector', intl: 'International',
     basic: 'Basic fare', taxes: 'Taxes / YQ', agst: 'Airline GST', fee: 'Our fee (all tickets)', value: 'Service value', toInvoice: 'Add to invoice', ticket: 'Ticket',
     feeHigh: 'Your fee is above the deemed value: check with your CA (TV11).',
-    sc: 'Supplier charge', ourFee: 'Our fee', rin: 'Refund due from supplier', rout: 'Refund to client', billed: 'Billed', cancelTrip: 'Cancel trip', done: 'Cancelled: {n} credit note(s).',
+    sc: 'Supplier charge', ourFee: 'Our fee', rin: 'Refund due from supplier', rout: 'Refund to customer', billed: 'Billed', cancelTrip: 'Cancel trip', done: 'Cancelled: {n} credit note(s).',
     statements: 'Supplier statements', file: 'File', import: 'Import', imported: '{n} rows imported.', ref: 'Statement ref.', doc: 'Doc. no.', type: 'Type', gross: 'Gross', net: 'Net',
     makeBill: 'Make bill', billMade: 'Bill made.', again: 'Match again', dispute: 'Dispute', record: 'Record', adm: 'ADM', refundFlag: 'Refund to pass on',
     cls: 'Economy,Other', methods: 'Deemed (Rule 32(3)),Actual fee', kinds: 'BSP,Consolidator,Bed bank', sts: 'Matched,Difference,Missing,Ours only',
