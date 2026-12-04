@@ -19,7 +19,7 @@ export const wsT = defineArea(
     code: 'Code', name: 'Description', sac: 'SAC', hours: 'Hours {cls}', price: 'Flat price ₹', interval_days: 'Next service (days)', interval_km: 'Next service (km)', save: 'Save', del: 'Delete',
     settings: 'Workshop settings', rate: 'Labour ₹ / hour {cls}', terms: 'Job-card terms', warranty: 'Parts warranty (months)', eff: 'Technician efficiency (this month)', billed: 'Billed h', clocked: 'Clocked h',
     kind: 'Kind', 'k.vehicle': 'Vehicle', 'k.appliance': 'Appliance', reg_no: 'Registration no.', make: 'Make / brand', model: 'Model', variant: 'Variant', year: 'Year', vin: 'VIN / chassis', engine_no: 'Engine no.', colour: 'Colour',
-    serial: 'Serial no.', owner: 'Owner (saved client)', owner_name: 'Owner name', phone: 'Phone', policy_expiry: 'Policy expiry', history: 'History', readings: 'Odometer readings',
+    serial: 'Serial no.', owner: 'Owner (saved customer)', owner_name: 'Owner name', phone: 'Phone', policy_expiry: 'Policy expiry', history: 'History', readings: 'Odometer readings',
     sign: 'Customer signature', gateNote: 'Allowed to leave the premises.',
   } as const,
   {

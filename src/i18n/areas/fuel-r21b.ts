@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const fbT = defineArea(
   {
     eClosing: 'Nozzle {n}: type the closing reading.', eBelow: 'Nozzle {n}: the closing reading is below the opening.', eNegative: 'Nozzle {n}: the test litres are more than the meter litres.',
-    eNoPrice: 'Nozzle {n}: no price in force at {at} (Inventory → Fuel → Prices).', eSplit: 'Nozzle {n}: the readings at the price change must lie between the opening and the closing.',
+    eNoPrice: 'Nozzle {n}: no price in force at {at} (Items & stock → Fuel → Prices).', eSplit: 'Nozzle {n}: the readings at the price change must lie between the opening and the closing.',
     eDup: 'Shift {n} of {d} is already open.', eAtt: 'Give at least one attendant the nozzles they hold.', eTwice: 'A nozzle can be held by one attendant only.',
     eNoShift: 'The shift was not found.', ePosted: 'The shift is posted: undo the day close first.', eReason: 'Nozzle {n}: the opening differs from the last closing, type the reason.',
     eCloseAt: 'The closing time must be after the shift opened.', eNotOpen: 'Only an open shift can be deleted.', eNothing: 'No closed shift on this day.', eNotPosted: 'The shift is not posted.',
@@ -18,7 +18,7 @@ export const fbT = defineArea(
   } as const,
   {
     eClosing: 'नोज़ल {n}: क्लोज़िंग रीडिंग लिखें।', eBelow: 'नोज़ल {n}: क्लोज़िंग रीडिंग ओपनिंग से कम है।', eNegative: 'नोज़ल {n}: टेस्ट लीटर मीटर लीटर से ज़्यादा हैं।',
-    eNoPrice: 'नोज़ल {n}: {at} पर कोई दर लागू नहीं (इन्वेंटरी → ईंधन → दरें)।', eSplit: 'नोज़ल {n}: दर बदलने पर की रीडिंग ओपनिंग और क्लोज़िंग के बीच होनी चाहिए।',
+    eNoPrice: 'नोज़ल {n}: {at} पर कोई दर लागू नहीं (माल / स्टॉक → ईंधन → दरें)।', eSplit: 'नोज़ल {n}: दर बदलने पर की रीडिंग ओपनिंग और क्लोज़िंग के बीच होनी चाहिए।',
     eDup: '{d} की शिफ्ट {n} पहले से खुली है।', eAtt: 'कम से कम एक कर्मचारी को उसके नोज़ल दें।', eTwice: 'एक नोज़ल केवल एक कर्मचारी के पास हो सकता है।',
     eNoShift: 'शिफ्ट नहीं मिली।', ePosted: 'शिफ्ट पोस्ट हो चुकी है: पहले दिन का क्लोज़ वापस लें।', eReason: 'नोज़ल {n}: ओपनिंग पिछली क्लोज़िंग से अलग है, कारण लिखें।',
     eCloseAt: 'क्लोज़िंग का समय शिफ्ट खुलने के बाद होना चाहिए।', eNotOpen: 'केवल खुली शिफ्ट हटाई जा सकती है।', eNothing: 'इस दिन कोई बंद शिफ्ट नहीं।', eNotPosted: 'शिफ्ट पोस्ट नहीं हुई है।',

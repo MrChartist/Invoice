@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const betaT = defineArea(
   {
     title: 'Report a problem or suggest an idea',
-    subtitle: 'Nothing is sent until you tap Share. You choose who receives it in WhatsApp, e-mail or the share sheet.',
+    subtitle: 'Nothing is sent until you tap Share, and you choose who receives it.',
     privacy: 'The report holds the app build, your browser, the screens you visited (record ids masked), the last errors and a storage summary. Numbers, amounts, GSTINs and e-mails you type are masked too. Do not type customer names. Read it before you share it.',
     reportLabel: 'Report to share',
     copy: 'Copy',
@@ -39,7 +39,7 @@ export const betaT = defineArea(
   } as const,
   {
     title: 'समस्या बताएँ या सुझाव दें',
-    subtitle: 'शेयर दबाने तक कुछ नहीं भेजा जाता। WhatsApp, ई-मेल या शेयर शीट में आप चुनते हैं कि किसे भेजना है।',
+    subtitle: 'Share दबाने तक कुछ नहीं जाता, और पाने वाला आप चुनते हैं।',
     privacy: 'रिपोर्ट में ऐप बिल्ड, आपका ब्राउज़र, देखी गई स्क्रीनें (रिकॉर्ड आईडी छिपी), हाल की गड़बड़ियाँ और स्टोरेज का सार होता है। आपके लिखे नंबर, रकम, GSTIN और ई-मेल भी छिपाए जाते हैं। ग्राहकों के नाम न लिखें। शेयर करने से पहले इसे पढ़ लें।',
     reportLabel: 'शेयर करने वाली रिपोर्ट',
     copy: 'कॉपी',

@@ -8,7 +8,7 @@ export const ptT = defineArea(
   {
     chase: 'Certificates to chase (Form 131 / 16A)',
     none: 'Nothing to chase.',
-    client: 'Client',
+    client: 'Customer',
     quarter: 'Quarter',
     due: 'Due by',
     tds: 'TDS',
@@ -23,7 +23,7 @@ export const ptT = defineArea(
   {
     chase: 'माँगने वाले प्रमाणपत्र (फ़ॉर्म 131 / 16A)',
     none: 'माँगने को कुछ नहीं।',
-    client: 'क्लाइंट',
+    client: 'ग्राहक',
     quarter: 'तिमाही',
     due: 'देय तारीख़',
     tds: 'TDS',

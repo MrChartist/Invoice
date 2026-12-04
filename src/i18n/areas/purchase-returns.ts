@@ -10,7 +10,7 @@ export const prT = defineArea(
     secGrn: 'Receipt notes (GRN)',
     secPending: 'Pending reports',
     // Notes list
-    exportCsv: 'Export CSV',
+    exportCsv: 'Download CSV',
     exported: 'Exported {n} note(s)',
     newDn: 'Debit note (return)',
     newCn: 'Supplier credit note',
@@ -169,7 +169,7 @@ export const prT = defineArea(
     secNotes: 'डेबिट / क्रेडिट नोट',
     secGrn: 'प्राप्ति नोट (GRN)',
     secPending: 'लंबित रिपोर्ट',
-    exportCsv: 'CSV निर्यात करें',
+    exportCsv: 'CSV डाउनलोड करें',
     exported: '{n} नोट निर्यात किए गए',
     newDn: 'डेबिट नोट (वापसी)',
     newCn: 'सप्लायर क्रेडिट नोट',

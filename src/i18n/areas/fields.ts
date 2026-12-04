@@ -10,7 +10,7 @@ export const fldT = defineArea(
     'type.date': 'Date',
     'scope.document': 'Documents (invoices, quotations…)',
     'scope.item': 'Items (catalogue → invoice lines)',
-    'scope.party': 'Parties (clients & vendors)',
+    'scope.party': 'Parties (customers & suppliers)',
     updated: '"{label}" updated',
     added: '"{label}" added',
     editField: 'Edit custom field',
@@ -37,7 +37,7 @@ export const fldT = defineArea(
     delete: 'Delete {label}',
     deleteTitle: 'Delete "{label}"?',
     deleteMsg:
-      'New documents and forms will no longer show this field. Invoices already saved keep printing the value they were saved with; values stored on clients, vendors or items are kept but hidden.',
+      'New documents and forms will no longer show this field. Invoices already saved keep printing the value they were saved with; values stored on customers, suppliers or items are kept but hidden.',
     deleteBtn: 'Delete field',
     deleted: '"{label}" deleted',
     // Attachments
@@ -78,7 +78,7 @@ export const fldT = defineArea(
     'type.date': 'तारीख',
     'scope.document': 'दस्तावेज़ (इनवॉइस, कोटेशन…)',
     'scope.item': 'आइटम (कैटलॉग → इनवॉइस लाइनें)',
-    'scope.party': 'पार्टियाँ (ग्राहक और विक्रेता)',
+    'scope.party': 'पार्टियाँ (ग्राहक और सप्लायर)',
     updated: '"{label}" अपडेट हो गया',
     added: '"{label}" जुड़ गया',
     editField: 'कस्टम फ़ील्ड बदलें',
@@ -105,7 +105,7 @@ export const fldT = defineArea(
     delete: '{label} हटाएँ',
     deleteTitle: '"{label}" हटाएँ?',
     deleteMsg:
-      'नए दस्तावेज़ और फ़ॉर्म में यह फ़ील्ड नहीं दिखेगा। पहले से सेव इनवॉइस वही मान छापते रहेंगे जिसके साथ सेव हुए थे; ग्राहकों, विक्रेताओं या आइटम पर रखे मान बने रहेंगे पर छिपे रहेंगे।',
+      'नए दस्तावेज़ और फ़ॉर्म में यह फ़ील्ड नहीं दिखेगा। पहले से सेव इनवॉइस वही मान छापते रहेंगे जिसके साथ सेव हुए थे; ग्राहकों, सप्लायरों या आइटम पर रखे मान बने रहेंगे पर छिपे रहेंगे।',
     deleteBtn: 'फ़ील्ड हटाएँ',
     deleted: '"{label}" हटा दिया गया',
     attachments: 'अटैचमेंट',

@@ -59,7 +59,7 @@ export const s7T = defineArea({
   createPo: 'Create purchase order ({n})',
   poCreated: 'Purchase order {number} created',
   manufacture: 'Manufacture',
-  vendor: 'Vendor',
+  vendor: 'Supplier',
   readOnly: 'Read only: your role cannot change books.',
   // job work: e-Way bill JSON
   ewayJson: 'e-Way bill JSON',
@@ -160,7 +160,7 @@ export const s7T = defineArea({
   createPo: 'खरीद आदेश बनाएँ ({n})',
   poCreated: 'खरीद आदेश {number} बना',
   manufacture: 'उत्पादन करें',
-  vendor: 'विक्रेता',
+  vendor: 'सप्लायर',
   readOnly: 'केवल देखने के लिए: आपकी भूमिका खाते नहीं बदल सकती।',
   ewayJson: 'ई-वे बिल JSON',
   ewayTitle: 'ई-वे बिल JSON: {number}',

@@ -5,7 +5,7 @@ export const setupT = defineArea(
   {
     'title.business': 'Your business',
     'title.gst': 'GST registration',
-    'title.payment': 'How clients pay you',
+    'title.payment': 'How customers pay you',
     'title.look': 'Logo & invoice design',
     stepOf: 'Step {n} of {total} · everything stays on this device',
     skip: 'Skip for now',

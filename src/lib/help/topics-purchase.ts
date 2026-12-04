@@ -32,7 +32,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('inventory:analysis', 'Stock analysis', 'स्टॉक विश्लेषण', 'Fast and slow movers, ageing and reorder hints.', 'Monthly review.'),
   t('inventory:depth', 'Variants, kits & bins', 'वेरिएंट, किट और बिन', 'Item variants, kits sold as one item, and bin locations.', 'When items come in sizes / colours or kits.'),
   t('inventory:expiry', 'Breakage / expiry', 'टूट-फूट / एक्सपायरी', 'Write off broken or expired stock.', 'When stock is damaged or expires.', { statutory: ca(['G38']) }),
-  t('manufacturing', 'Manufacturing', 'मैन्युफ़ैक्चरिंग', 'Bills of materials, production, job work, MRP, QC and stock reports.', 'If you make or assemble goods.', {
+  t('manufacturing', 'Production', 'उत्पादन', 'Bills of materials, production, job work, MRP, QC and stock reports.', 'If you make or assemble goods.', {
     related: rel(['Items & stock', '/inventory'], ['Production orders', '/manufacturing?tab=orders']),
   }),
   t('manufacturing:boms', 'Bills of materials', 'BOM', 'What goes into one unit of a finished item.', 'Once per product, before production.'),
@@ -50,7 +50,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('manufacturing:reorder', 'Reorder', 'रीऑर्डर', 'Items below their reorder level, with suggested quantities.', 'Before placing purchase orders.'),
   t('manufacturing:reports', 'Stock reports', 'स्टॉक रिपोर्ट', 'Stock registers and valuation reports.', 'Month end and for audit.', { statutory: ca(['AC1']) }),
   t('distribution', 'Routes & delivery', 'रूट और डिलीवरी', 'Formerly Distribution: areas, beats and routes, salesman reports, van sales, order pad and credit control.', 'If salesmen visit shops on fixed beats.'),
-  t('distribution:masters', 'Masters', 'मास्टर', 'Areas, beats, salesmen and which party is on which beat.', 'Once, then when routes change.'),
+  t('distribution:masters', 'Setup', 'सेटअप', 'Areas, beats, salesmen and which party is on which beat.', 'Once, then when routes change.'),
   t('distribution:reports', 'Salesman reports', 'सेल्समैन रिपोर्ट', 'Sales, outstanding and collections by salesman, beat and area.', 'Weekly review.'),
   t('distribution:plan', 'Beat plan', 'बीट प्लान', "The day's beats with each party's outstanding.", 'Each morning.'),
   t('distribution:van', 'Van & pick list', 'वैन और पिक लिस्ट', 'Load a van godown, sell from it and settle at day end.', 'For van sales.'),

@@ -64,7 +64,7 @@ export const BETA_GUIDE: readonly GuideSection[] = [
   {
     heading: '7. What to test first', hiHeading: '7. पहले क्या टेस्ट करें',
     lines: [
-      'A. Invoice → payment → GST papers: client with GSTIN, invoice, part payment, credit note, then GSTR-1 and 3B for the month.',
+      'A. Invoice → payment → GST papers: customer with GSTIN, invoice, part payment, credit note, then GSTR-1 and 3B for the month.',
       'B. Purchase → TDS: supplier bill with ITC, a payment that deducts TDS, then TDS & TCS and GSTR-3B ITC.',
       'C. Books and the Tally screen: day book, ledgers, trial balance, P&L; vouchers with F4–F9 on the Tally screen.',
       'D. Items & stock and manufacturing: stock items, sales and bills of tracked items, a BOM and a manufacturing journal.',

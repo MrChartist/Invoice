@@ -34,7 +34,7 @@ export const cT = defineArea(
     'a.decl': 'Declare specified premises for FY {fy} by 31 Mar?',
     open: 'Open',
     'r.occ': 'By day', 'r.month': 'By month', 'r.type': 'By room type', 'r.source': 'Source mix', 'r.audits': 'Night audits', 'r.reg': 'Police register',
-    day: 'Day', comp2: 'Comp / house', basis: 'From', 'b.audit': 'Audit', 'b.stays': 'Stays', xlsx: 'Excel',
+    day: 'Day', comp2: 'Comp / house', basis: 'From', 'b.audit': 'Audit', 'b.stays': 'Stays', xlsx: 'Download Excel',
   } as const,
   {
     packOff: 'यह टैब होटल पैक चालू होने पर चलेगा।', fy: 'FY', verify: 'कार्य-पत्र: CA से जाँचें।',
@@ -64,7 +64,7 @@ export const cT = defineArea(
     'a.decl': 'FY {fy} के लिए स्पेसिफ़ाइड प्रिमाइसेस घोषणा 31 मार्च तक?',
     open: 'खोलें',
     'r.occ': 'दिन-वार', 'r.month': 'महीने-वार', 'r.type': 'कमरा प्रकार-वार', 'r.source': 'स्रोत-वार', 'r.audits': 'नाइट ऑडिट', 'r.reg': 'पुलिस रजिस्टर',
-    day: 'दिन', comp2: 'मुफ़्त / हाउस', basis: 'आधार', 'b.audit': 'ऑडिट', 'b.stays': 'ठहराव', xlsx: 'Excel',
+    day: 'दिन', comp2: 'मुफ़्त / हाउस', basis: 'आधार', 'b.audit': 'ऑडिट', 'b.stays': 'ठहराव', xlsx: 'Excel डाउनलोड',
   },
 );
 export type CKey = Parameters<typeof cT>[0];

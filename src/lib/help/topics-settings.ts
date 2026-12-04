@@ -19,6 +19,6 @@ export const TOPICS: readonly HelpTopic[] = [
   }),
   t('settings:security', 'Users & security', 'यूज़र और सुरक्षा', 'PIN, idle lock, local users and roles, and vault encryption.', 'At start, and when someone else uses the device.'),
   t('settings:advanced', 'Advanced', 'उन्नत', 'Custom fields, currency reference rates, Tally keys and the activity log.', 'When you need them.'),
-  t('settings:fields', 'Custom fields', 'कस्टम फ़ील्ड', 'Extra fields on invoices and clients (PO number, vehicle, site …).', 'When your documents need more fields.'),
+  t('settings:fields', 'Custom fields', 'कस्टम फ़ील्ड', 'Extra fields on invoices and customers (PO number, vehicle, site …).', 'When your documents need more fields.'),
   t('settings:activity', 'Activity log', 'गतिविधि लॉग', 'The edit log: who changed what and when.', 'To check a change.'),
 ];

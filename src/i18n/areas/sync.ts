@@ -133,7 +133,7 @@ export const syncT = defineArea(
       'Backups are encrypted (AES-256). Restore them from Settings → Data with your passphrase: it is not stored anywhere, so a lost passphrase means the files cannot be opened.',
     stopEnc: 'Stop encrypting',
     encOffText:
-      'Backups are plain JSON with your bank, GSTIN and client details. If the folder syncs to the cloud (Google Drive, Dropbox, iCloud), set a passphrase so those copies are encrypted.',
+      'Backups are plain JSON with your bank, GSTIN and customer details. If the folder syncs to the cloud (Google Drive, Dropbox, iCloud), set a passphrase so those copies are encrypted.',
     backupPassAria: 'Backup passphrase',
     backupPassPh: 'Passphrase (8+ characters)',
     repeatBackupAria: 'Repeat backup passphrase',
@@ -148,7 +148,7 @@ export const syncT = defineArea(
     companyCreated: '"{name}" created. Switch to it to start entering its data.',
     companiesTitle: 'Companies on this device',
     companiesNote:
-      'Keep a separate business (its own invoices, clients, books, numbering, settings, backups and vault) on this device. Erase, backup and restore act on the open company only. The PIN is shared.',
+      'Keep a separate business (its own invoices, customers, books, numbering, settings, backups and vault) on this device. Erase, backup and restore act on the open company only. The PIN is shared.',
     companiesUnsupported: 'Separate companies need this browser’s database (IndexedDB), which is not in use.',
     companyName: 'Company name',
     save: 'Save',

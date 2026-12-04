@@ -9,7 +9,7 @@ export const mdT = defineArea(
     statutory: 'Statutory', arrears: 'Wage-revision arrears', rev: 'Revision', delta: '₹ more a duty', ref: 'Notification', add: 'Add',
     pass: 'Passes through (contract escalation or ticked)', cols: 'Original bill,Site,Month,Arrears,Raised', make: 'Make debit notes', makeInv: 'Make supplementary invoices',
     made: '{n} arrears documents made.', none: 'No billed month reaches this revision.', staff: 'Owed to staff: {n} people, {a}', payroll: 'Payroll arrears',
-    tds: 'TDS receivable by client', tdsCols: 'Client,Quarter,Bills,Taxable,Expected,Booked,Difference',
+    tds: 'TDS receivable by customer', tdsCols: 'Customer,Quarter,Bills,Taxable,Expected,Booked,Difference',
     lic: 'Licences and renewals', kind: 'Kind', kinds: 'PSARA,OSH,Contract labour,Trade,Other', no: 'Licence no.', till: 'Valid till', state: 'State',
     guard: 'Guard licence', due: 'Nothing due in the next 60 days.',
     // QA20 V8: licence / contract notices (bell and the statutory view), the RCM-only note, the print window

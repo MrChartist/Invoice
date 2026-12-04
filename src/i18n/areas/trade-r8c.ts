@@ -85,7 +85,7 @@ export const trT = defineArea(
     // Indents
     newIndent: 'New indent',
     buyer: 'Buyer',
-    pickClient: 'Principal (mill) from Clients',
+    pickClient: 'Principal (mill) from Customers',
     qty: 'Quantity',
     commBasis: 'Commission',
     'comm.percent': '% of value',
@@ -126,7 +126,7 @@ export const trT = defineArea(
     outstanding: 'Outstanding (cash-credit ledger)',
     available: 'Available to draw',
     saveTerms: 'Save terms',
-    xlsx: 'Download XLSX',
+    xlsx: 'Download Excel',
     valuerNote: 'Books value closing stock as “{label}”: group rows are the stock engine at cost, the total is the books figure.',
     // HSN stock (TR-C4)
     hsnTitle: 'HSN-wise stock',
@@ -283,7 +283,7 @@ export const trT = defineArea(
     outstanding: 'बकाया (कैश-क्रेडिट खाता)',
     available: 'निकाल सकते हैं',
     saveTerms: 'शर्तें सहेजें',
-    xlsx: 'XLSX डाउनलोड',
+    xlsx: 'Excel डाउनलोड',
     valuerNote: 'बही में क्लोज़िंग स्टॉक “{label}” से: ग्रुप पंक्तियाँ लागत पर स्टॉक इंजन हैं, कुल बही का आँकड़ा है।',
     hsnTitle: 'HSN अनुसार स्टॉक',
     godown: 'गोदाम',

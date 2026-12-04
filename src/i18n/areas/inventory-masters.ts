@@ -119,7 +119,7 @@ export const imT = defineArea({
   noOrders: 'No sales order is pending.',
   total: 'Total',
   groupTotal: '{n} lines · {value}',
-  purchaseSide: 'Purchase orders and goods received not billed are on Purchases → Returns & GRN → Pending reports.',
+  purchaseSide: 'Purchase orders and goods received not billed are on Purchases → Returns & goods received → Pending reports.',
   // godown hierarchy
   godownParent: 'Inside godown',
   topLevel: 'Top level',
@@ -233,7 +233,7 @@ export const imT = defineArea({
   noOrders: 'कोई बिक्री ऑर्डर बाकी नहीं।',
   total: 'कुल',
   groupTotal: '{n} पंक्तियाँ · {value}',
-  purchaseSide: 'खरीद ऑर्डर और बिना बिल के प्राप्त माल खरीद → रिटर्न और GRN → बकाया रिपोर्ट में हैं।',
+  purchaseSide: 'खरीद ऑर्डर और बिना बिल के प्राप्त माल खरीद → वापसी और प्राप्त माल → बकाया रिपोर्ट में हैं।',
   godownParent: 'किस गोदाम के अंदर',
   topLevel: 'सबसे ऊपर',
   inclSub: '(अंदर वाले सहित)',

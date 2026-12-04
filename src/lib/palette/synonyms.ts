@@ -88,7 +88,7 @@ export const TAB_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   '/receivables?tab=tds': ['26as', 'tds receivable', 'tds by customer'],
   '/expenses?tab=orders': ['po', 'purchase order'],
   '/expenses?tab=returns': ['grn', 'debit note', 'purchase return', 'goods receipt'],
-  '/expenses?tab=vendors': ['supplier', 'creditor', 'vendor'],
+  '/expenses?tab=vendors': ['supplier', 'creditor', 'vendor', 'vendors'],
   '/recurring?tab=batch': ['bulk invoices', 'batch billing'],
   // UX-L4 sections (UX-L8: each word leads to the section that now holds it)
   '/settings?tab=business': ['my business', 'company profile', 'gstin', 'logo', 'signature', 'bank details', 'business profiles'],
@@ -209,6 +209,7 @@ export const PAGE_OLD_NAMES: Readonly<Record<string, readonly string[]>> = {
   '/distribution': ['distribution'],
   '/reconcile': ['reconcile'],
   '/recurring': ['recurring'],
+  '/manufacturing': ['manufacturing'], // UX-C G2: the page is "Production"
 };
 
 /** Words for one href: its own row, else the row of its base tab (`&view=` dropped). */
