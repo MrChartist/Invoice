@@ -33,7 +33,7 @@ import { cn, formatCurrency, formatDate, todayInput } from '../lib/utils';
 import { Page } from '../components/ui/Page';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
-import { EmptyActions, HeaderActions } from '../components/ui/HeaderActions';
+import { EmptyActions, HeaderActions, RowActions } from '../components/ui/HeaderActions';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/useToast';
 import { can } from '../lib/access';
@@ -314,58 +314,59 @@ export function Time() {
             </div>
             <div className={styles.toolbarActions}>{exportButtons('time')}</div>
           </div>
+          {/* UXC-D (R10): an empty week is the small empty state, not bare text in a table row. */}
+          {!grid.rows.length ? <EmptyState size="sm" icon={Clock} title={timeT('noTime')} /> : (
           <div className={surface.tableWrap}>
             <table className={surface.table}>
               <caption className={surface.srOnly}>{timeT('hoursCaption')}</caption>
               <thead>
                 <tr>
                   <th>{timeT('clientProject')}</th>
-                  {grid.days.map((d, i) => <th key={d} className={surface.numeric}>{dayName(d, i, lang)} {d.slice(8)}</th>)}
-                  <th className={surface.numeric}>{timeT('total')}</th>
+                  {grid.days.map((d, i) => <th key={d} className={surface.numeric} data-col="num">{dayName(d, i, lang)} {d.slice(8)}</th>)}
+                  <th className={surface.numeric} data-col="num">{timeT('total')}</th>
                 </tr>
               </thead>
               <tbody>
                 {grid.rows.map((r) => (
                   <tr key={r.key}>
                     <td>{r.client_name}{r.project && <span className={styles.muted}> · {r.project}</span>}</td>
-                    {r.minutes.map((m, i) => <td key={i} className={surface.numeric}>{hrs(m)}</td>)}
-                    <td className={surface.numeric}><strong>{hrs(r.total)}</strong></td>
+                    {r.minutes.map((m, i) => <td key={i} className={surface.numeric} data-col="num">{hrs(m)}</td>)}
+                    <td className={surface.numeric} data-col="num"><strong>{hrs(r.total)}</strong></td>
                   </tr>
                 ))}
-                {!grid.rows.length && (
-                  <tr><td colSpan={9} className={styles.muted}>{timeT('noTime')}</td></tr>
-                )}
               </tbody>
-              {grid.rows.length > 0 && (
-                <tfoot>
-                  <tr>
-                    <th>{timeT('totalHours')}</th>
-                    {grid.dayTotals.map((m, i) => <th key={i} className={surface.numeric}>{hrs(m)}</th>)}
-                    <th className={surface.numeric}>{hrs(grid.total)}</th>
-                  </tr>
-                </tfoot>
-              )}
+              <tfoot>
+                <tr>
+                  <th>{timeT('totalHours')}</th>
+                  {grid.dayTotals.map((m, i) => <th key={i} className={surface.numeric} data-col="num">{hrs(m)}</th>)}
+                  <th className={surface.numeric} data-col="num">{hrs(grid.total)}</th>
+                </tr>
+              </tfoot>
             </table>
           </div>
+          )}
 
           {weekEntries.length > 0 && (
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('work')}</th><th className={surface.numeric}>{timeT('time')}</th><th className={surface.numeric}>{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
+                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('work')}</th><th className={surface.numeric} data-col="num">{timeT('time')}</th><th className={surface.numeric} data-col="num">{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
                 </thead>
                 <tbody>
                   {weekEntries.map((e) => (
                     <tr key={e.id}>
-                      <td>{formatDate(e.date)}</td>
-                      <td>{e.client_name}</td>
+                      <td data-col="date">{formatDate(e.date)}</td>
+                      <td data-col="name" title={e.client_name}>{e.client_name}</td>
                       <td>{[e.project, e.description].filter(Boolean).join(': ') || '-'}</td>
-                      <td className={surface.numeric}>{formatMinutes(e.minutes)}</td>
-                      <td className={surface.numeric}>{formatCurrency(entryAmount(e, prefs))}</td>
+                      <td className={surface.numeric} data-col="num">{formatMinutes(e.minutes)}</td>
+                      <td className={surface.numeric} data-col="num">{formatCurrency(entryAmount(e, prefs))}</td>
                       <td>{status(e, e.billable)}</td>
-                      <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setEditEntry(e)} aria-label={timeT('editEntry')}><Pencil size={14} /></button>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setConfirm({ kind: 'entry', id: e.id })} aria-label={timeT('deleteEntry')}><Trash2 size={14} /></button>
+                      <td>
+                        {/* UXC-D (R7): Delete lives in the row menu, last and red. */}
+                        <RowActions label={`${timeT('actions')}: ${e.client_name}, ${formatDate(e.date)}`} more={[
+                          { label: timeT('editEntry'), icon: <Pencil size={16} />, onSelect: () => setEditEntry(e) },
+                          { label: timeT('deleteEntry'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setConfirm({ kind: 'entry', id: e.id }) },
+                        ]} />
                       </td>
                     </tr>
                   ))}
@@ -386,21 +387,23 @@ export function Time() {
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('route')}</th><th>{timeT('purpose')}</th><th className={surface.numeric}>{timeT('km')}</th><th className={surface.numeric}>{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
+                  <tr><th>{timeT('date')}</th><th>{timeT('client')}</th><th>{timeT('route')}</th><th>{timeT('purpose')}</th><th className={surface.numeric} data-col="num">{timeT('km')}</th><th className={surface.numeric} data-col="num">{timeT('amount')}</th><th>{timeT('status')}</th><th><span className={surface.srOnly}>{timeT('actions')}</span></th></tr>
                 </thead>
                 <tbody>
                   {[...trips].sort((a, b) => b.date.localeCompare(a.date)).map((t) => (
                     <tr key={t.id}>
-                      <td>{formatDate(t.date)}</td>
-                      <td>{t.client_name}</td>
+                      <td data-col="date">{formatDate(t.date)}</td>
+                      <td data-col="name" title={t.client_name}>{t.client_name}</td>
                       <td>{[t.from, t.to].filter(Boolean).join(' → ') || '-'}</td>
                       <td>{t.purpose || '-'}</td>
-                      <td className={surface.numeric}>{t.km}</td>
-                      <td className={surface.numeric}>{formatCurrency(mileageAmount(t))}</td>
+                      <td className={surface.numeric} data-col="num">{t.km}</td>
+                      <td className={surface.numeric} data-col="num">{formatCurrency(mileageAmount(t))}</td>
                       <td>{status(t)}</td>
-                      <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setEditTrip(t)} aria-label={timeT('editTrip')}><Pencil size={14} /></button>
-                        <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setConfirm({ kind: 'trip', id: t.id })} aria-label={timeT('deleteTrip')}><Trash2 size={14} /></button>
+                      <td>
+                        <RowActions label={`${timeT('actions')}: ${t.client_name}, ${formatDate(t.date)}`} more={[
+                          { label: timeT('editTrip'), icon: <Pencil size={16} />, onSelect: () => setEditTrip(t) },
+                          { label: timeT('deleteTrip'), icon: <Trash2 size={16} />, destructive: true, separator: true, onSelect: () => setConfirm({ kind: 'trip', id: t.id }) },
+                        ]} />
                       </td>
                     </tr>
                   ))}
@@ -424,18 +427,18 @@ export function Time() {
             <div className={surface.tableWrap}>
               <table className={surface.table}>
                 <thead>
-                  <tr><th>{timeT('client')}</th><th className={surface.numeric}>{timeT('time')}</th><th className={surface.numeric}>{timeT('expenses')}</th><th className={surface.numeric}>{timeT('mileage')}</th><th className={surface.numeric}>{timeT('total')}</th><th><span className={surface.srOnly}>{timeT('bill')}</span></th></tr>
+                  <tr><th>{timeT('client')}</th><th className={surface.numeric} data-col="num">{timeT('time')}</th><th className={surface.numeric} data-col="num">{timeT('expenses')}</th><th className={surface.numeric} data-col="num">{timeT('mileage')}</th><th className={surface.numeric} data-col="num">{timeT('total')}</th><th><span className={surface.srOnly}>{timeT('bill')}</span></th></tr>
                 </thead>
                 <tbody>
                   {unbilled.map((u) => (
                     <tr key={u.key}>
-                      <td>{u.name}</td>
-                      <td className={surface.numeric}>{u.minutes ? `${formatMinutes(u.minutes)} · ${formatCurrency(u.time)}` : '-'}</td>
-                      <td className={surface.numeric}>{u.expenseCount ? `${u.expenseCount} · ${formatCurrency(u.expenses)}` : '-'}</td>
-                      <td className={surface.numeric}>{u.km ? `${u.km} km · ${formatCurrency(u.mileage)}` : '-'}</td>
-                      <td className={surface.numeric}><strong>{formatCurrency(round2(u.time + u.expenses + u.mileage))}</strong></td>
+                      <td data-col="name" title={u.name}>{u.name}</td>
+                      <td className={surface.numeric} data-col="num">{u.minutes ? `${formatMinutes(u.minutes)} · ${formatCurrency(u.time)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{u.expenseCount ? `${u.expenseCount} · ${formatCurrency(u.expenses)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num">{u.km ? `${u.km} km · ${formatCurrency(u.mileage)}` : '-'}</td>
+                      <td className={surface.numeric} data-col="num"><strong>{formatCurrency(round2(u.time + u.expenses + u.mileage))}</strong></td>
                       <td className={surface.rowActions}>
-                        <button type="button" className={cn(controls.btnPrimary, controls.btnSm)} onClick={() => setBillTarget({ key: u.key, name: u.name })}>
+                        <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setBillTarget({ key: u.key, name: u.name })}>
                           <ReceiptText size={14} /> {timeT('bill')}
                         </button>
                       </td>

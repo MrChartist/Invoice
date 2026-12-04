@@ -25,6 +25,7 @@ import { isPackOn } from '../../lib/industry-packs';
 import { localDb } from '../../lib/localDb';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
+import { useAskText } from '../masters/useAskText';
 // R14 (PS-A): professional rows, only while the `practice` pack is on (one small lazy chunk).
 const MatterLink = lazy(() => import('../prof/ProfRows').then((m) => ({ default: m.MatterLink })));
 
@@ -71,6 +72,7 @@ export default function ProjectsBoard({ clients, prefs, entries, invoices, proje
   const [editProject, setEditProject] = useState<ProjectDraft | null>(null);
   const [taskDraft, setTaskDraft] = useState<TaskDraft | null>(null);
   const [newColumn, setNewColumn] = useState('');
+  const { askText, askTextNode } = useAskText();
   const [dragOver, setDragOver] = useState<string | null>(null);
   const focusId = useRef<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -169,8 +171,9 @@ export default function ProjectsBoard({ clients, prefs, entries, invoices, proje
     run(() => saveProjectSettings({ columns: [...columns, name] }));
     setNewColumn('');
   };
-  const rename = (from: string) => {
-    const to = window.prompt(svcT('renameColumn'), from);
+  const rename = async (from: string) => {
+    // UXC-D: an in-app dialog with one labelled field (R8), not the browser's prompt.
+    const to = await askText({ title: svcT('renameColumn'), label: svcT('renameColumn'), confirmLabel: svcT('renameColumn'), value: from });
     if (!to) return;
     const r = renameColumn(settings, tasks, from, to);
     run(() => {
@@ -382,6 +385,7 @@ export default function ProjectsBoard({ clients, prefs, entries, invoices, proje
           </form>
         )}
       </Modal>
+      {askTextNode}
     </section>
   );
 }

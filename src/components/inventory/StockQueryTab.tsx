@@ -50,10 +50,10 @@ export function StockQueryTab({ items, version, today, initialId }: { items: Sto
         <>
           <div className={inv.summaryStrip}>
             <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('closing')}</span><span className={inv.summaryValue}>{q.qty} {unit}</span>{q.compound && <span className={styles.muted}>{q.compound}</span>}</div>
-            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('value')}</span><span className={inv.summaryValue}>₹ {formatMoney(q.value)}</span></div>
-            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('avgCost')}</span><span className={inv.summaryValue}>₹ {formatMoney(q.avgCost)}</span></div>
-            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('standardCost')}</span><span className={inv.summaryValue}>{q.standardCost !== undefined ? `₹ ${formatMoney(q.standardCost)}` : imT('notSet')}</span></div>
-            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('sellingPrice')}</span><span className={inv.summaryValue}>{q.sellingPrice !== undefined ? `₹ ${formatMoney(q.sellingPrice)}` : imT('notSet')}</span></div>
+            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('value')}</span><span className={inv.summaryValue}>₹{formatMoney(q.value)}</span></div>
+            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('avgCost')}</span><span className={inv.summaryValue}>₹{formatMoney(q.avgCost)}</span></div>
+            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('standardCost')}</span><span className={inv.summaryValue}>{q.standardCost !== undefined ? `₹${formatMoney(q.standardCost)}` : imT('notSet')}</span></div>
+            <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('sellingPrice')}</span><span className={inv.summaryValue}>{q.sellingPrice !== undefined ? `₹${formatMoney(q.sellingPrice)}` : imT('notSet')}</span></div>
             <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('pendingSo')}</span><span className={inv.summaryValue}>{q.pendingSo} {unit}</span></div>
             <div className={inv.summaryCell}><span className={inv.summaryLabel}>{imT('pendingPo')}</span><span className={inv.summaryValue}>{q.pendingPo} {unit}</span></div>
           </div>

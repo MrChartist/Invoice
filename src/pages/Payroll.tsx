@@ -1,6 +1,8 @@
 import { Suspense, lazy, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { Page } from '../components/ui/Page';
+import { HeaderActions } from '../components/ui/HeaderActions';
 import { useToast } from '../components/ui/useToast';
 import { EmployeesTab } from '../components/payroll/EmployeesTab';
 import { PayHeadsTab } from '../components/payroll/PayHeadsTab';
@@ -57,6 +59,7 @@ export function Payroll() {
   const monthParam = params.get('month') ?? '';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam) ? monthParam : thisMonth();
   const [version, setVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
   const { notify, toastNode } = useToast();
   const refresh = () => setVersion((v) => v + 1);
   const set = (k: string, v: string) => {
@@ -71,12 +74,21 @@ export function Payroll() {
       title={pT('title')}
       subtitle={pT('subtitle')}
       actions={
-        MONTH_TABS.includes(tab) ? (
-          <label className={controls.field}>
-            <span className={controls.label}>{pT('month')}</span>
-            <DateField className={controls.input} mode="month" value={month} onChange={(e) => e.target.value && set('month', e.target.value)} />
-          </label>
-        ) : undefined
+        // UXC-D (R1): "Add employee" is the page's one primary, in the head (it opens the form on the Employees tab).
+        <HeaderActions
+          primary={
+            <button type="button" className={controls.btnPrimary} onClick={() => { setAdding(true); if (tab !== 'employees') set('tab', 'employees'); }} data-pay-add>
+              <Plus size={16} aria-hidden="true" /> {pT('employees.add')}
+            </button>
+          }
+        >
+          {MONTH_TABS.includes(tab) && (
+            <label className={controls.field}>
+              <span className={controls.label}>{pT('month')}</span>
+              <DateField className={controls.input} mode="month" value={month} onChange={(e) => e.target.value && set('month', e.target.value)} />
+            </label>
+          )}
+        </HeaderActions>
       }
       notices={<Suspense fallback={null}><ScreenTip id="payroll" /></Suspense>}
     >
@@ -84,7 +96,7 @@ export function Payroll() {
         primary={PAYROLL_PRIMARY} value={tab} onChange={(t) => set('tab', t)} />
       <Suspense fallback={null}><AboutStrip /></Suspense>
       <div role="tabpanel" id={`pay-panel-${tab}`} aria-labelledby={`pay-tab-${tab}`}>
-        {tab === 'employees' && <EmployeesTab {...common} />}
+        {tab === 'employees' && <EmployeesTab {...common} adding={adding} onAddClose={() => setAdding(false)} />}
         {tab === 'heads' && <PayHeadsTab {...common} />}
         {tab === 'structures' && <StructuresTab {...common} />}
         {tab === 'attendance' && <AttendanceTab month={month} {...common} />}

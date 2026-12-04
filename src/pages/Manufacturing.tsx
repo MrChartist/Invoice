@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Boxes } from 'lucide-react';
+import { Boxes, Plus } from 'lucide-react';
 import { Page } from '../components/ui/Page';
+import { EmptyState } from '../components/ui/EmptyState';
 import { useToast } from '../components/ui/useToast';
 import { stockDb } from '../lib/inventory';
 import { liveTrackingInputs } from '../lib/stock-tracking';
@@ -53,6 +54,8 @@ const deskT = defineArea(
   { floor: 'Floor', shop: 'Shop', moulding: 'Moulding', press: 'Press', garments: 'Garments', food: 'Food', statutory: 'Statutory' } as const,
   { floor: 'फ़्लोर', shop: 'शॉप', moulding: 'मोल्डिंग', press: 'प्रेस', garments: 'गारमेंट', food: 'खाद्य', statutory: 'वैधानिक' },
 );
+// UXC-D: the empty state when no stock item exists yet.
+const emptyT = defineArea({ title: 'No items yet', add: 'Add an item' } as const, { title: 'अभी कोई आइटम नहीं', add: 'आइटम जोड़ें' });
 const R4A_TABS =['orders', 'costing', 'trace', 'qc', 'landed'] as const;
 // Tab labels only (inline, so the page does not load the production catalogue before a tab is opened).
 const r4aTabT = defineArea(
@@ -101,23 +104,26 @@ export function Manufacturing() {
       subtitle={mfgT('subtitle')}
       actions={<Link to="/inventory" className={cn(controls.btnOutline, controls.btnSm)}><Boxes size={14} aria-hidden="true" /> {mfgT('inventory')}</Link>}
     >
+      {/* UXC-D (R3): the tabs sit on the page, never inside a card. */}
+      {(() => {
+        const desks = visibleTabs(MFG_PACK_TABS, localDb.settings.get(), tab).map((t) => t.id);
+        const label = (k: Tab) => (isDesk(k) ? deskT(k) : isR4a(k) ? r4aTabT(k) : mfgT(LABEL[k]));
+        return (
+          <TabStrip label={mfgT('sections')} value={tab} onChange={setTab}
+            items={[...desks, ...MFG_TABS].map((k) => ({ id: k, label: label(k), attrs: { 'data-mfg-tab': k } }))}
+            primary={[...desks, ...MFG_PRIMARY]} />
+        );
+      })()}
       <div className={surface.card}>
         <div className={surface.cardBody}>
-          {(() => {
-            const desks = visibleTabs(MFG_PACK_TABS, localDb.settings.get(), tab).map((t) => t.id);
-            const label = (k: Tab) => (isDesk(k) ? deskT(k) : isR4a(k) ? r4aTabT(k) : mfgT(LABEL[k]));
-            return (
-              <TabStrip className={styles.tabs} label={mfgT('sections')} value={tab} onChange={setTab}
-                items={[...desks, ...MFG_TABS].map((k) => ({ id: k, label: label(k), attrs: { 'data-mfg-tab': k } }))}
-                primary={[...desks, ...MFG_PRIMARY]} />
-            );
-          })()}
           {isDesk(tab) ? (
             <Suspense fallback={<p className={styles.muted}>{mfgT('loading')}</p>}>
               {(() => { const Desk = DESKS[tab]; return <Desk view={params.get('view') ?? undefined} ctx={ctx} />; })()}
             </Suspense>
           ) : tracked.length === 0 && tab !== 'reports' ? (
-            <p className={styles.notice}>{mfgT('noItems')} <Link to="/inventory">{mfgT('inventory')}</Link></p>
+            // UXC-D (R10): the shared empty state, its one action opens the new-item form.
+            <EmptyState size="sm" icon={Boxes} title={emptyT('title')} text={mfgT('noItems')}
+              action={<Link to="/inventory?new=1" className={controls.btnPrimary} data-mfg-add-item><Plus size={16} aria-hidden="true" /> {emptyT('add')}</Link>} />
           ) : (
             <>
               {tab === 'boms' && <BomTab ctx={ctx} />}

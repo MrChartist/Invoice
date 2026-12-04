@@ -109,11 +109,11 @@
   gap: 0.75rem;
 }
 
+/* UXC-D (R15): a group nested inside a card: the well look (--bg-grouped-3, inner radius 8), no border of its own. */
 .day {
-  padding: 0.5rem 0.75rem;
-  border: var(--hairline) solid var(--sep);
-  border-radius: var(--r-12);
-  background: var(--bg-grouped-2);
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--r-8);
+  background: var(--bg-grouped-3);
 }
 
 .day h4 {

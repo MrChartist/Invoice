@@ -2,7 +2,7 @@ import { isStockDependencyError } from '../../lib/stock-timeline';
 import { Suspense, lazy, useMemo, useState, type KeyboardEvent } from 'react';
 import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
-import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { ConfirmDialog, useAsk } from '../ui/ConfirmDialog';
 import { cn, formatDate, todayInput } from '../../lib/utils';
 import { num } from '../../lib/invoice-calc';
 import { generateId } from '../../lib/storage';
@@ -87,6 +87,7 @@ function TransferList({ transfers, godowns, items, inputs, onChanged, onError }:
   useT(); // re-render on a language switch (5.4)
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<StockTransfer | null>(null);
+  const { ask, askNode } = useAsk();
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const sorted = useMemo(() => [...transfers].sort((a, b) => b.date.localeCompare(a.date) || b.transfer_number.localeCompare(a.transfer_number)), [transfers]);
   // Transfers between branches with different GSTINs, and the invoice already raised for each.
@@ -189,18 +190,21 @@ function TransferList({ transfers, godowns, items, inputs, onChanged, onError }:
         onClose={() => setDeleting(null)}
         onConfirm={() => {
           if (!deleting) return;
-          const del = (confirmStock: boolean): void => {
+          const target = deleting;
+          const del = async (confirmStock: boolean): Promise<void> => {
             try {
-              transfersDb.remove(deleting.id, { confirmStock });
-              onChanged(invT('transferDeleted', { number: deleting.transfer_number }));
+              transfersDb.remove(target.id, { confirmStock });
+              onChanged(invT('transferDeleted', { number: target.transfer_number }));
             } catch (err) {
-              if (isStockDependencyError(err) && err.confirmable && window.confirm(err.message)) return del(true);
+              // UXC-D: the stock warning asks in-app (R8), keeping its text.
+              if (isStockDependencyError(err) && err.confirmable && await ask({ title: invT('transferDeleteTitle'), message: err.message, confirmLabel: invT('delete'), destructive: true })) return del(true);
               onError(isPeriodLockedError(err) || isStockDependencyError(err) ? errText(err) : invT('transferDeleteFailed'));
             }
           };
-          del(false);
+          void del(false);
         }}
       />
+      {askNode}
     </>
   );
 }

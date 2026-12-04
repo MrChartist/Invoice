@@ -157,8 +157,9 @@ function EntryForm({ entry, clients, prefs, onClose, onSaved }: {
           <input id="te-dur" className={controls.input} value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="1:30" autoFocus />
         </div>
         <div className={controls.field}>
-          <label className={controls.label} htmlFor="te-rate">{timeT('ratePerHour')} <RateSourceTag source={typedRate === null ? resolved.source : 'manual'} /></label>
-          <input id="te-rate" type="number" min={0} step="0.01" className={controls.input} value={rate || ''} onChange={(e) => setRate(Number(e.target.value) || 0)} />
+          <label className={controls.label} htmlFor="te-rate">{timeT('ratePerHour')}</label>
+          <input id="te-rate" type="number" min={0} step="0.01" className={controls.input} value={rate || ''} aria-describedby="te-rate-src" onChange={(e) => setRate(Number(e.target.value) || 0)} />
+          <span id="te-rate-src" className={styles.muted}><RateSourceTag source={typedRate === null ? resolved.source : 'manual'} /></span>
         </div>
       </div>
       <label className={controls.check}>

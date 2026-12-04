@@ -145,10 +145,13 @@ export function TimerCard({ clients, prefs, onLogged }: { clients: Client[]; pre
         <WorkTypeSelect id="tm-wt" workTypes={masters.workTypes} value={workTypeId} onChange={setWorkTypeId} />
         {isPackOn(localDb.settings.get(), 'practice') && <Suspense fallback={null}><WhoRow value={who.id} date={todayInput()} onChange={(id, r) => setWho({ id, rate: r })} /></Suspense>}
         <div className={controls.field}>
-          <label className={controls.label} htmlFor="tm-rate">{svcT('rate')} <RateSourceTag source={typedRate === null ? resolved.source : 'manual'} /></label>
-          <input id="tm-rate" type="number" min={0} step="0.01" className={controls.input} value={rate || ''} onChange={(e) => setTypedRate(e.target.value === '' ? null : Math.max(Number(e.target.value) || 0, 0))} />
+          {/* UXC-D (R12): the label is the field's name; where the rate came from is the help line under it. */}
+          <label className={controls.label} htmlFor="tm-rate">{svcT('rate')}</label>
+          <input id="tm-rate" type="number" min={0} step="0.01" className={controls.input} value={rate || ''} aria-describedby="tm-rate-src" onChange={(e) => setTypedRate(e.target.value === '' ? null : Math.max(Number(e.target.value) || 0, 0))} />
+          <span id="tm-rate-src" className={styles.muted}><RateSourceTag source={typedRate === null ? resolved.source : 'manual'} /></span>
         </div>
-        <button type="submit" className={controls.btnPrimary}>
+        {/* UXC-D (R1): "Add time" is the page's one ink button; the timer starts from a secondary. */}
+        <button type="submit" className={controls.btnOutline}>
           <Play size={16} /> {timeT('start')}
         </button>
       </form>

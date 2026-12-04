@@ -177,25 +177,10 @@
   color: var(--sys-red-ink);
 }
 
-/* QA-3 F26: the POS header tools. Desktop: they wrap as before. Phone: one row that scrolls sideways
-   (about 44px instead of about 300px), so the cart total, tenders and Save bill stay above the fold. */
-.tools {
+/* UXC-D: a row of small counter tools under Save bill (hold / recall / new, print, the last bill's actions). */
+.billTools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  flex-wrap: wrap;
-}
-
-@media (width < 37.5em) {
-  .tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: calc(100vw - 2 * var(--gutter));
-    padding-bottom: var(--sp-1);
-    scrollbar-width: thin;
-  }
-
-  .tools > * {
-    flex: 0 0 auto;
-  }
 }
