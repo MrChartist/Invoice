@@ -79,7 +79,7 @@ async function wizard(page, { group, picks = [], business = 'Asha Studio', gstin
         await d.getByLabel(/State of business/).selectOption('27');
       }
     }
-    if (/How clients pay you/.test(t)) await d.getByLabel('UPI ID').fill('asha@okhdfcbank');
+    if (/How customers pay you/.test(t)) await d.getByLabel('UPI ID').fill('asha@okhdfcbank');
     const fin = d.getByRole('button', { name: /Finish/ });
     if (await fin.count()) {
       await fin.click();

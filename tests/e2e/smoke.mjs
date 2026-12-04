@@ -198,7 +198,7 @@ try {
     await page.getByRole('radio', { name: 'I have a GSTIN' }).click();
     await page.getByLabel('GSTIN', { exact: true }).fill('27AAPFU0939F1ZV');
     await page.getByRole('button', { name: /Next/ }).click();
-    await page.getByRole('dialog', { name: 'How clients pay you' }).waitFor();
+    await page.getByRole('dialog', { name: 'How customers pay you' }).waitFor();
     await page.getByLabel('UPI ID').fill('e2e@okhdfcbank');
     await page.getByRole('button', { name: /Next/ }).click();
     await page.getByRole('dialog', { name: /Logo/ }).waitFor();
@@ -2711,7 +2711,7 @@ try {
     await a.p.getByRole('radio', { name: 'I have a GSTIN' }).click();
     await a.p.getByLabel('GSTIN', { exact: true }).fill('27AAPFU0939F1ZV');
     await a.p.getByRole('button', { name: /Next/ }).click();
-    await a.p.getByRole('dialog', { name: 'How clients pay you' }).waitFor();
+    await a.p.getByRole('dialog', { name: 'How customers pay you' }).waitFor();
     await a.p.getByRole('button', { name: /Next/ }).click();
     await a.p.getByRole('dialog', { name: /Logo/ }).waitFor();
     const aLoads = loads.get(a.p) ?? 0;
@@ -5434,7 +5434,7 @@ try {
     // Books (books area → lang-hi-books)
     await page.goto(srv.origin + '/books');
     await page.getByRole('heading', { name: 'बही-खाता' }).first().waitFor({ timeout: 15000 });
-    await page.getByText('आपके इनवॉइस, रसीदों और खरीद से बने डबल-एंट्री खाते').first().waitFor();
+    await page.getByText('आपके इनवॉइस, रसीदों, खरीद और वाउचर से बनी दोहरी प्रविष्टि की बहियाँ').first().waitFor();
     await noEnglish('Books', ['Double-entry books built from your invoices']);
     // GST reports (gst area → lang-hi-gst)
     await page.goto(srv.origin + '/gst-reports');
@@ -5443,7 +5443,7 @@ try {
     await noEnglish('GST reports', ['GSTR-1 sections and GSTR-3B summary, prepared offline']);
     // Inventory (inventory area → lang-hi-inventory)
     await page.goto(srv.origin + '/inventory');
-    await page.getByText('आपके इनवॉइस, खरीद और एडजस्टमेंट से लाइव स्टॉक').first().waitFor({ timeout: 15000 });
+    await page.getByText('आपके इनवॉइस, खरीद और समायोजन से चालू स्टॉक').first().waitFor({ timeout: 15000 });
     await noEnglish('Inventory', ['Live stock from your invoices, purchases and adjustments']);
     // Time → WIP (practice pack: pages + prof families) and Trips (travel family)
     await page.goto(srv.origin + '/time?tab=wip');
