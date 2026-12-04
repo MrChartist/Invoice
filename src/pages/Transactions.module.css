@@ -36,7 +36,12 @@
 
 /* Document number: one line, never broken mid-token ("INV/FY26-27/0025"). */
 .docLink {
-  composes: ident from '../styles/surface.module.css';
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-base);

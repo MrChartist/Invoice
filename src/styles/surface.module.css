@@ -463,12 +463,3 @@
   [data-filter-bar] > :has(input[type='search']) { flex-basis: 100%; order: -1; }
 }
 
-/* Kept for `Transactions.module.css` (composes it): one-line identifier, cut with an ellipsis. */
-.ident {
-  display: inline-block;
-  max-width: 100%;
-  vertical-align: bottom;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}

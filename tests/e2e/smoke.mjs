@@ -1321,7 +1321,8 @@ try {
       `one payment per tender (${pays.map((p) => `${p.method} ${p.amount}`).join(', ')})`);
     check((await scan.inputValue()) === '' && (await page.getByText('Scan an item or search by name to start the bill.').count()) === 1, 'the counter resets for the next bill');
 
-    await page.getByRole('button', { name: 'Z report' }).click();
+    await page.locator('[data-header-more] button').click(); // UX-C D: Z report is in "More actions"
+    await page.getByRole('menuitem', { name: 'Z report' }).click();
     const z = page.getByRole('dialog', { name: 'Day-end Z report' });
     await z.waitFor();
     const net = await z.locator('[data-z="net"]').innerText();
@@ -1556,7 +1557,8 @@ try {
     const bill = (await readJson(page, 'invoices', [], (v) => v.some((i) => !beforeIds.has(i.id) && i.pos))).find((i) => !beforeIds.has(i.id) && i.pos);
     check(bill?.total === 236 && bill.status === 'Paid', `bill for the return (${bill?.total}, ${bill?.status})`);
 
-    await page.getByRole('button', { name: 'Return / exchange' }).click();
+    await page.locator('[data-header-more] button').click(); // UX-C D: returns are in "More actions"
+    await page.getByRole('menuitem', { name: 'Return / exchange' }).click();
     const dlg = page.getByRole('dialog', { name: 'Return / exchange' });
     await dlg.waitFor();
     await dlg.locator('#ret-bill').fill(bill?.invoice_number ?? '');
@@ -1574,7 +1576,8 @@ try {
     const rets = await readJson(page, 'pos_returns', [], (v) => v.length > 0);
     check(rets.length === 1 && rets[0].refunds?.[0]?.method === 'Cash' && rets[0].refunds[0].amount === 118 && !!rets[0].voucher_id, 'return row with a cash refund and its voucher');
 
-    await page.getByRole('button', { name: 'Z report' }).click();
+    await page.locator('[data-header-more] button').click(); // UX-C D: Z report is in "More actions"
+    await page.getByRole('menuitem', { name: 'Z report' }).click();
     const z = page.getByRole('dialog', { name: 'Day-end Z report' });
     await z.waitFor();
     const returns = await z.locator('[data-z="returns"]').innerText();
@@ -2197,7 +2200,8 @@ try {
     await edit.getByLabel('Cheque date *').fill(today);
     await edit.getByRole('button', { name: 'Save changes' }).click();
     await edit.waitFor({ state: 'detached' });
-    await page.getByRole('button', { name: 'Clear cheque 004512' }).click();
+    await page.getByRole('button', { name: 'Actions: 004512' }).click(); // UX-C: Deposit is the visible step, Clear in the row menu
+    await page.getByRole('menuitem', { name: 'Clear' }).click();
     const act = page.getByRole('dialog', { name: /Mark cleared · cheque 004512/ });
     await act.getByText(/Record the payment of ₹5,000\.00 against INV\/CHQ\/0001/).waitFor();
     await act.getByRole('button', { name: 'Mark cleared' }).click();
@@ -2489,7 +2493,9 @@ try {
     check(options.length === 2 && options.some((o) => o.startsWith('ICICI current')), `account picker lists both accounts (${options.join(' | ')})`);
     const stored = await readJson(page, 'bank_accounts', [], (v) => v.length > 0);
     check(stored.some((a) => a.name === 'ICICI current' && a.opening === 500), 'the account and its opening are saved');
-    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'ICICI current', exact: true }).click(); // UX-C (R7): Delete is in the row menu, asked first
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.getByRole('dialog', { name: /Delete: ICICI current/ }).getByRole('button', { name: 'Delete' }).click();
     await page.locator('#rec-account').waitFor({ state: 'detached' });
     check(true, 'an unused account can be deleted; the picker goes away with one account');
   });
@@ -2621,16 +2627,18 @@ try {
     // F12: a purchase bill with a typed line asks before Esc throws it away.
     await page.goto(srv.origin + '/expenses');
     await page.getByRole('button', { name: /Add bill/ }).first().click();
-    const bill = page.getByRole('dialog');
+    const bill = page.getByRole('dialog').first();
     await bill.waitFor();
     await bill.getByLabel(/Line 1 item|line 1/i).first().fill('E2E Steel');
-    let asked = '';
-    page.once('dialog', async (d) => { asked = d.message(); await d.dismiss(); });
+    // UX-C F: the question is an in-app dialog now (useAsk), not the browser's confirm.
+    const askBill = page.getByRole('dialog', { name: /Discard this bill/ });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    check(/Discard this bill/.test(asked) && (await bill.isVisible()), 'F12: Esc on a filled bill asks, and Cancel keeps it open');
-    page.once('dialog', (d) => d.accept());
+    await askBill.waitFor();
+    await askBill.getByRole('button', { name: 'Cancel' }).click();
+    await askBill.waitFor({ state: 'detached' });
+    check(await bill.isVisible(), 'F12: Esc on a filled bill asks, and Cancel keeps it open');
     await page.keyboard.press('Escape');
+    await askBill.getByRole('button', { name: 'Discard' }).click();
     await bill.waitFor({ state: 'detached' });
   });
 
@@ -3252,7 +3260,8 @@ try {
     const sets = await readJson(page, 'rider_settlements', [], (v) => v.length > 0);
     check(sets.length === 1 && sets[0].expected === 48 && sets[0].counted === 48, 'the rider settled ₹48');
     await page.goto(srv.origin + '/pos');
-    await page.getByRole('button', { name: 'Z report' }).click({ timeout: 15000 });
+    await page.locator('[data-header-more] button').click(); // UX-C D: Z report is in "More actions"
+    await page.getByRole('menuitem', { name: 'Z report' }).click({ timeout: 15000 });
     const z = page.getByRole('dialog', { name: 'Day-end Z report' });
     await z.locator('[data-z="riders"]').waitFor({ timeout: 15000 });
     check(/0\.00/.test(await z.locator('[data-z="riders"]').innerText()), 'Z report: Cash with riders ₹0 after settling');
