@@ -652,7 +652,8 @@ try {
     check(!!ref && ref.mime.startsWith('image/') && typeof stored === 'string' && JSON.parse(stored).data.startsWith('data:image/'),
       `expense references the receipt, stored once in IndexedDB (${ref?.name}, ${ref?.size} bytes)`);
     await page.reload();
-    await page.getByRole('button', { name: /^Edit Rent/ }).first().click();
+    await page.getByRole('button', { name: /^Actions: Rent/ }).first().click(); // UX-C: Edit sits in the row menu
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
     const edit = page.getByRole('dialog', { name: 'Edit expense' });
     await edit.locator('li img[src^="data:image/"]').first().waitFor();
     check(await edit.getByText(ref?.name ?? 'receipt').count() > 0, 'after a reload the expense still shows its receipt');
@@ -2190,7 +2191,8 @@ try {
     await page.keyboard.press('Escape');
 
     // The customer asked us to present it today: move the date, then clear it.
-    await page.getByRole('button', { name: 'Edit cheque 004512' }).click();
+    await page.getByRole('button', { name: 'Actions: 004512' }).click(); // UX-C: Edit sits in the row menu
+    await page.getByRole('menuitem', { name: /^Edit/ }).click();
     const edit = page.getByRole('dialog', { name: 'Edit cheque' });
     await edit.getByLabel('Cheque date *').fill(today);
     await edit.getByRole('button', { name: 'Save changes' }).click();
