@@ -55,13 +55,6 @@ const ALLOWED: Record<string, string> = {
   'src/components/retail-r9/DevicesDesk.tsx': 'P2 sweep',
   'src/components/services-r10/WorkshopDesk.tsx': 'P2 sweep',
   // Lane B's files (selling lists): its own sweep lands with its merge; the entries go when it does.
-  'src/pages/Transactions.tsx': 'lane B, merging separately',
-  'src/pages/Clients.tsx': 'lane B, merging separately',
-  'src/pages/Recurring.tsx': 'lane B, merging separately',
-  'src/components/clients/': 'lane B, merging separately',
-  'src/components/khata/': 'lane B, merging separately',
-  'src/components/recurring/': 'lane B, merging separately',
-  'src/components/invoicing-ux/': 'lane B, merging separately',
 };
 /** Lane B's folder entries do not cover the shared saved-views bar (lane E's). */
 const NOT_LANE_B = new Set(['src/components/invoicing-ux/ReportViewsBar.tsx']);
@@ -90,8 +83,8 @@ test('UX-C R8: no native confirm / alert / prompt anywhere in src outside the al
 
 test('the allow-list stays tight: every exact-file entry still holds a native dialog and has a reason', () => {
   for (const [f, why] of Object.entries(ALLOWED)) {
-    assert.match(why, /^(no React at that point|P2 sweep|lane B, merging separately)$/, `${f}: reason`);
-    if (f.endsWith('/') || why === 'lane B, merging separately') continue;
+    assert.match(why, /^(no React at that point|P2 sweep)$/, `${f}: reason`);
+    if (f.endsWith('/')) continue;
     assert.ok(nativeDialogs(read(f)).length > 0, `${f} has no native dialog left: remove it from the allow-list`);
   }
 });
