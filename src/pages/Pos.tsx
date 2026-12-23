@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { History, Keyboard, Minus, Pause, Plus, Printer, ReceiptText, RotateCcw, Save, Tags, Trash2, UserRound, X } from 'lucide-react';
+import { History, Keyboard, Minus, Pause, Plus, Printer, ReceiptText, RotateCcw, Save, Tags, Trash2, X } from 'lucide-react';
 import { Camera, Clock, MessageCircle, Monitor, Pencil, Settings2, Store } from 'lucide-react';
 import { Page } from '../components/ui/Page';
 import { HeaderActions } from '../components/ui/HeaderActions';
+import { useBottomBarInset } from '../hooks/useBottomBarInset';
 import { useToast } from '../components/ui/useToast';
 import { Toggle } from '../components/ui/Toggle';
 import { NumberInput } from '../components/ui/NumberInput';
@@ -114,6 +115,7 @@ interface Party {
 const WALK_IN: Party = { client: null, name: '', phone: '' };
 const NO_TENDER = { Cash: 0, UPI: 0, Card: 0, Cheque: 0, Wallet: 0 } as Record<MoneyTender, number>;
 const TENDER_KEY: Record<MoneyTender, PosAction> = { Cash: 'cash', UPI: 'upi', Card: 'card', Cheque: 'cheque', Wallet: 'wallet' };
+const RARE_TENDERS: readonly MoneyTender[] = ['Cheque', 'Wallet'];
 // R4-B1: the gift-voucher tender panel loads only when the company has vouchers.
 const GiftVoucherTender = lazy(() => import('../components/retail/GiftVoucherTender'));
 const RoomPicker = lazy(() => import('../components/hotel/FrontDesk').then((m) => ({ default: m.RoomPicker }))); // R7-B2 "Room" tender (hotel pack only)
@@ -209,6 +211,7 @@ export function Pos() {
     setSeenReturn(params.get('return'));
     if (params.get('return') === '1') setRetOpen(true);
   }
+  const [allTenders, setAllTenders] = useState(false); // cheque and wallet show on request, or once their key fills them
   const [exchange, setExchange] = useState<{ id: string; amount: number; number: string } | null>(null);
   const [redeemPts, setRedeemPts] = useState(0);
   const [gvApplied, setGvApplied] = useState<AppliedVoucher[]>([]); // R4-B1
@@ -871,6 +874,8 @@ export function Pos() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  useBottomBarInset('8rem'); // toasts and the backup reminder sit above the pay dock on phones
+
   /* ── Render ────────────────────────────────────────────────── */
 
   const clientSuggestions = useMemo(
@@ -1080,7 +1085,6 @@ export function Pos() {
 
         <aside className={styles.side}>
           <section className={surface.card} aria-label={posT('customer')}>
-            <div className={surface.cardHead}><span className={surface.cardHeadIcon}><UserRound size={16} /> {posT('customer')} <kbd className={styles.kbd}>F3</kbd></span></div>
             <div className={cn(surface.cardBody, styles.stack)}>
               {data.store && (
                 <label className={controls.field}>
@@ -1132,7 +1136,7 @@ export function Pos() {
                 <>
                   {/* UXC-D (R12): a visible label above each field; the placeholder is only an example. */}
                   <div className={controls.field}>
-                    <label className={controls.label} htmlFor="pos-customer">{posT('customerAria')}</label>
+                    <label className={controls.label} htmlFor="pos-customer">{posT('customerAria')} <kbd className={styles.kbd}>F3</kbd></label>
                     <Typeahead
                       id="pos-customer"
                       className={controls.input}
@@ -1158,39 +1162,25 @@ export function Pos() {
             </div>
           </section>
 
-          <section className={surface.card} aria-label={posT('totals')}>
-            <div className={cn(surface.cardBody, styles.totals)}>
-              <div><span>{posT('items')}</span><span>{formatCurrency(record.subtotal)}</span></div>
-              {record.discount_amount > 0 && <div><span>{posT('discount')}</span><span>−{formatCurrency(record.discount_amount)}</span></div>}
-              {record.offer && <div data-pos-offer><span>{record.offer.label}</span><span>−{formatCurrency(record.offer.value)}</span></div>}
-              {record.cgst_amount > 0 && <div><span>CGST</span><span>{formatCurrency(record.cgst_amount)}</span></div>}
-              {record.sgst_amount > 0 && <div><span>SGST</span><span>{formatCurrency(record.sgst_amount)}</span></div>}
-              {record.igst_amount > 0 && <div><span>IGST</span><span>{formatCurrency(record.igst_amount)}</span></div>}
-              {(record.cess_amount ?? 0) > 0 && <div><span>{posT('cess')}</span><span>{formatCurrency(record.cess_amount ?? 0)}</span></div>}
-              {record.round_off !== 0 && <div><span>{posT('roundOff')}</span><span>{formatCurrency(record.round_off)}</span></div>}
-              <div className={styles.grand}><span>{posT('total')}</span><span data-pos-total>{formatCurrency(record.total)}</span></div>
-              {exchange && (
-                <Suspense fallback={null}>
-                  <ExchangeCredit number={exchange.number} amount={exchange.amount} used={credit} onDrop={() => setExchange(null)} />
-                </Suspense>
-              )}
-            </div>
-          </section>
-
           <section className={surface.card} aria-label={posT('payment')}>
             <div className={cn(surface.cardBody, styles.stack)}>
-              {(['Cash', 'UPI', 'Card', 'Cheque', 'Wallet'] as MoneyTender[]).map((m) => (
+              {(['Cash', 'UPI', 'Card', 'Cheque', 'Wallet'] as MoneyTender[]).filter((m) => allTenders || !RARE_TENDERS.includes(m) || tender[m] > 0).map((m) => (
                 <div key={m} className={styles.tender}>
                   <label htmlFor={`pos-${m}`} className={styles.tenderLabel}>{m === 'Cash' || m === 'UPI' || m === 'Card' ? posT(`m.${m}`) : retailT(`t.${m}`)} <kbd className={styles.kbd}>{keys[TENDER_KEY[m]]}</kbd></label>
                   <NumberInput id={`pos-${m}`} className={cn(controls.input, controls.inputNumeric)} value={tender[m]} onChange={(v) => setTender((t) => ({ ...t, [m]: v }))} placeholder="0" />
-                  <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => fill(m)}>{posT('rest')}</button>
+                  <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => fill(m)} disabled={record.total <= 0}>{posT('rest')}</button>
                 </div>
               ))}
+              {!allTenders && RARE_TENDERS.some((m) => !tender[m]) && (
+                <button type="button" className={cn('lk', styles.moreTenders)} onClick={() => setAllTenders(true)} data-pos-more-tenders>
+                  + {RARE_TENDERS.filter((m) => !tender[m]).map((m) => retailT(`t.${m}` as 't.Cheque')).join(', ')}
+                </button>
+              )}
               {party.client && (
                 <div className={styles.tender}>
                   <label htmlFor="pos-Account" className={styles.tenderLabel}>{retailT('t.Account')} <kbd className={styles.kbd}>{keys.account}</kbd></label>
                   <NumberInput id="pos-Account" className={cn(controls.input, controls.inputNumeric)} value={onAccount} onChange={setOnAccount} placeholder="0" />
-                  <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={fillAccount}>{posT('rest')}</button>
+                  <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={fillAccount}>{posT('rest')}</button>
                 </div>
               )}
               {(data.gv || gvApplied.length > 0) && (
@@ -1213,32 +1203,31 @@ export function Pos() {
               {(tender.UPI > 0 || tender.Card > 0 || tender.Cheque > 0 || tender.Wallet > 0) && (
                 <BankAccountSelect id="pos-bank" label={posT('receivedInto')} method={tender.UPI > 0 ? 'UPI' : tender.Card > 0 ? 'Card' : tender.Cheque > 0 ? 'Cheque' : 'UPI'} value={bankId} onChange={setBankId} />
               )}
-              <div className={styles.changeRow}>
-                {summary.change > 0 ? (
-                  <><span>{posT('changeToGive')}</span><strong data-pos-change>{formatCurrency(summary.change)}</strong></>
-                ) : summary.due > 0 && record.total > 0 ? (
-                  <><span>{party.client ? posT('onAccount') : posT('stillToPay')}</span><strong className={styles.due}>{formatCurrency(summary.due)}</strong></>
-                ) : (
-                  <><span>{posT('paidFull')}</span><strong>{formatCurrency(summary.tendered)}</strong></>
+            </div>
+          </section>
+
+          {(items.length > 0 || exchange) && (
+            <section className={surface.card} aria-label={posT('totals')}>
+              <div className={cn(surface.cardBody, styles.totals)}>
+                <div><span>{posT('items')}</span><span>{formatCurrency(record.subtotal)}</span></div>
+                {record.discount_amount > 0 && <div><span>{posT('discount')}</span><span>−{formatCurrency(record.discount_amount)}</span></div>}
+                {record.offer && <div data-pos-offer><span>{record.offer.label}</span><span>−{formatCurrency(record.offer.value)}</span></div>}
+                {record.cgst_amount > 0 && <div><span>CGST</span><span>{formatCurrency(record.cgst_amount)}</span></div>}
+                {record.sgst_amount > 0 && <div><span>SGST</span><span>{formatCurrency(record.sgst_amount)}</span></div>}
+                {record.igst_amount > 0 && <div><span>IGST</span><span>{formatCurrency(record.igst_amount)}</span></div>}
+                {(record.cess_amount ?? 0) > 0 && <div><span>{posT('cess')}</span><span>{formatCurrency(record.cess_amount ?? 0)}</span></div>}
+                {record.round_off !== 0 && <div><span>{posT('roundOff')}</span><span>{formatCurrency(record.round_off)}</span></div>}
+                {exchange && (
+                  <Suspense fallback={null}>
+                    <ExchangeCredit number={exchange.number} amount={exchange.amount} used={credit} onDrop={() => setExchange(null)} />
+                  </Suspense>
                 )}
               </div>
-              {errors.length > 0 && (
-                <ul className={styles.errors} role="alert">
-                  {errors.map((e) => <li key={e}>{e}</li>)}
-                </ul>
-              )}
-              <button type="button" className={cn(controls.btnPrimary, controls.btnLg, controls.btnBlock)} onClick={() => save()} disabled={items.length === 0}>
-                <Save size={18} /> {posT('saveBill')} <kbd className={styles.kbdOn}>F9</kbd>
-              </button>
-              <div className={counter.billTools}>
-                <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={hold} disabled={items.length === 0} title="Shift+F8" data-pos-hold>
-                  <Pause size={16} aria-hidden="true" /> {posT('hold')}
-                </button>
-                <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => act('held')} title="F1" data-pos-held>
-                  <History size={16} aria-hidden="true" /> {posT('heldBills')} {held.length > 0 && <span className={counter.badge}>{held.length}</span>}
-                </button>
-                <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={reset}>{posT('newBill')}</button>
-              </div>
+            </section>
+          )}
+
+          <section className={surface.card}>
+            <div className={cn(surface.cardBody, styles.stack)}>
               <div className={counter.billTools}>
                 {/* UX-C R12: a setting that applies at once is a switch. */}
                 <Toggle checked={autoPrint} onChange={setAutoPrint} label={posT('autoPrint')} data-pos-autoprint />
@@ -1288,6 +1277,41 @@ export function Pos() {
               {areaNodes(posT('savedAs', { doc: docLabel }), { link: <Link to="/transactions">{posT('invoices')}</Link> })}
             </p>
           </details>
+
+          {/* Always in view (sticky, desktop and phone): what to collect, Save, and park / recall / new. */}
+          <section className={cn('on-navy', styles.dock)} aria-label={posT('total')} data-pos-dock>
+            <div className={styles.dockTop}>
+              <div className={styles.grand}>
+                <span>{posT('total')}</span><span data-pos-total>{formatCurrency(record.total)}</span>
+              </div>
+              {record.total > 0 && <div className={styles.changeRow}>
+                {summary.change > 0 ? (
+                  <><span>{posT('changeToGive')}</span><strong data-pos-change>{formatCurrency(summary.change)}</strong></>
+                ) : summary.due > 0 && record.total > 0 ? (
+                  <><span>{party.client ? posT('onAccount') : posT('stillToPay')}</span><strong className={styles.due}>{formatCurrency(summary.due)}</strong></>
+                ) : (
+                  <><span>{posT('paidFull')}</span><strong>{formatCurrency(summary.tendered)}</strong></>
+                )}
+              </div>}
+              <button type="button" className={cn(controls.btnPrimary, controls.btnLg)} onClick={() => save()} disabled={items.length === 0}>
+                <Save size={18} /> {posT('saveBill')} <kbd className={styles.kbdOn}>F9</kbd>
+              </button>
+            </div>
+              {errors.length > 0 && (
+                <ul className={styles.errors} role="alert">
+                  {errors.map((e) => <li key={e}>{e}</li>)}
+                </ul>
+              )}
+              <div className={cn(counter.billTools, styles.dockTools)}>
+                <button type="button" className={cn(controls.btnOutline, controls.btnXs)} onClick={hold} disabled={items.length === 0} title="Shift+F8" data-pos-hold>
+                  <Pause size={14} aria-hidden="true" /> {posT('hold')}
+                </button>
+                <button type="button" className={cn(controls.btnOutline, controls.btnXs)} onClick={() => act('held')} title="F1" data-pos-held>
+                  <History size={14} aria-hidden="true" /> {posT('heldBills')} {held.length > 0 && <span className={counter.badge}>{held.length}</span>}
+                </button>
+                <button type="button" className={cn(controls.btnGhost, controls.btnXs)} onClick={reset}>{posT('newBill')}</button>
+              </div>
+          </section>
         </aside>
       </div>
 

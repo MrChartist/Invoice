@@ -178,10 +178,36 @@ const WORK_DESKS = 'society fees leases solar,kusum:solar logistics,customs,cour
   .split(' ')
   .map((d) => d.split(':'));
 
+/** Desks that are tabs of Items & stock (retail, fuel, farm packs), same `packs:tab` form; used when none above is on. */
+const STOCK_DESKS = 'fuel pharmacy jewellery apparel electronics:devices agri_inputs:inputs dairy mill coldstore:cold fpo:members agri:farm'
+  .split(' ')
+  .map((d) => d.split(':'));
+
 /** The active pack's desk as [href, tab id] (its label is `nav.w.<tab>`), or undefined. */
 export function workDesk(packs: readonly string[]): [string, string] | undefined {
   const i = WORK_DESKS.findIndex(([ps]) => ps.split(',').some((p) => packs.includes(p)));
-  if (i < 0) return undefined;
+  if (i < 0) {
+    const d = STOCK_DESKS.find(([p]) => packs.includes(p));
+    return d && [`/inventory?tab=${d[1] ?? d[0]}`, d[1] ?? d[0]];
+  }
   const tab = WORK_DESKS[i][1] ?? WORK_DESKS[i][0];
   return [`/${i < 3 ? 'recurring' : 'time'}?tab=${tab}`, tab];
+}
+
+/* ── The trade's own words and first job (sidebar, Home, phone bar) ── */
+
+/** Where this trade's day starts: tables, the counter, or a new invoice. */
+export function mainJob(s: NavSettings): '/tables' | '/pos' | '/invoice' {
+  const pos = !!s.modules?.includes('pos');
+  if (pos && /^(restaurant|hotel)$/.test(s.business_type ?? '')) return '/tables';
+  return pos && !sidebarRow('/invoice', s, false, false) ? '/pos' : '/invoice';
+}
+
+const PARTY_WORDS = 'clinic:patients fitness:members society:members hotel:guests fees:students'.split(' ').map((d) => d.split(':'));
+
+/** What this trade calls its customers: a catalogue key (`nav.clients` = Customers for everyone else). */
+export function partyKey(s: NavSettings): 'nav.clients' | 'nav.p.patients' | 'nav.p.members' | 'nav.p.guests' | 'nav.p.students' {
+  const packs = impliedPacks(s);
+  const w = s.modules && PARTY_WORDS.find(([p]) => packs.includes(p));
+  return w ? (`nav.p.${w[1]}` as 'nav.p.patients') : 'nav.clients';
 }

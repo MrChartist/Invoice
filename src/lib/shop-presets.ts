@@ -540,8 +540,8 @@ export function applyLogisticsKind(kind: LogisticsKindId, opts: { registered?: b
 export const FUEL_KINDS = ['pump', 'cng', 'pump_cng', 'lpg', 'pump_lpg'] as const;
 export type FuelKindId = (typeof FUEL_KINDS)[number];
 export const isFuelKind = (v: unknown): v is FuelKindId => typeof v === 'string' && (FUEL_KINDS as readonly string[]).includes(v);
-/** Where a kind lands after setup: the fuel desk on Inventory (shift view; an LPG distributor the LPG view). */
-export const fuelLanding = (kind: FuelKindId): string => `/inventory?tab=fuel&view=${kind === 'lpg' ? 'lpg' : 'shift'}`;
+/** Where a kind lands after setup: the fuel desk's shift view; an LPG distributor the counter (the desk has no LPG view yet). */
+export const fuelLanding = (kind: FuelKindId): string => (kind === 'lpg' ? '/pos' : '/inventory?tab=fuel&view=shift');
 
 /**
  * Settings patch for a fuel profile: business type `kirana` (POS, purchases, inventory, reports) with EXPLICIT modules =

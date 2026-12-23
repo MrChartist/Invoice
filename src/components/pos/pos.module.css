@@ -8,14 +8,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18.75rem, 23.75rem);
   gap: var(--sp-4);
-  align-items: start;
 }
 
-@container page (width < 52.125em) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+.cart { align-self: start; }
 
 .cart {
   min-height: 24rem;
@@ -97,7 +92,7 @@
 
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.75rem 5.5rem 4rem 6rem 2.75rem;
+  grid-template-columns: minmax(0, 1fr) 7.75rem 5.5rem 5rem 6rem 2.75rem;
   gap: var(--sp-2);
   align-items: center;
   padding: var(--sp-2) var(--sp-4);
@@ -227,14 +222,53 @@
   gap: var(--sp-4);
 }
 
-.grand {
-  border-top: var(--hairline) solid var(--sep-opaque);
-  padding-top: var(--sp-2);
-  margin-top: var(--sp-0-5);
-  font-size: 1.5rem;
-  font-weight: 600;
-  font-family: var(--font-display);
+.dockTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
 }
+
+.dockTop > button { grid-column: 2; grid-row: 1 / span 2; }
+
+.grand {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+
+.grand > :last-child {
+  color: var(--marigold);
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dockTools { flex-wrap: nowrap; justify-content: space-between; }
+.dockTools > button { white-space: nowrap; }
+
+/* The pay dock: rides the bottom of the window beside the bill, whatever the length of either column. */
+.dock {
+  position: sticky;
+  bottom: var(--sp-4);
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-16);
+  background: var(--navy);
+  color: var(--on-navy);
+  box-shadow: var(--elev-2);
+}
+
+.moreTenders { align-self: flex-start; font-size: var(--text-sm); }
+
 
 .tender {
   display: grid;
@@ -255,19 +289,17 @@
   .tender { grid-template-columns: 7.75rem minmax(0, 1fr) auto; }
 }
 
-/* Change / still to pay: a well inside the tender card. */
+/* Change / still to pay: one line under the total. */
 .changeRow {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: baseline;
-  font-size: var(--text-lg);
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-8);
-  background: var(--bg-grouped-3);
+  gap: 0 var(--sp-2);
+  font-size: var(--text-sm);
 }
 
 .changeRow strong {
-  font-size: 1.25rem;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
@@ -424,4 +456,13 @@ table.zTable td {
   .line {
     min-height: 2.75rem;
   }
+}
+
+/* One column (phones, narrow windows): the aside dissolves, so the dock rides over the whole page above the tab bar. */
+@container page (width < 52.125em) {
+  .layout { display: flex; flex-direction: column; }
+  .cart { align-self: stretch; min-height: 0; }
+  .side { display: contents; }
+  .dock { bottom: calc(var(--tab-bar-h, 0px) + var(--safe-b) + var(--sp-2)); gap: var(--sp-2); padding: var(--sp-3); }
+  .grand > :last-child { font-size: 1.5rem; }
 }

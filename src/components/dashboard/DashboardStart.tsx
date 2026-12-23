@@ -1,16 +1,16 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
+import { ArrowRight, Briefcase, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
 import { useCan } from '../../hooks/useCan';
 import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
-import { DASHBOARD_ACTIONS, quickActions } from '../../lib/quick-create';
+import { homeActionIds, quickActions, tradeJobs } from '../../lib/quick-create';
 import { buildChecklist } from '../../lib/checklist';
 import { loadSetupProgress, nextStep, readChecklistInputs, saveSetupProgress, showCard, withSkipped, type SetupProgress } from '../../lib/checklist-steps';
 import { companiesSupported } from '../../lib/companies';
 import { QUICK_ICONS } from '../layout/quick-icons';
 import { stepLabel } from '../help/labels';
-import { useT } from '../../i18n';
+import { useT, type MessageKey } from '../../i18n';
 import { reachT } from '../../i18n/areas/reach';
 import { frT } from '../../i18n/areas/first-run';
 import controls from '../../styles/controls.module.css';
@@ -30,7 +30,7 @@ const HelpModal = lazy(() => import('../layout/HelpModal').then((m) => ({ defaul
  * the Dashboard's first paint is unchanged.
  */
 export function DashboardStart({ profileReady }: { profileReady: boolean }) {
-  useT();
+  const { t } = useT();
   const { can } = useCan();
   const [{ facts, ctx }] = useState(() => {
     const x = readChecklistInputs();
@@ -40,7 +40,9 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
   const [error, setError] = useState('');
   const [helpView, setHelpView] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
-  const actions = quickActions(can, enabledModules(localDb.settings.get()), DASHBOARD_ACTIONS);
+  const company = localDb.settings.get();
+  const jobs = tradeJobs(company, can);
+  const actions = quickActions(can, enabledModules(company), homeActionIds(company));
   const steps = buildChecklist(facts, ctx, progress);
   const showChecklist = showCard(steps, progress, ctx.role);
   const done = steps.filter((s) => s.done).length;
@@ -75,8 +77,14 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
         <WhatsNewCard hadData={facts.invoices > 0} onSeeAll={() => setHelpView(true)} />
         {helpView && <HelpModal open onClose={() => setHelpView(false)} view="whatsnew" />}
       </Suspense>
-      {actions.length > 0 && (
+      {actions.length + jobs.length > 0 && (
         <nav className={styles.actions} aria-label={reachT('qa.row')}>
+          {/* The trade's own screens first (appointments, tables, pump …), then the everyday actions. */}
+          {jobs.map((j) => (
+            <Link key={j.to} to={j.to} className={styles.action} data-trade-job={j.to}>
+              <Briefcase size={20} aria-hidden="true" /> {t(j.label as MessageKey)}
+            </Link>
+          ))}
           {actions.map((a) => {
             const Icon = QUICK_ICONS[a.id];
             return (

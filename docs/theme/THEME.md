@@ -36,3 +36,19 @@ Buttons are 12px rounded rectangles, icon buttons are circles, cards are 16px, t
 4. **Rows keep their action in view.** When a table is narrow, columns fold under each other before an action is cut off.
 5. **Rare filters fold away** behind "Filters"; search and status stay out.
 6. **Phones:** one column, the main action within thumb reach, no text cut by a button.
+7. **The till never scrolls away.** On the counter, the total, change, Save, hold and recall sit in a navy dock that stays
+   at the bottom of the window. Cash, UPI and Card show; cheque and wallet open on request or with their key.
+
+## The trade shapes the app
+
+The company's type and packs decide this; there is no extra setting. A company that chose no trade sees the usual app.
+
+| What | Decided by | Where it shows |
+|---|---|---|
+| First job: tables, counter or new invoice | `mainJob` (`src/lib/shop-mode.ts`) | Home's main button, the phone bar |
+| Own desk: Clinic, Pump, Society, Pharmacy ... | `workDesk` | First sidebar group after Home, first Home tile |
+| What customers are called: patients, guests, members, students (customers for everyone else) | `partyKey` | Sidebar row, page title |
+| Everyday actions and their order | `homeActionIds`, `tradeJobs`, `sheetActionIds` (`src/lib/quick-create.ts`) | Home tiles, the phone "+" sheet |
+
+A new trade adds its desk to `WORK_DESKS` or `STOCK_DESKS`, a `nav.w.*` label in English and Hindi, and a row in
+`tests/trade-home.test.ts`.

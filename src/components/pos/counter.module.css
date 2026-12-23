@@ -114,7 +114,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: var(--sp-2);
 }
 
@@ -124,19 +124,19 @@
 
 .tileBtn {
   width: 100%;
-  min-height: 4.25rem;
+  min-height: 5rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-1);
   padding: var(--sp-2) var(--sp-6) var(--sp-2) var(--sp-3);
-  border: 0;
+  border: var(--card-edge);
   border-radius: var(--r-12);
   background: var(--bg-grouped-3);
   color: var(--label);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
 }

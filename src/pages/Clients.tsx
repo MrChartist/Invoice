@@ -14,6 +14,7 @@ import '../i18n/en-pages'; // page strings (5.4)
 import { salesT } from '../i18n/areas/sales';
 import { khataT } from '../i18n/areas/khata';
 import { ClientFormModal } from '../components/modals/ClientFormModal';
+import { partyKey } from '../lib/shop-mode';
 import { localDb } from '../lib/localDb';
 import { can } from '../lib/access';
 import { isRevenueDoc } from '../lib/stats';
@@ -169,7 +170,7 @@ export function Clients() {
 
   return (
     <Page
-      title={salesT('cl.title')}
+      title={t(partyKey(localDb.settings.get()))}
       subtitle={salesT('cl.subtitle', { n: clients.length })}
       actions={
         // UX-L7: one primary (Add customer) + "More actions" for import, the CSV list and (UX-C B3) the reminders.

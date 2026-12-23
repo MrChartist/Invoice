@@ -62,7 +62,7 @@ import type { DeniedState } from '../components/security/RequireAccess';
 import { useTheme } from '../hooks/useTheme';
 import { useT, type MessageKey } from '../i18n';
 import { localDb } from '../lib/localDb';
-import { enabledModules, impliedPacks, SHOP_MODE_EVENT, sidebarRow, workDesk } from '../lib/shop-mode';
+import { enabledModules, impliedPacks, mainJob, partyKey, SHOP_MODE_EVENT, sidebarRow, workDesk } from '../lib/shop-mode';
 import { OPEN_HELP_EVENT } from '../lib/help-event';
 import { pushRoute } from '../lib/route-trail';
 import { realCompanies } from '../lib/companies';
@@ -194,7 +194,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
   }, [hasRights]);
   // R20-A1: Tally keys (the claim stub's mode flag); while on, the Tally-style rows join the sidebar.
   const tallyOn = useSyncExternalStore(subscribeKeys, keysOn);
-  const [navGroups, tidy, posTab] = useMemo(() => {
+  const [navGroups, tidy, posTab, tablesTab] = useMemo(() => {
     const s = localDb.settings.get();
     const modules = enabledModules(s);
     // R6-B2: a route hosting an active pack's tab stays; the practice desk (a CA tool) needs several companies or "full".
@@ -202,21 +202,27 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
     const posOnly = !!current && current.role !== 'owner' && !!current.rights?.pos_only;
     // UX-L1: a tailored company's "Your work" is one row: its pack's desk, else Time, else Recurring.
     const desk = workDesk(impliedPacks(s));
+    const stockDesk = !!desk?.[0].startsWith('/inv'); // a desk inside Items & stock leaves Time / Repeat bills alone
     let work = 0;
     const show = (i: NavEntry) => {
       if ((i.need && !can(i.need)) || !sidebarRow(i.path, s, tallyOn, practice)) return false;
       if (posOnly) return i.path === '/' || i.path === '/pos';
-      return !modules || (i.path !== '/time' && i.path !== '/recurring') || (!desk && !work++);
+      return !modules || (i.path !== '/time' && i.path !== '/recurring') || ((!desk || stockDesk) && !work++);
     };
     const groups = NAV_GROUPS.map((g) => {
       // R7-A: a hotel's /tables row reads "Front desk"
-      const items = g.items.filter(show).map((i) => (i.path === '/tables' && s.business_type === 'hotel' ? { ...i, label: 'nav.frontDesk' as const } : i));
+      const items = g.items.filter(show).map((i) => (i.path === '/tables' && s.business_type === 'hotel' ? { ...i, label: 'nav.frontDesk' as const }
+        : i.path === '/clients' ? { ...i, label: partyKey(s) } // patients, guests, members … by trade
+          : stockDesk && i.path === '/inventory' ? { ...i, match: (p: string, q: string) => p.startsWith('/inventory') && !(p + q).startsWith(desk![0]) } : i));
       if (desk && g.title === 'nav.groupWork' && !posOnly && can('books.edit')) {
         const [to, tab] = desk;
         items.unshift({ label: `nav.w.${tab}` as MessageKey, path: to, icon: to.startsWith('/r') ? Repeat : Timer, match: (p, q) => (p + q).startsWith(to) });
       }
       return { ...g, items };
     }).filter((g) => g.items.length > 0);
+    // A tailored company with a desk of its own (clinic, society, pump …) finds it straight under Home.
+    const own = desk && modules ? groups.findIndex((g) => g.title === 'nav.groupWork') : -1;
+    if (own > 1) groups.splice(1, 0, ...groups.splice(own, 1));
     const row = (p: string) => groups.some((g) => g.items.some((i) => i.path === p));
     // UX-L1: an onboarded company from before tailoring (no `modules`) is offered "Tidy my menu" once (lazy card).
     // UX-L2 / QA-3 F26: the phone bar offers the Counter in place of Invoices where the menu bills at the counter
@@ -225,6 +231,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
       groups,
       !modules && !!s.onboarded && s.business_type !== 'full' && !s.demo_company && can('settings.manage'),
       row('/pos') && (!row('/invoice') || s.business_type === 'kirana'),
+      mainJob(s) === '/tables' && row('/tables') && (s.business_type === 'hotel' ? 'nav.frontDesk' : 'nav.tables'),
     ] as const;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, modeTick, tallyOn, location.pathname]);
@@ -572,7 +579,12 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
             <LayoutDashboard size={20} aria-hidden="true" />
             <span>{t('shell.tabHome')}</span>
           </NavLink>
-          {posTab ? (
+          {tablesTab ? (
+            <NavLink to="/tables" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)} data-tab-tables>
+              <Store size={20} aria-hidden="true" />
+              <span>{t(tablesTab)}</span>
+            </NavLink>
+          ) : posTab ? (
             <NavLink to="/pos" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)} data-tab-pos>
               <ScanBarcode size={20} aria-hidden="true" />
               <span>{t('nav.pos')}</span>

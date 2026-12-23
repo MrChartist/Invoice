@@ -8,7 +8,7 @@
  * (`PLUS_ONE_TAP_KEY`, outside the `mrchartist_inv_` prefix: never backed up or synced).
  */
 import type { AccessAction } from './access';
-import type { ModuleId } from './shop-mode';
+import { impliedPacks, isPathVisible, enabledModules, mainJob, workDesk, type ModuleId, type NavSettings } from './shop-mode';
 
 export type QuickId = 'sale' | 'pos' | 'payment' | 'expense' | 'bill' | 'quote';
 
@@ -38,4 +38,32 @@ export const PLUS_ONE_TAP_KEY = 'mrchartist_plus_one_tap';
 export function quickActions(can: (a: AccessAction) => boolean, modules: ReadonlySet<ModuleId> | null, ids?: readonly QuickId[]): QuickAction[] {
   const list = ids ? ids.map((id) => QUICK_ACTIONS.find((a) => a.id === id)!).filter(Boolean) : [...QUICK_ACTIONS];
   return list.filter((a) => can(a.need) && (!a.module || !modules || modules.has(a.module)));
+}
+
+/** Counter trades (shop, restaurant, pump) bill at the counter and buy stock; everyone else keeps the usual order. */
+export const homeActionIds = (s: NavSettings): readonly QuickId[] => (mainJob(s) === '/invoice' ? DASHBOARD_ACTIONS : ['pos', 'payment', 'bill', 'expense']);
+/** The phone "+" sheet in the same spirit: the counter first where the day starts there. */
+export const sheetActionIds = (s: NavSettings): readonly QuickId[] | undefined => (mainJob(s) === '/invoice' ? undefined : ['pos', 'payment', 'bill', 'expense', 'sale', 'quote']);
+
+export interface TradeJob {
+  to: string;
+  /** Catalogue key of the screen's own name. */
+  label: string;
+  need: AccessAction;
+}
+
+/** The trade's own screens for Home, before the everyday actions: its desk, tables, production or deliveries (at most two). */
+export function tradeJobs(s: NavSettings, can: (a: AccessAction) => boolean): TradeJob[] {
+  const modules = enabledModules(s);
+  if (!modules) return []; // no trade chosen: the usual row
+  const packs = impliedPacks(s);
+  const desk = workDesk(packs);
+  const jobs: TradeJob[] = desk ? [{ to: desk[0], label: `nav.w.${desk[1]}`, need: 'books.edit' }] : [];
+  const row = (path: string, label: string, need: AccessAction) => {
+    if (isPathVisible(path, modules, packs, s.business_type)) jobs.push({ to: path, label, need });
+  };
+  row('/tables', s.business_type === 'hotel' ? 'nav.frontDesk' : 'nav.tables', 'doc.create');
+  row('/manufacturing', 'nav.manufacturing', 'books.edit');
+  row('/distribution', 'nav.distribution', 'books.edit');
+  return jobs.filter((j) => can(j.need)).slice(0, 2);
 }

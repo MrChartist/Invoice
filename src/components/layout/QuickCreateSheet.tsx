@@ -4,7 +4,7 @@ import { Modal } from '../ui/Modal';
 import { useCan } from '../../hooks/useCan';
 import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
-import { PLUS_ONE_TAP_KEY, quickActions } from '../../lib/quick-create';
+import { PLUS_ONE_TAP_KEY, quickActions, sheetActionIds } from '../../lib/quick-create';
 import { QUICK_ICONS } from './quick-icons';
 import { readRaw, removeRaw, writeRaw } from '../../lib/storage';
 import { useT } from '../../i18n';
@@ -17,7 +17,7 @@ import { MoreSheet, type MoreSheetProps } from './MoreSheet';
 export function QuickCreateSheet({ onClose }: { onClose: () => void }) {
   useT();
   const { can } = useCan();
-  const actions = quickActions(can, enabledModules(localDb.settings.get()));
+  const actions = quickActions(can, enabledModules(localDb.settings.get()), sheetActionIds(localDb.settings.get()));
   const [oneTap, setOneTap] = useState(() => readRaw(PLUS_ONE_TAP_KEY) === '1');
   return (
     <Modal open onClose={onClose} size="sm" title={reachT('qa.title')}>

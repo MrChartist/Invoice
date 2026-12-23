@@ -15,6 +15,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Avatar } from '../components/ui/Avatar';
 import { SYS } from '../components/ui/sys-colour';
 import { localDb } from '../lib/localDb';
+import { mainJob } from '../lib/shop-mode';
 import { shouldShowWizard } from '../lib/onboarding';
 import { KEYS, getTable, peekTable } from '../lib/storage';
 import type { InvoiceRecord } from '../types/invoice';
@@ -124,6 +125,9 @@ export function Dashboard() {
     return { summary, months, noRate, credits, attention, recent, chasing };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoices, links, day]);
+  const trade = localDb.settings.get();
+  const job = mainJob(trade);
+  const hotel = trade.business_type === 'hotel';
   const peak = Math.max(...months.map((m) => m.billed), 1);
   const hasData = invoices.some(isRevenueDoc);
 
@@ -133,8 +137,9 @@ export function Dashboard() {
       subtitle={t('dash.subtitle', { fy: fy.label, date: now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }) })}
       actions={
         can('doc.create') ? (
-          <Link to="/invoice" className={cn(controls.btnPrimary, styles.headNew)}>
-            <FilePlus2 size={16} /> {t('nav.newInvoice')}
+          // The trade's first job: tables, the counter, or a new invoice.
+          <Link to={job} className={cn(controls.btnPrimary, styles.headNew)} data-main-job>
+            <FilePlus2 size={16} /> {t(job === '/invoice' ? 'nav.newInvoice' : job === '/pos' ? 'nav.pos' : hotel ? 'nav.frontDesk' : 'nav.tables')}
           </Link>
         ) : undefined
       }

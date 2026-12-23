@@ -260,6 +260,7 @@
 .btnDanger { composes: btn quiet danger from global; }
 .btnDestructive { composes: btn danger from global; }
 .btnIcon { composes: btn quiet icon from global; }
+.btnXs { composes: xs from global; }
 .btnSm { composes: sm from global; }
 .btnLg { composes: lg from global; }
 .btnBlock { composes: full from global; }
