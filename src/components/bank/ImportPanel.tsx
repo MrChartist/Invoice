@@ -27,7 +27,7 @@ export interface ImportPanelProps {
 
 const MAP_FIELDS: ColumnField[] = ['date', 'narration', 'debit', 'credit', 'amount', 'drcr', 'balance', 'ref'];
 
-/** Choose / drop a bank CSV, check what was understood, fix the columns if needed, then import. */
+/** Choose / drop a bank statement (CSV, Excel, OFX, QIF), check what was understood, fix the columns if needed, then import. */
 export function ImportPanel({ existing, onImport, onCancel }: ImportPanelProps) {
   useT(); // re-render on a language switch (5.4)
   const inputId = useId();
@@ -54,17 +54,22 @@ export function ImportPanel({ existing, onImport, onCancel }: ImportPanelProps) 
       return;
     }
     try {
-      // Excel statements: first sheet → CSV text (dates come back as YYYY-MM-DD); parser loaded on demand.
-      const content = /\.(xlsx|xlsm)$/i.test(file.name)
-        ? await (await import('../../lib/xlsx')).xlsxToCsv(await file.arrayBuffer())
-        : await file.text();
+      // Whatever the bank gave → CSV text (Excel / OFX / QIF dates come back as YYYY-MM-DD); told apart by content.
+      const { readStatementFile } = await import('../../lib/statement-file');
+      const content = await readStatementFile(await file.arrayBuffer(), file.name);
       setFileName(file.name);
       setText(content);
       setForced(null);
       setRemap(false);
       setBankLabel('');
     } catch (err) {
-      setReadError(err instanceof Error && (err.name === 'ZipError' || err.name === 'TableLimitError') ? err.message : bankT('errRead'));
+      const code = (err as { code?: string } | null)?.code;
+      setReadError(
+        code === 'pdf' ? bankT('errPdf')
+          : code === 'xls' ? bankT('errXls')
+          : code === 'many' ? bankT('errMany')
+          : err instanceof Error && (err.name === 'ZipError' || err.name === 'TableLimitError') ? err.message : bankT('errRead'),
+      );
     }
   };
 
@@ -120,7 +125,7 @@ export function ImportPanel({ existing, onImport, onCancel }: ImportPanelProps) 
             ref={fileRef}
             id={inputId}
             type="file"
-            accept=".csv,.txt,.xlsx,.xlsm,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.tsv,.txt,.xls,.xlsx,.xlsm,.ofx,.qif,text/csv,text/plain,application/vnd.ms-excel,application/x-ofx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className={surface.srOnly}
             onChange={(e) => void load(e.target.files?.[0])}
           />

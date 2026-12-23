@@ -189,7 +189,7 @@ export function formatNumber(raw: string): string {
 }
 
 /** Built-in number formats that are dates / times (ECMA-376 18.8.30). */
-const BUILTIN_DATE_FMTS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
+export const BUILTIN_DATE_FMTS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
 
 /** A custom format code that renders a date (has d/m/y outside quotes / brackets, not just elapsed time). */
 export function isDateFormatCode(code: string): boolean {

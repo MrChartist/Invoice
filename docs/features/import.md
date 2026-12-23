@@ -53,9 +53,25 @@ Reads and writes only existing tables via `getTable`/`setTable` from `src/lib/st
   Shared / inline / rich / formula strings, numbers (float noise removed), booleans and date-formatted cells
   (1900 and 1904 systems → local `YYYY-MM-DD`) are handled; error cells become empty. Guards: 25 MB input
   (`MAX_IMPORT_BYTES`), 5,000 entries, 100 MB total inflated, inflation never past an entry's declared size,
-  encrypted / ZIP64 / multi-disk archives refused. `.xls`, `.ods` and `.numbers` still need Save As CSV / .xlsx.
-  The parser is a separate chunk loaded only when an .xlsx is chosen. Bank statements (`src/components/bank/ImportPanel.tsx`)
-  accept .xlsx the same way. Paste-from-clipboard (tab separated, straight from Excel) is supported.
+  encrypted / ZIP64 / multi-disk archives refused. `.ods` and `.numbers` still need Save As CSV / .xlsx.
+  The parser is a separate chunk loaded only when an .xlsx is chosen. Paste-from-clipboard (tab separated, straight from Excel) is supported.
+- **Bank statements and `.xls`** go through `src/lib/statement-file.ts` (`readStatementFile(bytes, name)` → CSV text),
+  used by `src/components/bank/ImportPanel.tsx` for every file and by the wizard for `.xls` only. The format is told
+  from the content, never the extension; the name only settles tab-separated `.xls` and HTML that does not start with a tag.
+  A plain CSV / TXT passes through untouched, so mapping and duplicate detection are unchanged. Each parser is a lazy chunk:
+  - `src/lib/xls.ts`: binary `.xls` (OLE2 with FAT / DIFAT / mini stream, BIFF8 records, SST across CONTINUE, RK / MULRK,
+    cached formula results, dates through XF / FORMAT, 1900 and 1904). First sheet with data, visible sheets first.
+    Password-protected, pre-Excel 97 and damaged files stop with a "save as .xlsx or CSV" message, never partial rows.
+    Sector chains, record walks and table sizes are capped.
+  - `src/lib/statement-text.ts`: HTML tables named `.xls` (all tables in order, colspan / rowspan, nested tables, missing
+    end tags), SpreadsheetML 2003 XML, OFX (SGML and XML) and QIF.
+  - OFX: the amount sign gives debit or credit; if no amount in the file is negative, the transaction type does. A time
+    with an explicit zone is moved to IST. QIF: numeric dates are read day-first unless the file itself shows month-first
+    (a second number over 12); a file where every date is ambiguous is taken as day-first. More than one account
+    in a file is refused.
+  - OFX / QIF carry no running balance, so the same period imported once as CSV and once as OFX is not seen as a duplicate.
+  - PDF is not parsed: the panel asks for the Excel or CSV download.
+  - Tested with built fixtures and a 3,000-row `.xls` and HTML file saved by LibreOffice, not with a real bank's file (`tests/statement-file.test.ts`).
 - **Writing .xlsx**: `writeXlsx(sheets)` / `downloadXlsx(name, sheets)` (inline strings, bold frozen header, text cells
   through the same `safeText` formula-injection guard as `csvCell`). Used by the invoice list ("Export .xlsx"), the GSTR-1
   section downloads and the GSTR-2B IMS worksheet. `writeZip` / `zipBlob` in `zip.ts` are available for other bundles

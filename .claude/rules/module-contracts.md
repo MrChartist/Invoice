@@ -92,5 +92,6 @@ Moved word for word from `AGENTS.md` ("Known tech debt").
   DB_VERSION ≥ 4 must read the `rows:` layout: a revert must never lower `DB_VERSION` or drop the reader.** For "did it change?" checks use `rawStamp(key)`, not `readRaw`
   (which builds the whole text of a chunked table). Notes: `docs/ARCHITECTURE.md` → Row-level storage.
 - `.xlsx` is handled by our own minimal reader/writer (`src/lib/zip.ts` + `src/lib/xlsx.ts`, native
-  `DecompressionStream`/`CompressionStream`): no `.xls`/`.ods`/encrypted/ZIP64 workbooks, no styles beyond a bold
+  `DecompressionStream`/`CompressionStream`): no `.ods`/encrypted/ZIP64 workbooks, no styles beyond a bold
   header row on export. Imports read the first non-empty sheet. Keep it out of the shell (dynamic import).
+  Old `.xls`, HTML / XML `.xls`, OFX and QIF are read-only through `src/lib/statement-file.ts` (`docs/features/import.md`).
