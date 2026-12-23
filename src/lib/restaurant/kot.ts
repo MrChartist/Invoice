@@ -44,6 +44,9 @@ export function pendingLines(order: TableOrder): { line: OrderLine; qty: number 
   return out;
 }
 
+/** Dishes on an open order the kitchen has not been told about. */
+export const unsentQty = (o?: TableOrder): number => (o?.status === 'open' ? pendingLines(o).reduce((s, x) => s + x.qty, 0) : 0);
+
 export const hasPending = (order: TableOrder): boolean => pendingLines(order).length > 0;
 
 /** Pending lines grouped by station (insertion order of stations; children follow their parent). */

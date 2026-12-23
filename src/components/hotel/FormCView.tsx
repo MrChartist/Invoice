@@ -29,7 +29,7 @@ export default function FormCView({ ctx }: { ctx: Ctx }) {
       <p className={styles.note}><Globe size={14} aria-hidden="true" /> {cT('fcNote')} {cT('fcLaw', { h: rule.hours, law: rule.law, p: (rule.penalty ?? 50000).toLocaleString('en-IN') })}</p>
       <Row>
         {(['', ...FORM_C_STATUSES] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={filter === s} className={filter === s ? styles.viewOn : styles.view} onClick={() => setFilter(s)}>
+          <button key={s} type="button" aria-pressed={filter === s} className="chip" onClick={() => setFilter(s)}>
             {cT(s ? `st.${s}` : 'all')} ({d.rows.filter((r) => !s || r.status === s).length})
           </button>
         ))}

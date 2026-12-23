@@ -90,3 +90,15 @@ On phones, grouped lists take the iOS 27 kit's 26px corners.
 
 The frame itself never scrolls (`overflow: clip` on `.layout`); only `<main>` does. A new page opens at its top, and
 Back / Forward return to where that page was left.
+
+## Trade desks (hotel front desk, restaurant tables)
+
+Apple's kit sets the quality of the parts; the job sets the layout.
+
+- **Today's work first.** A desk opens on what needs doing now, each row with its one button (arrivals: Check in).
+- **Quiet when nothing is wrong.** A free table or room shows its number only; colour, state, time and money appear
+  when guests are there. Dishes the kitchen has not heard of say so on the table.
+- **One blue button, and it moves.** Send KOT is the blue one while dishes are unsent, then Settle takes over.
+- **Pick on the left, bill on the right** from 74.6875em. Below that the open order takes the whole screen with a back
+  button; it never opens below the list it came from.
+- **Tables on a phone** become cards with label and value pairs (`Tbl` in `FrontDesk.tsx`), never a sideways scroll.

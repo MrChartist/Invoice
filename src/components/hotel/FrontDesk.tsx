@@ -7,11 +7,13 @@
  */
 import { Suspense, useCallback, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Ban, Building2, CalendarDays, ClipboardList, Clock, KeyRound } from 'lucide-react';
+import { Ban, BedDouble, Building2, CalendarDays, CircleCheck, ClipboardList, Clock, KeyRound, LogIn, LogOut, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { Page } from '../ui/Page';
 import { Modal } from '../ui/Modal';
+import { TabStrip } from '../ui/TabStrip';
+import { Avatar } from '../ui/Avatar';
 import { useToast } from '../ui/useToast';
-import { useT } from '../../i18n';
+import { dateLocale, getLanguage, useT } from '../../i18n';
 import { hT, type HKey } from '../../i18n/areas/hotel-frontdesk-r7';
 import type { Guest, HotelSettings, IdType, RatePlan, Reservation, Room, RoomLine, RoomType } from '../../types/hotel-r7';
 import { isPackOn } from '../../lib/industry-packs';
@@ -20,7 +22,7 @@ import { can } from '../../lib/access';
 import { generateId, vaultEnabled } from '../../lib/storage';
 import { formatMoney as money, cn } from '../../lib/utils';
 import { showDay } from '../ui/pickers/format';
-import { shiftDay } from '../../lib/dates';
+import { parseDay, shiftDay } from '../../lib/dates';
 import { todayIso } from '../../lib/tax-rules';
 import { hotelDb, usingStarter } from '../../lib/hotel/hotel-store';
 import { freeRooms, isLiveLine, isLiveRes, lineDates, oooOn } from '../../lib/hotel/availability';
@@ -80,13 +82,21 @@ export function Fields({ v, set, spec, off }: { v: Rec; set: (p: Rec) => void; s
 
 const Grid = ({ children }: { children: ReactNode }) => <div className={styles.grid}>{children}</div>;
 export const Row = ({ children }: { children: ReactNode }) => <div className={styles.row}>{children}</div>;
+/** A cell as people read it: 2026-12-23 becomes "23 Dec 2026" (CSV and print keep the raw rows). */
+const shown = (c: ReactNode) => (typeof c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c) ? showDay(c) : c);
+const isNum = (c: ReactNode) => typeof c === 'number' || (typeof c === 'string' && /^-?[\d,]+\.\d{2}$|%$/.test(c));
+/** Every list of the desk: money at the right; on a phone each row is a small card with its labels. */
 export const Tbl = ({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) => rows.length ? (
-  <div className={surface.tableWrap}><table className={surface.table}><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>
-) : <p className={styles.note}>{hT('empty')}</p>;
+  <div className={cn(surface.tableWrap, styles.sheet)}><table className={cn(surface.table, styles.tbl)}>
+    <thead><tr>{head.map((h, i) => <th key={i} className={isNum(rows[0][i]) ? surface.numeric : undefined}>{h}</th>)}</tr></thead>
+    <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={isNum(c) ? surface.numeric : undefined} data-label={typeof head[j] === 'string' ? head[j] : undefined}>{shown(c)}</td>)}</tr>)}</tbody>
+  </table></div>
+) : <p className={cn(styles.sheet, styles.none)}>{hT('empty')}</p>;
 
 /* ── Shell ─────────────────────────────────────────────────────── */
 
 const VIEWS = ['board', 'calendar', 'reservations', 'folios', 'housekeeping', 'audit', 'guests', 'formc', 'reports', 'setup'] as const;
+const PRIMARY = ['board', 'calendar', 'reservations', 'folios', 'audit'] as const;
 type Dialog = { res?: string; preset?: Partial<Reservation> & { room?: Room } } | { ci?: string; line?: string; walk?: true };
 
 export interface Ctx {
@@ -131,12 +141,15 @@ export default function FrontDesk() {
   const Extra = EXTRA_VIEWS[view];
   return (
     <Page data-front-desk-view={view} title={hT('tab.frontdesk')} subtitle={hT('bizDate', { d: showDay(day) })}
-      actions={<Link className={controls.btnOutline} to="/tables?tab=floor"><Building2 size={16} aria-hidden="true" /> {hT('restaurant')}</Link>}>
+      actions={<>
+        {view === 'board' && <Link className={cn(controls.btnOutline, styles.wide)} to="/tables?tab=floor"><Building2 size={16} aria-hidden="true" /> {hT('restaurant')}</Link>}
+        <button type="button" className={B.o} onClick={() => setDialog({ preset: { arrival: day } })} data-new-booking><CalendarDays size={16} aria-hidden="true" /> {hT('newBooking')}</button>
+        <button type="button" className={B.p} onClick={() => setDialog({ walk: true })} data-walk-in><KeyRound size={16} aria-hidden="true" /> {hT('walkIn')}</button>
+      </>}>
       <div className={styles.stack}>
         {!isPackOn(localDb.settings.get(), 'hotel') && <p className={styles.warn}>{hT('packOff')}</p>}
-        <div className={styles.row} role="tablist">
-          {VIEWS.map((x) => <button key={x} type="button" role="tab" aria-selected={view === x} className={view === x ? styles.viewOn : styles.view} onClick={() => go(x)} data-hotel-view={x}>{hT(`view.${x}`)}</button>)}
-        </div>
+        <TabStrip label={hT('tab.frontdesk')} value={view as (typeof VIEWS)[number]} onChange={(x) => go(x)} primary={PRIMARY}
+          items={VIEWS.map((x) => ({ id: x, label: hT(`view.${x}`), attrs: { 'data-hotel-view': x } }))} />
         {view === 'board' || view === 'housekeeping' ? <Board ctx={ctx} hk={view === 'housekeeping'} />
           : view === 'calendar' ? <Calendar ctx={ctx} />
           : view === 'reservations' ? <Bookings ctx={ctx} />
@@ -154,6 +167,11 @@ export default function FrontDesk() {
   );
 }
 
+/** "25 Dec": the year is plain from the business date. */
+const dayMonth = (iso: string) => new Intl.DateTimeFormat(dateLocale(getLanguage()), { day: 'numeric', month: 'short' }).format(parseDay(iso));
+
+const HK_TONE: Record<string, string> = { clean: surface.sysGreen, inspected: surface.sysBlue, dirty: surface.sysOrange, ooo: surface.sysRed, oos: surface.sysRed };
+
 /* ── Board (and A5 housekeeping: status buttons on the tiles) ──── */
 
 function Board({ ctx, hk }: { ctx: Ctx; hk: boolean }) {
@@ -163,57 +181,80 @@ function Board({ ctx, hk }: { ctx: Ctx; hk: boolean }) {
   const occ = occupiedRooms(d.res);
   const lines = d.res.flatMap((r) => r.lines.map((l) => ({ r, l, ...lineDates(r, l) })));
   const vacant = d.rooms.filter((r) => !occ.has(r.id) && !oooOn(r, day));
-  const counts: [HKey, number][] = [
-    ['arrivals', lines.filter((x) => x.l.status === 'booked' && isLiveRes(x.r) && x.arrival <= day && day < x.departure).length],
-    ['inHouse', lines.filter((x) => x.l.status === 'checked_in').length],
-    ['dueOuts', lines.filter((x) => x.l.status === 'checked_in' && x.departure <= day).length],
-    ['vacantClean', vacant.filter((r) => r.hk_status !== 'dirty').length],
-    ['vacantDirty', vacant.filter((r) => r.hk_status === 'dirty').length],
-    ['ooo', d.rooms.filter((r) => oooOn(r, day)).length],
+  const coming = lines.filter((x) => x.l.status === 'booked' && isLiveRes(x.r) && x.arrival <= day && day < x.departure);
+  const going = lines.filter((x) => x.l.status === 'checked_in' && x.departure <= day);
+  const roomNo = (id?: string) => d.rooms.find((r) => r.id === id)?.number;
+  const counts: [HKey, LucideIcon, string, number][] = [
+    ['arrivals', LogIn, surface.sysBlue, coming.length],
+    ['inHouse', BedDouble, surface.sysIndigo, lines.filter((x) => x.l.status === 'checked_in').length],
+    ['dueOuts', LogOut, surface.sysOrange, going.length],
+    ['vacantClean', CircleCheck, surface.sysGreen, vacant.filter((r) => r.hk_status !== 'dirty').length],
+    ['vacantDirty', Sparkles, surface.sysBrown, vacant.filter((r) => r.hk_status === 'dirty').length],
+    ['ooo', Ban, surface.sysRed, d.rooms.filter((r) => oooOn(r, day)).length],
   ];
   return (
     <div className={styles.stack} data-hotel-board>
       {usingStarter() && <p className={styles.warn}>{hT('starter')}</p>}
-      {!hk && <>
-        <div className={styles.counts}>{counts.map(([k, n]) => <div key={k} className={styles.count}><strong>{n}</strong>{hT(k)}</div>)}</div>
-        <Row>
-          <button type="button" className={B.p} onClick={() => ctx.open({ walk: true })} data-walk-in><KeyRound size={16} aria-hidden="true" /> {hT('walkIn')}</button>
-          <button type="button" className={B.o} onClick={() => ctx.open({ preset: { arrival: day } })} data-new-booking><CalendarDays size={16} aria-hidden="true" /> {hT('newBooking')}</button>
-          <button type="button" className={B.o} onClick={() => ctx.go('reservations')}>{hT('checkIn')} / {hT('checkOut')}</button>
-        </Row>
-      </>}
+      {/* Each figure opens its list: the first three the bookings, the rest housekeeping. */}
+      {!hk && <div className={styles.counts}>{counts.map(([k, Icon, tone, n], i) => (
+        <button key={k} type="button" className={styles.count} onClick={() => (i < 3 ? ctx.go('reservations', { list: k }) : ctx.go('housekeeping'))}>
+          <span className={cn('tile', tone)}><Icon size={16} aria-hidden="true" /></span><strong>{n}</strong><span>{hT(k)}</span>
+        </button>
+      ))}</div>}
+      {/* The day's work first: who is coming and who is leaving, each with the one thing to do. */}
+      {!hk && coming.length + going.length > 0 && <div className={styles.dayWork}>
+        {([['arrivals', coming], ['dueOuts', going]] as const).map(([k, list]) => list.length > 0 && (
+          <section key={k} className={styles.sheet} data-today={k}>
+            <h2 className={cn(styles.h, styles.pad)}>{hT(k)}</h2>
+            {list.slice(0, 6).map(({ r, l, departure }) => (
+              <div key={l.id} className={styles.line}>
+                <Avatar name={r.guest.name} size={32} />
+                <span className={styles.who}><button type="button" className="lk" onClick={() => ctx.open({ res: r.id })}>{r.guest.name}</button>
+                  <span>{[roomNo(l.room_id) ? `${hT('room')} ${roomNo(l.room_id)}` : d.types.find((x) => x.id === l.room_type_id)?.name, hT('leaves', { d: dayMonth(departure) })].filter(Boolean).join(' · ')}</span></span>
+                {k === 'arrivals'
+                  ? <button type="button" className={B.os} onClick={() => ctx.open({ ci: r.id, line: l.id })} data-today-check-in>{hT('checkIn')}</button>
+                  : <CheckOutBtn ctx={ctx} res={r} lineId={l.id} cls={B.os} />}
+              </div>
+            ))}
+            {list.length > 6 && <button type="button" className={cn('btn quiet', styles.moreRow)} onClick={() => ctx.go('reservations', { list: k })}>{hT('allN', { n: list.length })}</button>}
+          </section>
+        ))}
+      </div>}
       {ooo && <Row>
         <Fields v={ooo} set={(p) => setO({ ...ooo, ...p })} spec={[['from', 'from', 'd'], ['to', 'to', 'd'], ['reason', 'reason']]} />
         <button type="button" className={B.p} onClick={() => ctx.run(() => { setOoo(String(ooo.id), ooo as never); setO(null); })}>{hT('save')}</button>
       </Row>}
       {byFloor(d.rooms).map(([floor, list]) => (
-        <div key={floor} className={styles.tiles}>
+        <section key={floor} className={styles.floor}>
+        <h2 className={styles.h}>{hT('floor')} {floor}</h2>
+        <div className={styles.tiles}>
           {list.map((room) => {
             const res = occ.get(room.id);
             const line = res?.lines.find((l) => l.room_id === room.id && l.status === 'checked_in');
             const st = oooOn(room, day) ? 'ooo' : room.hk_status ?? 'clean';
             const body = <>
-              <b>{room.number}</b>
-              <span>{d.types.find((t) => t.id === room.room_type_id)?.code} · {hT(`hk.${st}`)}</span>
-              {res && line && <span>{res.guest.name.split(' ').pop()} · {nightsBetween(day, lineDates(res, line).departure).length}</span>}
+              <span className={styles.tileTop}><b>{room.number}</b>{(!hk || room.ooo) && <span className={cn(surface.badge, surface.badgeDot, HK_TONE[st])}>{hT(`hk.${st}`)}</span>}</span>
+              <span className={styles.sub}>{d.types.find((t) => t.id === room.room_type_id)?.name}</span>
+              {res && line && <span className={styles.guest}><Avatar name={res.guest.name} size={24} /><span><strong>{res.guest.name}</strong>{hT('leaves', { d: dayMonth(lineDates(res, line).departure) })}</span></span>}
               {line?.form_c && !line.form_c.filed_at && <span className={styles.warn} data-formc-chip>{hT('view.formc')} {Math.round((Date.parse(line.form_c.due_at) - Date.now()) / 3_600_000)}h</span>}
             </>;
             return hk ? (
-              <div key={room.id} className={cn(styles.tile, styles[st], res && styles.occ)} data-hk-room={room.number}>
+              <div key={room.id} className={cn(styles.tile, res && styles.occ)} data-hk-room={room.number}>
                 {body}
-                {room.ooo ? <button type="button" className={B.gs} onClick={() => ctx.run(() => setOoo(room.id, null))}>{hT('hk.clean')}</button> : <Row>
-                  <SelectField className={controls.select} value={st} onChange={(e) => ctx.run(() => setHk([room.id], e.target.value as 'clean'))} aria-label={hT('status')} data-hk-set>
+                {room.ooo ? <button type="button" className={B.gs} onClick={() => ctx.run(() => setOoo(room.id, null))}>{hT('hk.clean')}</button> : <div className={styles.hkSet}>
+                  <SelectField className={cn(controls.select, styles.hkPick, HK_TONE[st])} value={st} onChange={(e) => ctx.run(() => setHk([room.id], e.target.value as 'clean'))} aria-label={hT('status')} data-hk-set>
                     {HK_STATUSES.filter((s) => s !== 'ooo').map((s) => <option key={s} value={s}>{hT(`hk.${s}`)}</option>)}
                   </SelectField>
-                  <button type="button" className={B.gs} onClick={() => setO({ id: room.id, from: day, to: day, reason: '' })} aria-label={hT('ooo')}><Ban size={14} aria-hidden="true" /></button>
-                </Row>}
+                  <button type="button" className="btn ghost sm icon" onClick={() => setO({ id: room.id, from: day, to: day, reason: '' })} aria-label={hT('ooo')} title={hT('ooo')}><Ban size={14} aria-hidden="true" /></button>
+                </div>}
               </div>
             ) : (
-              <button key={room.id} type="button" className={cn(styles.tile, styles[st], res && styles.occ)} data-room-tile={room.number}
+              <button key={room.id} type="button" className={cn(styles.tile, res && styles.occ)} data-room-tile={room.number}
                 onClick={() => ctx.open(res ? { res: res.id } : { preset: { arrival: day, room } })}>{body}</button>
             );
           })}
         </div>
+        </section>
       ))}
     </div>
   );
@@ -228,16 +269,20 @@ function Calendar({ ctx }: { ctx: Ctx }) {
   const end = shiftDay(start, span);
   const days = nightsBetween(start, end);
   const col = (x: string) => days.indexOf(x) + 2;
+  const wd = new Intl.DateTimeFormat(dateLocale(getLanguage()), { weekday: 'short' });
+  const mon = new Intl.DateTimeFormat(dateLocale(getLanguage()), { month: 'short' });
+  /* Today is tinted, Saturday and Sunday are a shade darker (the nights that sell first). */
+  const shade = (x: string) => (x === ctx.day ? styles.today : parseDay(x).getDay() % 6 === 0 ? styles.weekend : undefined);
   return (
     <div className={styles.stack} data-hotel-calendar>
       <Row>{([[-span, 'prev'], [0, 'today'], [span, 'next']] as const).map(([n, k]) => <button key={k} type="button" className={B.os} onClick={() => setStart(n ? shiftDay(start, n) : ctx.day)}>{hT(k)}</button>)}</Row>
       <div className={styles.calWrap}>
         <div className={styles.cal} style={{ gridTemplateColumns: `4rem repeat(${span}, minmax(2.75rem, 1fr))` }}>
           <div className={styles.head}>{hT('room')}</div>
-          {days.map((x) => <div key={x} className={styles.head}>{x.slice(8)}/{x.slice(5, 7)}</div>)}
+          {days.map((x) => <div key={x} className={cn(styles.head, shade(x))}><span>{wd.format(parseDay(x))}</span><b>{+x.slice(8)}</b><span>{mon.format(parseDay(x))}</span></div>)}
           {d.rooms.map((room, i) => [
             <div key={room.id} className={styles.head} style={{ gridRow: i + 2, gridColumn: 1 }}>{room.number}</div>,
-            ...days.map((x) => <button key={room.id + x} type="button" className={styles.cell} style={{ gridRow: i + 2, gridColumn: col(x) }} disabled={oooOn(room, x)} aria-label={`${room.number} ${x}`} onClick={() => ctx.open({ preset: { arrival: x, room } })} />),
+            ...days.map((x) => <button key={room.id + x} type="button" className={cn(styles.cell, shade(x))} style={{ gridRow: i + 2, gridColumn: col(x) }} disabled={oooOn(room, x)} aria-label={`${room.number} ${x}`} onClick={() => ctx.open({ preset: { arrival: x, room } })} />),
             ...d.res.flatMap((r) => r.lines.filter((l) => isLiveLine(l) && l.room_id === room.id).map((l) => {
               const ld = lineDates(r, l);
               const a = ld.arrival < start ? start : ld.arrival;
@@ -252,10 +297,13 @@ function Calendar({ ctx }: { ctx: Ctx }) {
   );
 }
 
+const RES_TONE: Record<string, string> = { tentative: surface.sysOrange, confirmed: surface.sysBlue, checked_in: surface.sysGreen, checked_out: surface.sysGray, cancelled: surface.sysGray, no_show: surface.sysRed };
+
 /* ── Reservations list (A3) ────────────────────────────────────── */
 
 function Bookings({ ctx }: { ctx: Ctx }) {
-  const [f, setF] = useState<Rec>({ list: 'arrivals', date: ctx.day, q: '' });
+  const [params] = useSearchParams();
+  const [f, setF] = useState<Rec>({ list: params.get('list') ?? 'arrivals', date: ctx.day, q: '' });
   const d = useMemo(() => ({ all: hotelDb.reservations(), rooms: hotelDb.rooms() }), [ctx.tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const date = String(f.date || ctx.day);
   const base = f.list === 'arrivals' ? arrivalsOn(d.all, date) : f.list === 'dueOuts' ? departuresOn(d.all, date) : f.list === 'inHouse' ? inHouseOn(d.all, date) : [...d.all].reverse();
@@ -263,12 +311,15 @@ function Bookings({ ctx }: { ctx: Ctx }) {
   return (
     <div className={styles.stack} data-hotel-reservations>
       <Row>
-        <Fields v={f} set={(p) => setF({ ...f, ...p })} spec={[['list', 'status', [['arrivals', hT('arrivals')], ['dueOuts', hT('dueOuts')], ['inHouse', hT('inHouse')], ['all', '*']]], ['date', 'today', 'd'], ['q', 'search']]} />
-        <button type="button" className={B.p} onClick={() => ctx.open({ preset: { arrival: date } })}><CalendarDays size={16} aria-hidden="true" /> {hT('newBooking')}</button>
+        <div className="seg" role="group" aria-label={hT('status')}>
+          {(['arrivals', 'dueOuts', 'inHouse', 'all'] as const).map((k) => <button key={k} type="button" aria-pressed={f.list === k} onClick={() => setF({ ...f, list: k })} data-res-list={k}>{hT(k)}</button>)}
+        </div>
+        {f.list !== 'all' && <TypedInput className={cn(controls.input, styles.date)} type="date" value={String(f.date ?? '')} onChange={(e) => setF({ ...f, date: e.target.value })} aria-label={hT('date')} data-f="date" />}
+        <label className={cn(controls.search, styles.find)}><Search size={16} aria-hidden="true" /><input type="search" value={String(f.q)} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={hT('search')} aria-label={hT('search')} data-f="q" /></label>
       </Row>
       <Tbl head={[hT('booking'), hT('guest'), hT('arrival'), hT('departure'), hT('rooms'), hT('status'), hT('total'), '']} rows={searchReservations(base, String(f.q)).slice(0, 200).map((r) => [
-        <button type="button" className={B.gs} onClick={() => ctx.open({ res: r.id })}>{r.number}</button>, r.guest.name, r.arrival, r.departure, r.lines.map(no).join(', '),
-        hT(`st.${r.status}`), money(reservationValue(r)),
+        <button type="button" className="lk" onClick={() => ctx.open({ res: r.id })}>{r.number}</button>, r.guest.name, r.arrival, r.departure, r.lines.map(no).join(', '),
+        <span className={cn(surface.badge, surface.badgeDot, RES_TONE[r.status])}>{hT(`st.${r.status}`)}</span>, money(reservationValue(r)),
         <>
           {isLiveRes(r) && r.lines.filter((l) => l.status === 'booked').map((l) => <button key={l.id} type="button" className={B.os} onClick={() => ctx.open({ ci: r.id, line: l.id })} data-check-in={r.number}>{hT('checkIn')}</button>)}
           {r.lines.filter((l) => l.status === 'checked_in').map((l) => <CheckOutBtn key={l.id} ctx={ctx} res={r} lineId={l.id} cls={B.gs} room={no(l)} />)}
@@ -496,7 +547,7 @@ function Audit({ ctx }: { ctx: Ctx }) {
     ctx.refresh();
   };
   const list = (k: HKey, rows: LineRef[], fix?: (x: LineRef) => ReactNode) => rows.length > 0 && (
-    <div className={styles.box}><strong>{hT(k)}</strong>{rows.map((x) => <Row key={x.lineId}>{x.res.number} · {x.res.guest.name}{fix?.(x)}</Row>)}</div>
+    <div className={styles.sheet}><h2 className={cn(styles.h, styles.pad)}>{hT(k)} · {rows.length}</h2>{rows.map((x) => <div key={x.lineId} className={styles.line}><Avatar name={x.res.guest.name} size={28} /><span className={styles.who}><strong>{x.res.guest.name}</strong><span>{x.res.number}</span></span>{fix?.(x)}</div>)}</div>
   );
   const head = [hT('today'), hT('available'), hT('occupied'), hT('occupancy'), hT('revenue'), 'ADR', 'RevPAR', hT('ledger'), hT('advances')];
   const rows = d.audits.map((a) => [a.business_date, a.stats.available, a.stats.occupied, `${a.stats.occupancy}%`, a.stats.room_revenue, a.stats.adr, a.stats.revpar, a.guest_ledger, a.advances_held]);
@@ -561,20 +612,20 @@ function Setup({ ctx }: { ctx: Ctx }) {
   });
   return (
     <div className={styles.stack} data-hotel-setup>
-      <strong>{hT('roomTypes')}</strong>
-      {types.map((t, i) => <div key={t.id} className={styles.lines}><Fields v={t as unknown as Rec} set={(p) => setTypes(upd(types, i, p))} spec={TYPE_SPEC} /><button type="button" className={B.gs} onClick={() => setTypes(types.filter((_, j) => j !== i))}>{hT('remove')}</button></div>)}
+      <h2 className={styles.h}>{hT('roomTypes')}</h2>
+      <div className={styles.sheet}>{types.map((t, i) => <div key={t.id} className={styles.lines}><Fields v={t as unknown as Rec} set={(p) => setTypes(upd(types, i, p))} spec={TYPE_SPEC} /><button type="button" className={B.gs} onClick={() => setTypes(types.filter((_, j) => j !== i))}>{hT('remove')}</button></div>)}</div>
       <Row>
         <button type="button" className={B.os} onClick={() => setTypes([...types, { id: generateId(), name: '', code: '', base_occupancy: 2, max_occupancy: 3, max_extra_beds: 1, sac: s.sac_room }])}>{hT('add')}</button>
         <button type="button" className={B.p} onClick={() => ctx.run(() => saveRoomTypes(types))} data-types-save>{hT('save')}</button>
       </Row>
-      <strong>{hT('rooms')}</strong>
-      {rooms.map((r, i) => <div key={r.id} className={styles.lines}><Fields v={r as unknown as Rec} set={(p) => setRooms(upd(rooms, i, p))} spec={[['number', 'room'], ['room_type_id', 'roomType', types.map((t) => [t.id, t.name] as const)], ['floor', 'floor'], ['active', 'active', 'c']]} /><button type="button" className={B.gs} onClick={() => setRooms(rooms.filter((_, j) => j !== i))}>{hT('remove')}</button></div>)}
+      <h2 className={styles.h}>{hT('rooms')}</h2>
+      <div className={styles.sheet}>{rooms.map((r, i) => <div key={r.id} className={styles.lines}><Fields v={r as unknown as Rec} set={(p) => setRooms(upd(rooms, i, p))} spec={[['number', 'room'], ['room_type_id', 'roomType', types.map((t) => [t.id, t.name] as const)], ['floor', 'floor'], ['active', 'active', 'c']]} /><button type="button" className={B.gs} onClick={() => setRooms(rooms.filter((_, j) => j !== i))}>{hT('remove')}</button></div>)}</div>
       <Row>
         <Fields v={range} set={setRange} spec={[['r', 'addRooms']]} />
         <button type="button" className={B.os} onClick={addRange}>{hT('add')}</button>
         <button type="button" className={B.p} onClick={() => ctx.run(() => saveRooms(rooms))} data-rooms-save>{hT('save')}</button>
       </Row>
-      <strong>{hT('plans')}</strong>
+      <h2 className={styles.h}>{hT('plans')}</h2>
       {plan ? (
         <div className={styles.box} data-rate-plan-form>
           <Grid><Fields v={plan} set={(p) => setPlan({ ...plan, ...p })} spec={[

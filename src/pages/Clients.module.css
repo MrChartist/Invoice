@@ -141,7 +141,7 @@
   table.directory td.cWho { grid-area: who; }
   table.directory td.cBilled { grid-area: billed; text-align: start; white-space: normal; }
   table.directory .where { display: block; }
-  table.directory .overdue { font-size: var(--text-xs); white-space: normal; }
+  table.directory .overdue { font-size: var(--text-xs); }
   table.directory td[data-empty='true'] { display: none; }
   table.directory td:is(.cContact, .cLoc, .cGst) { display: none; }
   table.directory td.cAct { grid-area: act; margin-inline-end: calc(-1 * var(--sp-2)); }

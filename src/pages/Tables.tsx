@@ -4,22 +4,24 @@ import { ClipboardList, ScanBarcode, Settings2 } from 'lucide-react';
 import { Page } from '../components/ui/Page';
 import { Modal } from '../components/ui/Modal';
 import { NumberInput } from '../components/ui/NumberInput';
+import { useMedia } from '../hooks/useMedia';
 import { useToast } from '../components/ui/useToast';
 import { FloorView } from '../components/restaurant/FloorView';
+import { unsentQty as unsent } from '../lib/restaurant/kot';
 import { OrderPanel, type MenuItem } from '../components/restaurant/OrderPanel';
 import type { DiningTable, OrderChannel, TableOrder } from '../types/restaurant';
 import type { InvoiceRecord } from '../types/invoice';
 import { localDb } from '../lib/localDb';
 import { getTable, subscribeStorageChanges, DB_PREFIX } from '../lib/storage';
 import { TABLES as STOCK, loadPositions, type StockItem } from '../lib/inventory';
-import { num } from '../lib/invoice-calc';
+import { num, round2 } from '../lib/invoice-calc';
 import { listUsers } from '../lib/auth';
 import { counterUser } from '../lib/pos-shifts';
 import { checkEcoGstin } from '../lib/eco';
-import { isLive, localDay, STARTER_AREA_NAME } from '../lib/restaurant/tables';
+import { isLive, localDay, orderSubtotal, STARTER_AREA_NAME } from '../lib/restaurant/tables';
 import { autoUnavailable, idsInGroup, isUnavailable } from '../lib/restaurant/modifiers';
 import { RT, openOrder, ordersDb, restaurantDb, set86Items } from '../lib/restaurant/orders-store';
-import { cn } from '../lib/utils';
+import { cn, formatCurrency } from '../lib/utils';
 import { isPackOn } from '../lib/industry-packs'; // R7-A
 import { useT } from '../i18n';
 import { rT } from '../i18n/areas/restaurant';
@@ -132,6 +134,21 @@ function RestaurantFloor() {
     [tables],
   );
   const current = selected ? orders.find((o) => o.id === selected) : undefined;
+  // Wide: the dishes stand beside the bill, under the tables. Narrower: the order takes the whole screen.
+  const wide = useMedia('(min-width: 74.6875em)');
+  const [menuHost, setMenuHost] = useState<HTMLElement | null>(null);
+  const openId = current?.id;
+  useEffect(() => { if (openId && !wide) window.scrollTo(0, 0); }, [openId, wide]);
+
+  // The floor in four figures: every open order, whichever area or counter is shown.
+  const liveOrders = orders.filter(isLive);
+  const busy = new Set(liveOrders.map((o) => o.table_id).filter(Boolean)).size;
+  const figures: [string, string][] = [
+    [rT('kBusy'), rT('nOf', { n: busy, total: tables.length })],
+    [rT('kGuests'), String(liveOrders.reduce((s, o) => s + (o.table_id ? num(o.covers) : 0), 0))],
+    [rT('kRunning'), formatCurrency(round2(liveOrders.reduce((s, o) => s + orderSubtotal(o), 0)))],
+    [rT('kToSend'), String(liveOrders.reduce((s, o) => s + unsent(o), 0))],
+  ];
 
   const startOpen = (channel: OrderChannel, table?: DiningTable) => {
     setOpening({ channel, table });
@@ -161,7 +178,7 @@ function RestaurantFloor() {
       setOpening(null);
       setSelected(o.id);
       refresh();
-      setTimeout(() => document.getElementById('order-search')?.focus(), 50);
+      if (wide) setTimeout(() => document.getElementById('order-search')?.focus(), 50);
     } catch (err) {
       notify((err as Error).message, 'error');
     }
@@ -181,9 +198,8 @@ function RestaurantFloor() {
 
   return (
     <Page
-      className={styles.page}
+      className={cn(styles.page, current && styles.hasOrder)}
       title={rT('title')}
-      subtitle={rT('subtitle')}
       actions={
         <>
           <Link className={controls.btnOutline} to="/pos"><ScanBarcode size={16} /> {rT('posLink')}</Link>
@@ -207,9 +223,11 @@ function RestaurantFloor() {
         ))}
       </div>
 
+      {!current && <dl className={styles.figures} data-floor-figures>{figures.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+
       <div className={styles.layout}>
-        <section className={surface.card} aria-label={rT('title')}>
-          <div className={surface.cardBody}>
+        <section className={styles.floor} aria-label={rT('title')}>
+          <div className={styles.floorIn}>
             <FloorView
               view={view}
               tables={tables}
@@ -220,7 +238,9 @@ function RestaurantFloor() {
               onOrder={(o) => setSelected(o.id)}
               onNew={(c) => startOpen(c)}
             />
-            <details className={styles.panel} style={{ marginTop: 16 }}>
+            {current && wide && <div ref={setMenuHost} className={cn(surface.card, styles.menuHost)} />}
+            <div className={styles.floorTools}>
+            <details className={styles.panel}>
               <summary>{rT('toggle86')}{off86.length ? ` · ${rT('off86', { n: off86.length })}` : ''}</summary>
               <div className={styles.editRow}>
                 <label className={controls.field}>
@@ -251,9 +271,10 @@ function RestaurantFloor() {
                 ))}
               </ul>
             </details>
-            <label className={controls.check} style={{ marginTop: 12 }}>
+            <label className={controls.check}>
               <input type="checkbox" checked={printTickets} onChange={(e) => setPrintTickets(e.target.checked)} data-print-tickets /> {rT('printTickets')}
             </label>
+            </div>
           </div>
         </section>
 
@@ -271,6 +292,8 @@ function RestaurantFloor() {
             day={day}
             printTickets={printTickets}
             whereOf={whereOf}
+            menuHost={wide ? menuHost : null}
+            wide={wide}
             notify={notify}
             onChanged={refresh}
             onClose={() => setSelected(null)}

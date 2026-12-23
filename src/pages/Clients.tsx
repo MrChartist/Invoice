@@ -359,7 +359,8 @@ export function Clients() {
                           </div>
                         ))}
                         {row.overdue > 0.004 && (
-                          <div className={styles.overdue}>{khataT('overdueLine', { amount: formatCurrency(row.overdue, 'INR'), n: row.oldestOverdueDays })}</div>
+                          <div className={styles.overdue}>{/* All of it is overdue: the amount is on the line above. */}
+                            {khataT(Math.abs(row.overdue - row.net) < 0.005 ? 'overdueAll' : 'overdueLine', { amount: formatCurrency(row.overdue, 'INR'), n: row.oldestOverdueDays })}</div>
                         )}
                         {b && (
                           <div className={styles.sub}>

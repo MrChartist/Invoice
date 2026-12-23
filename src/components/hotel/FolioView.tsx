@@ -16,7 +16,7 @@ import { bT } from '../../i18n/areas/hotel-billing-r7';
 import { localDb } from '../../lib/localDb';
 import { checkPinWithGuard } from '../../lib/auth';
 import { round2 } from '../../lib/invoice-calc';
-import { formatMoney as money } from '../../lib/utils';
+import { cn, formatMoney as money } from '../../lib/utils';
 import { hotelDb } from '../../lib/hotel/hotel-store';
 import { lineDates } from '../../lib/hotel/availability';
 import { LINE_KINDS, POST_KINDS } from '../../lib/hotel/routing';
@@ -45,7 +45,7 @@ export default function FolioView({ ctx }: { ctx: Ctx }) {
   const [tab, setTab] = useState('folios');
   return (
     <div className={styles.stack} data-hotel-folios>
-      <Row>{(['folios', 'cancel', 'ota'] as const).map((x) => <button key={x} type="button" className={tab === x ? styles.viewOn : styles.view} onClick={() => setTab(x)} data-folio-tab={x}>{bT(`tab.${x}`)}</button>)}</Row>
+      <div className={cn('seg', styles.pick)} role="group" aria-label={hT('view.folios')}>{(['folios', 'cancel', 'ota'] as const).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setTab(x)} data-folio-tab={x}>{bT(`tab.${x}`)}</button>)}</div>
       {tab === 'folios' ? <Folios ctx={ctx} /> : tab === 'cancel' ? <Cancels ctx={ctx} /> : <Payouts ctx={ctx} />}
       <p className={styles.note}>{bT('wp')}</p>
     </div>
@@ -68,7 +68,7 @@ function Folios({ ctx }: { ctx: Ctx }) {
         <button type="button" className={B.o} disabled={!q.house} onClick={() => ctx.run(() => setQ({ ...q, sel: openHouseFolio({ client_id: String(q.house), name: d.clients.find((c) => c[0] === q.house)?.[1] ?? '' }).id }))}><Wallet size={16} aria-hidden="true" /> {bT('house')}</button>
       </Row>
       <Tbl head={[bT('folio'), bT('payer'), hT('total'), bT('toBill')]} rows={d.folios.filter((x) => x.status === 'open' && `${x.name} ${x.payer.name}`.toLowerCase().includes(s)).map((x) => [
-        <button type="button" className={B.gs} onClick={() => setQ({ ...q, sel: x.id })} data-folio-open={x.name}>{x.name}</button>, x.payer.name, money(sum(x, true)), money(sum(x))])} />
+        <button type="button" className="lk" onClick={() => setQ({ ...q, sel: x.id })} data-folio-open={x.name}>{x.name}</button>, x.payer.name, money(sum(x, true)), money(sum(x))])} />
       {f && <Panel key={`${f.id}${ctx.tick}`} ctx={ctx} f={f} all={d.folios} clients={d.clients} out0={auto && auto.id === f.id && auto.tick === ctx.tick ? 'final' : ''} />}
     </>
   );

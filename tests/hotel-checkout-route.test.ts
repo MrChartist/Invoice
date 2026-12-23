@@ -56,7 +56,7 @@ test('PENDING 9: Reservations and night-audit buttons use the folio path; the fo
   const desk = readFileSync(new URL('../src/components/hotel/FrontDesk.tsx', import.meta.url), 'utf8');
   assert.match(desk, /folioToBill\(res, line\)/);
   assert.match(desk, /ctx\.go\('folios', \{ folio, checkout: '1' \}\)/);
-  assert.equal((desk.match(/<CheckOutBtn /g) ?? []).length, 2, 'Reservations list and night audit due-outs');
+  assert.equal((desk.match(/<CheckOutBtn /g) ?? []).length, 3, 'the board, the Reservations list and night audit due-outs');
   assert.doesNotMatch(desk, /onClick=\{\(\) => ctx\.run\(\(\) => markCheckedOut\(r\.id|markCheckedOut\(x\.res\.id/);
   const folio = readFileSync(new URL('../src/components/hotel/FolioView.tsx', import.meta.url), 'utf8');
   assert.match(folio, /params\.get\('checkout'\) === '1'/);

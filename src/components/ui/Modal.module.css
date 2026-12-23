@@ -197,9 +197,10 @@
     touch-action: none;
     text-align: center;
   }
-  .headText { grid-column: 2; }
+  .headText { grid-column: 2; grid-row: 1; }
   .title { justify-content: center; }
-  .close { grid-column: 3; justify-self: end; margin: 0; }
+  /* iOS 27 sheets: a gray round close button on the leading side. */
+  button.close:enabled { grid-column: 1; grid-row: 1; place-self: start; margin: 0; --b-bg: var(--fill-3); --b-fg: var(--label); }
   .body { padding: var(--sp-2) var(--sp-4) var(--sp-4); }
   .noFoot .body { padding-bottom: calc(var(--sp-4) + var(--safe-b)); }
   .foot {

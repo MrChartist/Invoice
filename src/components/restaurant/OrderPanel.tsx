@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowRightLeft, Layers, Minus, Plus, Printer, ReceiptText, RotateCcw, Send, Split, Trash2, X } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, ChevronLeft, Ellipsis, Layers, MessageSquareText, Minus, Plus, Printer, ReceiptText, RotateCcw, Send, Split, Trash2, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { NumberInput } from '../ui/NumberInput';
+import { Menu } from '../ui/Menu';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { PosTiles } from '../pos/PosTiles';
 import type { InvoiceItem, InvoiceRecord } from '../../types/invoice';
@@ -15,7 +17,7 @@ import { parseCounterEntry, searchTermOf } from '../../lib/pos-keys';
 import { fillRest, tenderSummary, type Tender, type TenderMethod, type MoneyTender } from '../../lib/pos';
 import { checkPinWithGuard } from '../../lib/auth';
 import { isLive, lineValue, orderSubtotal, serviceChargeOn, serviceChargePct } from '../../lib/restaurant/tables';
-import { CANCEL_REASONS, sentQty } from '../../lib/restaurant/kot';
+import { CANCEL_REASONS, sentQty, unsentQty as unsent } from '../../lib/restaurant/kot';
 import { groupsFor, isUnavailable, modifierLines, type Picks } from '../../lib/restaurant/modifiers';
 import { payersDue } from '../../lib/restaurant/split-bill';
 import {
@@ -58,6 +60,9 @@ export interface OrderPanelProps {
   /** Print kitchen tickets on send (device toggle). */
   printTickets: boolean;
   whereOf: (o: TableOrder) => string;
+  /** Wide screens: the dishes stand in this element beside the bill. Null: they stay in the panel (phones, tablets). */
+  menuHost: HTMLElement | null;
+  wide: boolean;
   notify: Notify;
   onChanged: () => void;
   onClose: () => void;
@@ -69,6 +74,7 @@ type Pending = { kind: 'cancel'; lineId: string; qty: number } | { kind: 'void' 
 export function OrderPanel(p: OrderPanelProps) {
   const { lang } = useT(); // QA19 U4: `hits` carry a label
   const { order, notify, onChanged } = p;
+  const [openLine, setOpenLine] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -127,7 +133,8 @@ export function OrderPanel(p: OrderPanelProps) {
     });
     setQuery('');
     setActive(0);
-    setTimeout(() => searchRef.current?.focus(), 0);
+    // A tap on a tile must not bring up a phone's keyboard: only keep the focus where typing was going on.
+    if (p.menuHost || document.activeElement === searchRef.current) setTimeout(() => searchRef.current?.focus(), 0);
   };
 
   /** Pick an item: confirm when it is 86'd, then its modifiers, then add. */
@@ -276,17 +283,33 @@ export function OrderPanel(p: OrderPanelProps) {
     });
   };
 
+  const toSend = unsent(order);
+  const tiles = live && !frozen && !order.payers?.length && (
+    <PosTiles
+      sources={p.menu}
+      stock={p.stock}
+      groups={p.groups}
+      invoices={p.posBills}
+      qtyOf={() => null}
+      unavailable={(i) => isUnavailable(i, p.day)}
+      onPick={(i) => pick(i as MenuItem)}
+      allLabel={rT('allDishes')}
+    />
+  );
+  const act = (what: 'move' | 'merge' | 'transfer') => () => { setTarget(''); setPicked({}); setMoveOpen(what); };
+
   return (
-    <section className={cn(surface.card)} aria-label={where} data-order-panel={order.id}>
+    <section className={cn(surface.card, styles.order)} aria-label={where} data-order-panel={order.id}>
       <div className={cn(surface.cardBody, styles.panel)}>
         <div className={styles.panelHead}>
-          <div>
+          <button type="button" className={cn('btn quiet', styles.back)} onClick={p.onClose}><ChevronLeft size={18} aria-hidden="true" /> {rT('title')}</button>
+          <div className={styles.headText}>
             <h2 className={styles.panelTitle}>{where}</h2>
             <span className={styles.muted}>
               {[order.covers ? rT('coversN', { n: order.covers }) : '', order.captain_name, order.client?.name, order.eco_name, order.ref].filter(Boolean).join(' · ')}
             </span>
           </div>
-          <button type="button" className={controls.btnIcon} onClick={p.onClose} aria-label={rT('close')}><X size={16} /></button>
+          <button type="button" className={cn(controls.btnIcon, styles.shut)} onClick={p.onClose} aria-label={rT('close')}><X size={16} /></button>
         </div>
 
         {order.channel === 'aggregator' && <p className={styles.small}>{rT('ecoNote')}</p>}
@@ -324,8 +347,10 @@ export function OrderPanel(p: OrderPanelProps) {
           </div>
         )}
 
+        {tiles && (p.menuHost ? createPortal(tiles, p.menuHost) : <div className={styles.menuIn}>{tiles}</div>)}
+
         {!order.lines.length ? (
-          <p className={styles.muted}>
+          <p className={cn(styles.muted, styles.emptyOrder)}>
             {rT('noItems')}
             {/* loop10 flows: a new restaurant has no menu yet, so the panel points to where items are added. */}
             {!p.menu.length && <> <Link to="/inventory?new=1" className={controls.link} data-order-add-items>{rT('addItems')}</Link></>}
@@ -356,6 +381,9 @@ export function OrderPanel(p: OrderPanelProps) {
                   </div>
                   <div className={styles.amt}>{formatCurrency(lineValue(l))}</div>
                   {!child && live && !frozen && (
+                    <button type="button" className="btn quiet sm icon" aria-expanded={openLine === l.id} onClick={() => setOpenLine(openLine === l.id ? null : l.id)} aria-label={rT('lineMore', { name: l.name })} title={rT('lineMore', { name: l.name })}><MessageSquareText size={16} aria-hidden="true" /></button>
+                  )}
+                  {!child && live && !frozen && openLine === l.id && (
                     <div className={styles.lineExtra}>
                       <NumberInput className={cn(controls.input, styles.seatInput)} value={l.seat ?? 0} onChange={(v) => run(() => patchLine(order.id, l.id, { seat: v }))} placeholder={rT('seat')} aria-label={`${rT('seat')} ${l.name}`} />
                       <input className={cn(controls.input, styles.noteInput)} defaultValue={l.note ?? ''} placeholder={rT('note')} aria-label={`${rT('note')} ${l.name}`} onBlur={(e) => e.target.value !== (l.note ?? '') && run(() => patchLine(order.id, l.id, { note: e.target.value }))} />
@@ -366,18 +394,6 @@ export function OrderPanel(p: OrderPanelProps) {
               );
             })}
           </div>
-        )}
-
-        {live && !frozen && !order.payers?.length && (
-          <PosTiles
-            sources={p.menu}
-            stock={p.stock}
-            groups={p.groups}
-            invoices={p.posBills}
-            qtyOf={() => null}
-            unavailable={(i) => isUnavailable(i, p.day)}
-            onPick={(i) => pick(i as MenuItem)}
-          />
         )}
 
         {bill && (
@@ -420,19 +436,26 @@ export function OrderPanel(p: OrderPanelProps) {
             <span className={styles.small}>{formatCurrency(payersDue(order.payers))}</span>
           </div>
         ) : live ? (
-          <div className={styles.actions}>
-            {!frozen && <button type="button" className={controls.btnOutline} onClick={sendKot} disabled={!order.lines.length} data-send-kot><Send size={16} /> {rT('sendKot')}</button>}
-            {!frozen ? (
-              <button type="button" className={controls.btnOutline} onClick={doPrintBill} disabled={!order.lines.length} data-print-bill><Printer size={16} /> {rT('printBill')}</button>
-            ) : (
-              <button type="button" className={controls.btnOutline} onClick={() => run(() => reopenOrder(order.id))} data-reopen><RotateCcw size={16} /> {rT('reopen')}</button>
-            )}
-            <button type="button" className={controls.btnPrimary} onClick={() => setSettleOpen(true)} disabled={!order.lines.length} data-settle><ReceiptText size={16} /> {rT('settle')}</button>
-            <button type="button" className={controls.btnOutline} onClick={() => setSplitOpen(true)} disabled={!order.lines.length} data-split><Split size={16} /> {rT('split')}</button>
-            {!frozen && <button type="button" className={controls.btnGhost} onClick={() => { setTarget(''); setMoveOpen('move'); }}><ArrowRight size={16} /> {rT('move')}</button>}
-            {!frozen && <button type="button" className={controls.btnGhost} onClick={() => { setTarget(''); setMoveOpen('merge'); }}><Layers size={16} /> {rT('merge')}</button>}
-            {!frozen && <button type="button" className={controls.btnGhost} onClick={() => { setTarget(''); setPicked({}); setMoveOpen('transfer'); }}><ArrowRightLeft size={16} /> {rT('transfer')}</button>}
-            {!frozen && <button type="button" className={controls.btnGhost} onClick={() => setPending({ kind: 'void' })}><Trash2 size={16} /> {rT('void')}</button>}
+          <div className={styles.dock}>
+            {/* One blue button: the kitchen first while it has not heard of a dish, then the money. */}
+            {!frozen && <button type="button" className={cn(toSend ? controls.btnPrimary : controls.btnOutline, styles.main)} onClick={sendKot} disabled={!order.lines.length} data-send-kot><Send size={16} /> {toSend ? rT('sendN', { n: toSend }) : rT('sendKot')}</button>}
+            <button type="button" className={cn(toSend ? controls.btnOutline : controls.btnPrimary, styles.main)} onClick={() => setSettleOpen(true)} disabled={!order.lines.length} data-settle><ReceiptText size={16} /> {rT('settle')}{bill ? ` ${formatCurrency(bill.total)}` : ''}</button>
+            {frozen && <button type="button" className={controls.btnOutline} onClick={() => run(() => reopenOrder(order.id))} data-reopen><RotateCcw size={16} /> {rT('reopen')}</button>}
+            {/* A phone has room for the two main buttons: the rest is behind the dots. */}
+            {p.wide && !frozen && <button type="button" className={controls.btnOutline} onClick={doPrintBill} disabled={!order.lines.length} data-print-bill><Printer size={16} /> {rT('printBill')}</button>}
+            {p.wide && <button type="button" className={controls.btnOutline} onClick={() => setSplitOpen(true)} disabled={!order.lines.length} data-split><Split size={16} /> {rT('split')}</button>}
+            {(!frozen || !p.wide) && <Menu label={where} align="end" trigger={<Ellipsis size={18} aria-hidden="true" />} triggerLabel={rT('moreActs')} triggerClassName="btn ghost icon" items={[
+              ...(p.wide ? [] : [
+                ...(frozen ? [] : [{ label: rT('printBill'), icon: <Printer size={16} />, onSelect: doPrintBill, disabled: !order.lines.length }]),
+                { label: rT('split'), icon: <Split size={16} />, onSelect: () => setSplitOpen(true), disabled: !order.lines.length },
+              ]),
+              ...(frozen ? [] : [
+              { label: rT('move'), icon: <ArrowRight size={16} />, onSelect: act('move') },
+              { label: rT('merge'), icon: <Layers size={16} />, onSelect: act('merge') },
+              { label: rT('transfer'), icon: <ArrowRightLeft size={16} />, onSelect: act('transfer') },
+              { label: rT('void'), icon: <Trash2 size={16} />, onSelect: () => setPending({ kind: 'void' }), destructive: true, separator: true },
+              ]),
+            ]} />}
           </div>
         ) : null}
 

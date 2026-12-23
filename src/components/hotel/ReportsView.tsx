@@ -43,7 +43,7 @@ export default function ReportsView({ ctx }: { ctx: Ctx }) {
         <button type="button" className={B.o} onClick={() => ctx.go('guests')}><FileText size={16} aria-hidden="true" /> {cT('r.reg')}</button>
       </Row>
       <Row>
-        {SECTIONS.map((s) => <button key={s} type="button" aria-pressed={sec === s} className={sec === s ? styles.viewOn : styles.view} onClick={() => setP({ ...p, sec: s })} data-hotel-report-tab={s}>{cT(`r.${s}`)}</button>)}
+        {SECTIONS.map((s) => <button key={s} type="button" aria-pressed={sec === s} className="chip" onClick={() => setP({ ...p, sec: s })} data-hotel-report-tab={s}>{cT(`r.${s}`)}</button>)}
       </Row>
       <Report title={cT(`r.${sec}`)} file={`hotel-${sec}_${from}_${to}`} head={h} rows={rows} bars={sec === 'occ' ? days.map((r) => r.occupancy) : undefined} extra={<BarChart3 size={16} aria-hidden="true" />} />
       <p className={styles.note}>{hT('workingPaper')}</p>

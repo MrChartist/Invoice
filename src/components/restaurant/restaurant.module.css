@@ -7,45 +7,75 @@
   gap: var(--sp-4);
 }
 @container page (width >= 52.125em) {
-  .layout { grid-template-columns: minmax(0, 1fr) minmax(23.75rem, 28.75rem); align-items: start; }
+  .hasOrder .layout { grid-template-columns: minmax(0, 1fr) minmax(23.75rem, 28.75rem); align-items: start; }
 }
-
-/* P2 sweep: on a phone the header's three actions wrap instead of scrolling sideways (page.module.css scrolls them). */
-.page [data-page-head] > :last-child { flex-wrap: wrap; overflow-x: visible; }
 
 .tabs { composes: seg from global; margin-bottom: var(--sp-3); }
 .tab { composes: seg-item from global; }
 .tabOn { composes: seg-item on from global; }
 
+/* The floor in four figures. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border: var(--card-edge);
+  border-radius: var(--r-20);
+  background: var(--bg-grouped-2);
+}
+.figures > div { padding: var(--sp-3) var(--sp-4); }
+.figures > div + div { border-inline-start: var(--hairline) solid var(--sep); }
+.figures dt { color: var(--label-2); font-size: var(--text-sm); }
+.figures dd { margin: 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.floorIn { display: flex; flex-direction: column; gap: var(--sp-4); }
+.floorTools { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: var(--sp-3);
 }
 
-/* A table tile: a frameless grouped surface; its state reads from the pill (dot + word), the tint only adds to it. */
+/* A table: white (Mac: gray) with its number; guests in it add colour, a state, the time and the money. */
 .table {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  min-height: 6rem;
-  padding: var(--sp-3);
+  min-height: 7rem;
+  padding: var(--sp-3) var(--sp-4);
   border: var(--card-edge);
-  border-radius: var(--r-16);
-  background: var(--bg-grouped-3);
+  border-radius: var(--r-20);
+  background: var(--bg-grouped-2);
   color: var(--label);
   text-align: left;
   font: inherit;
   cursor: pointer;
   transition: background-color var(--dur-1) var(--ease-out);
 }
-.table:hover { background: var(--fill-4); }
-.tableName { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
-.tableMeta { font-size: var(--text-xs); color: var(--label-2); }
-.tableAmt { margin-top: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
-.occupied { background: var(--sys-blue-soft); }
-.printed { background: var(--sys-orange-soft); }
-.settling { background: var(--sys-cyan-soft); }
+.table:hover { background: var(--bg-grouped-3); }
+.tableTop, .tableFoot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; }
+.tableName { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+.tableName { white-space: nowrap; }
+.table[data-token] .tableName { font-size: var(--text-lg); }
+.free .tableName { color: var(--label-2); }
+.tableMeta { display: flex; align-items: center; gap: var(--sp-1); font-size: var(--text-sm); color: var(--label-2); }
+.tableMeta svg:not(:first-child) { margin-inline-start: var(--sp-2); }
+.tableFoot { flex-wrap: wrap; margin-top: auto; }
+.tableAmt { font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.toSend { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--sys-orange-ink); font-size: var(--text-xs); font-weight: 600; }
+.occupied, .occupied:hover { background: var(--sys-blue-soft); }
+.printed, .printed:hover { background: var(--sys-orange-soft); }
+.settling, .settling:hover { background: var(--sys-cyan-soft); }
+
+/* An order is open: the tables shrink to a switcher above the dishes. */
+.hasOrder .grid { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--sp-2); }
+.hasOrder .table { min-height: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-12); }
+.hasOrder .tableName { font-size: var(--text-md); }
+.hasOrder .table :is(.state, .tableMeta, .toSend) { display: none; }
+.hasOrder .tableAmt { font-size: var(--text-xs); }
+.menuHost { padding-block: var(--sp-3); }
+.menuHost:empty { display: none; }
 .selected { outline: 2px solid var(--tint); outline-offset: 2px; }
 
 /* Status pill (spec 2.7): P4's shared badge (soft fill, ink text, leading dot); the state only picks the colour. */
@@ -60,7 +90,27 @@
 .stateSettling { --tone: var(--sys-cyan); --tone-ink: var(--sys-cyan-ink); }
 
 .panel { display: flex; flex-direction: column; gap: var(--sp-3); }
-.panelHead { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-2); flex-wrap: wrap; }
+.panelHead { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-2); }
+.headText { flex: 1; min-width: 0; }
+.back { display: none; }
+.menuIn > * { padding-inline: 0; }
+.emptyOrder { margin: 0; padding: var(--sp-6) 0; text-align: center; }
+
+/* What to do with the order rides the bottom of the window, however long the bill is. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0 calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad));
+  padding: var(--sp-3) var(--card-pad) var(--card-pad);
+  border-top: var(--hairline) solid var(--sep);
+  border-radius: 0 0 var(--r-20) var(--r-20);
+  background: var(--bg-grouped-2);
+}
+.main { flex: 1 1 8rem; }
 .panelTitle { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; margin: 0; }
 .muted { color: var(--label-2); font-size: var(--text-sm); }
 .small { font-size: var(--text-xs); color: var(--label-2); }
@@ -103,7 +153,7 @@
 .lines { display: flex; flex-direction: column; }
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto 1.75rem;
   gap: var(--sp-2);
   align-items: center;
   padding: var(--sp-2) 0;
@@ -191,3 +241,29 @@
 .warn { color: var(--sys-orange-ink); font-size: var(--text-sm); }
 .error { color: var(--sys-red-ink); font-size: var(--text-sm); margin: 0; }
 
+/* Below the two-column width an open order takes the screen: a back button instead of a form far under the tables. */
+@container page (width < 52.125em) {
+  .hasOrder > [data-page-head], .hasOrder .tabs, .hasOrder .floor { display: none; }
+  .back { display: inline-flex; margin-inline-start: calc(-1 * var(--sp-4)); }
+  .panelTitle { font-size: 1.375rem; }
+  .panelHead { flex-wrap: wrap; }
+  .headText { flex: 1 0 100%; order: 1; }
+  .shut { display: none; }
+  .dock { bottom: calc(var(--tab-bar-h, 0px) + var(--safe-b)); }
+}
+
+@media (max-width: 37.4375em) {
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div:nth-child(3) { border-inline-start-width: 0; }
+  .figures > div:nth-child(n + 3) { border-top: var(--hairline) solid var(--sep); }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table { min-height: 5.5rem; padding: var(--sp-3); }
+  .page [data-page-head] :is(a, button):not(:last-child) > svg { display: none; }
+  .dock { flex-wrap: nowrap; }
+  .main { flex: 1 1 0; min-width: 0; }
+  .main > svg { display: none; }
+  .line { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .line > .lineName { grid-column: 1 / 3; }
+  .line > .amt { grid-column: 3; grid-row: 1; }
+  .line > .qty { grid-column: 1; grid-row: 2; }
+}

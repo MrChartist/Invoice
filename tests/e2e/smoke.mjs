@@ -1927,7 +1927,7 @@ try {
     const room = folios.flatMap((f) => f.lines).filter((l) => l.kind === 'room');
     check(audits[0].business_date === today && room.length === 1 && room[0].amount === 3000, `night audit posts 1 room night at ₹3,000 (${room.map((l) => l.amount)})`);
 
-    await page.locator('[data-hotel-view="formc"]').click();
+    await openTab(page, 'Form C');
     const row = page.locator('[data-formc-row]').first();
     check(await row.getAttribute('data-formc-status') === 'due', 'Form C desk lists the guest as due');
     await row.locator('[data-formc-sheet]').click();

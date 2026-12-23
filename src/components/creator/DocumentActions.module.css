@@ -26,7 +26,8 @@
 .list > span,
 .list > div,
 .list > div > div:has(> button),
-.list > span > div { display: block; }
+.list > span > div,
+.list > span > div > div { display: block; }
 
 .list.list > button,
 .list.list > div > button,
