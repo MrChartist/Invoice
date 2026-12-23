@@ -19,6 +19,7 @@ import { localDb } from '../../lib/localDb';
 import { can } from '../../lib/access';
 import { generateId, vaultEnabled } from '../../lib/storage';
 import { formatMoney as money, cn } from '../../lib/utils';
+import { showDay } from '../ui/pickers/format';
 import { shiftDay } from '../../lib/dates';
 import { todayIso } from '../../lib/tax-rules';
 import { hotelDb, usingStarter } from '../../lib/hotel/hotel-store';
@@ -129,7 +130,7 @@ export default function FrontDesk() {
   const ctx: Ctx = { tick, day, refresh, notify, open: setDialog, go, run };
   const Extra = EXTRA_VIEWS[view];
   return (
-    <Page data-front-desk-view={view} title={hT('tab.frontdesk')} subtitle={hT('bizDate', { d: day })}
+    <Page data-front-desk-view={view} title={hT('tab.frontdesk')} subtitle={hT('bizDate', { d: showDay(day) })}
       actions={<Link className={controls.btnOutline} to="/tables?tab=floor"><Building2 size={16} aria-hidden="true" /> {hT('restaurant')}</Link>}>
       <div className={styles.stack}>
         {!isPackOn(localDb.settings.get(), 'hotel') && <p className={styles.warn}>{hT('packOff')}</p>}

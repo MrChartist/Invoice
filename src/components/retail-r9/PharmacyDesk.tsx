@@ -10,7 +10,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Download, FileSpreadsheet, Printer, ShieldAlert, ClipboardList, Pill, Trash2 } from 'lucide-react';
+import { Pencil, CalendarClock, Download, FileSpreadsheet, Printer, ShieldAlert, ClipboardList, Pill, Trash2 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { rtbT } from '../../i18n/areas/retail-r9b';
 import { can } from '../../lib/access';
@@ -153,7 +153,7 @@ function DoctorsView({ onDone }: { onDone: Done }) {
         rows={list.map((d) => [
           <>{d.name}{d.qualification ? ` (${d.qualification})` : ''}{d.active === false ? ` · ${rtbT('inactive')}` : ''}</>, [d.reg_no, d.council].filter(Boolean).join(', '), d.clinic ?? '', d.phone ?? '',
           <span key="a" className={surface.rowActions}>
-            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setForm(d)}>{rtbT('edit')}</button>
+            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setForm(d)}><Pencil size={14} aria-hidden="true" /> {rtbT('edit')}</button>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => { doctorsDb.save({ ...d, active: d.active === false }); return rtbT('doctorSaved', { name: d.name }); })}>{d.active === false ? rtbT('activate') : rtbT('deactivate')}</button>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${rtbT('delete')} ${d.name}`} onClick={async () => (await ask({ title: rtbT('delete'), message: rtbT('confirmDelete', { name: d.name }), confirmLabel: rtbT('delete'), destructive: true })) && run(() => { doctorsDb.remove(d.id); return rtbT('deleted'); })}><Trash2 size={14} aria-hidden="true" /></button>
           </span>,

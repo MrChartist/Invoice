@@ -52,3 +52,8 @@ The company's type and packs decide this; there is no extra setting. A company t
 
 A new trade adds its desk to `WORK_DESKS` or `STOCK_DESKS`, a `nav.w.*` label in English and Hindi, and a row in
 `tests/trade-home.test.ts`.
+
+## Icons and dates
+- **Actions wear an icon plus a word** when they sit in a page's action row (Edit = pencil, load = package, count = clipboard). Never an icon alone unless the row is a compact table.
+- **Each trade's desk has its own icon** (`src/components/layout/desk-icons.ts`), used by the menu and Home.
+- **Day screens use `DayStepper`** (back a day, the date, forward a day, Today); forms use `DateField`. The calendar shows the day, how far it is from today, and its financial year and quarter; Sundays are red; today wears a marigold bar.

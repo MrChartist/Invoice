@@ -7,7 +7,7 @@
  *  - commission: staff, commission plans and the monthly statement with its payout (payroll adjustment or journal).
  * Keyboard: Alt + ← / → day, N new appointment. Working papers — verify with your CA.
  */
-import { Cake, CalendarClock, Users } from 'lucide-react';
+import { Pencil, Cake, CalendarClock, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { InvoiceRecord } from '../../types/invoice';
@@ -33,7 +33,7 @@ import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
 import { EmptyState } from '../ui/EmptyState';
-import { DateField } from '../ui/DateField';
+import { DayStepper } from '../ui/DayStepper';
 import { SelectField } from '../ui/SelectField';
 import { TimeField } from '../ui/TimeField';
 
@@ -149,10 +149,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
       <div className={surface.cardBody}>
         <div className={`${controls.segment} ${styles.fit}`} role="tablist">{VIEWS.map(viewBtn)}</div>
         <div className={styles.bar}>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setDay(shiftDay(day, view === 'week' ? -7 : -1))} aria-label={svT('prev')}>‹</button>
-          <DateField className={controls.input} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={svT('date')} style={{ maxWidth: '11rem' }} />
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setDay(shiftDay(day, view === 'week' ? 7 : 1))} aria-label={svT('next')}>›</button>
-          <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setDay(today)}>{svT('today')}</button>
+          <DayStepper label={svT('date')} value={day} onChange={setDay} step={view === 'week' ? 7 : 1} />
           <SelectField className={controls.select} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={svT('staff')} style={{ maxWidth: '12rem' }}>
             <option value="">{svT('allStaff')}</option>
             {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -226,7 +223,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
                   <li key={a.id}>
                     <strong>{svT('token', { n: a.token! })}</strong> {a.client_name} · {svT(a.queue === 'called' ? 'call' : a.queue === 'served' ? 'served' : 'waiting')}
                     {a.queue !== 'served' && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => { setQueue(a.id, a.queue === 'called' ? 'served' : 'called'); refresh(); }}>{svT(a.queue === 'called' ? 'served' : 'call')}</button>}
-                    <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setDialog({ appt: a })}>{svT('edit')}</button>
+                    <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setDialog({ appt: a })}><Pencil size={14} aria-hidden="true" /> {svT('edit')}</button>
                   </li>
                 ))}
               </ul>

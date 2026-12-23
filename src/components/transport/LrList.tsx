@@ -1,6 +1,6 @@
 /** R5-B1: the LR register — book, POD, cancel, print (three copies), share, collect freight, e-way Part B. */
 import { useMemo, useState } from 'react';
-import { ClipboardList, Download, Plus, Truck } from 'lucide-react';
+import { Pencil, ClipboardList, Download, Plus, Truck } from 'lucide-react';
 import { twT } from '../../i18n/areas/packs-transport-works-r5';
 import type { ConsignmentNote } from '../../types/transport-works-r5';
 import { cancelLr, effectiveStatus, ewayPartB, freightOf, loadLrs, recordPod } from '../../lib/transport/consignment-notes';
@@ -107,7 +107,7 @@ export function LrList({ notify, refresh, tick }: PanelProps) {
                   <td>{twT(`liable.${lr.liable}`)}</td>
                   <td data-lr-status>{twT(`st.${st}`)}</td>
                   <td className={surface.rowActions}>
-                    {st === 'booked' && !lr.trip_id && <button type="button" className={B.gs} onClick={() => setEdit(lr)}>{twT('edit')}</button>}
+                    {st === 'booked' && !lr.trip_id && <button type="button" className={B.gs} onClick={() => setEdit(lr)}><Pencil size={14} aria-hidden="true" /> {twT('edit')}</button>}
                     {(st === 'booked' || st === 'in_transit') && <button type="button" className={B.gs} onClick={() => setAct({ kind: 'pod', lr })}>{twT('act.pod')}</button>}
                     {lr.payment_basis !== 'tbb' && st !== 'billed' && st !== 'cancelled' && <button type="button" className={B.os} onClick={() => setAct({ kind: 'collect', lr })}>{twT('act.collect')}</button>}
                     <button type="button" className={B.gs} onClick={() => print(lr)}><Download size={14} aria-hidden="true" /> {twT('print')}</button>

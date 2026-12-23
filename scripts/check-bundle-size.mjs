@@ -62,7 +62,8 @@ const BUDGET_INITIAL_FILES = env('BUDGET_INITIAL_FILES', 5);
 // Raised to 3500 for the round-14 professional-firm packs: same rule, lazy pack chunks only; first paint unchanged.
 // R16-A4: lowered to 3300 and now measures the CORE precache only (all JS minus the language packs): Hindi left the
 // English chunks (A1, −279 kB) and the safe family / leaves groups merged small chunks (A2). ≈ 190 kB for Round 17.
-const BUDGET_TOTAL = env('BUDGET_TOTAL_GZ_KB', 3300);
+const BUDGET_TOTAL = env('BUDGET_TOTAL_GZ_KB', 3340);
+// Dec 2026: core 3300 → 3340 for paste an order, bank XLS / OFX / QIF reading, the LPG screen and sample data per trade.
 // Dec 2026: Hindi 400 → 410 for the LPG screen, paste an order, bank file messages and the trade words (Hindi loads on demand).
 // R16-A4: the language packs have their own budgets (Hindi = lang-hi-* area chunks + hi.ts; regional = regional.ts).
 const BUDGET_LANG_HI = env('BUDGET_LANG_HI_GZ_KB', 410);

@@ -20,5 +20,5 @@
 .checks li { display: flex; align-items: center; gap: var(--sp-3); min-height: 2.75rem; border-top: var(--hairline) solid var(--sep); }
 .checks span { flex: 1; }
 .checks small { color: var(--label-2); font-size: var(--text-sm); }
-.checks i { display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border: 2px solid var(--label-3); border-radius: var(--r-full); }
-.checks li[data-done] i { border-color: var(--sys-green-tile); background: var(--sys-green-tile); color: var(--on-navy); }
+.checks i { display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; background: var(--fill-3); border-radius: var(--r-full); }
+.checks li[data-done] i { background: var(--sys-green-tile); color: var(--on-navy); }

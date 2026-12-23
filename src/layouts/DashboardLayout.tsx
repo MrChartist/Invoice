@@ -586,9 +586,9 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               <span>{t(tablesTab)}</span>
             </NavLink>
           ) : posTab ? (
-            <NavLink to="/pos" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)} data-tab-pos>
+            <NavLink to="/pos" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)} aria-label={t('nav.pos')} data-tab-pos>
               <ScanBarcode size={20} aria-hidden="true" />
-              <span>{t('nav.pos')}</span>
+              <span>{t('nav.pos').split(' (')[0]}</span>
             </NavLink>
           ) : (
             <NavLink to="/transactions" className={({ isActive }) => cn(styles.tab, isActive && styles.tabActive)}>

@@ -35,9 +35,10 @@ export default function FuelDesk({ view, onDone }: { view?: string; onDone: Done
   const v = (VIEWS[view ?? ''] ? view : ids[0]?.[0] ?? 'tanks') as View;
   const Body = VIEWS[v];
   return (
-    <section data-fuel-desk>
+    // The cylinder view draws its own cards; every other view sits inside the page's card.
+    <section data-fuel-desk style={v === 'lpg' ? undefined : { display: 'grid', gap: 'var(--sp-3)', padding: 'var(--card-pad)' }}>
       <Suspense fallback={null}><AboutStrip /></Suspense>
-      {ids.length > 1 && <div className={controls.segment} role="tablist" style={{ marginBottom: '0.75rem' }}>
+      {ids.length > 1 && <div className={controls.segment} role="tablist" style={{ justifySelf: 'start', maxWidth: '100%' }}>
         {ids.map(([k, Icon]) => (
           <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setParams({ tab: 'fuel', view: k }, { replace: true })} data-fuel-view={k}><Icon size={14} /> {fuT(`v.${k}`)}</button>
         ))}

@@ -1,6 +1,6 @@
 /** R5-B3: vehicle master — own / hired, documents with expiry, mileage range; a hired lorry's owner and 194C(6). */
 import { useMemo, useState } from 'react';
-import { Car, Plus } from 'lucide-react';
+import { Pencil, Car, Plus } from 'lucide-react';
 import { twT } from '../../i18n/areas/packs-transport-works-r5';
 import type { Vehicle, VehicleDocKind } from '../../types/transport-works-r5';
 import { VEHICLE_DOC_KINDS, docAlerts, loadVehicles, removeVehicle, saveVehicle } from '../../lib/transport/vehicles';
@@ -98,7 +98,7 @@ export function VehiclesPanel({ notify, refresh, tick }: PanelProps) {
                     <td className={surface.mono}>{v.reg_no}</td><td>{v.type ?? '-'}</td><td>{v.own ? twT('yes') : vendors.find((x) => x.id === v.owner_id)?.name ?? twT('hired')}</td>
                     <td>{next ? `${twT(`doc.${next.kind}`)} ${next.expires_on}` : '-'}</td>
                     <td className={surface.rowActions}>
-                      <button type="button" className={B.gs} onClick={() => open(v)}>{twT('edit')}</button>
+                      <button type="button" className={B.gs} onClick={() => open(v)}><Pencil size={14} aria-hidden="true" /> {twT('edit')}</button>
                       <button type="button" className={B.gs} onClick={() => del(v.id)}>{twT('remove')}</button>
                     </td>
                   </tr>

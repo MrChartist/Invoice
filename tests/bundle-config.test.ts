@@ -152,12 +152,12 @@ test('PERF-5: CSS-module class names are `_<local>_<6-char file hash>` (no line 
   assert.notEqual(name('row', '/x/a.module.css', a), name('row', '/x/b.module.css', b), 'same local name in two files stays apart');
 });
 
-test('bundle-size script: entry 100 kB, initial 185 kB, ≤ 5 initial files, core 3,300, Hindi 410, regional 25, leak 36, leaves 20 / 28', () => {
+test('bundle-size script: entry 100 kB, initial 185 kB, ≤ 5 initial files, core 3,340, Hindi 410, regional 25, leak 36, leaves 20 / 28', () => {
   const s = readFileSync(new URL('../scripts/check-bundle-size.mjs', import.meta.url), 'utf8');
   assert.match(s, /BUDGET_INITIAL_GZ_KB', 185\)/);
   assert.match(s, /BUDGET_ENTRY_GZ_KB', 100\)/);
   assert.match(s, /BUDGET_INITIAL_FILES', 5\)/);
-  assert.match(s, /BUDGET_TOTAL_GZ_KB', 3300\)/);
+  assert.match(s, /BUDGET_TOTAL_GZ_KB', 3340\)/);
   assert.match(s, /BUDGET_LANG_HI_GZ_KB', 410\)/);
   assert.match(s, /BUDGET_LANG_REGIONAL_GZ_KB', 25\)/);
   assert.match(s, /BUDGET_HI_LEAK_GZ_KB', 36\)/);
