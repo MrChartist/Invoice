@@ -210,10 +210,10 @@ export function Pos() {
   const [expiredAsk, setExpiredAsk] = useState<string[] | null>(null);
   const [printing, setPrinting] = useState<InvoiceRecord | null>(null);
   const [autoPrint, setAutoPrint] = useState(true);
+  const [params, setParams] = useSearchParams();
   const [zOpen, setZOpen] = useState(() => params.get('z') === '1'); // "Close my day" links here
   const [lastBill, setLastBill] = useState<InvoiceRecord | null>(null);
   // `/pos?return=1` (palette "POS return / exchange") opens the return dialog straight away.
-  const [params, setParams] = useSearchParams();
   const [retOpen, setRetOpen] = useState(() => params.get('return') === '1');
   const [seenReturn, setSeenReturn] = useState(params.get('return'));
   if (params.get('return') !== seenReturn) {
