@@ -124,8 +124,8 @@ test('shell words: Counter (POS), Production, Customer search, and first paint d
   const { reachT } = await import('../src/i18n/areas/reach.ts');
   assert.doesNotMatch(reachT('qa.payment'), /₹/, 'the quick action has an icon; no second ₹ in its label');
   // en.ts is first paint: the renames are paid for inside the file (13,036 bytes before UX-C;
-  // + 14 trade labels, nav.w.* desks and nav.p.* patients / guests / members, Dec 2026).
-  assert.ok(Buffer.byteLength(readFileSync(join(I18N, 'en.ts'), 'utf8')) <= 13450, 'en.ts grew');
+  // + 14 trade labels, nav.w.* desks and nav.p.* patients / guests / members, Dec 2026; + 'nav.w.gas', the LPG distributor's desk).
+  assert.ok(Buffer.byteLength(readFileSync(join(I18N, 'en.ts'), 'utf8')) <= 13480, 'en.ts grew');
 });
 
 test('Ctrl+K still finds the old words: clients, vendors, inventory, manufacturing', async () => {

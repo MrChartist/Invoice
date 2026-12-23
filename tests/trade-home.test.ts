@@ -14,6 +14,7 @@ const T: Record<string, [NavSettings, string, string[], string]> = {
   restaurant: [applyBusinessType('restaurant'), '/tables', ['/tables'], 'nav.clients'],
   hotel: [applyBusinessType('hotel'), '/tables', ['/tables'], 'nav.p.guests'],
   pump: [applyFuelKind('pump'), '/pos', ['/inventory?tab=fuel'], 'nav.clients'],
+  lpg: [applyFuelKind('lpg'), '/pos', ['/inventory?tab=fuel&view=lpg'], 'nav.clients'],
   clinic: [applyServiceKind('clinic'), '/invoice', ['/time?tab=clinic'], 'nav.p.patients'],
   gym: [applyServiceKind('fitness'), '/invoice', ['/time?tab=members'], 'nav.p.members'],
   society: [applySocietyKind('chs'), '/invoice', ['/recurring?tab=society'], 'nav.p.members'],

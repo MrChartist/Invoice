@@ -178,17 +178,17 @@ const WORK_DESKS = 'society fees leases solar,kusum:solar logistics,customs,cour
   .split(' ')
   .map((d) => d.split(':'));
 
-/** Desks that are tabs of Items & stock (retail, fuel, farm packs), same `packs:tab` form; used when none above is on. */
-const STOCK_DESKS = 'fuel pharmacy jewellery apparel electronics:devices agri_inputs:inputs dairy mill coldstore:cold fpo:members agri:farm'
+/** Desks that are tabs of Items & stock (retail, fuel, farm packs), `pack:tab:label` form; used when none above is on. */
+const STOCK_DESKS = 'fuel lpg:fuel&view=lpg:gas pharmacy jewellery apparel electronics:devices agri_inputs:inputs dairy mill coldstore:cold fpo:members agri:farm'
   .split(' ')
   .map((d) => d.split(':'));
 
-/** The active pack's desk as [href, tab id] (its label is `nav.w.<tab>`), or undefined. */
+/** The active pack's desk as [href, label id] (its label is `nav.w.<id>`), or undefined. */
 export function workDesk(packs: readonly string[]): [string, string] | undefined {
   const i = WORK_DESKS.findIndex(([ps]) => ps.split(',').some((p) => packs.includes(p)));
   if (i < 0) {
     const d = STOCK_DESKS.find(([p]) => packs.includes(p));
-    return d && [`/inventory?tab=${d[1] ?? d[0]}`, d[1] ?? d[0]];
+    return d && [`/inventory?tab=${d[1] ?? d[0]}`, d[2] ?? d[1] ?? d[0]];
   }
   const tab = WORK_DESKS[i][1] ?? WORK_DESKS[i][0];
   return [`/${i < 3 ? 'recurring' : 'time'}?tab=${tab}`, tab];
