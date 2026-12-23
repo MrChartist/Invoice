@@ -53,7 +53,6 @@ const ALLOWED: Record<string, string> = {
   // docs/prd/ux-consistency.md §4: the off-limits desks, fixed by the P2 sweep.
   'src/components/trade/ClaimsTab.tsx': 'P2 sweep',
   'src/components/retail-r9/DevicesDesk.tsx': 'P2 sweep',
-  'src/components/services-r10/WorkshopDesk.tsx': 'P2 sweep',
   // Lane B's files (selling lists): its own sweep lands with its merge; the entries go when it does.
 };
 /** Lane B's folder entries do not cover the shared saved-views bar (lane E's). */

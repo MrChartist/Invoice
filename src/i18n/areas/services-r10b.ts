@@ -25,7 +25,7 @@ export const bT = defineArea(
     change: 'Change', noMatch: 'No patient matches.', registerAs: 'Register "{n}" as a new patient', registerHint: 'Age, phone and the rest can be added later', allergy: 'Allergy: {a}', 'sx.F': 'Female', 'sx.M': 'Male', 'sx.O': 'Other', moreDetails: 'More details',
     nVisits: 'OPD visits: {n}', owes: '{v} due', nWaiting: '{n} waiting', waited: 'waiting {n} min', callIn: 'Call in', callNext: 'Call token {t}', called: 'Token {t}: {n}', billNow: 'Bill now', more: 'More', toBill: 'To bill', billedToday: 'Billed',
     bedsTaken: '{n} of {of} beds taken', bedFree: 'Free', bedTaken: 'taken', dayN: 'Day {n}', toPay: 'To pay', toReturn: 'To return', admissions: 'Admissions', noAdmissions: 'No one has been admitted yet.', admitTitle: 'Admit a patient', noCharges: 'No charges yet.',
-    claims: 'Insurance and payer claims', 'rk.general': 'General', 'rk.private': 'Private', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
+    'rk.general': 'General', 'rk.private': 'Private', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
     noOrders: 'No lab orders on this day.', toCollect: 'Samples to collect', toReport: 'Reports pending', ready: 'Reports ready', late: 'Late', results: 'Enter results', normal: 'Normal {r}', high: 'High', low: 'Low', fromAnalyser: 'Paste from the analyser', newTest: 'New test', noTests: 'No lab tests yet. Add them under Tests.',
   } as const,
   {
@@ -51,7 +51,7 @@ export const bT = defineArea(
     change: 'बदलें', noMatch: 'कोई मरीज़ नहीं मिला।', registerAs: '"{n}" को नया मरीज़ दर्ज करें', registerHint: 'उम्र, फ़ोन और बाकी बाद में जोड़ सकते हैं', allergy: 'एलर्जी: {a}', 'sx.F': 'महिला', 'sx.M': 'पुरुष', 'sx.O': 'अन्य', moreDetails: 'और जानकारी',
     nVisits: 'OPD विज़िट: {n}', owes: '{v} बाकी', nWaiting: '{n} इंतज़ार में', waited: '{n} मिनट से इंतज़ार', callIn: 'बुलाएँ', callNext: 'टोकन {t} बुलाएँ', called: 'टोकन {t}: {n}', billNow: 'अभी बिल करें', more: 'और', toBill: 'बिल करना है', billedToday: 'बिल हुआ',
     bedsTaken: '{of} में से {n} बेड भरे', bedFree: 'खाली', bedTaken: 'भरा', dayN: 'दिन {n}', toPay: 'देना है', toReturn: 'लौटाना है', admissions: 'भर्तियाँ', noAdmissions: 'अभी तक कोई भर्ती नहीं।', admitTitle: 'मरीज़ भर्ती करें', noCharges: 'अभी कोई शुल्क नहीं।',
-    claims: 'बीमा और भुगतानकर्ता क्लेम', 'rk.general': 'जनरल', 'rk.private': 'प्राइवेट', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
+    'rk.general': 'जनरल', 'rk.private': 'प्राइवेट', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
     noOrders: 'इस दिन कोई लैब ऑर्डर नहीं।', toCollect: 'सैंपल लेने हैं', toReport: 'रिपोर्ट बाकी', ready: 'रिपोर्ट तैयार', late: 'देर', results: 'नतीजे भरें', normal: 'सामान्य {r}', high: 'ज़्यादा', low: 'कम', fromAnalyser: 'एनालाइज़र से चिपकाएँ', newTest: 'नई जाँच', noTests: 'अभी कोई लैब जाँच नहीं। "जाँचें" में जोड़ें।',
   },
 );

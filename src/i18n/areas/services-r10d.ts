@@ -21,6 +21,11 @@ export const wsT = defineArea(
     kind: 'Kind', 'k.vehicle': 'Vehicle', 'k.appliance': 'Appliance', reg_no: 'Registration no.', make: 'Make / brand', model: 'Model', variant: 'Variant', year: 'Year', vin: 'VIN / chassis', engine_no: 'Engine no.', colour: 'Colour',
     serial: 'Serial no.', owner: 'Owner (saved customer)', owner_name: 'Owner name', phone: 'Phone', policy_expiry: 'Policy expiry', history: 'History', readings: 'Odometer readings',
     sign: 'Customer signature', gateNote: 'Allowed to leave the premises.',
+    'col.in': 'Just in', 'col.wait': 'Waiting', 'col.work': 'Working', 'col.ready': 'Ready', newJob: 'New job card', inShop: '{n} in the workshop', noJobs: 'No job cards yet.', noLive: 'No vehicle in the workshop.', past: 'Delivered ({n})',
+    today: 'today', day1: '1 day', promisedOn: 'Promised day', promisedAt: 'Promised time', visitOn: 'Visit day', visitAt: 'Visit time', addLabour: 'Add labour', addPart: 'Add a part', days: '{n} days', readyBy: 'Ready by {t}', lateBy: 'Late: promised {t}', deliver: 'Deliver {what}', acts: 'More actions', mkEst: 'Make estimate', start: 'Start', stop: 'Stop', since: 'Working since {t}', parts: 'Parts', lastVisit: 'Last service', billNo: 'Bill', lastKm: 'last reading {km} km',
+    findVehicle: 'Find by number, owner or phone', newVehicle: 'New vehicle', addAs: 'Add {n} as a new vehicle', change: 'Change', more: 'More details', 'cl.all': 'all', 'cl.hatch': 'Hatchback', 'cl.sedan': 'Sedan', 'cl.suv': 'SUV', 'cl.2W': 'Two-wheeler', 'cl.3W': 'Three-wheeler', 'cl.commercial': 'Commercial',
+    noOpen: 'Open a job card first: an estimate belongs to a job.', newEst: 'New estimate', noLines: 'Add labour, parts or outside work.', add: 'Add', total: 'Total with GST', notApproved: 'Not approved yet', claimJob: 'Claim for a job', toSplit: 'Bills to split with the insurer',
+    noDue: 'No service, insurance or AMC visit is due.', ago: '{n} days late', inDays: 'in {n} days', ops: 'Labour operations', newOp: 'New operation', noOps: 'No labour operations yet.',
   } as const,
   {
     'v.jobs': 'जॉब कार्ड', 'v.estimates': 'एस्टिमेट', 'v.claims': 'क्लेम', 'v.reminders': 'रिमाइंडर', 'v.labour': 'लेबर', 'v.vehicles': 'वाहन',
@@ -41,6 +46,11 @@ export const wsT = defineArea(
     kind: 'प्रकार', 'k.vehicle': 'वाहन', 'k.appliance': 'उपकरण', reg_no: 'रजिस्ट्रेशन नं.', make: 'मेक / ब्रांड', model: 'मॉडल', variant: 'वेरिएंट', year: 'वर्ष', vin: 'VIN / चेसिस', engine_no: 'इंजन नं.', colour: 'रंग',
     serial: 'सीरियल नं.', owner: 'मालिक (सेव ग्राहक)', owner_name: 'मालिक का नाम', phone: 'फ़ोन', policy_expiry: 'पॉलिसी समाप्ति', history: 'इतिहास', readings: 'ओडोमीटर रीडिंग',
     sign: 'ग्राहक के हस्ताक्षर', gateNote: 'परिसर से जाने की अनुमति।',
+    'col.in': 'अभी आए', 'col.wait': 'रुके हुए', 'col.work': 'काम चालू', 'col.ready': 'तैयार', newJob: 'नया जॉब कार्ड', inShop: 'वर्कशॉप में {n}', noJobs: 'अभी कोई जॉब कार्ड नहीं।', noLive: 'वर्कशॉप में कोई वाहन नहीं।', past: 'डिलीवर हुए ({n})',
+    today: 'आज', day1: '1 दिन', promisedOn: 'वादे का दिन', promisedAt: 'वादे का समय', visitOn: 'विज़िट का दिन', visitAt: 'विज़िट का समय', addLabour: 'लेबर जोड़ें', addPart: 'पार्ट जोड़ें', days: '{n} दिन', readyBy: '{t} तक तैयार', lateBy: 'देर: वादा {t}', deliver: '{what} की डिलीवरी', acts: 'और काम', mkEst: 'एस्टिमेट बनाएँ', start: 'शुरू', stop: 'रोकें', since: '{t} से काम चालू', parts: 'पार्ट्स', lastVisit: 'पिछली सर्विस', billNo: 'बिल', lastKm: 'पिछली रीडिंग {km} km',
+    findVehicle: 'नंबर, मालिक या फ़ोन से खोजें', newVehicle: 'नया वाहन', addAs: '{n} को नया वाहन जोड़ें', change: 'बदलें', more: 'और जानकारी', 'cl.all': 'सभी', 'cl.hatch': 'हैचबैक', 'cl.sedan': 'सेडान', 'cl.suv': 'SUV', 'cl.2W': 'दोपहिया', 'cl.3W': 'तिपहिया', 'cl.commercial': 'व्यावसायिक',
+    noOpen: 'पहले जॉब कार्ड खोलें: एस्टिमेट जॉब का होता है।', newEst: 'नया एस्टिमेट', noLines: 'लेबर, पार्ट्स या बाहर का काम जोड़ें।', add: 'जोड़ें', total: 'GST सहित कुल', notApproved: 'अभी मंज़ूर नहीं', claimJob: 'जॉब का क्लेम', toSplit: 'बीमा कंपनी के साथ बाँटने वाले बिल',
+    noDue: 'कोई सर्विस, बीमा या AMC विज़िट देय नहीं।', ago: '{n} दिन देर', inDays: '{n} दिन में', ops: 'लेबर के काम', newOp: 'नया काम', noOps: 'अभी कोई लेबर काम नहीं।',
   },
 );
 export type WsKey = Parameters<typeof wsT>[0];

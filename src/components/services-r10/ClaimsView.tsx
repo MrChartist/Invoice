@@ -5,34 +5,41 @@
  * payment is written off with reason "Claim deduction"; a rejection re-bills the beneficiary and cancels the payer bill.
  * Working papers — verify with your CA (SV9, SV22).
  */
-import { FileText } from 'lucide-react';
+import { Ellipsis, FileText, Plus } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { InvoiceRecord } from '../../types/invoice';
 import type { ClaimKind, PayerClaim } from '../../types/services-r10';
 import { getTable } from '../../lib/storage';
 import { localDb } from '../../lib/localDb';
-import { formatCurrency, formatDate, todayInput } from '../../lib/utils';
+import { cn, formatCurrency, formatDate, todayInput } from '../../lib/utils';
 import { billClaim, claimLiveBills, claimOutstanding, loadClaims, markClaimPaid, rejectAndRebill, saveClaim, writeOffShort } from '../../lib/services/sv-claims';
 import { liveInvoiceIds } from '../../lib/services/sv-patients';
 import { useT } from '../../i18n';
 import { svT, type SvKey } from '../../i18n/areas/services-r10a';
 import controls from '../../styles/controls.module.css';
-import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
+import css from './desk.module.css';
+import { useAskText } from '../ui/ConfirmDialog';
+import { Menu } from '../ui/Menu';
+import { Modal } from '../ui/Modal';
+import { StatusBadge } from '../ui/StatusBadge';
 import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
 type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
 const KINDS: ClaimKind[] = ['motor', 'health_tpa', 'corporate', 'other'];
-const blank = () => ({ kind: 'motor' as ClaimKind, date: todayInput(), payer_id: '', beneficiary_id: '', beneficiary_name: '', policy_no: '', claim_no: '', reference: '', estimate: 0, approved: 0, notes: '' });
+const blank = (kind: ClaimKind) => ({ kind, date: todayInput(), payer_id: '', beneficiary_id: '', beneficiary_name: '', policy_no: '', claim_no: '', reference: '', estimate: 0, approved: 0, notes: '' });
+const sm = `${controls.btnOutline} ${controls.btnSm}`;
 
-export default function ClaimsView({ notify }: { notify: Notify }) {
+/** `kind`: the kind a new claim starts with (a workshop's is motor, a clinic's health). */
+export default function ClaimsView({ notify, kind = 'motor' }: { notify: Notify; kind?: ClaimKind }) {
   useT();
   const [tick, setTick] = useState(0);
-  const [f, setF] = useState(blank);
-  const [src, setSrc] = useState<Record<string, string>>({});
-  const [reason, setReason] = useState('');
+  const [f, setF] = useState<ReturnType<typeof blank> | null>(null);
+  const [billing, setBilling] = useState<PayerClaim | null>(null);
+  const [src, setSrc] = useState('');
+  const { askText, askTextNode } = useAskText();
   /* eslint-disable react-hooks/exhaustive-deps */
   const claims = useMemo(() => loadClaims().sort((a, b) => b.date.localeCompare(a.date)), [tick]);
   const invoices = useMemo(() => getTable<InvoiceRecord>('invoices'), [tick]);
@@ -52,75 +59,78 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
       return false;
     }
   };
-  const set = (p: Partial<ReturnType<typeof blank>>) => setF((x) => ({ ...x, ...p }));
+  const set = (p: Partial<ReturnType<typeof blank>>) => setF((x) => x && { ...x, ...p });
   const field = (k: SvKey, node: ReactNode) => <label className={controls.field}><span className={controls.label}>{svT(k)}</span>{node}</label>;
   const create = () => {
+    if (!f) return;
     const payer = clients.find((c) => c.id === f.payer_id);
     const ben = clients.find((c) => c.id === f.beneficiary_id);
-    return run(() => saveClaim({ ...f, payer_id: payer?.id, payer_name: payer?.name ?? '', beneficiary_id: ben?.id, beneficiary_name: ben?.name ?? f.beneficiary_name }));
+    if (run(() => saveClaim({ ...f, payer_id: payer?.id, payer_name: payer?.name ?? '', beneficiary_id: ben?.id, beneficiary_name: ben?.name ?? f.beneficiary_name }))) setF(null);
   };
-  const bill = (c: PayerClaim) => {
-    const draft = invoices.find((i) => i.id === src[c.id]);
-    if (!draft) return notify(svT('c.source'), 'error');
-    run(() => billClaim(c.id, draft.items, { approved: c.approved, total: Number(draft.total) || 0 }, today, draft), svT('c.billed'));
+  const bill = () => {
+    const draft = invoices.find((i) => i.id === src);
+    if (!draft || !billing) return notify(svT('c.source'), 'error');
+    if (run(() => billClaim(billing.id, draft.items, { approved: billing.approved, total: Number(draft.total) || 0 }, today, draft), svT('c.billed'))) setBilling(null);
   };
+  const reject = async (c: PayerClaim) => {
+    const why = await askText({ title: svT('c.reject'), label: svT('reason'), confirmLabel: svT('c.reject') });
+    if (why) run(() => rejectAndRebill(c.id, why, today));
+  };
+  const tone = (s: PayerClaim['status']) => (s === 'paid' ? 'paid' : s === 'rejected' || s === 'short_paid' ? 'overdue' : s === 'billed' || s === 'approved' ? 'sent' : 'partial');
 
   return (
-    <section className={surface.card} data-claims-desk>
-      <div className={surface.cardBody}>
-        <h3>{svT('c.title')}</h3>
-        <p className={controls.hint}>{svT('c.note')}</p>
-        <div className={styles.form}>
-          {field('c.kind', <SelectField className={controls.select} value={f.kind} onChange={(e) => set({ kind: e.target.value as ClaimKind })}>{KINDS.map((k) => <option key={k} value={k}>{svT(`ck.${k}`)}</option>)}</SelectField>)}
-          {field('date', <DateField className={controls.input} value={f.date} onChange={(e) => set({ date: e.target.value })} />)}
-          {field('c.payer', <SelectField className={controls.select} value={f.payer_id} onChange={(e) => set({ payer_id: e.target.value })} data-claim-payer><option value="">-</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField>)}
-          {field('c.beneficiary', <SelectField className={controls.select} value={f.beneficiary_id} onChange={(e) => set({ beneficiary_id: e.target.value })} data-claim-beneficiary><option value="">-</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField>)}
-          {field('c.policy', <input className={controls.input} value={f.policy_no} onChange={(e) => set({ policy_no: e.target.value })} />)}
-          {field('c.claimNo', <input className={controls.input} value={f.claim_no} onChange={(e) => set({ claim_no: e.target.value })} />)}
-          {field('c.ref', <input className={controls.input} value={f.reference} onChange={(e) => set({ reference: e.target.value })} />)}
-          {field('c.estimate', <input className={controls.input} type="number" min={0} value={f.estimate || ''} onChange={(e) => set({ estimate: Number(e.target.value) })} />)}
-          {field('c.approved', <input className={controls.input} type="number" min={0} value={f.approved || ''} onChange={(e) => set({ approved: Number(e.target.value) })} data-claim-approved />)}
-        </div>
-        <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={() => create() && setF(blank())} data-claim-save>{svT('c.new')}</button></div>
-        {!claims.length ? <EmptyState size="sm" icon={FileText} title={svT('c.none')} /> : (
-          <div className={surface.tableWrap}>
-            <table className={surface.table}>
-              <thead><tr><th>#</th><th>{svT('date')}</th><th>{svT('c.payer')}</th><th>{svT('c.beneficiary')}</th><th>{svT('c.approved')}</th><th>{svT('c.status')}</th><th>{svT('c.due')}</th><th /></tr></thead>
-              <tbody>
-                {claims.map((c) => {
-                  const o = claimOutstanding(c, invoices, today);
-                  const lb = claimLiveBills(c, live);
-                  return (
-                    <tr key={c.id} data-claim={c.number}>
-                      <td>{c.number}</td><td data-col="date">{formatDate(c.date)}</td><td>{c.payer_name}</td><td>{c.beneficiary_name}</td><td>{formatCurrency(c.approved)}</td><td>{svT(`cs.${c.status}`)}</td>
-                      <td>{o.due ? `${formatCurrency(o.due)} · ${o.age} ${svT('c.age')}` : '-'}</td>
-                      <td>
-                        {!lb.payer && !lb.beneficiary && !lb.rebill && (
-                          <>
-                            <SelectField className={controls.select} value={src[c.id] ?? ''} onChange={(e) => setSrc({ ...src, [c.id]: e.target.value })} aria-label={svT('c.source')} data-claim-source>
-                              <option value="">{svT('c.source')}</option>
-                              {drafts.map((d) => <option key={d.id} value={d.id}>{`${d.invoice_number || '-'} · ${d.client?.name ?? ''} · ${formatCurrency(Number(d.total) || 0)}`}</option>)}
-                            </SelectField>
-                            <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} onClick={() => bill(c)} data-claim-bill>{svT('c.bill')}</button>
-                          </>
-                        )}
-                        {lb.payer && (c.status === 'billed' || c.status === 'approved') && (
-                          <>
-                            <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => run(() => markClaimPaid(c.id))}>{svT('c.paid')}</button>
-                            {o.due > 0 && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => run(() => writeOffShort(c.id, today))}>{svT('c.writeOff')}</button>}
-                            <input className={controls.input} placeholder={svT('reason')} value={reason} onChange={(e) => setReason(e.target.value)} aria-label={svT('reason')} />
-                            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => rejectAndRebill(c.id, reason, today))}>{svT('c.reject')}</button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+    <section className={css.group} data-claims-desk>
+      <div className={css.tools}><h2>{svT('c.title')}</h2><span className={css.gap} /><button type="button" className={sm} onClick={() => setF(blank(kind))} data-claim-new><Plus size={14} aria-hidden="true" /> {svT('c.new')}</button></div>
+      {!claims.length ? <EmptyState size="sm" icon={FileText} title={svT('c.none')} /> : (
+        <ul className={css.sheet}>
+          {claims.map((c) => {
+            const o = claimOutstanding(c, invoices, today);
+            const lb = claimLiveBills(c, live);
+            const fresh = !lb.payer && !lb.beneficiary && !lb.rebill;
+            const open = lb.payer && (c.status === 'billed' || c.status === 'approved');
+            return (
+              <li key={c.id} className={cn(css.row, css.wrap)} data-claim={c.number}>
+                <span className={css.who}>
+                  <strong>{c.beneficiary_name}</strong>
+                  <span>{[c.payer_name, c.claim_no || c.number, formatDate(c.date)].filter(Boolean).join(' · ')}</span>
+                  {o.due > 0 && <span className={css.alert}>{svT('c.due')} {formatCurrency(o.due)} · {svT('c.age')}: {o.age}</span>}
+                </span>
+                <span className={css.meta}><strong>{formatCurrency(c.approved)}</strong><StatusBadge status={c.status} tone={tone(c.status)} label={svT(`cs.${c.status}`)} /></span>
+                {fresh && <button type="button" className={sm} onClick={() => { setSrc(drafts.length === 1 ? drafts[0].id : ''); setBilling(c); }}>{svT('c.bill')}</button>}
+                {open && <button type="button" className={sm} onClick={() => run(() => markClaimPaid(c.id))}>{svT('c.paid')}</button>}
+                {open && <Menu label={c.number} trigger={<Ellipsis size={18} aria-hidden="true" />} triggerLabel={`${svT('c.title')}: ${c.number}`} triggerClassName="btn ghost sm icon" items={[
+                  ...(o.due > 0 ? [{ label: svT('c.writeOff'), onSelect: () => { run(() => writeOffShort(c.id, today)); } }] : []),
+                  { label: svT('c.reject'), destructive: true, onSelect: () => void reject(c) },
+                ]} />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className={controls.hint}>{svT('c.note')}</p>
+      {f && (
+        <Modal open onClose={() => setF(null)} title={svT('c.new')} footer={<><button type="button" className={controls.btnOutline} onClick={() => setF(null)}>{svT('cancel')}</button><button type="button" className={controls.btnPrimary} onClick={create} data-claim-save>{svT('save')}</button></>}>
+          <div className={styles.form}>
+            {field('c.payer', <SelectField className={controls.select} value={f.payer_id} onChange={(e) => set({ payer_id: e.target.value })} data-claim-payer><option value="">-</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField>)}
+            {field('c.beneficiary', <SelectField className={controls.select} value={f.beneficiary_id} onChange={(e) => set({ beneficiary_id: e.target.value })} data-claim-beneficiary><option value="">-</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField>)}
+            {field('c.kind', <SelectField className={controls.select} value={f.kind} onChange={(e) => set({ kind: e.target.value as ClaimKind })}>{KINDS.map((k) => <option key={k} value={k}>{svT(`ck.${k}`)}</option>)}</SelectField>)}
+            {field('date', <DateField className={controls.input} value={f.date} onChange={(e) => set({ date: e.target.value })} />)}
+            {field('c.policy', <input className={controls.input} value={f.policy_no} onChange={(e) => set({ policy_no: e.target.value })} />)}
+            {field('c.claimNo', <input className={controls.input} value={f.claim_no} onChange={(e) => set({ claim_no: e.target.value })} />)}
+            {field('c.ref', <input className={controls.input} value={f.reference} onChange={(e) => set({ reference: e.target.value })} />)}
+            {field('c.estimate', <input className={controls.input} type="number" min={0} value={f.estimate || ''} onChange={(e) => set({ estimate: Number(e.target.value) })} />)}
+            {field('c.approved', <input className={controls.input} type="number" min={0} value={f.approved || ''} onChange={(e) => set({ approved: Number(e.target.value) })} data-claim-approved />)}
           </div>
-        )}
-      </div>
+        </Modal>
+      )}
+      {billing && (
+        <Modal open onClose={() => setBilling(null)} title={`${svT('c.bill')} · ${billing.beneficiary_name}`} footer={<><button type="button" className={controls.btnOutline} onClick={() => setBilling(null)}>{svT('cancel')}</button><button type="button" className={controls.btnPrimary} disabled={!src} onClick={bill} data-claim-bill>{svT('c.bill')}</button></>}>
+          {field('c.source', <SelectField className={controls.select} value={src} onChange={(e) => setSrc(e.target.value)} data-claim-source>
+            <option value="">-</option>{drafts.map((d) => <option key={d.id} value={d.id}>{`${d.invoice_number || '-'} · ${d.client?.name ?? ''} · ${formatCurrency(Number(d.total) || 0)}`}</option>)}
+          </SelectField>)}
+        </Modal>
+      )}
+      {askTextNode}
     </section>
   );
 }

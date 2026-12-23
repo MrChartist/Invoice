@@ -39,7 +39,7 @@ import { LabReportPrint } from './LabReportPrint';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
-import css from './clinic.module.css';
+import css from './desk.module.css';
 import { Avatar } from '../ui/Avatar';
 import { DayStepper } from '../ui/DayStepper';
 import { Menu } from '../ui/Menu';
@@ -604,10 +604,7 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
           <F k="depositAlert"><input className={controls.input} type="number" min={0} defaultValue={s.deposit_alert ?? 0} onBlur={(e) => run(() => saveClinicSettings({ deposit_alert: Number(e.target.value) }))} /></F>
         </details>
       )}
-      <details className={styles.fold}>
-        <summary>{bT('claims')}</summary>
-        <Suspense fallback={null}><ClaimsView notify={notify} /></Suspense>
-      </details>
+      <Suspense fallback={null}><ClaimsView notify={notify} kind="health_tpa" /></Suspense>
     </>
   );
 }

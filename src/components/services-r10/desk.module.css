@@ -1,4 +1,4 @@
-/* The clinic desk: the day's patients first, forms in a sheet. Tokens only. */
+/* Trade desk parts (clinic, workshop, claims): the day's work first, forms in a sheet. Tokens only. */
 .desk {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -202,4 +202,62 @@
   .wrap > :last-child { margin-inline-start: auto; }
   .billing { grid-column: 1 / -1; }
   .result { grid-template-columns: minmax(0, 1fr) 6rem auto 1.75rem; gap: var(--sp-2); }
+}
+
+/* Work board: one column a stage, a card a job. */
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+.count { color: var(--label-2); font-weight: 400; }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.card { display: grid; border: var(--card-edge); border-radius: var(--r-16); background: var(--bg-grouped-2); }
+.cardOpen {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.cardOpen .alert { color: var(--sys-red-ink); }
+.cardTop { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); }
+.cardTop strong { color: var(--label); font-size: 1.0625rem; font-weight: 600; }
+.cardTop > span { flex: none; font-size: var(--text-xs); }
+.voice { color: var(--label); }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.live { display: inline-flex; align-items: center; gap: var(--sp-1); color: var(--sys-green-ink); font-weight: 600; }
+.cardActs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-3) var(--sp-3); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--sp-3); margin: 0; }
+.facts dt { color: var(--label-2); font-size: var(--text-sm); }
+.facts dd { margin: 0; }
+.lead { display: flex; flex: 1; align-items: center; gap: var(--sp-3); min-width: 0; }
+.lead > svg, .picked > svg { flex: none; color: var(--label-2); }
+
+/* Add on the left, the running total on the right. */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--sp-4); align-items: start; }
+.jobPick { max-width: 32rem; }
+.jobPick > div { grid-template-columns: minmax(0, 1fr); }
+/* A list inside a sheet sits on the sheet's own surface. */
+.inset .sheet { background: var(--fill-4); }
+.adders { display: grid; gap: var(--sp-3); }
+.panel { display: grid; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); border: var(--card-edge); border-radius: var(--r-20); background: var(--bg-grouped-2); }
+.panel h2 { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.panel > button { justify-self: start; }
+.panel .totals { padding: 0; }
+.linesList { margin: 0; padding: 0; list-style: none; }
+.linesList > li { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; border-bottom: var(--hairline) solid var(--sep); }
+.linesList > li:last-child { border-bottom: 0; }
+.linesList > li > strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 74.625em) {
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 37.4375em) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .emptyCol { display: none; }
+  .wrap > .who, .wrap > .lead { flex-basis: 100%; }
 }

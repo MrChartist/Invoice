@@ -4045,6 +4045,7 @@ try {
     await writeJson(page, 'clients', [...(prev.clients ?? []), { id: 'e2e-acko', name: 'E2E ACKO General', email: '', address: '', city: 'Mumbai', zip: '', state_code: '27' }]);
     // SV-D1 vehicle; SV-D2 labour op, rates and the interval.
     await page.goto(srv.origin + '/time?tab=workshop&view=vehicles');
+    await page.locator('[data-ws-asset-new]').click({ timeout: 15000 });
     await page.locator('[data-ws-reg_no]').fill('mh12 ab 1234', { timeout: 15000 });
     await page.locator('[data-ws-make]').fill('Maruti');
     await page.locator('[data-ws-model]').fill('Swift');
@@ -4054,18 +4055,22 @@ try {
     const asset = (await readJson(page, 'service_assets', [], (v) => v.some((a) => a.reg_no === 'MH12AB1234'))).find((a) => a.reg_no === 'MH12AB1234');
     check(asset?.vclass === 'hatch', 'the vehicle is saved with its registration no. normalised');
     await page.goto(srv.origin + '/time?tab=workshop&view=labour');
+    await page.locator('[data-ws-op-new]').click({ timeout: 15000 });
     await page.locator('[data-ws-code]').fill('BRK01', { timeout: 15000 });
     await page.locator('[data-ws-name]').fill('Front brake pad replace');
     await page.locator('[data-ws-hhatch]').fill('0.8');
     await page.locator('[data-ws-op-save]').click();
     await readJson(page, 'labour_ops', [], (v) => v.some((o) => o.code === 'BRK01'));
+    await page.locator('[data-ws-settings-open]').click();
     await page.locator('[data-ws-rhatch]').fill('900');
     await page.locator('[data-ws-interval_days]').last().fill('20');
     await page.locator('[data-ws-settings-save]').click();
     await readJson(page, 'workshop_settings', {}, (v) => v?.labour_rate?.hatch === 900);
     // Job card with the odometer.
     await page.goto(srv.origin + '/time?tab=workshop&view=jobs');
-    await page.locator('[data-ws-asset]').selectOption(asset.id, { timeout: 15000 });
+    await page.locator('[data-ws-new]').click({ timeout: 15000 });
+    await page.locator('[data-ws-find]').fill('ab 1234');
+    await page.locator(`[data-ws-pick="${asset.id}"]`).click();
     await page.locator('[data-ws-odometer]').fill('48210');
     await page.locator('[data-ws-complaints]').fill('Brake noise');
     await page.locator('[data-ws-open]').click();
@@ -4082,7 +4087,7 @@ try {
     await page.locator('[data-ws-estimate]').click();
     const quote = (await readJson(page, 'invoices', [], (v) => v.some((i) => i.sv?.job?.id === job.id && i.doc_type === 'QUOTATION'))).find((i) => i.sv?.job?.id === job.id && i.doc_type === 'QUOTATION');
     check(quote?.items?.length === 2, 'the estimate is a quotation on the job');
-    await page.locator('[data-ws-quote]').selectOption(quote.id);
+    await page.locator(`[data-ws-log="${quote.id}"]`).click();
     await page.locator('[data-ws-by]').fill('E2E Mr Patil');
     await page.locator('[data-ws-approve]').click();
     await readJson(page, 'service_jobs', [], (v) => v.some((j) => j.id === job.id && j.approvals?.[0]?.how === 'phone'));
@@ -4102,7 +4107,9 @@ try {
     check(lab?.quantity === 0.8 && lab.rate === 900 && lab.hsn === '998714' && Number(lab.tax_rate) === 18 && pad?.rate === 2150 && pad.hsn === '8708', `bill ${bill?.invoice_number}: labour 0.8 h × ₹900 (SAC 998714, 18%) and the pads at their own HSN`);
     // Claim: a ₹50,000 job, cashless, approved ₹42,000.
     await page.goto(srv.origin + '/time?tab=workshop&view=jobs');
-    await page.locator('[data-ws-asset]').selectOption(asset.id, { timeout: 15000 });
+    await page.locator('[data-ws-new]').click({ timeout: 15000 });
+    await page.locator('[data-ws-find]').fill('ab 1234');
+    await page.locator(`[data-ws-pick="${asset.id}"]`).click();
     await page.locator('[data-ws-odometer]').fill('48300');
     await page.locator('[data-ws-complaints]').fill('Accident repair');
     await page.locator('[data-ws-open]').click();
@@ -4111,17 +4118,18 @@ try {
     await page.locator('[data-ws-job]').selectOption(job2.id, { timeout: 15000 });
     await page.locator('[data-ws-sublet]').fill('Body work');
     await page.locator('[data-ws-cost]').fill('42372.88');
-    await page.getByRole('button', { name: /Outside work \+/ }).click();
+    await page.locator('[data-ws-add-sublet]').click();
     await page.locator('[data-ws-estimate]').click();
     const q2 = (await readJson(page, 'invoices', [], (v) => v.some((i) => i.sv?.job?.id === job2.id))).find((i) => i.sv?.job?.id === job2.id);
-    await page.locator('[data-ws-quote]').selectOption(q2.id);
+    await page.locator(`[data-ws-log="${q2.id}"]`).click();
     await page.locator('[data-ws-by]').fill('E2E Surveyor');
     await page.locator('[data-ws-approve]').click();
     await readJson(page, 'service_jobs', [], (v) => v.some((j) => j.id === job2.id && j.approvals?.length));
     await page.goto(srv.origin + '/time?tab=workshop&view=claims');
-    await page.locator('[data-ws-job]').first().selectOption(job2.id, { timeout: 15000 });
+    await page.locator('[data-ws-claim-new]').click({ timeout: 15000 });
+    await page.locator('[data-ws-job]').selectOption(job2.id);
     await page.locator('[data-ws-insurer]').selectOption('e2e-acko');
-    await page.locator('[data-ws-apr]').first().fill('42000');
+    await page.locator('[data-ws-apr]').fill('42000');
     await page.locator('[data-ws-claim]').click();
     await readJson(page, 'service_jobs', [], (v) => v.some((j) => j.id === job2.id && j.claim_id));
     await page.goto(srv.origin + '/time?tab=workshop&view=jobs');
@@ -4136,8 +4144,8 @@ try {
     const billed2 = (await readJson(page, 'service_jobs', [], (v) => v.some((j) => j.id === job2.id && j.invoice_id), 15000)).find((j) => j.id === job2.id);
     await readJson(page, 'invoices', [], (v) => v.some((i) => i.id === billed2?.invoice_id), 15000);
     await page.goto(srv.origin + '/time?tab=workshop&view=claims');
-    await page.locator('[data-ws-job]').last().selectOption(job2.id, { timeout: 15000 });
-    await page.locator('[data-ws-apr]').last().fill('42000');
+    await page.locator(`[data-ws-split-open="${job2.number}"]`).click({ timeout: 15000 });
+    await page.locator('[data-ws-apr]').fill('42000');
     await page.locator('[data-ws-split]').click();
     const claim = (await readJson(page, 'payer_claims', [], (v) => v.some((c) => c.source?.id === job2.id && c.payer_invoice_id))).find((c) => c.source?.id === job2.id);
     const invs = await readJson(page, 'invoices', []);
