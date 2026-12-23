@@ -215,6 +215,19 @@ export function saveCatalogItem(draft: CatalogDraft): { ok: true; item: InvoiceI
   return { ok: true, item: saved };
 }
 
+/** Change many catalogue rows with one read and one write; `edit` returns the same object to leave a row alone. */
+export function updateCatalogRows(edit: (row: InvoiceItem) => InvoiceItem): number {
+  requireAccess('master.edit');
+  let n = 0;
+  const next = listCatalog().map((prev) => {
+    const row = edit(prev);
+    if (row !== prev) n++;
+    return row;
+  });
+  if (n) setTable(KEYS.items, next);
+  return n;
+}
+
 export function removeCatalogItem(id: string): void {
   setTable(KEYS.items, listCatalog().filter((i) => i.id !== id));
 }
