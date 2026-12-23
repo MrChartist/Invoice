@@ -72,7 +72,7 @@ export const invT = defineArea(
     ledger: 'Stock ledger',
     ledgerFor: 'Ledger for {name}',
     adjust: 'Adjust stock',
-    adjustNamed: 'Adjust {name}',
+
     editItem: 'Edit item',
     editNamed: 'Edit {name}',
     deleteItem: 'Delete item',
@@ -340,7 +340,7 @@ export const invT = defineArea(
     ledger: 'स्टॉक लेजर',
     ledgerFor: '{name} का लेजर',
     adjust: 'स्टॉक एडजस्ट करें',
-    adjustNamed: '{name} एडजस्ट करें',
+
     editItem: 'आइटम बदलें',
     editNamed: '{name} बदलें',
     deleteItem: 'आइटम हटाएँ',

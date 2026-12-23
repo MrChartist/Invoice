@@ -13,6 +13,7 @@ import type { InvoiceItem, InvoiceRecord } from '../../types/invoice';
 import type { ServiceJob, ServiceStatus } from '../../types/retail-r9';
 import type { JobApproval, ServiceAsset, VehicleClass, WorkshopSettings } from '../../types/services-r10';
 import { getTable } from '../../lib/storage';
+import { keepInView } from '../../lib/keep-in-view';
 import { localDb } from '../../lib/localDb';
 import { stockDb } from '../../lib/inventory';
 import { godownsDb, transfersDb } from '../../lib/godowns';
@@ -128,7 +129,7 @@ export default function WorkshopDesk({ view, notify }: { view?: string; notify: 
   return (
     <section className={css.desk} data-workshop-desk={v} data-tick={tick}>
       <span className={cn(controls.segment, styles.fit)}>
-        {VIEWS.map((id) => <Link key={id} to={`/time?tab=workshop&view=${id}`} aria-current={id === v ? 'page' : undefined} className={id === v ? controls.segmentBtnActive : controls.segmentBtn}>{wsT(`v.${id}`)}</Link>)}
+        {VIEWS.map((id) => <Link key={id} ref={id === v ? keepInView : undefined} to={`/time?tab=workshop&view=${id}`} aria-current={id === v ? 'page' : undefined} className={id === v ? controls.segmentBtnActive : controls.segmentBtn}>{wsT(`v.${id}`)}</Link>)}
       </span>
       {v === 'estimates' ? <Estimates c={c} /> : v === 'claims' ? <><MotorClaims c={c} /><ClaimsView key={tick} notify={notify} kind="motor" /></> : v === 'reminders' ? <Reminders c={c} /> : v === 'labour' ? <Labour c={c} /> : v === 'vehicles' ? <Vehicles c={c} /> : <Jobs c={c} />}
       {v !== 'claims' && <p className={controls.hint}>{wsT('wp')}</p>}
@@ -620,7 +621,7 @@ function Labour({ c }: { c: Ctx }) {
             <li key={o.id} className={css.row}>
               <span className={css.who}><strong>{o.name}</strong><span>{[o.code, o.sac && `SAC ${o.sac}`, Object.entries(o.hours ?? {}).map(([k, v]) => `${clsName(k)} ${v} h`).join(', ')].filter(Boolean).join(' · ')}</span></span>
               {!!o.price && <span className={css.meta}><strong>{formatCurrency(o.price)}</strong></span>}
-              <button type="button" className="btn ghost sm icon" aria-label={`${wsT('del')}: ${o.name}`} onClick={() => void ask({ title: `${wsT('del')} ${o.code}?`, message: o.name, confirmLabel: wsT('del') }).then((ok) => ok && c.run(() => deleteLabourOp(o.id)))}><Trash2 size={16} aria-hidden="true" /></button>
+              <button type="button" className="btn ghost sm icon" aria-label={`${wsT('del')}: ${o.name}`} onClick={() => void ask({ title: `${wsT('del')} ${o.code}?`, message: o.name, confirmLabel: wsT('del'), destructive: true }).then((ok) => ok && c.run(() => deleteLabourOp(o.id)))}><Trash2 size={16} aria-hidden="true" /></button>
             </li>
           ))}
         </ul>
@@ -657,7 +658,7 @@ function Vehicles({ c }: { c: Ctx }) {
   const a = c.assets.find((x) => x.id === open);
   const jobs = a ? assetJobs(a.id, c.jobs) : [];
   const remove = async (x: ServiceAsset) => {
-    if (await ask({ title: `${wsT('del')} ${plate(x)}?`, message: assetLabel(x), confirmLabel: wsT('del') }) && c.run(() => deleteAsset(x.id, c.jobs))) setOpen('');
+    if (await ask({ title: `${wsT('del')} ${plate(x)}?`, message: assetLabel(x), confirmLabel: wsT('del'), destructive: true }) && c.run(() => deleteAsset(x.id, c.jobs))) setOpen('');
   };
   return (
     <>

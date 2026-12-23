@@ -85,7 +85,7 @@ export const reportsT = defineArea(
     glCo: 'Gross Loss c/o',
     gpBf: 'Gross Profit b/f',
     gpCo: 'Gross Profit c/o',
-    gpPct: 'Gross profit %',
+
     grandTotal: 'Grand total',
     grossProfit: 'Gross profit',
     groupSummary: 'Group Summary',
@@ -99,7 +99,7 @@ export const reportsT = defineArea(
     noVouchersText: 'Documents, payments and your vouchers appear here as soon as they are recorded. Try a wider period or clear the type filter.',
     nothingHere: 'Nothing in this group for the period',
     nothingHereText: 'Widen the period, or turn on zero balances under Configure (F12).',
-    npPct: 'Net profit %',
+
     opCostPct: 'Operating cost %',
     open: 'Open',
     opening: 'Opening',
@@ -126,12 +126,12 @@ export const reportsT = defineArea(
     principalGroups: 'Principal groups',
     principalRatios: 'Principal ratios',
     profitLoss: 'Profit & Loss A/c',
-    purchaseAccounts: 'Purchase accounts',
+
     quickRatio: 'Quick ratio',
     ratioAnalysis: 'Ratio Analysis',
-    ratiosNoStockNote: 'Closing stock is not valued, so stock-based ratios may be blank. Verify with your CA.',
-    ratiosStockNote: 'Stock valued at {method}. Working paper: verify with your CA.',
-    recvDays: 'Receivable turnover in days',
+
+
+
     register: 'Register',
     registers: 'Registers',
     remove: 'Remove',
@@ -160,8 +160,8 @@ export const reportsT = defineArea(
     stockSaved: 'Closing stock settings saved',
     stockSource: 'Closing stock source',
     stockValue: 'Value (₹)',
-    sundryCreditors: 'Sundry creditors',
-    sundryDebtors: 'Sundry debtors',
+
+
     tbStockMemo: 'Memo: closing stock ({method}), a report-time value, not a ledger balance',
     to: 'To',
     total: 'Total',
@@ -264,7 +264,7 @@ export const reportsT = defineArea(
     glCo: 'सकल हानि c/o',
     gpBf: 'सकल लाभ b/f',
     gpCo: 'सकल लाभ c/o',
-    gpPct: 'सकल लाभ %',
+
     grandTotal: 'महायोग',
     grossProfit: 'सकल लाभ',
     groupSummary: 'ग्रुप समरी',
@@ -278,7 +278,7 @@ export const reportsT = defineArea(
     noVouchersText: 'दस्तावेज़, भुगतान और आपके वाउचर दर्ज होते ही यहाँ दिखते हैं। अवधि बढ़ाएँ या प्रकार फ़िल्टर हटाएँ।',
     nothingHere: 'इस अवधि में इस समूह में कुछ नहीं',
     nothingHereText: 'अवधि बढ़ाएँ, या कॉन्फ़िगर (F12) में शून्य शेष चालू करें।',
-    npPct: 'शुद्ध लाभ %',
+
     opCostPct: 'परिचालन लागत %',
     open: 'खोलें',
     opening: 'प्रारंभिक',
@@ -305,12 +305,12 @@ export const reportsT = defineArea(
     principalGroups: 'मुख्य समूह',
     principalRatios: 'मुख्य अनुपात',
     profitLoss: 'लाभ-हानि खाता',
-    purchaseAccounts: 'खरीद खाते',
+
     quickRatio: 'त्वरित अनुपात',
     ratioAnalysis: 'अनुपात विश्लेषण',
-    ratiosNoStockNote: 'अंतिम स्टॉक का मूल्यांकन नहीं हुआ, इसलिए स्टॉक आधारित अनुपात खाली हो सकते हैं। अपने CA से जाँच कराएँ।',
-    ratiosStockNote: 'स्टॉक {method} पर मूल्यांकित। कार्य-पत्र: अपने CA से जाँच कराएँ।',
-    recvDays: 'प्राप्य टर्नओवर (दिन)',
+
+
+
     register: 'रजिस्टर',
     registers: 'रजिस्टर',
     remove: 'हटाएँ',
@@ -339,8 +339,8 @@ export const reportsT = defineArea(
     stockSaved: 'अंतिम स्टॉक सेटिंग सहेजी गई',
     stockSource: 'अंतिम स्टॉक का स्रोत',
     stockValue: 'मूल्य (₹)',
-    sundryCreditors: 'विविध लेनदार',
-    sundryDebtors: 'विविध देनदार',
+
+
     tbStockMemo: 'टिप्पणी: अंतिम स्टॉक ({method}), रिपोर्ट के समय का मूल्य, लेजर शेष नहीं',
     to: 'To',
     total: 'कुल',

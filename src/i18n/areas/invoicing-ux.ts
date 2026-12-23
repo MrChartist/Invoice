@@ -77,12 +77,12 @@ export const uxT = defineArea(
     lrApplied: 'Last rate applied',
     // Send sheet
     ssTitle: '{doc} {number} saved',
-    ssTotal: 'Total',
+
     ssBalance: 'Balance on this bill',
     ssOutstanding: 'Total outstanding ({n} bills)',
     ssWhatsapp: 'WhatsApp',
     ssEmail: 'E-mail',
-    ssPdf: 'Preview / PDF',
+
     ssHint: 'The message includes the balance and the next instalment due.',
     ssHintBalance: 'The message includes the balance due.',
     // Today
@@ -169,7 +169,7 @@ export const uxT = defineArea(
     bkWoConfirm: 'Write off',
     bkWoDone: '{n} bill(s) written off ({amount}); {skipped} skipped.',
     // A1 sheet extras
-    ssClose: 'Close',
+
     ssPhone: 'Customer WhatsApp number',
     ssSharePdf: 'Share PDF',
     ssPrint: 'Print',
@@ -186,13 +186,13 @@ export const uxT = defineArea(
     pmUtr: 'UTR / reference',
     // A4
     saveGroup: 'Save options',
-    saveChoose: 'What to do after saving',
-    saveOnly: 'Save',
+
+
     savePrint: 'Save & print',
     saveWhatsapp: 'Save & WhatsApp',
-    saveOptOnly: 'Just save',
-    saveOptPrint: 'Then print',
-    saveOptWhatsapp: 'Then WhatsApp',
+
+
+
     dupDone: 'Copied into a new document: check the date and save it.',
     // A5
     moreDetails: 'More details (address, e-mail, ship-to)',
@@ -271,12 +271,12 @@ export const uxT = defineArea(
     lrCatalogue: 'कैटलॉग दर {rate} लगाएँ',
     lrApplied: 'अंतिम दर लगी है',
     ssTitle: '{doc} {number} सेव हुआ',
-    ssTotal: 'कुल',
+
     ssBalance: 'इस बिल का बकाया',
     ssOutstanding: 'कुल बकाया ({n} बिल)',
     ssWhatsapp: 'WhatsApp',
     ssEmail: 'ई-मेल',
-    ssPdf: 'प्रीव्यू / PDF',
+
     ssHint: 'संदेश में बकाया और अगली देय किस्त शामिल है।',
     ssHintBalance: 'संदेश में बकाया राशि शामिल है।',
     cdTitle: 'दिन बंद करें', cdFinish: 'सेव करें और बैकअप लें', cdDone: 'दिन बंद, बैकअप हो गया', cdBackup: 'आज का बैकअप', cdNot: 'अभी नहीं', cdYes: 'हो गया', cdPos: 'काउंटर बंद करें',
@@ -358,7 +358,7 @@ export const uxT = defineArea(
     bkWoNote: 'इन बिलों पर चुकाया GST यहाँ वापस नहीं होता: राहत के लिए अपने CA से पूछें।',
     bkWoConfirm: 'बट्टे खाते डालें',
     bkWoDone: '{n} बिल बट्टे खाते डाले ({amount}); {skipped} छोड़े।',
-    ssClose: 'बंद करें',
+
     ssPhone: 'ग्राहक का WhatsApp नंबर',
     ssSharePdf: 'PDF भेजें',
     ssPrint: 'प्रिंट करें',
@@ -372,13 +372,13 @@ export const uxT = defineArea(
     pmBank: 'बैंक',
     pmUtr: 'UTR / संदर्भ',
     saveGroup: 'सेव के विकल्प',
-    saveChoose: 'सेव करने के बाद क्या करें',
-    saveOnly: 'सेव करें',
+
+
     savePrint: 'सेव करें और प्रिंट',
     saveWhatsapp: 'सेव करें और WhatsApp',
-    saveOptOnly: 'बस सेव',
-    saveOptPrint: 'फिर प्रिंट',
-    saveOptWhatsapp: 'फिर WhatsApp',
+
+
+
     dupDone: 'नए दस्तावेज़ में कॉपी हुआ: तारीख जाँचें और सेव करें।',
     moreDetails: 'और विवरण (पता, ई-मेल, शिप-टू)',
     lessDetails: 'कम विवरण',

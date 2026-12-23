@@ -89,6 +89,7 @@ PRD: `docs/prd/round-21.md`. CA items: `docs/CA_REVIEW.md` §21 (FU1–FU30). Wo
 - `fu-price.ts` `readPrices`, `savePrice`, `copyYesterday`.
 - Snapshot: `InvoiceRecord.fu` (`FuSnapshot`: `lines[lineId]` = `FuLine` {nozzle_id, nozzle, litres, price_id, rsp, at,
   unit, vehicle, slip_no}, `shift_id` (B), `slip_ids` (D), `lpg_use` (D)). One record key; fuel lines reuse `sv.exempt`.
+- The five daily views (shift, dsr, dips, stock, credit) share one lazy chunk, `components/fuel/day-views.ts`.
 - Desk: add `src/components/fuel/<Name>View.tsx` with `export default function ({ onDone })`; the id is the file name
   (`ShiftView` → `shift`). Labels / icons / packs are already in the desk and `fuel-r21a.ts`.
 - Strings: shared pump words (`shift`, `test`, `density`, `meter`, `slip`, `variation`, `attendant`, `litres`, `dip`) live

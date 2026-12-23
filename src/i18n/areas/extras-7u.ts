@@ -280,9 +280,9 @@ export const x7T = defineArea(
     date: 'Date',
     billNo: 'Bill no.',
     patient: 'Patient',
-    patientAddress: 'Patient address',
+
     prescriber: 'Prescriber',
-    prescriberReg: 'Prescriber reg. no.',
+
     drug: 'Drug',
     batch: 'Batch',
     qty: 'Qty',
@@ -409,9 +409,9 @@ export const x7T = defineArea(
     date: 'तारीख',
     billNo: 'बिल नं.',
     patient: 'रोगी',
-    patientAddress: 'रोगी का पता',
+
     prescriber: 'डॉक्टर',
-    prescriberReg: 'डॉक्टर पंजीकरण नं.',
+
     drug: 'दवा',
     batch: 'बैच',
     qty: 'मात्रा',

@@ -34,7 +34,7 @@ export const purT = defineArea(
     kindBills: 'Bills',
     kindExpenses: 'Expenses',
     filterStatus: 'Filter by status',
-    allStatuses: 'All statuses',
+
     filterCategory: 'Filter by category',
     allCategories: 'All categories',
     from: 'From',
@@ -68,7 +68,7 @@ export const purT = defineArea(
     // Table
     thVendor: 'Supplier',
     thDate: 'Date',
-    thCategory: 'Category',
+
     thStatus: 'Status',
     thGst: 'GST',
     thTotal: 'Total',
@@ -345,7 +345,7 @@ export const purT = defineArea(
     kindBills: 'बिल',
     kindExpenses: 'खर्च',
     filterStatus: 'स्थिति से छाँटें',
-    allStatuses: 'सभी स्थितियाँ',
+
     filterCategory: 'श्रेणी से छाँटें',
     allCategories: 'सभी श्रेणियाँ',
     from: 'से',
@@ -376,7 +376,7 @@ export const purT = defineArea(
     'cat.Other': 'अन्य',
     thVendor: 'सप्लायर',
     thDate: 'तारीख',
-    thCategory: 'श्रेणी',
+
     thStatus: 'स्थिति',
     thGst: 'GST',
     thTotal: 'कुल',

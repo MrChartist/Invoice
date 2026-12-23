@@ -284,7 +284,7 @@ export function Inventory() {
 
   return (
     <Page
-      title={cylinders ? t('nav.w.gas') : desk ? r9TabT(desk) : invT('title')}
+      title={cylinders ? t('nav.w.gas') : desk === 'fuel' ? t('nav.w.fuel') : desk ? r9TabT(desk) : invT('title')}
       subtitle={desk ? undefined : invT('subtitle')}
       actions={
         // UX-L7: one primary (Add item) + "More actions". Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock,
@@ -365,7 +365,7 @@ export function Inventory() {
         </div>
       )}
 
-      <div className={cylinders ? undefined : surface.card}>
+      <div className={activeTab === 'fuel' ? undefined : surface.card}>
         {(activeTab === 'summary' || activeTab === 'movement' || activeTab === 'analysis' || activeTab === 'dead') && (
           <div className={styles.toolbar} data-filter-bar>
             {activeTab === 'summary' && (

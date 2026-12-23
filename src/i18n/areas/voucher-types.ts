@@ -79,7 +79,7 @@ export const vtT = defineArea(
     billwisePayableHint: 'Saved as a supplier payment (bills page and payables ageing), not a PV voucher.',
     billwisePayableShape: 'Bill-wise references on a payment need exactly one supplier line (debit) and one cash / bank line (credit).',
     supplierPaid: 'Supplier payment of {amount} to {party} recorded',
-    refsExceed: 'The references add up to more than the party line.',
+
     refNeedsBill: 'Reference {n}: choose the bill.',
 
     /* Import kinds (P1-21) */
@@ -95,7 +95,7 @@ export const vtT = defineArea(
 
     /* 7.49 */
     stockMoves: 'Stock quantities',
-    stockMovesHint: 'Quantities of sales, purchase, note and stock-journal vouchers become stock moves where the item matches: never GST documents.',
+
     stockMovesCount: '{ok} stock moves to add · {skip} skipped',
   } as const,
   {
@@ -168,7 +168,7 @@ export const vtT = defineArea(
     billwisePayableHint: 'आपूर्तिकर्ता भुगतान के रूप में सहेजा जाता है (बिल पृष्ठ और देय आयु), PV वाउचर नहीं।',
     billwisePayableShape: 'भुगतान पर बिल-वार संदर्भ के लिए ठीक एक आपूर्तिकर्ता पंक्ति (डेबिट) और एक नकद / बैंक पंक्ति (क्रेडिट) चाहिए।',
     supplierPaid: '{party} को {amount} का आपूर्तिकर्ता भुगतान दर्ज',
-    refsExceed: 'संदर्भों का जोड़ पार्टी पंक्ति से अधिक है।',
+
     refNeedsBill: 'संदर्भ {n}: बिल चुनें।',
 
     kStock: 'स्टॉक आइटम',
@@ -182,7 +182,7 @@ export const vtT = defineArea(
     undone: 'आयात पूर्ववत किया गया।',
 
     stockMoves: 'स्टॉक मात्रा',
-    stockMovesHint: 'बिक्री, खरीद, नोट और स्टॉक जर्नल वाउचरों की मात्राएँ, जहाँ आइटम मिलता है, स्टॉक मूव बनती हैं: कभी GST दस्तावेज़ नहीं।',
+
     stockMovesCount: '{ok} स्टॉक मूव जोड़े जाएँगे · {skip} छोड़े गए',
   },
 );

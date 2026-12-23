@@ -69,7 +69,7 @@ export const sdT = defineArea(
     issued: 'Issued',
     validTo: 'Import valid to',
     eoDue: 'EO due',
-    extTo: 'Extended to',
+
     dutySaved: 'Duty saved ₹',
     sion: 'SION / norm ref',
     expItem: 'Export item',
@@ -180,7 +180,7 @@ export const sdT = defineArea(
     issued: 'जारी',
     validTo: 'आयात वैधता',
     eoDue: 'निर्यात दायित्व तिथि',
-    extTo: 'बढ़ाई तिथि',
+
     dutySaved: 'बची ड्यूटी ₹',
     sion: 'SION / मानक',
     expItem: 'निर्यात आइटम',

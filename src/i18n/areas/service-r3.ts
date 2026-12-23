@@ -115,7 +115,7 @@ export const svcT = defineArea(
     noTasks: 'No tasks in this column.',
     trackedVsEstimate: '{tracked} / {estimate}',
     taskPickHint: 'Picking a task sets the project and its rate.',
-    projectBudgetLine: '{name}: {pct}% of budget',
+
 
     // ── Retainers (B3) ───────────────────────────────────────────
     retainers: 'Retainers',
@@ -167,9 +167,9 @@ export const svcT = defineArea(
     annexureRows: '{n} time rows · {e} expenses',
     downloadAnnexure: 'Download annexure',
     refreshAnnexure: 'Refresh annexure from billed rows',
-    annexureRefreshed: 'Annexure refreshed from the billed rows.',
+
     annexureMismatch: 'The annexure no longer ties to the time / expense lines ({a} vs {l}). It is printed as saved; refresh it if the lines changed on purpose.',
-    annexureOk: 'Annexure ties to the lines.',
+
 
     // ── Party defaults (B5) ──────────────────────────────────────
     docDefaults: 'Document defaults',
@@ -342,7 +342,7 @@ export const svcT = defineArea(
     noTasks: 'इस कॉलम में कोई काम नहीं।',
     trackedVsEstimate: '{tracked} / {estimate}',
     taskPickHint: 'काम चुनने से प्रोजेक्ट और उसकी दर भर जाती है।',
-    projectBudgetLine: '{name}: बजट का {pct}%',
+
 
     retainers: 'रिटेनर',
     retainersIntro: 'हर महीने या तिमाही के अग्रिम घंटे। ग्राहक का समय तारीख के क्रम में ब्लॉक से घटता है; ब्लॉक के अंदर के घंटे फ़ीस इनवॉइस में शामिल हैं, उससे ज़्यादा घंटे ओवरएज के रूप में बिल होते हैं।',
@@ -392,9 +392,9 @@ export const svcT = defineArea(
     annexureRows: '{n} समय पंक्तियाँ · {e} ख़र्च',
     downloadAnnexure: 'परिशिष्ट डाउनलोड करें',
     refreshAnnexure: 'बिल हुई पंक्तियों से परिशिष्ट फिर बनाएँ',
-    annexureRefreshed: 'बिल हुई पंक्तियों से परिशिष्ट फिर बनाया गया।',
+
     annexureMismatch: 'परिशिष्ट अब समय / ख़र्च की पंक्तियों से मेल नहीं खाता ({a} बनाम {l})। यह सहेजे रूप में छपता है; अगर पंक्तियाँ जानबूझकर बदली हैं तो इसे फिर बनाएँ।',
-    annexureOk: 'परिशिष्ट पंक्तियों से मेल खाता है।',
+
 
     docDefaults: 'दस्तावेज़ डिफ़ॉल्ट',
     docDefaultsHint: 'नए दस्तावेज़ पर यह पार्टी चुनने पर एक बार लागू होते हैं। दस्तावेज़ पर टाइप किया मान हमेशा ऊपर रहता है।',

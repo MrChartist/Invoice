@@ -11,7 +11,7 @@ export const wireT = defineArea(
     altCHint: 'Tip: press Alt+C on an account to create a new ledger.',
     pendingApproval: 'Pending approval',
     rejectedApproval: 'Rejected',
-    filterAll: 'All',
+
     branch: 'Branch / location',
     branchAuto: 'Automatic (from profile / GSTIN)',
 
@@ -56,7 +56,7 @@ export const wireT = defineArea(
     altCHint: 'सुझाव: नया खाता बनाने के लिए खाते पर Alt+C दबाएँ।',
     pendingApproval: 'स्वीकृति लंबित',
     rejectedApproval: 'अस्वीकृत',
-    filterAll: 'सभी',
+
     branch: 'शाखा / स्थान',
     branchAuto: 'स्वचालित (प्रोफ़ाइल / GSTIN से)',
 

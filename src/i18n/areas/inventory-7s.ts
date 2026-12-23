@@ -69,8 +69,8 @@ export const s7T = defineArea({
   ewayCa: 'Sub-type Job Work, document type delivery challan (CHL). Not validated against the portal: verify with your CA before uploading.',
   ewayNotes: 'Check before uploading',
   downloadJson: 'Download JSON',
-  saveTransport: 'Save transport details',
-  transportSaved: 'Transport details saved on {number}',
+
+
   vehicleNo: 'Vehicle number',
   transporterId: 'Transporter ID',
   transporterName: 'Transporter name',
@@ -91,7 +91,7 @@ export const s7T = defineArea({
   returned: 'Sent back',
   withUs: 'With us',
   notRecorded: '(not recorded)',
-  nothingWithUs: 'No principal’s goods with us.',
+
   // ITC-04 JSON
   itc04Json: 'Download JSON (layout unverified)',
   itc04JsonNote: 'ITC-04 JSON: layout unverified (not validated against the GST portal / offline tool); verify with your CA before uploading. The CSV stays the reference.',
@@ -169,8 +169,8 @@ export const s7T = defineArea({
   ewayCa: 'उप-प्रकार जॉब वर्क, दस्तावेज़ प्रकार डिलीवरी चालान (CHL)। पोर्टल से जाँचा नहीं गया: अपलोड से पहले अपने CA से पुष्टि करें।',
   ewayNotes: 'अपलोड से पहले जाँचें',
   downloadJson: 'JSON डाउनलोड करें',
-  saveTransport: 'परिवहन विवरण सहेजें',
-  transportSaved: '{number} पर परिवहन विवरण सहेजा गया',
+
+
   vehicleNo: 'वाहन नंबर',
   transporterId: 'ट्रांसपोर्टर ID',
   transporterName: 'ट्रांसपोर्टर का नाम',
@@ -190,7 +190,7 @@ export const s7T = defineArea({
   returned: 'वापस भेजा',
   withUs: 'हमारे पास',
   notRecorded: '(दर्ज नहीं)',
-  nothingWithUs: 'हमारे पास किसी प्रधान का माल नहीं।',
+
   itc04Json: 'JSON डाउनलोड करें (प्रारूप असत्यापित)',
   itc04JsonNote: 'ITC-04 JSON: प्रारूप असत्यापित (GST पोर्टल / ऑफ़लाइन टूल से जाँचा नहीं गया); अपलोड से पहले अपने CA से पुष्टि करें। संदर्भ के लिए CSV ही मान्य है।',
   unit: 'इकाई',

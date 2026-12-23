@@ -70,7 +70,7 @@ export const rcT = defineArea(
     coApp: 'Co-applicants',
     plan: 'Payment plan',
     stamp: 'Stamp-duty value',
-    costSheet: 'Cost sheet',
+
     passThrough: 'pass-through (pure agent)',
     agreement: 'Agreement value',
     book: 'Book',
@@ -226,7 +226,7 @@ export const rcT = defineArea(
     coApp: 'सह-आवेदक',
     plan: 'भुगतान योजना',
     stamp: 'स्टाम्प ड्यूटी मूल्य',
-    costSheet: 'कॉस्ट शीट',
+
     passThrough: 'पास-थ्रू (शुद्ध एजेंट)',
     agreement: 'अनुबंध मूल्य',
     book: 'बुक करें',

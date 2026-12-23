@@ -90,10 +90,10 @@ export const mastersT = defineArea(
     showZero: 'Show ledgers with no opening',
     readOnly: 'Your role can view these masters but not change them.',
     caNote: 'Working paper: verify with your CA.',
-    createOnTheFly: 'Create (Alt+C)',
+
     party: 'Party',
     groupOf: 'Group',
-    ledgerCount: '{n} ledgers',
+
     keysHint: 'Enter: next field · Ctrl+A: accept · Esc: back',
     agstRef: 'Agst Ref',
     pending: 'Pending',
@@ -187,10 +187,10 @@ export const mastersT = defineArea(
     showZero: 'बिना ओपनिंग वाले लेजर भी दिखाएँ',
     readOnly: 'आपकी भूमिका ये मास्टर देख सकती है, बदल नहीं सकती।',
     caNote: 'वर्किंग पेपर: अपने CA से जाँच कराएँ।',
-    createOnTheFly: 'बनाएँ (Alt+C)',
+
     party: 'पार्टी',
     groupOf: 'ग्रुप',
-    ledgerCount: '{n} लेजर',
+
     keysHint: 'Enter: अगला फ़ील्ड · Ctrl+A: स्वीकार · Esc: वापस',
     agstRef: 'Agst Ref',
     pending: 'बकाया',

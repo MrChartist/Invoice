@@ -153,7 +153,7 @@ export const rT = defineArea(
     sum: 'Sub-bills',
     diff: 'Difference',
     settleParts: 'Save {n} bills',
-    partsSaved: '{list} saved',
+
     splitCaNote: 'Item / seat splits make separate tax invoices; equal / custom splits keep one invoice with several payers: verify with your CA.',
     // modifiers
     modTitle: 'Options for {name}',
@@ -176,7 +176,7 @@ export const rT = defineArea(
     tableName: 'Table',
     seats: 'Seats',
     addTable: 'Add table',
-    addTen: 'Add tables 1–10',
+
     saved: 'Saved',
     stationsHelp: 'Kitchen tickets go to the station of the item\'s stock group. Items in other groups print at "Kitchen".',
     stationNames: 'Station names (comma separated)',
@@ -376,7 +376,7 @@ export const rT = defineArea(
     sum: 'उप-बिल',
     diff: 'अंतर',
     settleParts: '{n} बिल सहेजें',
-    partsSaved: '{list} सहेजे',
+
     splitCaNote: 'आइटम / सीट से बाँटने पर अलग टैक्स इनवॉइस बनते हैं; बराबर / अपनी राशि में एक इनवॉइस पर कई भुगतानकर्ता: अपने CA से पुष्टि करें।',
     modTitle: '{name} के विकल्प',
     modReq: 'ज़रूरी',
@@ -397,7 +397,7 @@ export const rT = defineArea(
     tableName: 'टेबल',
     seats: 'सीटें',
     addTable: 'टेबल जोड़ें',
-    addTen: 'टेबल 1–10 जोड़ें',
+
     saved: 'सहेजा गया',
     stationsHelp: 'किचन टिकट आइटम के स्टॉक ग्रुप वाले स्टेशन पर जाते हैं। बाक़ी ग्रुप के आइटम "Kitchen" पर छपते हैं।',
     stationNames: 'स्टेशन के नाम (कॉमा से अलग)',

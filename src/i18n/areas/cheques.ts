@@ -72,8 +72,8 @@ export const chqT = defineArea(
     clearedOn: 'on {date}',
     linkGone: 'Linked payment no longer exists (its document was deleted)',
     printCheque: 'Print cheque',
-    printOf: 'Print cheque {number}',
-    editOf: 'Edit cheque {number}',
+
+
     deleteOf: 'Delete cheque {number}',
     note: 'Clearing a cheque linked to an invoice records the payment there (the period lock applies); a bounce reverses it. A cheque is valid for 3 months from its date and cannot be deposited before it.',
     saved: 'Cheque {number} saved',
@@ -221,8 +221,8 @@ export const chqT = defineArea(
     clearedOn: '{date} को',
     linkGone: 'जुड़ा भुगतान अब नहीं है (उसका दस्तावेज़ हटाया गया)',
     printCheque: 'चेक प्रिंट करें',
-    printOf: 'चेक {number} प्रिंट करें',
-    editOf: 'चेक {number} बदलें',
+
+
     deleteOf: 'चेक {number} मिटाएँ',
     note: 'इनवॉइस से जुड़ा चेक क्लियर करने पर भुगतान वहीं दर्ज होता है (लॉक अवधि लागू); बाउंस होने पर वह उलट जाता है। चेक अपनी तिथि से 3 महीने तक मान्य है और उससे पहले जमा नहीं हो सकता।',
     saved: 'चेक {number} सेव हुआ',

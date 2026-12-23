@@ -5,7 +5,7 @@ export const reachT = defineArea(
   {
     // Setup wizard step
     'title.shop': 'What do you do?',
-    shopLede: 'We show the screens your kind of business uses. Everything else stays one search away (Ctrl+K), and you can change this any time in Settings.',
+
     'type.kirana': 'Kirana / retail shop',
     'type.wholesale': 'Wholesale / distributor',
     'type.services': 'Services / freelancer',
@@ -34,8 +34,8 @@ export const reachT = defineArea(
     // R7-A: hotel
     'type.hotel': 'Hotel / lodge / homestay',
     'hint.hotel': 'Rooms and rates, bookings, check-in, folios, night audit and hotel GST.',
-    packsTitle: 'Industry packs',
-    packsSub: 'Packs add a vertical’s work screens as tabs on existing pages. Turning a pack off only hides its tabs and alerts: no data is deleted. “Show all features” does not turn packs on.',
+
+
     'pack.marketplace': 'Marketplace seller',
     'pack.transport': 'Transport (GTA)',
     'pack.works': 'Works contracts',
@@ -50,7 +50,7 @@ export const reachT = defineArea(
     'packDesc.leases': 'Leases, escalation, CAM, 194-I and security deposits.',
     'pack.hotel': 'Hotel / lodging', // R7-A
     'packDesc.hotel': 'Front desk: room calendar, check-in and guest register, housekeeping, folios, night audit, Form C.',
-    packsFromType: 'Following the business type',
+
     // Settings panel
     panelTitle: 'Shop mode',
     panelSub: 'Choose what this company uses. The sidebar and Dashboard tiles show only these; every screen stays reachable through search (Ctrl+K) and its link.',
@@ -58,7 +58,7 @@ export const reachT = defineArea(
     notSet: 'Not set (all features)',
     modules: 'Modules shown',
     showAll: 'Show all features',
-    showingAll: 'All features are shown.',
+
     applyPreset: 'Use the preset for this type',
     saved: 'Shop mode saved',
     'mod.pos': 'Counter (POS)',
@@ -74,7 +74,7 @@ export const reachT = defineArea(
     'mod.gst': 'GST reports & exports',
     'mod.loans': 'Loans & EMIs',
     'mod.design': 'Design studio',
-    coreNote: 'Invoices, customers, receivables, the Dashboard and Settings are always shown.',
+
     // Message language (Client form)
     msgLang: 'Message language',
     msgLangDefault: 'Same as the app',
@@ -296,7 +296,7 @@ export const reachT = defineArea(
   } as const,
   {
     'title.shop': 'आप क्या काम करते हैं?',
-    shopLede: 'हम वही स्क्रीन दिखाते हैं जो आपके कारोबार के काम की हैं। बाकी सब एक खोज (Ctrl+K) की दूरी पर रहता है, और इसे सेटिंग्स में कभी भी बदल सकते हैं।',
+
     'type.kirana': 'किराना / रिटेल दुकान',
     'type.wholesale': 'होलसेल / डिस्ट्रीब्यूटर',
     'type.services': 'सर्विस / फ़्रीलांसर',
@@ -325,8 +325,8 @@ export const reachT = defineArea(
     // R7-A: hotel
     'type.hotel': 'होटल / लॉज / होमस्टे',
     'hint.hotel': 'कमरे और रेट, बुकिंग, चेक-इन, folio, नाइट ऑडिट और होटल GST।',
-    packsTitle: 'इंडस्ट्री पैक',
-    packsSub: 'पैक किसी व्यवसाय की स्क्रीनें मौजूदा पेजों पर टैब के रूप में जोड़ते हैं। पैक बंद करने से केवल उसके टैब और अलर्ट छिपते हैं: कोई डेटा नहीं मिटता। “सभी फ़ीचर दिखाएँ” पैक चालू नहीं करता।',
+
+
     'pack.marketplace': 'मार्केटप्लेस विक्रेता',
     'pack.transport': 'ट्रांसपोर्ट (GTA)',
     'pack.works': 'वर्क्स कॉन्ट्रैक्ट',
@@ -341,14 +341,14 @@ export const reachT = defineArea(
     'packDesc.leases': 'लीज़, एस्केलेशन, CAM, 194-I और सिक्योरिटी डिपॉज़िट।',
     'pack.hotel': 'होटल / लॉजिंग', // R7-A
     'packDesc.hotel': 'फ्रंट डेस्क: रूम कैलेंडर, चेक-इन और गेस्ट रजिस्टर, हाउसकीपिंग, folio, नाइट ऑडिट, Form C।',
-    packsFromType: 'व्यवसाय के प्रकार के अनुसार',
+
     panelTitle: 'शॉप मोड',
     panelSub: 'चुनें कि यह कंपनी क्या इस्तेमाल करती है। साइडबार और डैशबोर्ड टाइल सिर्फ़ यही दिखाते हैं; हर स्क्रीन खोज (Ctrl+K) और अपने लिंक से खुलती रहती है।',
     businessType: 'कारोबार का प्रकार',
     notSet: 'तय नहीं (सभी फ़ीचर)',
     modules: 'दिखाए जाने वाले मॉड्यूल',
     showAll: 'सभी फ़ीचर दिखाएँ',
-    showingAll: 'सभी फ़ीचर दिख रहे हैं।',
+
     applyPreset: 'इस प्रकार का प्रीसेट लगाएँ',
     saved: 'शॉप मोड सेव हुआ',
     'mod.pos': 'काउंटर (POS)',
@@ -364,7 +364,7 @@ export const reachT = defineArea(
     'mod.gst': 'GST रिपोर्ट और एक्सपोर्ट',
     'mod.loans': 'लोन और EMI',
     'mod.design': 'डिज़ाइन स्टूडियो',
-    coreNote: 'इनवॉइस, ग्राहक, वसूली, डैशबोर्ड और सेटिंग्स हमेशा दिखते हैं।',
+
     msgLang: 'संदेश की भाषा',
     msgLangDefault: 'ऐप जैसी ही',
     msgLangHint: 'इस पक्ष को रिमाइंडर और WhatsApp खाता विवरण इसी भाषा में लिखे जाते हैं।',

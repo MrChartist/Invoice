@@ -19,7 +19,7 @@ runtime by `so-registry.ts` (a lazy leaf); every module that writes a Round 22 t
 into `R9_RECORD_KEYS`); never add keys. Types in `src/types/solar-r22.ts` (B–D sub-field types declared there too).
 
 **Desk.** Tab `solar` on `/time` (`TIME_TABS`, `alsoPacks: ['kusum']`), views in `&view=` mounted by file name through
-`import.meta.glob` over `components/solar/*View.tsx` (A ships `jobs`). Help topics `time:solar`, `time:solar:jobs`;
+`import.meta.glob` over `components/solar/*View.tsx`; the daily views share one lazy chunk, `job-views.ts` (A ships `jobs`). Help topics `time:solar`, `time:solar:jobs`;
 Ctrl+K title `time.solar`.
 
 **Jobs (A2).** `so-job.ts` (pure): cleaning, validation (DISCOM + consumer no. and portal application no. unique among

@@ -160,12 +160,12 @@ export const rcvT = defineArea(
     services: 'Services',
     pos: 'POS {code}',
     printVoucher: 'Print receipt voucher',
-    printVoucherOf: 'Print receipt voucher {number}',
+
     applyOf: 'Apply advance {number}',
     apply: 'Apply',
     refund: 'Refund',
-    refundOf: 'Refund advance {number}',
-    editOf: 'Edit advance {number}',
+
+
     deleteOf: 'Delete advance {number}',
     adjustedAgainst: '{date} · {amount} adjusted against {link} (remove it from that invoice’s payments to undo)',
     invoiceLower: 'invoice',
@@ -445,12 +445,12 @@ export const rcvT = defineArea(
     services: 'सेवाएँ',
     pos: 'POS {code}',
     printVoucher: 'रसीद वाउचर प्रिंट करें',
-    printVoucherOf: 'रसीद वाउचर {number} प्रिंट करें',
+
     applyOf: 'अग्रिम {number} समायोजित करें',
     apply: 'समायोजित करें',
     refund: 'लौटाएँ',
-    refundOf: 'अग्रिम {number} लौटाएँ',
-    editOf: 'अग्रिम {number} बदलें',
+
+
     deleteOf: 'अग्रिम {number} मिटाएँ',
     adjustedAgainst: '{date} · {amount} {link} में समायोजित (वापस लेने के लिए उस इनवॉइस के भुगतानों से हटाएँ)',
     invoiceLower: 'इनवॉइस',

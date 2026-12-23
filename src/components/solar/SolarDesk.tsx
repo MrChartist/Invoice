@@ -18,13 +18,15 @@ import desk from '../services-r10/services.module.css';
 import JobsView from './JobsView';
 import type { SoViewProps } from './so-ui';
 
-const FILES = import.meta.glob<{ default: ComponentType<SoViewProps> }>(['./*View.tsx', '!./JobsView.tsx']);
+const FILES = import.meta.glob<{ default: ComponentType<SoViewProps> }>(['./*View.tsx', '!./{Jobs,Quote,Money,Subsidy,Install,Cmc}View.tsx']);
+// The daily views share one lazy chunk; any other view is lazy by file name.
+const job = (k: 'quote' | 'money' | 'subsidy' | 'install' | 'cmc') => lazy(() => import('./job-views').then((m) => ({ default: m[k] })));
 const AboutStrip = lazy(() => import('../help/AboutStrip'));
 /** Every Round 22 view in desk order, with its icon (PRD §1.5) and pack. */
 const ORDER = [['jobs', ClipboardList, 'solar'], ['quote', Calculator, 'solar'], ['money', Wallet, 'solar'], ['subsidy', Landmark, 'solar'], ['install', Tags, 'solar'], ['cmc', ShieldCheck, 'solar'], ['kusum', Zap, 'kusum'], ['statutory', FileText, 'solar']] as const satisfies readonly (readonly [string, unknown, PackId])[];
 type View = (typeof ORDER)[number][0];
 const load = (v: string) => FILES[`./${v[0].toUpperCase()}${v.slice(1)}View.tsx`];
-const VIEWS: Record<string, ComponentType<SoViewProps>> = { ...Object.fromEntries(ORDER.filter(([v]) => v !== 'jobs' && load(v)).map(([v]) => [v, lazy(load(v))])), jobs: JobsView };
+const VIEWS: Record<string, ComponentType<SoViewProps>> = { ...Object.fromEntries(ORDER.filter(([v]) => v !== 'jobs' && load(v)).map(([v]) => [v, lazy(load(v))])), jobs: JobsView, quote: job('quote'), money: job('money'), subsidy: job('subsidy'), install: job('install'), cmc: job('cmc') };
 
 export default function SolarDesk({ view, notify }: { view?: string } & SoViewProps) {
   useT();

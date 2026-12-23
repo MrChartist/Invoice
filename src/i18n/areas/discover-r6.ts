@@ -23,7 +23,7 @@ export const discoverT = defineArea(
     practiceTitle: 'Only one company on this device',
     practiceText: 'The CA desk shows every company on this device. Add a customer’s company to see it here.',
     practiceAdd: 'Add company',
-    reconImport: 'Import statement',
+
     gatewayHint: 'Works like Tally: pick a menu line or press its highlighted key. Esc goes back.',
     gatewayKeys: 'Keys',
     // B4 sample data
@@ -49,7 +49,7 @@ export const discoverT = defineArea(
     resetMsg: 'Every sample record in this Demo company is removed and built again with today’s dates. Anything you typed here yourself is kept.',
     resetDone: 'Sample data rebuilt. Reloading…',
     // B5 Settings → Features
-    tabFeatures: 'Features',
+
     featTitle: 'Features you can switch on',
     featSub: 'Every module, industry pack and advanced option in one list. Modules and packs are saved with the Save bar; the other rows open the screen where they are set.',
     featSearch: 'Search features',
@@ -163,7 +163,7 @@ export const discoverT = defineArea(
     practiceTitle: 'इस डिवाइस पर केवल एक कंपनी',
     practiceText: 'CA डेस्क इस डिवाइस की हर कंपनी दिखाता है। यहाँ देखने के लिए किसी ग्राहक की कंपनी जोड़ें।',
     practiceAdd: 'कंपनी जोड़ें',
-    reconImport: 'स्टेटमेंट इंपोर्ट करें',
+
     gatewayHint: 'Tally की तरह: मेनू की पंक्ति चुनें या उसकी हाइलाइट की हुई कुंजी दबाएँ। Esc से वापस।',
     gatewayKeys: 'कुंजियाँ',
     sampleTitle: 'सैंपल डेटा से आज़माएँ',
@@ -187,7 +187,7 @@ export const discoverT = defineArea(
     resetTitle: 'सैंपल डेटा फिर से बनाएँ?',
     resetMsg: 'इस डेमो कंपनी का हर सैंपल रिकॉर्ड हटाकर आज की तारीखों के साथ फिर से बनाया जाता है। आपने यहाँ ख़ुद जो लिखा है वह रहता है।',
     resetDone: 'सैंपल डेटा फिर से बना। रीलोड हो रहा है…',
-    tabFeatures: 'सुविधाएँ',
+
     featTitle: 'सुविधाएँ जो आप चालू कर सकते हैं',
     featSub: 'हर मॉड्यूल, इंडस्ट्री पैक और उन्नत विकल्प एक सूची में। मॉड्यूल और पैक सेव बार से सहेजे जाते हैं; बाकी पंक्तियाँ वह स्क्रीन खोलती हैं जहाँ वे सेट होते हैं।',
     featSearch: 'सुविधाएँ खोजें',

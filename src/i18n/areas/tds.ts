@@ -87,7 +87,7 @@ export const tdsT = defineArea(
     tax: 'Tax (₹)',
     fee: 'Fee u/s 234E (₹)',
     others: 'Others (₹)',
-    minorHead: 'Minor head',
+
     paidFrom: 'Paid by',
     link: 'Deductions deposited by this challan',
     autoLink: 'Pick automatically',
@@ -201,7 +201,7 @@ export const tdsT = defineArea(
     tax: 'कर (₹)',
     fee: 'धारा 234E शुल्क (₹)',
     others: 'अन्य (₹)',
-    minorHead: 'माइनर हेड',
+
     paidFrom: 'भुगतान का तरीका',
     link: 'इस चालान से जमा की गई कटौतियाँ',
     autoLink: 'अपने आप चुनें',

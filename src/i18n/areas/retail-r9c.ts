@@ -41,7 +41,7 @@ export const rtcT = defineArea(
     gridCreate: 'Create missing',
     gridCreated: '{n} variant(s) created.',
     gridNoStyle: 'No style has sizes / colours yet. Add them on a stock item (Items & stock → Items → Variants).',
-    gridApplied: '{n} line(s) on the bill.',
+
     // RT-C2 stock matrix
     matrixTitle: 'Stock by size × colour',
     godown: 'Godown',
@@ -131,7 +131,7 @@ export const rtcT = defineArea(
     gridCreate: 'बाकी बनाएँ',
     gridCreated: '{n} वेरिएंट बने।',
     gridNoStyle: 'अभी किसी स्टाइल में साइज़ / रंग नहीं। स्टॉक आइटम पर जोड़ें (माल / स्टॉक → आइटम → वेरिएंट)।',
-    gridApplied: 'बिल पर {n} पंक्ति(याँ)।',
+
     matrixTitle: 'साइज़ × रंग से स्टॉक',
     godown: 'गोदाम',
     allGodowns: 'सभी गोदाम',

@@ -52,7 +52,7 @@ export const posT = defineArea(
     customerAria: 'Saved customer',
     namePh: 'Name (optional)',
     nameAria: 'Walk-in name',
-    phonePh: 'Phone (optional)',
+
     phoneAria: 'Walk-in phone',
     totals: 'Totals',
     items: 'Items',
@@ -206,7 +206,7 @@ export const posT = defineArea(
     customerAria: 'सेव ग्राहक',
     namePh: 'नाम (वैकल्पिक)',
     nameAria: 'वॉक-इन ग्राहक का नाम',
-    phonePh: 'फ़ोन (वैकल्पिक)',
+
     phoneAria: 'वॉक-इन ग्राहक का फ़ोन',
     totals: 'कुल योग',
     items: 'आइटम',

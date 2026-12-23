@@ -259,5 +259,6 @@
 @media (max-width: 37.4375em) {
   .board { grid-template-columns: minmax(0, 1fr); }
   .emptyCol { display: none; }
+  .figures dd { font-size: 1.125rem; }
   .wrap > .who, .wrap > .lead { flex-basis: 100%; }
 }

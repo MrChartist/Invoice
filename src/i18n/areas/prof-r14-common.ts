@@ -4,7 +4,7 @@ import { defineArea } from '../area';
 export const psT = defineArea(
   {
     matter: 'Matter', engagement: 'Engagement', client: 'Customer', partner: 'Partner', staff: 'Timekeeper', fee: 'Fee', hours: 'Hours', rate: 'Rate', amount: 'Amount',
-    standard: 'Standard value', billed: 'Billed', collected: 'Collected', writeDown: 'Write-up / down', reason: 'Reason', date: 'Date', from: 'From', to: 'To', total: 'Total',
+    standard: 'Standard value', billed: 'Billed', collected: 'Collected', reason: 'Reason', date: 'Date', from: 'From', to: 'To', total: 'Total',
     save: 'Save', add: 'Add', remove: 'Remove', close: 'Close', reopen: 'Reopen', open: 'Open', closed: 'Closed', none: '-', csv: 'Download CSV', saved: 'Saved.', model: 'Billing model', status: 'Status', print: 'Print',
     'm.hourly': 'Hourly', 'm.fixed': 'Fixed fee', 'm.milestone': 'Milestones', 'm.retainer': 'Retainer', 'm.capped': 'Capped', 'm.success': 'Success fee', 'm.blended': 'Blended rate',
     's.draft': 'Draft', 's.sent': 'Sent', 's.accepted': 'Accepted', 's.active': 'Active', 's.closed': 'Closed',
@@ -13,7 +13,7 @@ export const psT = defineArea(
   } as const,
   {
     matter: 'मामला', engagement: 'नियुक्ति', client: 'मुवक्किल / ग्राहक', partner: 'साझेदार', staff: 'टाइमकीपर', fee: 'फ़ीस', hours: 'घंटे', rate: 'दर', amount: 'राशि',
-    standard: 'मानक मूल्य', billed: 'बिल किया', collected: 'वसूला', writeDown: 'कटौती / बढ़ोतरी', reason: 'कारण', date: 'तारीख़', from: 'से', to: 'तक', total: 'कुल',
+    standard: 'मानक मूल्य', billed: 'बिल किया', collected: 'वसूला', reason: 'कारण', date: 'तारीख़', from: 'से', to: 'तक', total: 'कुल',
     save: 'सहेजें', add: 'जोड़ें', remove: 'हटाएँ', close: 'बंद करें', reopen: 'फिर खोलें', open: 'खुला', closed: 'बंद', none: '-', csv: 'CSV डाउनलोड', saved: 'सहेजा गया।', model: 'बिलिंग तरीका', status: 'स्थिति', print: 'प्रिंट',
     'm.hourly': 'घंटे के हिसाब से', 'm.fixed': 'तय फ़ीस', 'm.milestone': 'चरण', 'm.retainer': 'रिटेनर', 'm.capped': 'सीमित फ़ीस', 'm.success': 'सफलता फ़ीस', 'm.blended': 'मिश्रित दर',
     's.draft': 'ड्राफ़्ट', 's.sent': 'भेजा', 's.accepted': 'स्वीकृत', 's.active': 'सक्रिय', 's.closed': 'बंद',

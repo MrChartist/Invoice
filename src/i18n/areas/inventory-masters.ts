@@ -13,7 +13,7 @@ export const imT = defineArea({
   tabGroups: 'Stock groups',
   tabCategories: 'Stock categories',
   thName: 'Name',
-  thUnder: 'Under',
+
   thItems: 'Items',
   thActions: 'Actions',
   primary: 'Primary',
@@ -96,7 +96,7 @@ export const imT = defineArea({
   queryHint: 'Rates are per {unit} (the item’s main unit).',
   // order outstanding
   tabOrders: 'Order outstanding',
-  soTitle: 'Sales order outstanding',
+
   asOf: 'As of',
   groupBy: 'Group by',
   byParty: 'Party',
@@ -131,7 +131,7 @@ export const imT = defineArea({
   tabGroups: 'स्टॉक ग्रुप',
   tabCategories: 'स्टॉक श्रेणियाँ',
   thName: 'नाम',
-  thUnder: 'के अंतर्गत',
+
   thItems: 'आइटम',
   thActions: 'कार्रवाई',
   primary: 'प्राइमरी',
@@ -210,7 +210,7 @@ export const imT = defineArea({
   notSet: 'तय नहीं',
   queryHint: 'दरें प्रति {unit} हैं (आइटम की मुख्य इकाई)।',
   tabOrders: 'बकाया ऑर्डर',
-  soTitle: 'बकाया बिक्री ऑर्डर',
+
   asOf: 'इस तारीख तक',
   groupBy: 'समूह',
   byParty: 'पार्टी',

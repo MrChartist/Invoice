@@ -23,7 +23,7 @@ export const mT = defineArea(
     loading: 'Loading…',
     // Common
     channel: 'Channel',
-    pickChannel: 'Choose a channel',
+
     noChannels: 'Add a channel first (Channels).',
     save: 'Save',
     cancel: 'Cancel',
@@ -252,7 +252,7 @@ export const mT = defineArea(
     packOffNote: 'इस कंपनी के लिए मार्केटप्लेस पैक बंद है। सेटिंग्स → डिफ़ॉल्ट → इंडस्ट्री पैक में चालू करें।',
     loading: 'लोड हो रहा है…',
     channel: 'चैनल',
-    pickChannel: 'चैनल चुनें',
+
     noChannels: 'पहले एक चैनल जोड़ें (चैनल)।',
     save: 'सेव करें',
     cancel: 'रद्द करें',

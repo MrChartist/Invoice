@@ -39,11 +39,11 @@ export const setupT = defineArea(
     // Help & about (layout/HelpModal)
     helpTitle: 'Help & about',
     version: 'Version {v} · Offline-first',
-    privateTitle: 'Private by design',
-    privateText: 'Everything is stored in this browser. No server, no tracking, no network calls.',
-    gstTitle: 'GST-ready documents',
+
+
+
     gstText: 'GSTIN checks, HSN/SAC, CGST + SGST or IGST by place of supply, amount in words.',
-    fyTitle: 'Indian FY numbering',
+
     fyText: 'Numbers run per financial year (1 Apr – 31 Mar), e.g. INV/FY25-26/0001.',
     shortcuts: 'Shortcuts',
     scSave: 'Save the invoice',
@@ -88,11 +88,11 @@ export const setupT = defineArea(
     designsAvailable: 'एडिटर और डिज़ाइन स्टूडियो में {n} डिज़ाइन उपलब्ध हैं।',
     helpTitle: 'मदद और जानकारी',
     version: 'वर्ज़न {v} · ऑफ़लाइन-फ़र्स्ट',
-    privateTitle: 'शुरू से निजी',
-    privateText: 'सब कुछ इसी ब्राउज़र में रहता है। न सर्वर, न ट्रैकिंग, न नेटवर्क कॉल।',
-    gstTitle: 'GST के लिए तैयार दस्तावेज़',
+
+
+
     gstText: 'GSTIN जाँच, HSN/SAC, आपूर्ति के स्थान के अनुसार CGST + SGST या IGST, राशि शब्दों में।',
-    fyTitle: 'भारतीय वित्त वर्ष की नंबरिंग',
+
     fyText: 'नंबर हर वित्त वर्ष (1 अप्रैल – 31 मार्च) में चलते हैं, जैसे INV/FY25-26/0001।',
     shortcuts: 'शॉर्टकट',
     scSave: 'इनवॉइस सेव करें',

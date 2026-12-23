@@ -1,0 +1,80 @@
+/* Petrol pump desk: big prices, tanks that show how full they are, one line a nozzle. Tokens only. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.tile { display: grid; align-content: start; gap: var(--sp-1); min-width: 0; padding: var(--sp-4); border: var(--card-edge); border-radius: var(--r-20); background: var(--bg-grouped-2); color: var(--label-2); font-size: var(--text-sm); }
+.tile h3 { margin: 0; color: var(--label); font-size: var(--text-md); font-weight: 600; }
+.tileTop { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 2rem; }
+.big { color: var(--label); font-size: 1.75rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.big small { color: var(--label-2); font-size: var(--text-sm); font-weight: 400; }
+.tile .alert, .alert { color: var(--sys-red-ink); font-weight: 600; }
+.good { color: var(--sys-green-ink); font-weight: 600; }
+
+/* How full a tank is. */
+.gauge { height: 0.5rem; margin: var(--sp-1) 0; overflow: hidden; border-radius: var(--r-full); background: var(--fill-3); }
+.gauge > span { display: block; height: 100%; border-radius: inherit; background: var(--tint); }
+.gauge[data-low] > span { background: var(--sys-orange); }
+
+.lines { margin: 0; padding: 0; list-style: none; }
+.lines > li { display: flex; align-items: center; gap: var(--sp-2); min-height: 2.75rem; border-top: var(--hairline) solid var(--sep); }
+.lines > li > :first-child { flex: 1; min-width: 0; }
+.no { color: var(--label); font-weight: 600; }
+
+/* A nozzle in a shift: no., product, readings, what it sold. */
+.meter { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 11rem 8rem auto; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+.meter > .no { font-size: 1.125rem; }
+.meter > .sold:last-child { grid-column: 3 / -1; }
+.meter > .extra { grid-column: 2 / -1; }
+.sold { display: grid; justify-items: end; color: var(--label-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.sold strong { color: var(--label); font-size: var(--text-md); font-weight: 600; }
+.num { text-align: end; font-variant-numeric: tabular-nums; }
+
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--sp-3); }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-3); }
+.sum { display: grid; gap: var(--sp-1); margin: 0; padding-top: var(--sp-2); border-top: var(--hairline) solid var(--sep); }
+.sum > div { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.sum dd { margin: 0; color: var(--label); font-variant-numeric: tabular-nums; }
+.sum .alert { color: var(--sys-red-ink); }
+.sum .good { color: var(--sys-green-ink); }
+.foot { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: var(--sp-2); }
+.foot > .grow { flex: 1 1 14rem; min-width: 0; }
+.plain { display: grid; gap: var(--sp-1); margin: 0; padding-inline-start: 1.125rem; color: var(--label-2); font-size: var(--text-sm); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--sp-2); }
+.inSheet { border: 0; background: var(--fill-4); }
+.pad { padding: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* One product or tank a line in a sheet: its name, then its boxes. */
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 8rem)); align-items: end; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; border-bottom: var(--hairline) solid var(--sep); }
+.ask > :first-child { align-self: center; }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.tbl th { padding: var(--sp-2) var(--sp-3); color: var(--label-2); font-weight: 400; text-align: end; }
+.tbl td { padding: var(--sp-2) var(--sp-3); border-top: var(--hairline) solid var(--sep); text-align: end; }
+.tbl :is(th, td):first-child, .tbl .text { text-align: start; }
+.tbl td:first-child { font-weight: 600; }
+.card { overflow: hidden; border: var(--card-edge); border-radius: var(--r-20); background: var(--bg-grouped-2); }
+
+@media (max-width: 52.0625em) {
+  .meter { grid-template-columns: 3rem minmax(0, 1fr) minmax(6rem, auto); }
+  .meter > .sold:last-child { grid-row: 1; }
+  .meter > button { grid-column: 3; grid-row: 1; justify-self: end; }
+  .meter > .read { grid-column: 1 / 3; grid-row: 2; }
+  .meter > .sold { grid-column: 3; grid-row: 2; }
+  .meter > .extra { grid-column: 1 / -1; }
+}
+/* On a phone a table row becomes a card of label and value. */
+@media (max-width: 52.0625em) {
+  .tbl, .tbl tbody { display: block; }
+  .tbl thead { display: none; }
+  .tbl tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+  .tbl tr + tr { border-top: var(--hairline) solid var(--sep); }
+  .tbl td { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 0; border: 0; text-align: start; }
+  .tbl td::before { content: attr(data-label); color: var(--label-2); font-weight: 400; }
+  .tbl td:first-child { grid-column: 1 / -1; font-size: var(--text-md); }
+  .tbl td:first-child::before { content: none; }
+  .tbl td:empty { display: none; }
+}
+@media (max-width: 37.4375em) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ask { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ask > :first-child { grid-column: 1 / -1; }
+}

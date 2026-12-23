@@ -14,7 +14,7 @@ export const expT = defineArea(
     period: 'Period',
     fyOption: '{fy} (Apr {from} – Mar {to})',
     allTime: 'All time',
-    customRange: 'Custom range',
+
     from: 'From',
     to: 'To',
     dateFormat: 'CSV date format',
@@ -92,7 +92,7 @@ export const expT = defineArea(
     period: 'अवधि',
     fyOption: '{fy} (अप्रैल {from} – मार्च {to})',
     allTime: 'शुरू से अब तक',
-    customRange: 'अपनी अवधि',
+
     from: 'से',
     to: 'तक',
     dateFormat: 'CSV तारीख प्रारूप',

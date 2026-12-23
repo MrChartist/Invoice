@@ -113,7 +113,7 @@ export const colT = defineArea(
     'scTrend.better': 'improving',
     'scTrend.worse': 'slowing',
     'scTrend.steady': 'steady',
-    scHint: 'From bills settled in the last 12 months.',
+
     scAria: 'Payment grade {grade}: {reasons}',
     // Reminder mode (R2-A5)
     rmMode: 'Reminders',
@@ -129,7 +129,7 @@ export const colT = defineArea(
     tpCustom: 'Custom',
     tpEarly: '{percent}% off until {date} ({amount})',
     tpMsme: 'The final due date is more than 45 days away: a business buyer\'s deduction may be disallowed under Sec 43B(h) (MSME). Verify with your CA.',
-    tpInstalments: '{n} instalments',
+
     // Terms panel
     ptTitle: 'Payment terms',
     ptIntro: 'Named terms for customers and documents: Net N days, end of month, a day of next month or instalments, with an optional early-payment discount. Picking a term fills the due date and the payment schedule; saved documents never change when you edit a term.',
@@ -141,7 +141,7 @@ export const colT = defineArea(
     'kind.instalments': 'Instalments',
     ptDays: 'Days',
     ptDay: 'Day of month',
-    ptRows: 'Instalments',
+
     ptPercent: '%',
     ptOffset: 'Offset',
     ptLabel: 'Label',
@@ -207,11 +207,11 @@ export const colT = defineArea(
     stAgeing: 'Ageing strip',
     stAsOf: 'As of',
     // Palette
-    palFollowups: 'Collections follow-ups (promises to pay)',
-    palWriteOffs: 'Write-off register (bad debts)',
-    palTerms: 'Payment terms master',
-    palSchedule: 'Reminder schedule and templates',
-    palGroup: 'Collections',
+
+
+
+
+
     // Common
     cancel: 'Cancel',
     close: 'Close',
@@ -321,7 +321,7 @@ export const colT = defineArea(
     'scTrend.better': 'सुधर रहा',
     'scTrend.worse': 'धीमा हो रहा',
     'scTrend.steady': 'स्थिर',
-    scHint: 'पिछले 12 महीनों में निपटे बिलों से।',
+
     scAria: 'भुगतान ग्रेड {grade}: {reasons}',
     rmMode: 'रिमाइंडर',
     rmAuto: 'स्वचालित (कतार में)',
@@ -335,7 +335,7 @@ export const colT = defineArea(
     tpCustom: 'कस्टम',
     tpEarly: '{date} तक {percent}% छूट ({amount})',
     tpMsme: 'अंतिम देय तारीख़ 45 दिन से अधिक दूर है: धारा 43B(h) (MSME) के तहत व्यावसायिक खरीदार की कटौती अस्वीकार हो सकती है। अपने CA से पुष्टि करें।',
-    tpInstalments: '{n} किस्तें',
+
     ptTitle: 'भुगतान शर्तें',
     ptIntro: 'ग्राहकों और दस्तावेज़ों के लिए नामित शर्तें: नेट N दिन, महीने का अंत, अगले महीने का कोई दिन या किस्तें, वैकल्पिक जल्दी भुगतान छूट के साथ। शर्त चुनने से देय तारीख़ और भुगतान अनुसूची भरती है; शर्त बदलने पर सेव किए दस्तावेज़ नहीं बदलते।',
     ptName: 'नाम',
@@ -346,7 +346,7 @@ export const colT = defineArea(
     'kind.instalments': 'किस्तें',
     ptDays: 'दिन',
     ptDay: 'महीने का दिन',
-    ptRows: 'किस्तें',
+
     ptPercent: '%',
     ptOffset: 'अंतर',
     ptLabel: 'लेबल',
@@ -408,11 +408,11 @@ export const colT = defineArea(
     'st.transactions': 'लेन-देन',
     stAgeing: 'पुरानेपन की पट्टी',
     stAsOf: 'तारीख़ तक',
-    palFollowups: 'वसूली फ़ॉलो-अप (भुगतान वादे)',
-    palWriteOffs: 'बट्टे खाते का रजिस्टर (डूबत ऋण)',
-    palTerms: 'भुगतान शर्तें मास्टर',
-    palSchedule: 'रिमाइंडर अनुसूची और टेम्पलेट',
-    palGroup: 'वसूली',
+
+
+
+
+
     cancel: 'रद्द करें',
     close: 'बंद करें',
     save: 'सेव करें',

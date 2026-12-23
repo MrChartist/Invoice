@@ -135,11 +135,11 @@ export const gwT = defineArea(
     bbCreate: 'Create ledger',
     bbQuit: 'Quit',
     bbDelete: 'Delete',
-    helpGroup: 'Tally keys',
-    helpGateway: 'Open Gateway of Tally / Go To',
-    helpHelp: 'Show keyboard shortcuts',
-    helpAccel: 'Open a Gateway menu item (highlighted letter)',
-    helpDrill: 'Drill down (Enter) / back (Esc) in reports',
+
+
+
+
+
 
     dateTitle: 'Change voucher date',
     dateLabel: 'Voucher date',
@@ -150,8 +150,8 @@ export const gwT = defineArea(
     cancel: 'Cancel',
     periodBad: 'The period must start on or before its end.',
     dateBad: 'Choose a valid date.',
-    currentPeriod: 'Period {from} to {to}',
-    currentDate: 'Voucher date {date}',
+
+
 
     vTitle: '{type} voucher',
     vAlter: 'Alter {type} voucher {number}',
@@ -365,11 +365,11 @@ export const gwT = defineArea(
     bbCreate: 'लेजर बनाएँ',
     bbQuit: 'बाहर',
     bbDelete: 'हटाएँ',
-    helpGroup: 'टैली कुंजियाँ',
-    helpGateway: 'गेटवे ऑफ़ टैली / जाएँ खोलें',
-    helpHelp: 'कीबोर्ड शॉर्टकट दिखाएँ',
-    helpAccel: 'गेटवे मेन्यू आइटम खोलें (हाइलाइट अक्षर)',
-    helpDrill: 'रिपोर्ट में अंदर जाएँ (Enter) / पीछे (Esc)',
+
+
+
+
+
 
     dateTitle: 'वाउचर तारीख बदलें',
     dateLabel: 'वाउचर तारीख',
@@ -380,8 +380,8 @@ export const gwT = defineArea(
     cancel: 'रद्द करें',
     periodBad: 'अवधि की शुरुआत उसके अंत से पहले या उसी दिन होनी चाहिए।',
     dateBad: 'सही तारीख चुनें।',
-    currentPeriod: 'अवधि {from} से {to}',
-    currentDate: 'वाउचर तारीख {date}',
+
+
 
     vTitle: '{type} वाउचर',
     vAlter: '{type} वाउचर {number} बदलें',

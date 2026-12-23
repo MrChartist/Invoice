@@ -19,7 +19,7 @@ export const crT = defineArea(
     blockOverdue: 'Also block when bills are overdue beyond the credit days',
     saved: 'Credit policy saved',
     save: 'Save policy',
-    heldCredit: 'Held: over the credit limit',
+
   } as const,
   {
     blockedClerk: 'क्रेडिट सीमा: रोक। सेव करने पर यह दस्तावेज़ मालिक की मंज़ूरी के लिए ड्राफ़्ट में रहेगा।',
@@ -38,6 +38,6 @@ export const crT = defineArea(
     blockOverdue: 'क्रेडिट दिनों से पुराने बकाया बिल होने पर भी रोकें',
     saved: 'क्रेडिट नीति सेव हुई',
     save: 'नीति सेव करें',
-    heldCredit: 'रुका: क्रेडिट सीमा पार',
+
   },
 );

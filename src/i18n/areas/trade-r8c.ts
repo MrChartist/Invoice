@@ -72,7 +72,7 @@ export const trT = defineArea(
     amount: 'Amount',
     gross: 'Gross sales',
     totalDeductions: 'Total deductions',
-    advanceRecovered: 'Advance recovered',
+
     netPayable: 'Net payable',
     post: 'Post',
     posted: 'Posted',
@@ -231,7 +231,7 @@ export const trT = defineArea(
     amount: 'राशि',
     gross: 'कुल बिक्री',
     totalDeductions: 'कुल कटौती',
-    advanceRecovered: 'अग्रिम वसूली',
+
     netPayable: 'शुद्ध देय',
     post: 'पोस्ट करें',
     posted: 'पोस्ट हुआ',

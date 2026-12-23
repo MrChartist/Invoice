@@ -12,6 +12,7 @@ import type { Client, InvoiceItem, InvoiceRecord } from '../../types/invoice';
 import type { Doctor } from '../../types/retail-r9';
 import type { Admission, ClinicRoom, ClinicSettings, ClinicVisit, LabOrder, LabParam, LabTest, PatientInfo } from '../../types/services-r10';
 import { getTable } from '../../lib/storage';
+import { keepInView } from '../../lib/keep-in-view';
 import { localDb } from '../../lib/localDb';
 import { can } from '../../lib/access';
 import { downloadText, toCsv } from '../../lib/download';
@@ -92,7 +93,7 @@ export default function ClinicDesk({ view, notify }: { view?: string; notify: No
     <section className={css.desk} data-clinic-desk>
         <div className={`${controls.segment} ${styles.fit}`} role="tablist">
           {VIEWS.map((x) => (
-            <button key={x} type="button" role="tab" aria-selected={v === x} className={v === x ? controls.segmentBtnActive : controls.segmentBtn}
+            <button key={x} ref={v === x ? keepInView : undefined} type="button" role="tab" aria-selected={v === x} className={v === x ? controls.segmentBtnActive : controls.segmentBtn}
               onClick={() => go(x)}>{bT(`v.${x}`)}</button>
           ))}
         </div>

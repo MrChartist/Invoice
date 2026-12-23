@@ -58,23 +58,23 @@ export const booksT = defineArea(
     vtFixedAsset: 'Fixed Asset',
     vtDepreciation: 'Depreciation',
 
-    filterByType: 'Filter by voucher type',
+
     all: 'All',
     exportCsv: 'Download CSV',
     noVouchersTitle: 'No vouchers in this period',
     noVouchersText: 'Sales, receipts, purchases and payments appear here as soon as they are recorded. Try a wider period or clear the type filter.',
-    dayBookCaption: 'Day book vouchers',
+
     colType: 'Type',
     colVchNo: 'Number',
     colParticulars: 'Details',
-    colNarration: 'Narration',
+
     colDebit: 'Debit',
     colCredit: 'Credit',
-    openDoc: 'Open {number}',
-    invoiceWord: 'invoice',
+
+
     open: 'Open',
-    viewInvoice: 'view invoice',
-    totalVouchers: 'Total ({n} vouchers)',
+
+
 
     book: 'Book',
     cashBook: 'Cash book',
@@ -202,23 +202,23 @@ export const booksT = defineArea(
     vtFixedAsset: 'स्थायी संपत्ति',
     vtDepreciation: 'मूल्यह्रास',
 
-    filterByType: 'वाउचर प्रकार से फ़िल्टर करें',
+
     all: 'सभी',
     exportCsv: 'CSV डाउनलोड करें',
     noVouchersTitle: 'इस अवधि में कोई वाउचर नहीं',
     noVouchersText: 'बिक्री, रसीद, खरीद और भुगतान दर्ज होते ही यहाँ दिखते हैं। बड़ी अवधि चुनें या प्रकार फ़िल्टर हटाएँ।',
-    dayBookCaption: 'डे बुक वाउचर',
+
     colType: 'प्रकार',
     colVchNo: 'नंबर',
     colParticulars: 'विवरण',
-    colNarration: 'टिप्पणी',
+
     colDebit: 'डेबिट',
     colCredit: 'क्रेडिट',
-    openDoc: '{number} खोलें',
-    invoiceWord: 'इनवॉइस',
+
+
     open: 'खोलें',
-    viewInvoice: 'इनवॉइस देखें',
-    totalVouchers: 'कुल ({n} वाउचर)',
+
+
 
     book: 'बही',
     cashBook: 'कैश बुक',

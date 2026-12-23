@@ -18,7 +18,7 @@ export const fiT = defineArea(
     groupGstr3b: 'GSTR-3B',
     groupRecon: 'Reconcile',
     groupTools: 'Tools',
-    sectionSelect: 'Report section',
+
     badgeTitle: '{n} item(s) to review before filing',
     pfTitle: 'Check before you download {form}',
     pfReviewTitle: 'Check before filing',
@@ -61,7 +61,7 @@ export const fiT = defineArea(
     groupGstr3b: 'GSTR-3B',
     groupRecon: 'मिलान',
     groupTools: 'टूल',
-    sectionSelect: 'रिपोर्ट सेक्शन',
+
     badgeTitle: 'भरने से पहले जाँचने योग्य {n} आइटम',
     pfTitle: '{form} डाउनलोड करने से पहले जाँचें',
     pfReviewTitle: 'भरने से पहले जाँच',

@@ -12,7 +12,7 @@ export const pkT = defineArea(
     prevYear: 'Previous year',
     nextYear: 'Next year',
     pickMonthYear: 'Pick month and year',
-    backToDays: 'Back to days',
+
     onReceipt: 'On receipt',
     today: 'Today',
     yesterday: 'Yesterday',
@@ -56,7 +56,7 @@ export const pkT = defineArea(
     prevYear: 'पिछला वर्ष',
     nextYear: 'अगला वर्ष',
     pickMonthYear: 'महीना और वर्ष चुनें',
-    backToDays: 'दिनों पर लौटें',
+
     onReceipt: 'मिलते ही',
     today: 'आज',
     yesterday: 'बीता कल',

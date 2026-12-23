@@ -22,7 +22,7 @@ export const remindT = defineArea(
     lateOne: '1 day overdue',
     lateMany: '{n} days overdue',
     reminded: 'Reminded {n}x, last {date}',
-    notReminded: 'Not reminded yet',
+
     upcoming: 'Upcoming',
     due: 'Due',
     overdue: 'Overdue',
@@ -52,7 +52,7 @@ export const remindT = defineArea(
     lateOne: '1 दिन से समय सीमा पार',
     lateMany: '{n} दिन से समय सीमा पार',
     reminded: '{n} बार याद दिलाया, आख़िरी {date}',
-    notReminded: 'अभी याद नहीं दिलाया',
+
     upcoming: 'आने वाला',
     due: 'देय',
     overdue: 'समय सीमा पार',

@@ -6545,8 +6545,9 @@ try {
     await page.goto(srv.origin + '/inventory?tab=fuel&view=tanks');
     await page.locator('[data-fuel-desk]').waitFor({ timeout: 15000 });
     check((await page.getByRole('tab').allInnerTexts()).some((t) => /^Fuel$/.test(t.trim())), 'Inventory lists the Fuel tab');
+    await page.locator('[data-fu-new-tank]').click({ timeout: 15000 });
     await page.locator('[data-fu-field="name"]').fill('E2E Tank MS');
-    await page.locator('[data-fuel-tanks] [data-fu-field="item"]').selectOption('e2e-fu-ms');
+    await page.locator('[data-fu-field="item"]').selectOption('e2e-fu-ms');
     await page.locator('[data-fu-field="cap"]').fill('9000');
     await page.locator('[data-fu-field="chart"]').fill('Dip mm,Litres\n0,0\n500,2000\n1000,5200');
     await page.locator('[data-fu-add-tank]').click();
@@ -6555,18 +6556,18 @@ try {
     check(tank?.fu?.capacity_l === 9000 && tank.fu.chart.length === 3 && tank.fu.product_item_id === 'e2e-fu-ms' && !tank.kind, `tank = an ordinary godown with fu (${JSON.stringify(tank?.fu)})`);
     const items = await readJson(page, 'stock_items', [], (v) => v.some((s) => s.id === 'e2e-fu-ms' && s.fu), 15000);
     check(items.find((s) => s.id === 'e2e-fu-ms')?.fu?.product === 'ms', 'the product is marked as petrol (ms)');
+    await page.locator(`[data-fu-new-nozzle="${tank.id}"]`).click();
     await page.locator('[data-fu-field="du"]').fill('1');
     await page.locator('[data-fu-field="no"]').fill('a');
-    await page.locator('[data-fu-field="tank"]').selectOption(tank.id);
     await page.locator('[data-fu-field="tot"]').fill('1000');
     await page.locator('[data-fu-add-nozzle]').click();
     const nz = await readJson(page, 'fuel_nozzles', [], (v) => v.length === 1, 15000);
     check(nz[0]?.nozzle_no === 'A' && nz[0]?.item_id === 'e2e-fu-ms' && nz[0]?.tank_id === tank.id, 'nozzle 1-A draws petrol from the tank');
     await page.locator('[data-fuel-view="prices"]').click();
     await page.locator('[data-fuel-prices]').waitFor({ timeout: 15000 });
-    await page.locator('[data-fuel-prices] [data-fu-field="item"]').selectOption('e2e-fu-ms');
+    await page.locator('[data-fu-new-price]').click();
     await page.locator('[data-fu-field="time"]').fill('00:00');
-    await page.locator('[data-fu-field="rsp"]').fill('94.72');
+    await page.locator('[data-fu-field="rsp:e2e-fu-ms"]').fill('94.72');
     await page.locator('[data-fu-add-price]').click();
     const pr = await readJson(page, 'fuel_prices', [], (v) => v.length === 1, 15000);
     check(pr[0]?.rsp === 94.72 && pr[0]?.time === '00:00', 'price ₹94.72 from today 00:00');
@@ -6736,8 +6737,9 @@ try {
     const beforeIds = new Set((await readJson(page, 'invoices', [])).map((i) => i.id));
     await page.goto(srv.origin + '/inventory?tab=fuel&view=shift');
     await page.locator('[data-fuel-shift]').waitFor({ timeout: 15000 });
-    await page.locator('[data-fuel-shift] [data-fu-field="start"]').fill('00:00');
-    await page.locator('[data-fu-field="atts"]').fill('Ravi');
+    await page.locator('[data-fu-shift-new]').click();
+    await page.locator('[data-fu-field="start"]').fill('00:00');
+    await page.locator('[data-fu-field="who"]').fill('Ravi');
     await page.locator('[data-fu-shift-open]').click();
     const sh = await readJson(page, 'fuel_shifts', [], (v) => v.length === 1, 15000);
     check(sh[0]?.readings?.[0]?.opening === 1000 && sh[0].readings[0].test_l === 5, `shift opened, opening carried 1000, test 5 L (${JSON.stringify(sh[0]?.readings)})`);
@@ -6747,7 +6749,7 @@ try {
     await page.locator('[data-fu-shift-close]').click();
     await readJson(page, 'fuel_shifts', [], (v) => v[0]?.status === 'closed', 15000);
     await page.locator('[data-fu-diff="0"]').waitFor({ timeout: 15000 });
-    check((await page.locator('[data-fu-diff="0"]').innerText()).trim() === '0', 'Ravi: no shortage or excess');
+    check(/Matches/.test(await page.locator('[data-fu-diff="0"]').innerText()), 'Ravi: no shortage or excess');
     await page.locator('[data-fu-day-close]').click();
     const bills = (await readJson(page, 'invoices', [], (v) => v.some((i) => !beforeIds.has(i.id) && i.fu?.shift_id), 15000)).filter((i) => !beforeIds.has(i.id) && i.fu?.shift_id);
     const b = bills[0];
@@ -6780,14 +6782,15 @@ try {
     await readJson(page, 'godowns', [], (v) => v.some((g) => g.id === 'e2e-fc-t1'), 15000);
     await page.goto(srv.origin + '/inventory?tab=fuel&view=dips');
     await page.locator('[data-fuel-dips]').waitFor({ timeout: 15000 });
-    await page.locator('[data-fuel-dips] [data-fu-field="tank"]').selectOption('e2e-fc-t1');
+    await page.locator('[data-fu-morning]').click();
     await page.locator('[data-fu-field="time"]').fill('06:00');
-    await page.locator('[data-fu-field="mm"]').fill('1200');
+    await page.locator('[data-fu-field="mm:e2e-fc-t1"]').fill('1200');
     await page.locator('[data-fu-add-dip]').click();
     const logs = await readJson(page, 'fuel_tank_logs', [], (v) => v.length === 2, 15000);
     const d = logs.find((l) => l.date === today && l.kind === 'dip');
     check(d?.litres === 6680, `dip 1,200 mm → 6,680 L from the chart (${d?.litres})`);
-    await page.locator('[data-fuel-dips] [data-fu-field="tank"]').selectOption('e2e-fc-t1');
+    await page.locator('[data-fu-lorry]').click();
+    await page.locator('[data-fu-field="tank"]').selectOption('e2e-fc-t1');
     await page.locator('[data-fu-field="l"]').fill('4000');
     await page.locator('[data-fu-field="id"]').fill('742.0');
     await page.locator('[data-fu-field="od"]').fill('746.5');
@@ -6822,6 +6825,7 @@ try {
     const beforeIds = new Set((await readJson(page, 'invoices', [])).map((i) => i.id));
     await page.goto(srv.origin + '/inventory?tab=fuel&view=credit');
     await page.locator('[data-fuel-credit]').waitFor({ timeout: 15000 });
+    await page.locator('[data-fu-new-slip]').click();
     for (const [no, veh, l] of [['E2E-S1', 'MH12AB1234', '10'], ['E2E-S2', 'MH12CD5678', '20']]) {
       await page.locator('[data-fu-field="slip"]').fill(no);
       await page.locator('[data-fu-field="client"]').selectOption('e2e-fd-fleet');
@@ -6833,6 +6837,7 @@ try {
     }
     const slips = await readJson(page, 'fuel_slips', []);
     check(slips.length === 2 && slips.every((x) => x.amount === x.litres * 90), `two slips at the price in force (${slips.map((x) => x.amount)})`);
+    await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click();
     await page.locator('[data-fu-bill-slips]').click();
     const docs = await readJson(page, 'invoices', [], (v) => v.some((i) => !beforeIds.has(i.id) && i.fu?.slip_ids), 15000);
     const bos = docs.find((i) => !beforeIds.has(i.id) && i.fu?.slip_ids);
