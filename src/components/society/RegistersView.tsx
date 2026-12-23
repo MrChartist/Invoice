@@ -6,11 +6,12 @@
  * Working papers — verify with your CA.
  */
 import { useMemo, useState } from 'react';
+import { Pencil, Printer } from 'lucide-react';
 import { useT } from '../../i18n';
 import { hsT } from '../../i18n/areas/society-r18a';
 import { hsdT } from '../../i18n/areas/society-r18d';
 import { localDb } from '../../lib/localDb';
-import { formatCurrency, todayInput } from '../../lib/utils';
+import { formatCurrency, formatDate, todayInput } from '../../lib/utils';
 import { fyStartYearOf } from '../../lib/books';
 import { auditDue, auditStatus, memberRows, nomineesText, parseNominees } from '../../lib/society/hs-registers';
 import { itaxFigures, saveAudit } from '../../lib/society/hs-books-io';
@@ -21,7 +22,10 @@ import { readSocietySettings } from '../../lib/society/hs-settings';
 import type { HsAudit } from '../../types/society-r18';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
+import css from '../services-r10/desk.module.css';
+import own from '../fuel/fuel.module.css';
+import { Avatar } from '../ui/Avatar';
+import { FormSheet } from '../ui/FormSheet';
 import { Field as F, NoUnits, type HsViewProps } from './hs-ui';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
@@ -43,54 +47,63 @@ export default function RegistersView({ notify, onNewUnit }: HsViewProps) {
   const [fy, setFy] = useState(`${fy0}-${String(fy0 + 1).slice(2)}`);
   const a: HsAudit = s.audit?.find((x) => x.fy === fy) ?? { fy };
   const [au, setAu] = useState<HsAudit | null>(null);
-  const cur = au?.fy === fy ? au : a;
-  const due = auditDue(cur, rule?.audit_due_months ?? null), st = auditStatus(cur, due, today);
+  const due = auditDue(a, rule?.audit_due_months ?? null), st = auditStatus(a, due, today);
   const tx = useMemo(() => itaxFigures(Number(fy.slice(0, 4))), [fy]);
   const act = (fn: () => void) => { try { fn(); notify(hsdT('saved')); setTick((t) => t + 1); } catch (e) { notify((e as Error).message, 'error'); } };
-  const title = reg === 'j' ? (formJ ? hsdT('j') : hsdT('members')) : hsdT(reg);
   const line = (r: (typeof rows)[number]) => reg === 'share' ? `${r.no}. ${r.name}: ${r.unit}, ${r.cert ?? ''}` : reg === 'nomination' ? `${r.no}. ${r.name}: ${r.unit}, ${nomineesText(r.nominees)}` : `${r.no}. ${r.name}: ${r.unit}, ${r.admitted ?? ''}, ${r.cert ?? ''}${reg === 'iReg' ? `, ${hsdT('transfers')}: ${r.transfers}` : ''}`;
-  const set = (k: keyof HsAudit, x: string) => setAu({ ...cur, [k]: x || undefined });
+  const label = (k: Reg) => (k === 'j' ? (formJ ? hsdT('j') : hsdT('members')) : hsdT(k));
+  const field = (k: keyof HsAudit) => hsdT(({ appointed_on: 'appointed', due_on: 'dueOn', report_on: 'report', rectified_on: 'rectified' } as const)[k as 'due_on']);
+  const years = Array.from({ length: 5 }, (_, k) => fy0 + 1 - k).map((y) => `${y}-${String(y + 1).slice(2)}`);
+  if (!units.length) return <NoUnits onNew={onNewUnit!} />;
   return (
-    <section className={desk.stack} data-hs-registers>
-      <div className={desk.form}>
-        <SelectField className={controls.select} value={reg} onChange={(e) => setReg(e.target.value as Reg)} data-hs-reg>
-          {(['j', ...(formJ ? ['iReg'] : []), 'share', 'nomination'] as Reg[]).map((k) => <option key={k} value={k}>{k === 'j' ? (formJ ? hsdT('j') : hsdT('members')) : hsdT(k)}</option>)}
-        </SelectField>
-        <button type="button" className={controls.btnOutline} data-hs-print-reg onClick={() => printText(title, rows.map(line))}>{hsdT('print')}</button>
+    <section className={css.desk} data-hs-registers>
+      <div className={css.tools}>
+        <div className={own.chips} role="group" aria-label={hsdT('registers')} data-hs-reg>{(['j', ...(formJ ? ['iReg'] : []), 'share', 'nomination'] as Reg[]).map((k) => <button key={k} type="button" className="chip" aria-pressed={reg === k} onClick={() => setReg(k)}>{label(k)}</button>)}</div>
+        <span className={css.gap} />
+        <button type="button" className={controls.btnPrimary} data-hs-print-reg onClick={() => printText(label(reg), rows.map(line))}><Printer size={16} aria-hidden="true" /> {hsdT('print')}</button>
       </div>
-      {!units.length ? <NoUnits onNew={onNewUnit!} /> : <div className={surface.tableWrap}>
-        <table className={surface.table} data-hs-members={rows.length}>
-          <thead><tr><th>{hsdT('no')}</th><th>{hsT('member')}</th><th>{hsT('unit')}</th><th>{hsdT('admitted')}</th><th>{hsdT('cert')}</th><th>{hsdT('nominees')}</th><th /></tr></thead>
-          <tbody>
-            {rows.map((r) => <tr key={r.id}><td>{r.no}</td><td>{r.name}</td><td>{r.unit}</td><td>{r.admitted}</td><td>{r.cert}</td><td>{nomineesText(r.nominees)}</td>
-              <td><button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setEdit({ id: r.id, admitted: r.admitted ?? '', cert: r.cert ?? '', nom: nomineesText(r.nominees) })}>{hsT('open')}</button></td></tr>)}
-          </tbody>
-        </table>
-      </div>}
-      {edit && (
-        <div className={desk.form}>
-          <F label={hsdT('admitted')}><DateField className={controls.input} value={edit.admitted} onChange={(e) => setEdit({ ...edit, admitted: e.target.value })} /></F>
-          <F label={hsdT('cert')}><input className={controls.input} value={edit.cert} onChange={(e) => setEdit({ ...edit, cert: e.target.value })} /></F>
-          <F label={hsdT('nominees')}><input className={controls.input} value={edit.nom} onChange={(e) => setEdit({ ...edit, nom: e.target.value })} /></F>
-          <button type="button" className={controls.btnPrimary} onClick={() => act(() => { const u = units.find((x) => x.id === edit.id)!; saveUnit({ ...u, admitted_on: edit.admitted || undefined, share_cert: edit.cert.trim() || undefined, nominees: parseNominees(edit.nom) }); setEdit(null); })}>{hsdT('save')}</button>
-        </div>
+      {rows.length === 0 ? <p className={css.none}>{hsdT('noMembers')}</p> : (
+        <ul className={css.sheet} data-hs-members={rows.length}>
+          {rows.map((r) => (
+            <li key={r.id} className={css.row}><Avatar name={r.name} size={32} />
+              <span className={css.who}><strong>{r.name}</strong><span>{hsdT('no')} {r.no} · {r.unit}{r.admitted ? ` · ${hsdT('admitted')} ${formatDate(r.admitted)}` : ''}</span><span>{[r.cert ? `${hsdT('cert')} ${r.cert}` : '', (r.nominees ?? []).map((x) => `${x.name} ${x.share_pct}%${x.relation ? ` (${x.relation})` : ''}`).join(', ') || (reg === 'nomination' ? hsdT('noNominee') : '')].filter(Boolean).join(' · ')}</span></span>
+              <button type="button" className="btn ghost sm icon" aria-label={`${hsT('edit')}: ${r.name}`} title={hsT('edit')} onClick={() => setEdit({ id: r.id, admitted: r.admitted ?? '', cert: r.cert ?? '', nom: nomineesText(r.nominees) })}><Pencil size={18} aria-hidden="true" /></button></li>
+          ))}
+        </ul>
       )}
-      <h3>{hsdT('audit')}</h3>
-      <div className={desk.form} data-hs-audit={st.code}>
-        <F label={hsdT('fy')}><input className={controls.input} value={fy} onChange={(e) => setFy(e.target.value.trim())} placeholder="2025-26" /></F>
-        <F label={hsdT('auditor')}><input className={controls.input} value={cur.auditor ?? ''} onChange={(e) => set('auditor', e.target.value)} data-hs-auditor /></F>
-        {(['appointed_on', 'due_on', 'report_on', ...(formJ ? ['rectified_on'] : [])] as (keyof HsAudit)[]).map((k) => (
-          <F key={k} label={hsdT(({ appointed_on: 'appointed', due_on: 'dueOn', report_on: 'report', rectified_on: 'rectified' } as const)[k as 'due_on'])}><DateField className={controls.input} value={k === 'due_on' ? cur.due_on ?? due : (cur[k] as string) ?? ''} onChange={(e) => set(k, e.target.value)} data-hs-audit-field={k} /></F>
-        ))}
-        {st.code && <span className={controls.hint}>{hsdT(st.code, { n: st.n ?? 0 })}</span>}
-        <button type="button" className={units.length ? controls.btnPrimary : controls.btnOutline} data-hs-save-audit onClick={() => act(() => saveAudit(cur))}>{hsdT('save')}</button>
-      </div>
-      <h3>{hsdT('itax')}</h3>
-      <div data-hs-itax>
-        <p>{hsdT('mutual')}: {formatCurrency(tx.mutual)} · {hsdT('nonMutual')}: {formatCurrency(round(tx.outsider + tx.other))}</p>
-        {tx.rule && <p>{hsdT('ded')} ({tx.rule.act}): {tx.rule.lines.map((l) => `Sec ${l.code}: ${l.text}${l.cap ? ` (up to ${formatCurrency(l.cap)})` : ''}`).join('; ')}. {hsdT('bank')}</p>}
-        <p className={controls.hint}>{hsdT('tdsNote')} {hsdT('wp')}</p>
-      </div>
+      <section className={css.group}>
+        <div className={css.tools}><h2>{hsdT('audit')}</h2><span className={css.gap} /><SelectField className={controls.select} aria-label={hsdT('fy')} style={{ width: '9rem' }} value={fy} onChange={(e) => setFy(e.target.value)}>{years.map((y) => <option key={y} value={y}>FY {y}</option>)}</SelectField></div>
+        <ul className={css.sheet}><li className={css.row} data-hs-audit={st.code}>
+          <span className={css.who}><strong>{a.auditor || hsdT('noAuditor')}</strong><span>{a.report_on ? `${hsdT('report')} ${formatDate(a.report_on)}` : due ? `${hsdT('dueOn')} ${formatDate(due)}` : ''}</span></span>
+          <span className={css.meta}>{st.code && <span className={st.code === 'sOver' ? css.alert : undefined}>{hsdT(st.code, { n: st.n ?? 0 })}</span>}</span>
+          <button type="button" className="btn ghost sm icon" aria-label={`${hsT('edit')}: ${hsdT('audit')}`} title={hsT('edit')} onClick={() => setAu({ ...a, due_on: a.due_on ?? (due || undefined) })} data-hs-audit-edit><Pencil size={18} aria-hidden="true" /></button>
+        </li></ul>
+      </section>
+      <section className={css.group} data-hs-itax><h2>{hsdT('itax')}</h2>
+        <ul className={css.sheet}>
+          <li className={css.row}><span className={css.who}><strong>{hsdT('mutual')}</strong></span><span className={css.meta}><strong>{formatCurrency(tx.mutual)}</strong></span></li>
+          <li className={css.row}><span className={css.who}><strong>{hsdT('nonMutual')}</strong></span><span className={css.meta}><strong>{formatCurrency(round(tx.outsider + tx.other))}</strong></span></li>
+          {tx.rule?.lines.map((l) => <li key={l.code} className={css.row}><span className={css.who}><strong>Sec {l.code} ({tx.rule!.act})</strong><span>{l.text}{l.cap ? ` (up to ${formatCurrency(l.cap)})` : ''}</span></span></li>)}
+        </ul>
+        <p className={css.sub}>{tx.rule ? `${hsdT('bank')} ` : ''}{hsdT('tdsNote')} {hsdT('wp')}</p>
+      </section>
+      {edit && (
+        <FormSheet title={rows.find((r) => r.id === edit.id)?.name ?? ''} onClose={() => setEdit(null)} label={hsdT('save')} hook="data-hs-save-member" save={() => act(() => { const u = units.find((x) => x.id === edit.id)!; saveUnit({ ...u, admitted_on: edit.admitted || undefined, share_cert: edit.cert.trim() || undefined, nominees: parseNominees(edit.nom) }); setEdit(null); })}>
+          <div className={desk.form}>
+            <F label={hsdT('admitted')}><DateField className={controls.input} value={edit.admitted} onChange={(e) => setEdit({ ...edit, admitted: e.target.value })} /></F>
+            <F label={hsdT('cert')}><input className={controls.input} value={edit.cert} onChange={(e) => setEdit({ ...edit, cert: e.target.value })} /></F>
+          </div>
+          <F label={hsdT('nominees')}><input className={controls.input} value={edit.nom} onChange={(e) => setEdit({ ...edit, nom: e.target.value })} placeholder="Asha Rao:100:Wife" /></F>
+        </FormSheet>
+      )}
+      {au && (
+        <FormSheet title={`${hsdT('audit')} ${fy}`} onClose={() => setAu(null)} label={hsdT('save')} hook="data-hs-save-audit" save={() => act(() => { saveAudit(au); setAu(null); })}>
+          <F label={hsdT('auditor')}><input className={controls.input} value={au.auditor ?? ''} onChange={(e) => setAu({ ...au, auditor: e.target.value || undefined })} data-hs-auditor /></F>
+          <div className={desk.form}>
+            {(['appointed_on', 'due_on', 'report_on', ...(formJ ? ['rectified_on'] : [])] as (keyof HsAudit)[]).map((k) => <F key={k} label={field(k)}><DateField className={controls.input} value={(au[k] as string) ?? ''} onChange={(e) => setAu({ ...au, [k]: e.target.value || undefined })} data-hs-audit-field={k} /></F>)}
+          </div>
+        </FormSheet>
+      )}
     </section>
   );
 }

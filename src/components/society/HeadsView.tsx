@@ -4,7 +4,8 @@
  * applies only after "In force for us"); the State hints (never blocks); and the bill preview of the current period for
  * the first 50 units with totals for all (member charges, statutory dues outside GST, total). B adds the ₹7,500 column.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { Pencil, Plus } from 'lucide-react';
 import { useT } from '../../i18n';
 import { hsList, hsT } from '../../i18n/areas/society-r18a';
 import { INDIAN_STATES } from '../../lib/india-states';
@@ -21,9 +22,12 @@ import { readSocietySettings, saveSocietySettings, societyDefaultsFor } from '..
 import type { HsBasis, HsCycle, HsHead, HsHeadKind, SocietySettings } from '../../types/society-r18';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
+import css from '../services-r10/desk.module.css';
+import own from '../fuel/fuel.module.css';
+import { FormSheet } from '../ui/FormSheet';
+import { useAsk } from '../ui/ConfirmDialog';
 import { Field as F, type HsViewProps } from './hs-ui';
-import { numIn } from './hs-form';
+import { numIn, periodName } from './hs-form';
 import { SelectField } from '../ui/SelectField';
 
 const PREVIEW = 50;
@@ -34,23 +38,31 @@ export default function HeadsView({ notify }: HsViewProps) {
   const [s, setS] = useState<SocietySettings>(() => { const p = localDb.settings.activeProfile(); return societyDefaultsFor(p?.companyGstin?.slice(0, 2) || p?.stateCode, readSocietySettings()); });
   const units = useMemo(() => sortUnits(loadUnits().filter((u) => u.status === 'active')), []);
   const heads = s.heads!;
-  const set = (p: Partial<SocietySettings>) => setS((x) => ({ ...x, ...p }));
-  const head = (i: number, p: Partial<HsHead>) => set({ heads: heads.map((h, k) => (k === i ? { ...h, ...p } : h)) });
+  const [dirty, setDirty] = useState(false);
+  const [edit, setEdit] = useState<HsHead | null>(null);
+  const { ask, askNode } = useAsk();
+  const set = (p: Partial<SocietySettings>) => { setS((x) => ({ ...x, ...p })); setDirty(true); };
   const rule = stateRule(s.state, today, s.confirmed);
   const stName = INDIAN_STATES.find((x) => x.code === s.state)?.name ?? '';
   const period = periodOf(today, s.cycle);
   const reg = { date: today, months: periodRange(period)?.months ?? 1, registered: !!localDb.settings.activeProfile()?.companyGstin?.trim(), kind: localDb.settings.get().society_kind, valuation: s.gst?.valuation }; // R18-B: the ₹7,500 test column
   const rows = units.map((u) => { const c = unitCharges(u, heads, period, { areaUnit: s.area_unit }); return { u, t: chargeTotals(c), r: hsRegime({ ...reg, rows: c.filter((x) => x.kind !== 'outsider') }).regime }; });
   const all = rows.reduce((a, r) => ({ member: a.member + r.t.member, statutory: a.statutory + r.t.statutory, total: a.total + r.t.total }), { member: 0, statutory: 0, total: 0 });
-  const save = () => {
+  const store = (next: SocietySettings) => {
     try {
-      setS(saveSocietySettings(s));
+      setS(saveSocietySettings(next)); setDirty(false);
       notify(hsT('saved'));
-    } catch (e) { notify((e as Error).message, 'error'); }
+      return true;
+    } catch (e) { notify((e as Error).message, 'error'); return false; }
   };
-  const money = (n: number) => <td className={surface.numeric}>{formatCurrency(n)}</td>;
-  return (
-    <section className={desk.stack} data-hs-heads>
+  const remove = async () => {
+    if (!edit || !(await ask({ title: hsT('del'), message: hsT('delHead', { h: edit.name }), confirmLabel: hsT('del'), destructive: true }))) return;
+    if (store({ ...s, heads: heads.filter((h) => h.id !== edit.id) })) setEdit(null);
+  };
+  const put = () => { if (edit && store({ ...s, heads: heads.some((h) => h.id === edit.id) ? heads.map((h) => (h.id === edit.id ? edit : h)) : [...heads, edit] })) setEdit(null); };
+  const money = (n: number, k: string) => <td data-label={hsT(k as 'total')}>{formatCurrency(n)}</td>;
+  const rules = (
+    <section key="rules" className={css.panel}><h2>{hsT('rules')}</h2>
       <div className={desk.form}>
         <F label={hsT('state')}>
           <SelectField className={controls.select} value={s.state ?? ''} onChange={(e) => set({ state: e.target.value || undefined })}>
@@ -71,54 +83,62 @@ export default function HeadsView({ notify }: HsViewProps) {
         <F label={hsT('dueDays')}><input type="number" min={0} max={120} className={controls.input} value={s.due_days ?? 15} onChange={(e) => set({ due_days: numIn(e.target.value) })} /></F>
         <label className={controls.check}><input type="checkbox" checked={s.explain !== false} onChange={(e) => set({ explain: e.target.checked })} data-hs-explain /> {hsT('explain')}</label>
       </div>
+    </section>
+  );
+  const list = (
+    <section key="list" className={css.group}>
+      <div className={css.tools}><h2>{hsT('charges')}</h2><span className={css.gap} />
+        <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => set({ heads: applyStateDefaults(heads, rule, today, generateId) })} data-hs-apply-defaults>{hsT('applyDefaults')}</button>
+        <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setEdit(newHead('other', '', rule, today, generateId()))} data-hs-add-head><Plus size={16} aria-hidden="true" /> {hsT('addHead')}</button>
+      </div>
       {tariffHints(heads, rule, !!pendingStateRule(s.state, today, s.confirmed)).map((h) => (
-        <p key={h.code + h.value} className={controls.hint} style={{ color: 'var(--sys-orange-ink)' }} data-hs-hint={h.code}>
-          {hsT(h.code, { h: h.head ?? '', v: h.value ?? '', m: h.limit ?? '', s: stName, ca: h.ca })}
+        <p key={h.code + h.value} className={css.next} data-hs-hint={h.code}><span className={css.alert}>
+          {hsT(h.code, { h: h.head ?? '', v: h.value ?? '', m: h.limit ?? '', s: stName, ca: h.ca })}</span>
           {h.code === 'proposed' && <label className={controls.check}> <input type="checkbox" onChange={(e) => e.target.checked && set({ confirmed: [...(s.confirmed ?? []), s.state!] })} data-hs-confirm /> {hsT('confirm')}</label>}
         </p>
       ))}
-      {heads.length > 0 && <div className={surface.tableWrap}>
-        <table className={surface.table}>
-          <thead><tr><th>{hsT('head')}</th><th>{hsT('kind')}</th><th>{hsT('basis')}</th><th>{hsT('rate')}</th><th>{hsT('active')}</th><th /></tr></thead>
-          <tbody>
-            {heads.map((h, i) => (
-              <tr key={h.id} data-hs-head={h.kind}>
-                <td><input className={controls.input} aria-label={hsT('head')} value={h.name} onChange={(e) => head(i, { name: e.target.value })} /></td>
-                <td>
-                  <SelectField className={controls.select} aria-label={hsT('kind')} value={h.kind} onChange={(e) => head(i, { kind: e.target.value as HsHeadKind, sac: sacFor(e.target.value as HsHeadKind, today) })}>
-                    {HEAD_KINDS.map((k) => <option key={k} value={k}>{hsList('kinds', HEAD_KINDS, k)}</option>)}
-                  </SelectField>
-                </td>
-                <td>
-                  <SelectField className={controls.select} aria-label={hsT('basis')} value={h.basis} onChange={(e) => head(i, { basis: e.target.value as HsBasis })}>
-                    {BASES.map((b) => <option key={b} value={b}>{hsList('bases', BASES, b)}</option>)}
-                  </SelectField>
-                </td>
-                <td><input type="number" min={0} step="any" className={controls.input} aria-label={hsT('rate')} value={h.rate} onChange={(e) => head(i, { rate: numIn(e.target.value) ?? 0 })} data-hs-head-rate /></td>
-                <td><input type="checkbox" aria-label={hsT('active')} checked={h.active !== false} onChange={(e) => head(i, { active: e.target.checked })} /></td>
-                <td><button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => set({ heads: heads.filter((_, k) => k !== i) })}>{hsT('del')}</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>}
-      <div className={desk.actions}>
-        <button type="button" className={controls.btnOutline} onClick={() => set({ heads: applyStateDefaults(heads, rule, today, generateId) })} data-hs-apply-defaults>{hsT('applyDefaults')}</button>
-        <button type="button" className={controls.btnOutline} onClick={() => set({ heads: [...heads, newHead('other', '', rule, today, generateId())] })}>{hsT('addHead')}</button>
-        <button type="button" className={controls.btnPrimary} onClick={save} data-hs-save-tariff>{hsT('save')}</button>
-      </div>
-      {rows.length > 0 && heads.length > 0 && (
-        <div className={surface.tableWrap}>
-          <table className={surface.table} data-hs-preview={period}>
-            <caption style={{ textAlign: 'left', fontWeight: 600 }}>{hsT('preview')} · {period} · {Math.min(PREVIEW, rows.length)} / {rows.length}</caption>
-            <thead><tr><th>{hsT('unit')}</th><th className={surface.numeric}>{hsT('memberCharges')}</th><th className={surface.numeric}>{hsT('statutory')}</th><th className={surface.numeric}>{hsT('total')}</th><th>{hsbT('test')}</th></tr></thead>
-            <tbody>
-              {rows.slice(0, PREVIEW).map(({ u, t, r }) => <tr key={u.id} data-hs-preview-unit={u.code} data-hs-preview-total={t.total}><td>{u.code}</td>{money(t.member)}{money(t.statutory)}{money(t.total)}<td><RegimeChip regime={r} /></td></tr>)}
-            </tbody>
-            <tfoot><tr><th>{hsT('total')}</th>{money(all.member)}{money(all.statutory)}{money(all.total)}<td /></tr></tfoot>
-          </table>
-        </div>
+      {heads.length === 0 ? <p className={css.none}>{hsT('noHeads')}</p> : (
+        <ul className={css.sheet}>
+          {heads.map((h) => (
+            <li key={h.id} className={css.row} data-hs-head={h.kind}>
+              <span className={css.who}><strong>{h.name || hsList('kinds', HEAD_KINDS, h.kind)}</strong><span>{hsList('bases', BASES, h.basis)}{h.active === false ? ` · ${hsT('off')}` : ''}</span></span>
+              {h.basis === 'typed' ? <span className={css.meta}>{hsT('perFlat')}</span> : <span style={{ flex: 'none', width: '6rem', '--field-w': '100%' } as CSSProperties}><input type="number" min={0} step="any" className={controls.input} aria-label={`${hsT('rate')}: ${h.name}`} value={h.rate} onChange={(e) => set({ heads: heads.map((x) => (x.id === h.id ? { ...x, rate: numIn(e.target.value) ?? 0 } : x)) })} data-hs-head-rate /></span>}
+              <button type="button" className="btn ghost sm icon" aria-label={`${hsT('edit')}: ${h.name}`} title={hsT('edit')} onClick={() => setEdit(h)}><Pencil size={18} aria-hidden="true" /></button>
+            </li>
+          ))}
+        </ul>
       )}
+    </section>
+  );
+  return (
+    <section className={css.desk} data-hs-heads>
+      {heads.length ? [list, rules] : [rules, list]}
+      <div className={css.tools}><span className={css.gap} />{dirty && <span className={css.sub}>{hsT('unsaved')}</span>}<button type="button" className={controls.btnPrimary} disabled={!dirty} onClick={() => store(s)} data-hs-save-tariff>{hsT('save')}</button></div>
+      {rows.length > 0 && heads.length > 0 && (
+        <section className={css.group} data-hs-preview={period}><h2>{hsT('preview')}: {periodName(period)}</h2>
+          <div className={own.card}><table className={own.tbl}>
+            <thead><tr><th>{hsT('unit')}</th><th>{hsT('memberCharges')}</th><th>{hsT('statutory')}</th><th>{hsT('total')}</th><th>{hsbT('test')}</th></tr></thead>
+            <tbody>
+              {rows.slice(0, PREVIEW).map(({ u, t, r }) => <tr key={u.id} data-hs-preview-unit={u.code} data-hs-preview-total={t.total}><td>{u.code}</td>{money(t.member, 'memberCharges')}{money(t.statutory, 'statutory')}{money(t.total, 'total')}<td data-label="GST"><RegimeChip regime={r} /></td></tr>)}
+              <tr><td>{hsT('total')} ({rows.length})</td>{money(all.member, 'memberCharges')}{money(all.statutory, 'statutory')}{money(all.total, 'total')}<td /></tr>
+            </tbody>
+          </table></div>
+          {rows.length > PREVIEW && <p className={css.sub}>{hsT('first', { n: PREVIEW, t: rows.length })}</p>}
+        </section>
+      )}
+      {edit && (
+        <FormSheet title={edit.name || hsT('addHead')} onClose={() => setEdit(null)} disabled={!edit.name.trim()} label={hsT('save')} hook="data-hs-save-head" save={put}>
+          <div className={desk.form}>
+            <F label={hsT('head')}><input className={controls.input} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></F>
+            <F label={hsT('kind')}><SelectField className={controls.select} value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value as HsHeadKind, sac: sacFor(e.target.value as HsHeadKind, today) })}>{HEAD_KINDS.map((k) => <option key={k} value={k}>{hsList('kinds', HEAD_KINDS, k)}</option>)}</SelectField></F>
+            <F label={hsT('basis')}><SelectField className={controls.select} value={edit.basis} onChange={(e) => setEdit({ ...edit, basis: e.target.value as HsBasis })}>{BASES.map((b) => <option key={b} value={b}>{hsList('bases', BASES, b)}</option>)}</SelectField></F>
+            {edit.basis !== 'typed' && <F label={hsT('rate')}><input type="number" min={0} step="any" className={controls.input} value={edit.rate} onChange={(e) => setEdit({ ...edit, rate: numIn(e.target.value) ?? 0 })} /></F>}
+          </div>
+          <label className={controls.check}><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> {hsT('active')}</label>
+          {heads.some((h) => h.id === edit.id) && <button type="button" className={controls.btnDanger} style={{ justifySelf: 'start' }} onClick={() => void remove()}>{hsT('del')}</button>}
+        </FormSheet>
+      )}
+      {askNode}
     </section>
   );
 }

@@ -1,14 +1,14 @@
 /**
  * R18-A2 units view: every unit with its wing, use, carpet area, construction cost, member(s), occupancy and parking;
  * filters by wing / use / occupancy; totals of area, cost and slots; the undivided-interest warning; "New unit" and a
- * unit's form; a CSV / XLSX import (preview, all or nothing, one undo copy first; the file reader, header scoring and
+ * unit's form in a sheet; a CSV / XLSX import (preview, all or nothing, one undo copy first; the file reader, header scoring and
  * backup load only when a file is chosen).
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { Download, Ellipsis, FileUp, Pencil, Plus, Undo2 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { hsList, hsT } from '../../i18n/areas/society-r18a';
 import { localDb } from '../../lib/localDb';
-import { formatCurrency } from '../../lib/utils';
 import { filterUnits, memberNames, OCCUPANCIES, sortUnits, unitTotals, unitWarnings, wingsOf, type UnitFilter } from '../../lib/society/hs-units';
 import { applyUnitsImport, loadUnits } from '../../lib/society/hs-units-save';
 import { guessUnitColumns, planUnitsImport, UNIT_IMPORT_TEMPLATE, type UnitColumns, type UnitImportPlan, type UnitTable } from '../../lib/society/hs-units-import';
@@ -16,9 +16,12 @@ import { reloadAfterFlush } from '../../lib/storage';
 import { readSocietySettings } from '../../lib/society/hs-settings';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
+import css from '../services-r10/desk.module.css';
+import own from '../fuel/fuel.module.css';
+import { Avatar } from '../ui/Avatar';
+import { Menu } from '../ui/Menu';
 import UnitForm from './UnitForm';
-import { Field, NoUnits, type HsViewProps } from './hs-ui';
+import { NoUnits, type HsViewProps } from './hs-ui';
 import { SelectField } from '../ui/SelectField';
 import { useAsk } from '../ui/ConfirmDialog';
 
@@ -30,6 +33,8 @@ export default function UnitsView({ notify, startNew }: HsViewProps) {
   const [f, setF] = useState<UnitFilter>({});
   const [imp, setImp] = useState<{ t: UnitTable; cols: UnitColumns; plan: UnitImportPlan; name: string } | null>(null);
   const [undo, setUndo] = useState(false);
+  const [q, setQ] = useState('');
+  const file = useRef<HTMLInputElement>(null);
   const data = useMemo(() => {
     void tick;
     const clients = localDb.clients.getAll();
@@ -71,72 +76,62 @@ export default function UnitsView({ notify, startNew }: HsViewProps) {
     return (
       <section className={desk.stack} data-hs-import>
         <p className={controls.hint} data-hs-import-sum>{hsT('impSum', { c: p.create, u: p.update, e: p.errors, m: p.newMembers.join(', ') || '0' })}</p>
-        <div className={surface.tableWrap}>
-          <table className={surface.table}>
-            <thead><tr><th>{hsT('row')}</th><th>{hsT('unit')}</th><th>{hsT('member')}</th><th>{hsT('error')}</th></tr></thead>
-            <tbody>{p.rows.slice(0, 50).map((r) => <tr key={r.line} data-hs-import-row={r.code}><td>{r.line}</td><td>{r.code}</td><td>{r.owner?.name}</td><td style={{ color: r.error ? 'var(--danger)' : 'var(--sys-orange-ink)' }}>{r.error ?? r.warning}</td></tr>)}</tbody>
-          </table>
-        </div>
+        <ul className={css.sheet}>
+          {p.rows.slice(0, 50).map((r) => <li key={r.line} className={css.row} data-hs-import-row={r.code}><span className={css.who}><strong>{r.code || '-'}{r.owner?.name ? ` · ${r.owner.name}` : ''}</strong><span>{hsT('row')} {r.line}{r.error || r.warning ? <> · <span className={r.error ? css.alert : undefined}>{r.error ?? r.warning}</span></> : null}</span></span></li>)}
+        </ul>
         {p.errors > 0 && <p className={controls.hint}>{hsT('impFix')}</p>}
-        <div className={desk.actions}>
+        <div className={css.tools}>
           <button type="button" className={controls.btnPrimary} disabled={p.errors > 0 || !p.rows.length} onClick={() => void runImport()} data-hs-import-go>{hsT('impGo')}</button>
-          <button type="button" className={controls.btnGhost} onClick={() => setImp(null)}>{hsT('cancel')}</button>
+          <button type="button" className={controls.btnOutline} onClick={() => setImp(null)}>{hsT('cancel')}</button>
         </div>
       </section>
     );
   }
-  if (open !== null) return <UnitForm key={open} unit={data.units.find((u) => u.id === open)} units={data.units} clients={data.clients} heads={data.heads} notify={notify} onDone={() => { setTick((t) => t + 1); setOpen(null); }} />;
-  const shown = filterUnits(data.units, f);
+  const form = open !== null && <UnitForm key={open} unit={data.units.find((u) => u.id === open)} units={data.units} clients={data.clients} heads={data.heads} notify={notify} onClose={() => setOpen(null)} onDone={() => { setTick((t) => t + 1); setOpen(null); }} />;
+  const picker = <input ref={file} type="file" accept=".csv,.xlsx" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} data-hs-import-file />;
+  if (!data.units.length) return <><NoUnits onNew={() => setOpen('')} extra={<><button type="button" className={controls.btnOutline} onClick={() => file.current?.click()}><FileUp size={16} aria-hidden="true" /> {hsT('imp')}</button><button type="button" className={controls.btnGhost} onClick={() => void template()}>{hsT('impTpl')}</button></>} />{picker}{form}{askNode}</>;
+  const shown = filterUnits(data.units, f).filter((u) => `${u.code} ${memberNames(u, data.byId).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()));
   const tot = unitTotals(shown);
-  const pick = (k: keyof UnitFilter, ids: readonly string[], name: (id: string) => string) => (
-    <Field label={hsT(k)}>
-      <SelectField className={controls.select} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value || undefined })}>
-        <option value="">{hsT('all')}</option>
-        {ids.map((id) => <option key={id} value={id}>{name(id)}</option>)}
-      </SelectField>
-    </Field>
-  );
-  const importer = (
-    <>
-      <label className={controls.btnOutline}>{hsT('imp')}<input type="file" accept=".csv,.xlsx" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} data-hs-import-file /></label>
-      <button type="button" className={controls.btnGhost} onClick={() => void template()}>{hsT('impTpl')}</button>
-      {undo && <button type="button" className={controls.btnOutline} onClick={() => void undoImport()} data-hs-import-undo>{hsT('impUndo')}</button>}
-    </>
-  );
-  if (!data.units.length) return <><NoUnits onNew={() => setOpen('')} extra={importer} />{askNode}</>;
+  const wings = wingsOf(data.units);
+  const let_ = shown.filter((u) => u.occupancy === 'tenant').length;
   return (
     <>
-      <div className={desk.actions}>
-        <button type="button" className={controls.btnPrimary} onClick={() => setOpen('')} data-hs-new-unit>{hsT('newUnit')}</button>
-        {importer}
+      <dl className={css.figures} data-hs-totals={tot.carpet}>
+        <div><dt>{hsT('units')}</dt><dd>{shown.length}</dd></div>
+        <div><dt>{hsT('carpet')}</dt><dd>{tot.carpet.toLocaleString('en-IN')}</dd></div>
+        <div><dt>{hsT('letOut')}</dt><dd>{let_}</dd></div>
+        <div><dt>{hsT('parking')}</dt><dd>{tot.slots}</dd></div>
+      </dl>
+      {unitWarnings(data.units).map((w) => <p key={w} className={css.next}><span className={css.alert}>{w}</span></p>)}
+      <div className={css.tools}>
+        <input type="search" className={`${controls.input} ${css.find}`} value={q} placeholder={hsT('find')} aria-label={hsT('find')} onChange={(e) => setQ(e.target.value)} />
+        {wings.length > 1 && <span style={{ flex: '0 1 9rem' }}><SelectField className={controls.select} aria-label={hsT('wing')} value={f.wing ?? ''} onChange={(e) => setF({ ...f, wing: e.target.value || undefined })}><option value="">{hsT('wing')}: {hsT('all')}</option>{wings.map((w) => <option key={w} value={w}>{hsT('wing')} {w}</option>)}</SelectField></span>}
+        <span className={css.gap} />
+        <Menu label={hsT('more')} trigger={<Ellipsis size={18} aria-hidden="true" />} triggerLabel={hsT('more')} triggerClassName="btn ghost icon" items={[
+          { label: hsT('imp'), icon: <FileUp size={16} />, onSelect: () => file.current?.click() },
+          { label: hsT('impTpl'), icon: <Download size={16} />, onSelect: () => void template() },
+          ...(undo ? [{ label: hsT('impUndo'), icon: <Undo2 size={16} />, onSelect: () => void undoImport() }] : []),
+        ]} />
+        <button type="button" className={controls.btnPrimary} onClick={() => setOpen('')} data-hs-new-unit><Plus size={16} aria-hidden="true" /> {hsT('newUnit')}</button>
       </div>
-      <div className={desk.form}>
-        {pick('wing', wingsOf(data.units), (w) => w)}
-        {pick('occupancy', OCCUPANCIES, (o) => hsList('occs', OCCUPANCIES, o))}
+      <div className={own.chips} role="group" aria-label={hsT('occupancy')}>
+        {[undefined, ...OCCUPANCIES].map((o) => <button key={o ?? ''} type="button" className="chip" aria-pressed={f.occupancy === o} onClick={() => setF({ ...f, occupancy: o })}>{o ? hsList('occs', OCCUPANCIES, o) : hsT('all')}</button>)}
       </div>
-      {unitWarnings(data.units).map((w) => <p key={w} className={controls.hint} style={{ color: 'var(--sys-orange-ink)' }}>{w}</p>)}
-      <div className={surface.tableWrap}>
-        <table className={surface.table} data-hs-units>
-          <thead><tr><th>{hsT('unit')}</th><th className={surface.numeric}>{hsT('carpet')}</th><th className={surface.numeric}>{hsT('cost')}</th><th>{hsT('member')}</th><th>{hsT('occupancy')}</th><th className={surface.numeric}>{hsT('parking')}</th><th /></tr></thead>
-          <tbody>
-            {shown.map((u) => (
-              <tr key={u.id} data-hs-unit={u.code}>
-                <td>{u.code}</td>
-                <td className={surface.numeric}>{u.carpet_area}</td>
-                <td className={surface.numeric}>{u.construction_cost ? formatCurrency(u.construction_cost) : ''}</td>
-                <td>{memberNames(u, data.byId).join(', ')}</td>
-                <td>{hsList('occs', OCCUPANCIES, u.occupancy)}</td>
-                <td className={surface.numeric}>{u.parking.length || ''}</td>
-                <td><button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setOpen(u.id)} data-hs-open-unit={u.code}>{hsT('open')}</button></td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr><th>{hsT('total')} ({shown.length})</th><td className={surface.numeric}>{tot.carpet}</td><td className={surface.numeric}>{formatCurrency(tot.cost)}</td><td /><td /><td className={surface.numeric}>{tot.slots}</td><td /></tr>
-          </tfoot>
-        </table>
-      </div>
-      {askNode}
+      {shown.length === 0 ? <p className={css.none}>{hsT('noMatch')}</p> : (
+        <ul className={css.sheet} data-hs-units>
+          {shown.map((u) => {
+            const who = memberNames(u, data.byId).join(', ');
+            return (
+              <li key={u.id} className={css.row} data-hs-unit={u.code}>
+                <Avatar name={who || u.code} size={32} />
+                <span className={css.who}><strong>{u.code}{who ? ` · ${who}` : ''}</strong><span>{[who ? '' : hsT('noMember'), u.carpet_area ? hsT('areaN', { n: u.carpet_area }) : '', hsList('occs', OCCUPANCIES, u.occupancy), u.parking.length ? hsT('slotsN', { n: u.parking.length }) : '', u.status === 'closed' ? hsT('closed') : ''].filter(Boolean).join(' · ')}</span></span>
+                <button type="button" className="btn ghost sm icon" onClick={() => setOpen(u.id)} aria-label={`${hsT('edit')}: ${u.code}`} title={hsT('edit')} data-hs-open-unit={u.code}><Pencil size={18} aria-hidden="true" /></button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {picker}{form}{askNode}
     </>
   );
 }

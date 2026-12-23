@@ -5892,7 +5892,7 @@ try {
     await page.goto(srv.origin + '/recurring?tab=society&view=units');
     const unit = async (o) => {
       await page.locator('[data-hs-new-unit]').click({ timeout: 15000 });
-      const f = page.locator('[data-hs-unit-form]');
+      const f = page.getByRole('dialog').filter({ has: page.locator('[data-hs-unit-form]') });
       await f.locator('[data-hs-unit-field="wing"]').fill('A');
       await f.locator('[data-hs-unit-field="code"]').fill(o.code);
       await f.getByLabel('Carpet area').fill(String(o.area));
@@ -5916,8 +5916,8 @@ try {
     check(a102?.occupancy === 'tenant' && clients.some((c) => c.id === a102.tenant_id && c.hs?.role === 'tenant') && units.find((u) => u.code === 'A-901')?.parking.length === 2, 'three units; owners are members (Client.hs), the tenant recorded');
     await page.reload();
     await page.locator('[data-hs-units]').waitFor({ timeout: 15000 });
-    check(await page.locator('[data-hs-unit]').count() === 3 && /2700/.test(await page.locator('[data-hs-units] tfoot').innerText()), 'after reload the grid lists 3 units, total 2,700 sq ft');
-    await page.getByRole('tab', { name: 'Tariff' }).click();
+    check(await page.locator('[data-hs-unit]').count() === 3 && await page.locator('[data-hs-totals="2700"]').count() === 1, 'after reload the grid lists 3 units, total 2,700 sq ft');
+    await page.getByRole('tab', { name: 'Charges' }).click();
     const pv = page.locator('[data-hs-preview]');
     await pv.waitFor({ timeout: 15000 });
     const total = async (code) => Number(await pv.locator(`[data-hs-preview-unit="${code}"]`).getAttribute('data-hs-preview-total'));
@@ -5965,10 +5965,10 @@ try {
     await page.goto(srv.origin + '/recurring?tab=society&view=bills');
     const bv = page.locator('[data-hs-bills]');
     await bv.waitFor({ timeout: 15000 });
-    await bv.locator('[data-hs-run-period]').fill('2026-10');
+    await bv.locator('[data-hs-run-period]').selectOption('2026-10');
     await bv.locator('[data-hs-bill-date]').fill('2026-10-01');
     await bv.locator('[data-hs-due]').fill('2026-10-20');
-    await bv.locator('[data-hs-planned="3"]').waitFor({ timeout: 15000 });
+    await page.locator('[data-hs-planned="3"]').waitFor({ timeout: 15000 });
     await bv.locator('[data-hs-run]').click();
     const mine = (v) => (v ?? []).filter((i) => String(i.hs?.unit?.id ?? '').startsWith('e2e-hsb') && i.hs.period === '2026-10' && i.status !== 'Cancelled');
     await readJson(page, 'society_runs', [], (v) => v.length === 1 && v[0].period === '2026-10', 15000);
@@ -5990,7 +5990,7 @@ try {
     check(await paper(a, /Sl\. 77\(c\)/, 'exempt77c'), 'A-101 prints the Sl. 77(c) declaration');
     check(await paper(c, /Circular 109\/28\/2019-GST/, 'taxable_whole'), 'A-901 prints the Circular 109 declaration');
     await page.goto(srv.origin + '/recurring?tab=society&view=bills');
-    await bv.locator('[data-hs-run-period]').fill('2026-10');
+    await bv.locator('[data-hs-run-period]').selectOption('2026-10');
     await bv.locator('[data-hs-bill-date]').fill('2026-10-01');
     const pl = bv.locator('[data-hs-planned="0"][data-hs-already="3"]');
     await pl.waitFor({ timeout: 15000 });
@@ -6025,10 +6025,10 @@ try {
       await page.goto(srv.origin + '/recurring?tab=society&view=bills');
       const bv = page.locator('[data-hs-bills]');
       await bv.waitFor({ timeout: 15000 });
-      await bv.locator('[data-hs-run-period]').fill(period);
+      await bv.locator('[data-hs-run-period]').selectOption(period);
       await bv.locator('[data-hs-bill-date]').fill(date);
       await bv.locator('[data-hs-due]').fill(due);
-      await bv.locator('[data-hs-planned="3"]').waitFor({ timeout: 15000 });
+      await page.locator('[data-hs-planned="3"]').waitFor({ timeout: 15000 });
       await bv.locator('[data-hs-run]').click();
       await readJson(page, 'society_runs', [], (v) => v.some((r) => r.period === period), 15000);
       return mine(await readJson(page, 'invoices', [], (v) => mine(v).length === n, 15000));
@@ -6057,7 +6057,7 @@ try {
     await a101.waitFor({ timeout: 15000 });
     check(Number(await a101.getAttribute('data-hs-open')) === 13439.93, `A-101 dues before the receipt ₹13,439.93 (${await a101.getAttribute('data-hs-open')})`);
     await a101.locator('[data-hs-act="receipt"]').click();
-    const form = dv.locator('[data-hs-form="receipt"]');
+    const form = page.getByRole('dialog').filter({ has: page.locator('[data-hs-form="receipt"]') });
     await form.locator('input[data-date-field="date"]').fill('2026-11-02');
     await form.locator('[data-hs-amount]').fill('6000');
     const novSplit = form.locator(`[data-hs-split="${nov.invoice_number}"]`);
@@ -6071,9 +6071,10 @@ try {
     await dv.locator('[data-hs-asof]').fill('2026-11-05');
     await dv.locator('[data-hs-due="A-101"][data-hs-open="7439.93"]').waitFor({ timeout: 15000 });
     check(true, 'Dues: A-101 ₹6,710 + ₹6,729.93 − ₹6,000 = ₹7,439.93');
-    await dv.locator('[data-hs-due="A-101"] [data-hs-act="cert"]').click();
-    await dv.locator('[data-hs-issue-cert]').click();
-    const cert = (await dv.locator('[data-hs-cert]').innerText({ timeout: 15000 })) ?? '';
+    await dv.getByRole('button', { name: 'More: A-101' }).click();
+    await page.getByRole('menuitem', { name: 'Dues certificate' }).click();
+    await page.locator('[data-hs-save-cert]').click();
+    const cert = (await page.locator('[data-hs-cert]').innerText({ timeout: 15000 })) ?? '';
     check(/₹7,439\.93/.test(cert) && /A-101\/DC\/1/.test(cert) && /interest to date/.test(cert), `the certificate states ₹7,439.93 with interest to date and its number (${cert.slice(0, 120)})`);
     await readJson(page, 'society_units', [], (v) => v.find((u) => u.code === 'A-101')?.certificates?.length === 1, 15000);
     check(true, 'the certificate is logged on A-101');
@@ -6092,7 +6093,7 @@ try {
     await s.run('2026-10', '2026-10-01', '2026-10-20', 3);
     await page.goto(srv.origin + '/recurring?tab=society&view=funds');
     await fv.waitFor({ timeout: 15000 });
-    await fv.locator('[data-hs-fund-period]').fill('2026-10');
+    await fv.locator('[data-hs-fund-period]').selectOption('2026-10');
     await fv.locator('[data-hs-transfer]').click();
     const vs = (await readJson(page, 'vouchers', [], (v) => (v ?? []).some((x) => x.voucher_class === 'Society fund transfer'), 15000)).filter((x) => x.voucher_class === 'Society fund transfer');
     const cr = (id) => vs.flatMap((x) => x.lines).filter((l) => l.cost_centre_id === id && l.account_id !== 'sales').reduce((t, l) => t + l.cr, 0);
@@ -6113,9 +6114,10 @@ try {
     check(await rv.locator('[data-hs-members="3"]').count() === 1 && /Form J/.test(await rv.locator('[data-hs-reg]').innerText()), 'List of members (Form J): three members with units');
     const d = new Date(Date.now() + 20 * 864e5);
     const due = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    await rv.locator('[data-hs-auditor]').fill('E2E Auditors');
-    await rv.locator('[data-hs-audit-field="due_on"]').fill(due);
-    await rv.locator('[data-hs-save-audit]').click();
+    await rv.locator('[data-hs-audit-edit]').click();
+    await page.locator('[data-hs-auditor]').fill('E2E Auditors');
+    await page.locator('[data-hs-audit-field="due_on"]').fill(due);
+    await page.locator('[data-hs-save-audit]').click();
     await readJson(page, 'society_settings', {}, (v) => (v?.audit ?? []).some((a) => a.auditor === 'E2E Auditors' && a.due_on === due), 15000);
     await page.reload();
     await page.getByRole('button', { name: /^Notifications/ }).click({ timeout: 15000 });

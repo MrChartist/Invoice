@@ -307,7 +307,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('time:solar:cmc', 'CMC', 'CMC', 'The free 5-year CMC from commissioning: visits, complaints, warranty swaps, optional provision.', 'Each visit or complaint.', { statutory: ca(['SO15', 'SO16', 'SO17', 'SO37']) }),
   // R18-A: the Society desk on Recurring (B–D add bills, gst, dues, funds, registers). Working papers — verify with your CA.
   t('recurring:society', 'Society', 'सोसाइटी', 'Societies, apartment associations and RWAs: units, members and the tariff.', 'Each change.', { statutory: ca(['HS1', 'HS28']) }),
-  t('recurring:society:units', 'Units', 'यूनिट', 'Flats and shops: areas, cost, owner, tenant, parking. Import a CSV / XLSX sheet (Template button): a preview first, all or nothing, with an undo copy. Delete (to the recycle bin) works only for a unit with no bills and no member; close a billed unit instead.', 'Each new member.', { statutory: ca(['HS8', 'HS34']) }),
+  t('recurring:society:units', 'Flats', 'फ़्लैट', 'Flats and shops: areas, cost, owner, tenant, parking. Import a CSV / XLSX sheet (Template button): a preview first, all or nothing, with an undo copy. Delete (to the recycle bin) works only for a unit with no bills and no member; close a billed unit instead.', 'Each new member.', { statutory: ca(['HS8', 'HS34']) }),
   // R18-B
   t('recurring:society:bills', 'Bills', 'बिल', 'One bill per unit for a period in one batch: an exempt Bill of Supply up to the monthly limit, else a tax invoice; undo with a reason.', 'Each billing period.', { statutory: ca(['HS1', 'HS2', 'HS3', 'HS5', 'HS6', 'HS14']) }),
   t('recurring:society:gst', 'GST', 'GST', 'Turnover vs the registration threshold, units above the limit, the both-conditions table and the ITC split link.', 'Each month.', { statutory: ca(['HS4', 'HS9', 'HS11', 'HS15']) }),
@@ -316,6 +316,6 @@ export const TOPICS: readonly HelpTopic[] = [
   // R18-D
   t('recurring:society:funds', 'Funds', 'निधियाँ', 'Sinking and repair contributions billed move to the fund reserves by one journal per period or year; minimum hints; Books → Funds.', 'Each period or year end.', { statutory: ca(['HS13', 'HS27', 'HS39']) }),
   t('recurring:society:registers', 'Registers', 'रजिस्टर', 'Member list (Form J), I, share and nomination registers; audit due dates with bell notices; income-tax working paper.', 'Each new member; each year.', { statutory: ca(['HS20', 'HS21', 'HS30', 'HS31']) }),
-  t('recurring:society:heads', 'Tariff', 'शुल्क सूची', 'Charge heads and bases; State defaults are data, checks only hints.', 'When rates change.', { statutory: ca(['HS19', 'HS26', 'HS27', 'HS33']) }),
+  t('recurring:society:heads', 'Charges', 'शुल्क', 'Charge heads and bases; State defaults are data, checks only hints.', 'When rates change.', { statutory: ca(['HS19', 'HS26', 'HS27', 'HS33']) }),
   t('time:trips:events', 'Event budgets', 'इवेंट बजट', 'Budget heads: approved, booked, billed, paid; over-budget heads in red; customer advances, margin, POS by Sec 12(7)(a) and each supplier\'s TDS limb (hint).', 'Each event.', { statutory: ca(['TV21', 'TV22', 'TV23']) }),
 ];

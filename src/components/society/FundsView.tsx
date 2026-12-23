@@ -6,8 +6,8 @@
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PiggyBank } from 'lucide-react';
 import { useT } from '../../i18n';
-import { hsbT } from '../../i18n/areas/society-r18b';
 import { hsdT } from '../../i18n/areas/society-r18d';
 import { formatCurrency, todayInput } from '../../lib/utils';
 import { fyStartYearOf } from '../../lib/books';
@@ -17,8 +17,12 @@ import { periodOf } from '../../lib/society/hs-tariff';
 import { readSocietySettings, saveSocietySettings } from '../../lib/society/hs-settings';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
-import { Field as F, type HsViewProps } from './hs-ui';
+import css from '../services-r10/desk.module.css';
+import own from '../fuel/fuel.module.css';
+import { PeriodPick, type HsViewProps } from './hs-ui';
+import { periodName } from './hs-form';
+import { EmptyState } from '../ui/EmptyState';
+import { SelectField } from '../ui/SelectField';
 import { Toggle } from '../ui/Toggle';
 
 export default function FundsView({ notify }: HsViewProps) {
@@ -31,34 +35,35 @@ export default function FundsView({ notify }: HsViewProps) {
   const v = useMemo(() => { void tick; return fundsView(fy); }, [fy, tick]);
   const act = (fn: () => string) => { try { notify(fn()); setTick((t) => t + 1); } catch (e) { notify((e as Error).message, 'error'); } };
   const per = yearEnd ? `FY${fy}` : p;
+  const years = Array.from({ length: 6 }, (_, k) => fyStartYearOf(todayInput()) - k);
+  const cols = [['opening', 'opening'], ['billed', 'billed'], ['transferred', 'moved'], ['spent', 'spent']] as const;
   return (
-    <section className={desk.stack} data-hs-funds>
-      <div className={desk.actions}>
-        <button type="button" className={s.funds ? controls.btnOutline : controls.btnPrimary} data-hs-map onClick={() => act(() => { mapFunds(); return hsdT('mapped'); })}>{hsdT('map')}</button>
-        <Toggle label={hsdT('yearEnd')} checked={yearEnd} onChange={(on) => act(() => { saveSocietySettings({ fund_transfer: on ? 'year_end' : 'period' }); return hsdT('saved'); })} />
+    <section className={css.desk} data-hs-funds>
+      {!s.funds ? <EmptyState icon={PiggyBank} title={hsdT('mapTitle')} text={hsdT('mapText')} action={<button type="button" className={controls.btnPrimary} data-hs-map onClick={() => act(() => { mapFunds(); return hsdT('mapped'); })}>{hsdT('map')}</button>} /> : (
+        <section className={css.panel}>
+          <h2>{hsdT('moveTitle')}</h2>
+          <p className={css.sub}>{hsdT('moveText')}</p>
+          <Toggle label={hsdT('yearEnd')} checked={yearEnd} onChange={(on) => act(() => { saveSocietySettings({ fund_transfer: on ? 'year_end' : 'period' }); return hsdT('saved'); })} />
+          {!yearEnd && <div className={desk.form}><PeriodPick value={p} cycle={s.cycle} onChange={setP} hook="data-hs-fund-period" /></div>}
+          <button type="button" className={controls.btnPrimary} data-hs-transfer onClick={() => act(() => (postFundTransfer(per) ? hsdT('posted') : hsdT('nothing')))}>{hsdT('transfer', { p: yearEnd ? `FY ${fy}-${String(fy + 1).slice(2)}` : periodName(p) })}</button>
+        </section>
+      )}
+      <div className={css.tools}>
+        <span style={{ flex: '0 1 10rem' }}><SelectField className={controls.select} aria-label={hsdT('fy')} value={fy} onChange={(e) => setFy(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>FY {y}-{String(y + 1).slice(2)}</option>)}</SelectField></span>
+        <span className={css.gap} />
+        <Link className={controls.btnOutline} to="/books?tab=funds">{hsdT('statement')}</Link>
       </div>
-      <div className={desk.form}>
-        {!yearEnd && <F label={hsbT('period')}><input className={controls.input} value={p} onChange={(e) => setP(e.target.value.trim())} data-hs-fund-period /></F>}
-        <button type="button" className={s.funds ? controls.btnPrimary : controls.btnOutline} disabled={!s.funds} data-hs-transfer onClick={() => act(() => (postFundTransfer(per) ? hsdT('posted') : hsdT('nothing')))}>{hsdT('transfer', { p: per })}</button>
-      </div>
-      <div className={desk.form}>
-        <F label={hsdT('fy')}><input type="number" className={controls.input} value={fy} onChange={(e) => setFy(Number(e.target.value) || fy)} /></F>
-        <Link className={controls.btnGhost} to="/books?tab=funds">{hsdT('statement')}</Link>
-      </div>
-      {v.low.map((l) => <p key={l.fund} className={controls.hint} data-hs-fund-low={l.fund}>{hsdT('fundLow', { f: FUND_NAMES[l.fund], b: formatCurrency(l.billed), m: formatCurrency(l.min) })}</p>)}
+      {v.low.map((l) => <p key={l.fund} className={css.next} data-hs-fund-low={l.fund}><span className={css.alert}>{hsdT('fundLow', { f: FUND_NAMES[l.fund], b: formatCurrency(l.billed), m: formatCurrency(l.min) })}</span></p>)}
       {v.rows.length > 0 && (
-        <div className={surface.tableWrap}>
-          <table className={surface.table}>
-            <thead><tr><th /><th className={surface.numeric}>{hsdT('opening')}</th><th className={surface.numeric}>{hsdT('billed')}</th><th className={surface.numeric}>{hsdT('moved')}</th><th className={surface.numeric}>{hsdT('spent')}</th><th className={surface.numeric}>{hsdT('closing')}</th></tr></thead>
-            <tbody>
-              {v.rows.map((r) => (
-                <tr key={r.key} data-hs-fund={r.key} data-hs-moved={r.transferred}>
-                  <td>{r.name}</td>{[r.opening, r.billed, r.transferred, r.spent, r.closing].map((x, i) => <td key={i} className={surface.numeric}>{formatCurrency(x)}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className={own.tiles}>
+          {v.rows.map((r) => (
+            <li key={r.key} className={own.tile} data-hs-fund={r.key} data-hs-moved={r.transferred}>
+              <h3>{r.name}</h3>
+              <span className={own.big}>{formatCurrency(r.closing)}</span>
+              <dl className={own.sum}>{cols.map(([k, l]) => <div key={k}><dt>{hsdT(l)}</dt><dd>{formatCurrency(r[k])}</dd></div>)}</dl>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

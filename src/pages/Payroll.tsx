@@ -14,13 +14,13 @@ import { ReportsTab } from '../components/payroll/ReportsTab';
 import { thisMonth } from '../components/payroll/shared';
 
 // 7P tabs load on first use (arrears, loans, leave, reimbursements / perquisites / bonus, F&F + gratuity).
-const ArrearsTab = lazy(() => import('../components/payroll/ArrearsTab').then((m) => ({ default: m.ArrearsTab })));
-const LoansTab = lazy(() => import('../components/payroll/LoansTab').then((m) => ({ default: m.LoansTab })));
-const LeaveTab = lazy(() => import('../components/payroll/LeaveTab').then((m) => ({ default: m.LeaveTab })));
-const ExtrasTab = lazy(() => import('../components/payroll/ExtrasTab').then((m) => ({ default: m.ExtrasTab })));
-const FnfTab = lazy(() => import('../components/payroll/FnfTab').then((m) => ({ default: m.FnfTab })));
+const ArrearsTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.ArrearsTab })));
+const LoansTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.LoansTab })));
+const LeaveTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.LeaveTab })));
+const ExtrasTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.ExtrasTab })));
+const FnfTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.FnfTab })));
 // 7T: relief u/s 89 (Form 10E), Rule 3 perquisite valuation, actuarial valuations, PT option, payroll access.
-const MoreTab = lazy(() => import('../components/payroll/MoreTab').then((m) => ({ default: m.MoreTab })));
+const MoreTab = lazy(() => import('../components/payroll/payroll-tabs').then((m) => ({ default: m.MoreTab })));
 // R6-A3 / A6: "About this tab" strip and the one-time tip (lazy).
 const AboutStrip = lazy(() => import('../components/help/AboutStrip'));
 const ScreenTip = lazy(() => import('../components/help/ScreenTip'));
