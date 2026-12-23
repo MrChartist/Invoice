@@ -3,7 +3,7 @@
  * dataset). The transport and works rows are built only while their pack is on. Pure builders; `loadDemoData`
  * (`opts.extras`) writes them.
  */
-import type { DemoDataset, DemoExtras, DemoProfile } from '../demo-data';
+import type { DemoDataset, DemoExtras, DemoProfile, DemoShop } from '../demo-data';
 import type { SocietySettings } from '../../types/society-r18';
 import type { LogisticsSettings } from '../../types/logistics-r19';
 
@@ -19,7 +19,54 @@ export interface ProfileContext {
   businessType?: string;
 }
 
-export async function demoExtras(profile: DemoProfile, ctx: ProfileContext): Promise<DemoExtras & { societySettings?: SocietySettings; logisticsSettings?: LogisticsSettings }> {
+/** Trades with a business of their own in the Demo company: name, catalogue, customers and desk rows. */
+export type DemoTrade = 'hotel' | 'fuel' | 'lpg' | 'solar' | 'clinic' | 'salon' | 'fitness' | 'workshop' | 'fees' | 'leases' | 'restaurant';
+
+/** Packs whose own block builds on the base dataset: they keep it even beside a pack below. */
+const OWN_BASE = ['society', 'logistics', 'practice', 'travel', 'events', 'manpower', 'security', 'agri', 'shopfloor', 'transport'];
+const TRADE_OF_PACK: readonly (readonly [string, DemoTrade])[] = [
+  ['hotel', 'hotel'], ['fuel', 'fuel'], ['lpg', 'lpg'], ['solar', 'solar'], ['kusum', 'solar'],
+  ['clinic', 'clinic'], ['salon', 'salon'], ['fitness', 'fitness'], ['workshop', 'workshop'], ['fees', 'fees'], ['leases', 'leases'],
+];
+
+/** The trade a Demo company shows (undefined: the profile's own rows over the base dataset). */
+export function demoTrade(ctx: Pick<ProfileContext, 'packs' | 'businessType'>): DemoTrade | undefined {
+  if (ctx.packs.some((p) => OWN_BASE.includes(p))) return undefined;
+  return TRADE_OF_PACK.find(([p]) => ctx.packs.includes(p))?.[1] ?? (ctx.businessType === 'restaurant' ? 'restaurant' : undefined);
+}
+
+/** The trade's shop and its rows; the base dataset is rebuilt with the shop first, so the rows name its customers. */
+async function tradeExtras(trade: DemoTrade, ctx: ProfileContext): Promise<{ ctx: ProfileContext; extras: DemoExtras }> {
+  const { buildDemoDataset } = await import('../demo-data');
+  const use = (shop: DemoShop, build: (c: ProfileContext) => DemoExtras) => {
+    const next = { ...ctx, base: buildDemoDataset(ctx.today, shop) };
+    return { ctx: next, extras: { ...build(next), shop } };
+  };
+  switch (trade) {
+    case 'hotel': return import('./profile-hotel').then((m) => use(m.HOTEL_SHOP, m.hotelExtras));
+    case 'fuel': return import('./profile-fuel').then((m) => use(ctx.packs.includes('lpg') ? m.PUMP_LPG_SHOP : m.PUMP_SHOP, m.fuelExtras));
+    case 'lpg': return import('./profile-fuel').then((m) => use(m.LPG_SHOP, m.lpgExtras));
+    case 'solar': return import('./profile-solar').then((m) => use(m.SOLAR_SHOP, m.solarExtras));
+    case 'restaurant': return import('./profile-restaurant').then((m) => use(m.RESTAURANT_SHOP, m.restaurantExtras));
+    case 'leases': return import('./profile-institution').then((m) => use(m.LEASES_SHOP, m.leasesExtras));
+    case 'fees': {
+      const coaching = ctx.businessType === 'services'; // the service kind "Coaching": 18 %; an institution is exempt
+      return import('./profile-institution').then((m) => use(m.feesShop(ctx.today, coaching), (c) => m.feesExtras(c, coaching)));
+    }
+    default: return import('./profile-desks').then((m) => use(m.deskShop(trade, ctx.today), (c) => m.deskExtras(trade, c)));
+  }
+}
+
+export async function demoExtras(profile: DemoProfile, given: ProfileContext): Promise<DemoExtras & { societySettings?: SocietySettings; logisticsSettings?: LogisticsSettings }> {
+  const trade = demoTrade(given);
+  if (trade) {
+    const own = await tradeExtras(trade, given);
+    // A solar contractor with the works pack keeps the works rows too; the studio's and the grocer's never come.
+    if (profile !== 'works' || !given.packs.includes('works')) return own.extras;
+    const [works, { mergeExtras }] = await Promise.all([profileExtras('works', own.ctx), import('./profile-retail')]);
+    return { ...own.extras, ...mergeExtras(own.extras, works) };
+  }
+  const ctx = given;
   const base = await profileExtras(profile, ctx);
   // R12: an agri Demo company (any profile with the `agri` pack) adds its rows (`profile-agri.ts`, by pack).
   const agri = ctx.packs.includes('agri') ? (await import('./profile-agri')).agriExtras(ctx) : {};

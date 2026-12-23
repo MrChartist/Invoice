@@ -17,6 +17,8 @@ export type RetailDemoKind = 'grocery' | 'pharmacy' | 'apparel' | 'electronics' 
 /** The shop a Demo company shows: its retail pack, else grocery for a kirana counter (undefined otherwise). */
 export function retailDemoKind(ctx: Pick<ProfileContext, 'packs' | 'businessType'>): RetailDemoKind | undefined {
   for (const k of ['pharmacy', 'apparel', 'electronics', 'jewellery'] as const) if (ctx.packs.includes(k)) return k;
+  // A petrol pump or an LPG distributor is a `kirana` business too: it has its own rows (`profile-fuel.ts`), never the grocer's.
+  if (ctx.packs.includes('fuel') || ctx.packs.includes('lpg')) return undefined;
   return ctx.businessType === 'kirana' ? 'grocery' : undefined;
 }
 

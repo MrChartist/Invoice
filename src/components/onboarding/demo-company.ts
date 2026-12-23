@@ -17,6 +17,7 @@ import { SINGLETON_KEYS, readRaw, reloadAfterFlush, removeRaw, writeRaw } from '
 import { localDayOf } from '../../lib/dates';
 import { requireAccess } from '../../lib/access';
 import { applyBusinessType } from '../../lib/shop-presets';
+import { impliedPacks } from '../../lib/shop-mode';
 import { demoExtras } from '../../lib/demo/profiles';
 
 export const DEMO_PENDING_KEY = 'mrchartist_demo_pending';
@@ -106,7 +107,7 @@ export async function fillDemo(meta: Omit<DemoPending, 'id'> = {}): Promise<void
   const typed = type && type !== before.business_type ? applyBusinessType(type as Parameters<typeof applyBusinessType>[0]) : {};
   const shape = { ...before, ...typed, ...(meta.packs ? { industry_packs: meta.packs } : {}) };
   const profile = demoProfileFor(shape);
-  const packs = Array.isArray(shape.industry_packs) ? (shape.industry_packs as string[]) : profile === 'transport' ? ['transport'] : profile === 'works' ? ['works'] : [];
+  const packs = impliedPacks(shape); // the explicit list, else the pack the type implies (a hotel, a school, a landlord)
   const today = localDayOf(new Date());
   const { buildDemoDataset } = await import('../../lib/demo-data');
   const extras = await demoExtras(profile, { today, base: buildDemoDataset(today), packs, businessType: shape.business_type }); // R9: retail rows by shop

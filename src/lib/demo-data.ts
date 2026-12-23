@@ -67,10 +67,52 @@ export interface DemoExtras {
   payments?: Demo<Payment>[];
   /** Other tables (only those in `DEMO_EXTRA_TABLES`), rows appended as they are. */
   tables?: Partial<Record<DemoExtraTable, Demo<{ id: string }>[]>>;
+  /** The trade's own business name, catalogue and customers: the base dataset is built with it. */
+  shop?: DemoShop;
+  /** Supplier bills and their payments beside the base ones (a tank lorry). */
+  purchases?: Demo<PurchaseRecord>[];
+  purchasePayments?: Demo<PurchasePayment>[];
+  /** Recurring schedules beside the base one (a lease's rent). */
+  schedules?: Demo<RecurringSchedule>[];
 }
 
+/** One catalogue row: name, G(oods) / S(ervice), HSN / SAC, unit, rate, GST %. */
+export type DemoShopItem = readonly [name: string, kind: 'G' | 'S', hsn: string, unit: string, rate: number, tax: number];
+/** A sample customer: `person` = an individual of Mumbai (no company, no GSTIN); the module's own fields go with it. */
+export type DemoShopClient = Partial<Client> & { name: string; person?: true };
+
+/**
+ * What a trade puts in place of the design studio of the base dataset (`src/lib/demo/profile-*.ts`): the six months of
+ * invoices, the credit note and the monthly schedule are then built from its own catalogue and customers.
+ */
+export interface DemoShop {
+  name: string;
+  tagline: string;
+  /** At least 10 rows: [2] is the monthly recurring line, [8] and [9] are on the invoice the credit note is raised on. */
+  items: readonly DemoShopItem[];
+  /** Quantity multiplier (a menu of ₹40 items: parcels of tens). */
+  bulk?: number;
+  /** Up to 6, in place of the base customers. */
+  clients?: readonly DemoShopClient[];
+  /** Every supply is made at the business's own place (a hotel, a clinic): CGST + SGST whoever pays. */
+  local?: true;
+  /** The supplies are exempt (health care, a school): bills of supply. */
+  exempt?: true;
+  /** Name of the monthly recurring schedule. */
+  monthly?: string;
+  /** The two suppliers, and the two goods bought from the first. */
+  vendors?: readonly [string, string];
+  buys?: readonly [DemoShopBuy, DemoShopBuy];
+}
+export type DemoShopBuy = readonly [name: string, hsn: string, qty: number, rate: number, tax: number];
+
 /** Tables a profile may add sample rows to; removal filters each by `demo: true`. */
-export const DEMO_EXTRA_TABLES = ['stock_items', 'pos_shifts', 'time_entries', 'retainers', 'vehicles', 'consignment_notes', 'trips', 'ra_measurements', 'doc_links', 'godowns', 'arrivals', 'sale_pattis', 'indents', 'party_rates', 'schemes', 'packaging_types', 'packaging_moves', 'trade_charge_heads', 'sales_agents', 'delivery_riders', 'rider_settlements', 'short_book', 'doctors', 'rx_refills', 'alteration_jobs', 'imei_checks', 'finance_deals', 'service_jobs', 'metal_rates', 'jewel_tags', 'karigar_moves', 'appointments', 'service_staff', 'commission_plans', 'member_plans', 'memberships', 'checkins', 'class_schedules', 'farm_batches', 'vendors', 'milk_rate_charts', 'milk_shifts', 'milk_dispatches', 'milk_cards', 'weighbridge_slips', 'cmr_agreements', 'job_work_principal', 'boms', 'production_orders', 'manufacturing_vouchers', 'cold_lots', 'cold_rent_plans', 'agri_loans', 'member_shares', 'work_centres', 'routings', 'job_cards', 'drawings', 'print_estimates', 'cut_plans', 'cost_cards', 'export_authorisations', 'incentive_claims', 'cost_centres', 'engagements', 'conflict_checks', 'partners', 'partner_runs', 'udin_register', 'client_money', 'edf_register', 'travel_bookings', 'supplier_statements', 'society_units', 'society_runs', 'lg_jobs', 'lg_manifests'] as const; // R19-D: courier manifests (none in the sample; listed so a Demo removal clears them) // R19-A: a job file (profile-logistics.ts) // R18-B: society runs (none in the sample; listed so a Demo removal clears them) // R18-A: society units (profile-society.ts) // R15-C: statements (none in the sample; listed so a Demo removal clears them) // R15-B: a Goa package with three bookings (profile-travel.ts) // R14-A: matters (cost centres), engagements, a conflict check (profile-prof.ts); R14-D: partners, a UDIN // R13-D: food / statutory rows; // R13-A: floor rows; R13-B: a drawing, a print estimate; R13-C: garments rows (profile-mfg.ts) // R12-C: mill rows; R12-D: cold rows (profile-agri.ts) // R10-A: salon front desk (profile-services.ts); R10-C: members desk // R8-C: agency rows; R8-A: distributor rows; R8-B: charge heads, broker; R9: retail rows (profile-retail.ts)
+export const DEMO_EXTRA_TABLES = ['stock_items', 'pos_shifts', 'time_entries', 'retainers', 'vehicles', 'consignment_notes', 'trips', 'ra_measurements', 'doc_links', 'godowns', 'arrivals', 'sale_pattis', 'indents', 'party_rates', 'schemes', 'packaging_types', 'packaging_moves', 'trade_charge_heads', 'sales_agents', 'delivery_riders', 'rider_settlements', 'short_book', 'doctors', 'rx_refills', 'alteration_jobs', 'imei_checks', 'finance_deals', 'service_jobs', 'metal_rates', 'jewel_tags', 'karigar_moves', 'appointments', 'service_staff', 'commission_plans', 'member_plans', 'memberships', 'checkins', 'class_schedules', 'farm_batches', 'vendors', 'milk_rate_charts', 'milk_shifts', 'milk_dispatches', 'milk_cards', 'weighbridge_slips', 'cmr_agreements', 'job_work_principal', 'boms', 'production_orders', 'manufacturing_vouchers', 'cold_lots', 'cold_rent_plans', 'agri_loans', 'member_shares', 'work_centres', 'routings', 'job_cards', 'drawings', 'print_estimates', 'cut_plans', 'cost_cards', 'export_authorisations', 'incentive_claims', 'cost_centres', 'engagements', 'conflict_checks', 'partners', 'partner_runs', 'udin_register', 'client_money', 'edf_register', 'travel_bookings', 'supplier_statements', 'society_units', 'society_runs', 'lg_jobs', 'lg_manifests',
+  // One block per trade (`demoTrade` in profiles.ts): petrol pump, solar, hotel, restaurant, clinic, workshop, fees, leases.
+  'fuel_nozzles', 'fuel_prices', 'fuel_shifts', 'fuel_tank_logs', 'fuel_slips', 'solar_jobs',
+  'hotel_room_types', 'hotel_rooms', 'hotel_rate_plans', 'hotel_reservations', 'hotel_folios', 'hotel_guests',
+  'dining_areas', 'dining_tables', 'table_orders', 'clinic_visits', 'lab_tests', 'lab_orders', 'service_assets', 'labour_ops',
+  'fee_plans', 'class_attendance', 'properties', 'leases'] as const; // R19-D: courier manifests (none in the sample; listed so a Demo removal clears them) // R19-A: a job file (profile-logistics.ts) // R18-B: society runs (none in the sample; listed so a Demo removal clears them) // R18-A: society units (profile-society.ts) // R15-C: statements (none in the sample; listed so a Demo removal clears them) // R15-B: a Goa package with three bookings (profile-travel.ts) // R14-A: matters (cost centres), engagements, a conflict check (profile-prof.ts); R14-D: partners, a UDIN // R13-D: food / statutory rows; // R13-A: floor rows; R13-B: a drawing, a print estimate; R13-C: garments rows (profile-mfg.ts) // R12-C: mill rows; R12-D: cold rows (profile-agri.ts) // R10-A: salon front desk (profile-services.ts); R10-C: members desk // R8-C: agency rows; R8-A: distributor rows; R8-B: charge heads, broker; R9: retail rows (profile-retail.ts)
 export type DemoExtraTable = (typeof DEMO_EXTRA_TABLES)[number];
 
 export const DEMO_PROFILE_ID = 'demo-profile';
@@ -219,30 +261,32 @@ export function applyTotals<T extends InvoiceRecord>(rec: T): T {
 
 /**
  * Pure: the whole dataset for "today". Fixed ids and a seeded generator make it reproducible,
- * so loading twice (or on two machines) yields the same records.
+ * so loading twice (or on two machines) yields the same records. `shop` = the trade's catalogue and customers.
  */
-export function buildDemoDataset(today: string): DemoDataset {
+export function buildDemoDataset(today: string, shop?: DemoShop): DemoDataset {
   const rand = rng(20260401);
   const pick = (n: number) => Math.floor(rand() * n);
 
+  const shopName = shop?.name ?? DEMO_PROFILE_NAME;
+  const slug = shop ? shopName.replace(/\(demo\)/i, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'sample-studio';
   const profile: Demo<SenderProfile> = {
     ...blankProfile(),
     id: DEMO_PROFILE_ID,
     demo: true,
-    companyName: DEMO_PROFILE_NAME,
-    companyTagline: 'Design & digital marketing (sample)',
-    companyEmail: 'hello@sample-studio.invalid',
+    companyName: shopName,
+    companyTagline: shop?.tagline ?? 'Design & digital marketing (sample)',
+    companyEmail: `hello@${slug}.invalid`,
     companyPhone: '+91 90000 00000',
     companyAddress: '1 Sample Street, Andheri East, Mumbai, Maharashtra 400069',
     companyGstin: fakeGstin('27', 'AAACS0001A'),
     pan: 'AAACS0001A',
-    companyWebsite: 'sample-studio.invalid',
+    companyWebsite: `${slug}.invalid`,
     stateCode: '27',
     city: 'Mumbai',
     pin: '400069',
     regLine: 'Demo profile - fictitious details',
     bankName: 'Sample Bank (demo)',
-    accountName: DEMO_PROFILE_NAME,
+    accountName: shopName,
     accountNumber: '000000000000',
     ifsc: 'DEMO0000000',
     upiId: 'sample@demo',
@@ -266,8 +310,12 @@ export function buildDemoDataset(today: string): DemoDataset {
     notes: 'Sample client',
     created_at: `${today}T00:00:00.000Z`,
   }));
+  // A bill's customer snapshot holds the party only, never the trade's own fields (a patient, an enrolment, a vehicle).
+  const parties = clients.map((c, i) => shopParty(c, shop?.clients?.[i]));
+  if (shop?.clients) clients.splice(0, clients.length, ...parties.map((c, i) => ({ ...c, ...shopFields(shop.clients![i]) })));
 
-  const items: Demo<InvoiceItem>[] = CATALOG_SPECS.map((c, i) => ({
+  const specs: CatalogSpec[] = shop ? shop.items.map(([name, k, hsn, unit, rate, tax]) => ({ name, type: k === 'G' ? 'Goods' : 'Service', hsn, unit, rate, tax })) : CATALOG_SPECS;
+  const items: Demo<InvoiceItem>[] = specs.map((c, i) => ({
     id: `demo-item-${String(i + 1).padStart(2, '0')}`,
     demo: true,
     name: c.name,
@@ -287,7 +335,8 @@ export function buildDemoDataset(today: string): DemoDataset {
 
   for (let i = 0; i < STATUS_PLAN.length; i++) {
     const plan: Plan = STATUS_PLAN[i];
-    const client = clients[(i * 5 + (i >> 1)) % clients.length];
+    const who = (i * 5 + (i >> 1)) % parties.length;
+    const client = parties[who];
     const issue = shiftDay(today, -Math.round(176 - i * 7));
     const dueDays = i % 3 === 0 ? 30 : 15;
     const due = shiftDay(issue, dueDays);
@@ -315,12 +364,14 @@ export function buildDemoDataset(today: string): DemoDataset {
     const lines: InvoiceItem[] = lineSpecs.map(([k, q], li) => {
       const { demo: _marker, ...catalogue } = items[k];
       void _marker;
-      return { ...catalogue, id: `${id}-l${li + 1}`, quantity: q, amount: round2(q * catalogue.rate) };
+      const qty = q * (shop?.bulk ?? 1);
+      return { ...catalogue, id: `${id}-l${li + 1}`, quantity: qty, amount: round2(qty * catalogue.rate) };
     });
 
-    const gst_mode = deriveGstMode({
+    const pos = shop?.local ? profile.stateCode : client.state_code;
+    const gst_mode = shop?.exempt ? 'NONE' : deriveGstMode({
       senderStateCode: profile.stateCode,
-      placeOfSupply: client.state_code,
+      placeOfSupply: pos,
       senderHasGstin: true,
       taxEnabled: true,
     });
@@ -328,17 +379,18 @@ export function buildDemoDataset(today: string): DemoDataset {
       id,
       demo: true,
       invoice_number: buildInvoiceNumber('DEMO', fy, seq),
-      doc_type: 'TAX_INVOICE',
+      doc_type: shop?.exempt ? 'BILL_OF_SUPPLY' : 'TAX_INVOICE',
+      ...(shop?.exempt ? { exempt_kind: 'EXEMPT' as const } : {}),
       issue_date: issue,
       due_date: due,
       status: plan === 'draft' ? 'Draft' : plan === 'cancelled' ? 'Cancelled' : 'Sent',
       currency: 'INR',
-      template_id: CLIENT_SPECS[clients.indexOf(client)].tpl,
+      template_id: CLIENT_SPECS[who].tpl,
       client: { ...client },
       sender: { ...profile },
       items: lines,
       gst_mode,
-      place_of_supply: client.state_code ?? '',
+      place_of_supply: pos ?? '',
       reverse_charge: false,
       discount_type: 'PERCENT',
       discount_rate: i % 6 === 2 ? 5 : 0,
@@ -407,10 +459,10 @@ export function buildDemoDataset(today: string): DemoDataset {
     {
       id: 'demo-vendor-1',
       demo: true,
-      name: 'Paper Mill Supplies (demo)',
+      name: shop?.vendors?.[0] ?? 'Paper Mill Supplies (demo)',
       gstin: fakeGstin('27', 'AAACP7007G'),
       state_code: '27',
-      email: 'sales@paper-mill.invalid',
+      email: shop ? 'sales@supplier-one.invalid' : 'sales@paper-mill.invalid',
       phone: '+91 9000000100',
       address: '7 Industrial Estate, Thane',
       notes: 'Sample vendor',
@@ -419,10 +471,10 @@ export function buildDemoDataset(today: string): DemoDataset {
     {
       id: 'demo-vendor-2',
       demo: true,
-      name: 'CloudNet Hosting (demo)',
+      name: shop?.vendors?.[1] ?? 'CloudNet Hosting (demo)',
       gstin: fakeGstin('29', 'AAACC8008H'),
       state_code: '29',
-      email: 'billing@cloudnet.invalid',
+      email: shop ? 'billing@supplier-two.invalid' : 'billing@cloudnet.invalid',
       phone: '+91 9000000101',
       address: '12 Tech Park, Bengaluru',
       notes: 'Sample vendor',
@@ -439,14 +491,18 @@ export function buildDemoDataset(today: string): DemoDataset {
     paid: 'full' | 'part' | 'none';
     dueDays: number;
   }
+  const buy = (i: 0 | 1, other: PurchaseSpec['lines'][number]): PurchaseSpec['lines'][number] => {
+    const b = shop?.buys?.[i];
+    return b ? { name: b[0], hsn: b[1], qty: b[2], rate: b[3], tax: b[4] } : other;
+  };
   const purchaseSpecs: PurchaseSpec[] = [
-    { ago: 150, kind: 'EXPENSE', category: 'Rent', lines: [{ name: 'Studio rent', qty: 1, rate: 30000, tax: 0 }], paid: 'full', dueDays: 5 },
-    { ago: 128, kind: 'PURCHASE', vendor: 0, category: 'Purchases', lines: [{ name: 'Art paper A3 (ream)', hsn: '480256', qty: 20, rate: 650, tax: 12 }], paid: 'full', dueDays: 30 },
-    { ago: 105, kind: 'PURCHASE', vendor: 1, category: 'Software & subscriptions', lines: [{ name: 'Cloud hosting (annual)', hsn: '998315', qty: 1, rate: 24000, tax: 18 }], paid: 'full', dueDays: 15 },
-    { ago: 84, kind: 'EXPENSE', category: 'Travel', lines: [{ name: 'Client visit travel', qty: 1, rate: 6400, tax: 5 }], paid: 'full', dueDays: 0 },
-    { ago: 62, kind: 'PURCHASE', vendor: 0, category: 'Purchases', lines: [{ name: 'Sticker stock', hsn: '481190', qty: 40, rate: 210, tax: 18 }, { name: 'Packaging cartons', hsn: '481920', qty: 30, rate: 85, tax: 12 }], paid: 'part', dueDays: 30 },
+    { ago: 150, kind: 'EXPENSE', category: 'Rent', lines: [{ name: shop ? 'Premises rent' : 'Studio rent', qty: 1, rate: 30000, tax: 0 }], paid: 'full', dueDays: 5 },
+    { ago: 128, kind: 'PURCHASE', vendor: 0, category: 'Purchases', lines: [buy(0, { name: 'Art paper A3 (ream)', hsn: '480256', qty: 20, rate: 650, tax: 12 })], paid: 'full', dueDays: 30 },
+    { ago: 105, kind: 'PURCHASE', vendor: 1, category: 'Software & subscriptions', lines: [{ name: shop ? 'Billing software (annual)' : 'Cloud hosting (annual)', hsn: '998315', qty: 1, rate: 24000, tax: 18 }], paid: 'full', dueDays: 15 },
+    { ago: 84, kind: 'EXPENSE', category: 'Travel', lines: [{ name: shop ? 'Local travel' : 'Client visit travel', qty: 1, rate: 6400, tax: 5 }], paid: 'full', dueDays: 0 },
+    { ago: 62, kind: 'PURCHASE', vendor: 0, category: 'Purchases', lines: [buy(1, { name: 'Sticker stock', hsn: '481190', qty: 40, rate: 210, tax: 18 }), { name: 'Packaging cartons', hsn: '481920', qty: 30, rate: 85, tax: 12 }], paid: 'part', dueDays: 30 },
     { ago: 41, kind: 'EXPENSE', category: 'Marketing', lines: [{ name: 'Social media ads', qty: 1, rate: 15000, tax: 18 }], paid: 'full', dueDays: 0 },
-    { ago: 20, kind: 'PURCHASE', vendor: 1, category: 'Software & subscriptions', lines: [{ name: 'Domain + SSL renewals', hsn: '998315', qty: 3, rate: 1800, tax: 18 }], paid: 'none', dueDays: 30 },
+    { ago: 20, kind: 'PURCHASE', vendor: 1, category: 'Software & subscriptions', lines: [{ name: shop ? 'Software add-ons' : 'Domain + SSL renewals', hsn: '998315', qty: 3, rate: 1800, tax: 18 }], paid: 'none', dueDays: 30 },
     { ago: 9, kind: 'EXPENSE', category: 'Utilities', lines: [{ name: 'Broadband', qty: 1, rate: 1500, tax: 18 }], paid: 'none', dueDays: 10 },
   ];
   const purchases: Demo<PurchaseRecord>[] = [];
@@ -503,6 +559,22 @@ export function buildDemoDataset(today: string): DemoDataset {
   });
 
   return { profile, clients, items, invoices, payments, vendors, purchases, purchasePayments };
+}
+
+/** A trade's customer over the base one: a person has no company, GSTIN or other state. */
+function shopParty(base: Demo<Client>, spec: DemoShopClient | undefined): Demo<Client> {
+  if (!spec) return base;
+  const own = { name: spec.name, ...(spec.phone ? { phone: spec.phone } : {}), ...(spec.address ? { address: spec.address } : {}) };
+  if (!spec.person) return { ...base, ...own, company: spec.name };
+  const { company: _c, gstin: _g, ...rest } = base;
+  void [_c, _g];
+  return { ...rest, ...own, city: 'Mumbai', zip: '400069', state: 'Maharashtra', state_code: '27', notes: 'Sample customer' };
+}
+
+function shopFields(spec: DemoShopClient | undefined): Partial<Client> {
+  const { person: _p, ...fields } = spec ?? { name: undefined };
+  void _p;
+  return spec ? (fields as Partial<Client>) : {};
 }
 
 /* ── Status ───────────────────────────────────────────────────── */
@@ -579,7 +651,8 @@ export function loadDemoData(opts: LoadDemoOptions = {}): DemoLoadResult {
   }
 
   const today = typeof opts.today === 'string' ? opts.today : localDayOf(opts.today ?? new Date());
-  const data = buildDemoDataset(today);
+  const x = opts.extras;
+  const data = buildDemoDataset(today, x?.shop);
 
   // Everything `localDb.invoices.save` is allowed to touch as a side effect, restored afterwards.
   const realClients = getTable<Client>(KEYS.clients);
@@ -639,15 +712,15 @@ export function loadDemoData(opts: LoadDemoOptions = {}): DemoLoadResult {
 
     // Purchase side.
     setTable(VENDORS_TABLE, [...getTable<Vendor>(VENDORS_TABLE), ...data.vendors]);
-    setTable(PURCHASES_TABLE, [...getTable<PurchaseRecord>(PURCHASES_TABLE), ...data.purchases]);
-    setTable(PAYMENTS_TABLE, [...getTable<PurchasePayment>(PAYMENTS_TABLE), ...data.purchasePayments]);
+    setTable(PURCHASES_TABLE, [...getTable<PurchaseRecord>(PURCHASES_TABLE), ...data.purchases, ...(x?.purchases ?? [])]);
+    setTable(PAYMENTS_TABLE, [...getTable<PurchasePayment>(PAYMENTS_TABLE), ...data.purchasePayments, ...(x?.purchasePayments ?? [])]);
 
     // Recurring retainer, first run next month (never in the past: nothing is auto-generated now).
     const retainer = data.invoices[RETAINER_INDEX];
     const next = nextMonthStart(today);
     const schedule: Demo<RecurringSchedule> = {
       ...createSchedule({
-        name: 'Monthly retainer (demo)',
+        name: x?.shop?.monthly ?? 'Monthly retainer (demo)',
         template: templateFromInvoice(retainer),
         frequency: 'monthly',
         start_date: next,
@@ -657,7 +730,7 @@ export function loadDemoData(opts: LoadDemoOptions = {}): DemoLoadResult {
       id: 'demo-sched-01',
       demo: true,
     };
-    setTable(RECURRING_TABLE, [...getTable<RecurringSchedule>(RECURRING_TABLE), schedule]);
+    setTable(RECURRING_TABLE, [...getTable<RecurringSchedule>(RECURRING_TABLE), schedule, ...(x?.schedules ?? [])]);
 
     // Business profile: added next to the user's own, activated only over an empty starter profile.
     const settings = localDb.settings.get();
