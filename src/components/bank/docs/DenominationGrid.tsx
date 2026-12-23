@@ -1,7 +1,7 @@
 import { DENOMINATIONS, type DenominationCounts } from '../../../lib/denominations';
 import { bnkT } from '../../../i18n/areas/banking';
 import controls from '../../../styles/controls.module.css';
-import styles from './docs.module.css';
+import styles from './bankdocs.module.css';
 
 /** Notes and coins, one count per value (pay-in slip, cash tally, "Close my day"). */
 export function DenominationGrid({ counts, onChange }: { counts: DenominationCounts; onChange: (c: DenominationCounts) => void }) {
