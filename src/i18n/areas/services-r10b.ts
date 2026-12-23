@@ -22,6 +22,11 @@ export const bT = defineArea(
     refPay: 'Referral payments', refSwitch: 'Record referral payments (to "{ledger}")', refCash: 'Payment', refKind: 'Benefit in kind', book: 'Book',
     r194: 'Benefits to this doctor pass ₹20,000 this year: check TDS u/s 194R with your CA.',
     lang: 'Second language', stale: 'Rate list out of date: reprint.', noRates: 'Give your services a health tax class (in the editor or the appointment dialog) to list them here.',
+    change: 'Change', noMatch: 'No patient matches.', registerAs: 'Register "{n}" as a new patient', registerHint: 'Age, phone and the rest can be added later', allergy: 'Allergy: {a}', 'sx.F': 'Female', 'sx.M': 'Male', 'sx.O': 'Other', moreDetails: 'More details',
+    nVisits: 'OPD visits: {n}', owes: '{v} due', nWaiting: '{n} waiting', waited: 'waiting {n} min', callIn: 'Call in', callNext: 'Call token {t}', called: 'Token {t}: {n}', billNow: 'Bill now', more: 'More', toBill: 'To bill', billedToday: 'Billed',
+    bedsTaken: '{n} of {of} beds taken', bedFree: 'Free', bedTaken: 'taken', dayN: 'Day {n}', toPay: 'To pay', toReturn: 'To return', admissions: 'Admissions', noAdmissions: 'No one has been admitted yet.', admitTitle: 'Admit a patient', noCharges: 'No charges yet.',
+    claims: 'Insurance and payer claims', 'rk.general': 'General', 'rk.private': 'Private', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
+    noOrders: 'No lab orders on this day.', toCollect: 'Samples to collect', toReport: 'Reports pending', ready: 'Reports ready', late: 'Late', results: 'Enter results', normal: 'Normal {r}', high: 'High', low: 'Low', fromAnalyser: 'Paste from the analyser', newTest: 'New test', noTests: 'No lab tests yet. Add them under Tests.',
   } as const,
   {
     'v.opd': 'OPD', 'v.patients': 'मरीज़', 'v.ipd': 'भर्ती मरीज़', 'v.lab': 'लैब', 'v.tests': 'जाँचें', 'v.referrals': 'रेफ़रल', 'v.rates': 'रेट सूची',
@@ -43,6 +48,11 @@ export const bT = defineArea(
     refPay: 'रेफ़रल भुगतान', refSwitch: 'रेफ़रल भुगतान दर्ज करें ("{ledger}" में)', refCash: 'भुगतान', refKind: 'वस्तु रूप में लाभ', book: 'दर्ज करें',
     r194: 'इस डॉक्टर को इस साल लाभ ₹20,000 से ऊपर: धारा 194R का TDS अपने CA से जाँचें।',
     lang: 'दूसरी भाषा', stale: 'रेट सूची पुरानी है: दोबारा छापें।', noRates: 'यहाँ दिखाने के लिए सेवाओं को स्वास्थ्य कर वर्ग दें (एडिटर या अपॉइंटमेंट में)।',
+    change: 'बदलें', noMatch: 'कोई मरीज़ नहीं मिला।', registerAs: '"{n}" को नया मरीज़ दर्ज करें', registerHint: 'उम्र, फ़ोन और बाकी बाद में जोड़ सकते हैं', allergy: 'एलर्जी: {a}', 'sx.F': 'महिला', 'sx.M': 'पुरुष', 'sx.O': 'अन्य', moreDetails: 'और जानकारी',
+    nVisits: 'OPD विज़िट: {n}', owes: '{v} बाकी', nWaiting: '{n} इंतज़ार में', waited: '{n} मिनट से इंतज़ार', callIn: 'बुलाएँ', callNext: 'टोकन {t} बुलाएँ', called: 'टोकन {t}: {n}', billNow: 'अभी बिल करें', more: 'और', toBill: 'बिल करना है', billedToday: 'बिल हुआ',
+    bedsTaken: '{of} में से {n} बेड भरे', bedFree: 'खाली', bedTaken: 'भरा', dayN: 'दिन {n}', toPay: 'देना है', toReturn: 'लौटाना है', admissions: 'भर्तियाँ', noAdmissions: 'अभी तक कोई भर्ती नहीं।', admitTitle: 'मरीज़ भर्ती करें', noCharges: 'अभी कोई शुल्क नहीं।',
+    claims: 'बीमा और भुगतानकर्ता क्लेम', 'rk.general': 'जनरल', 'rk.private': 'प्राइवेट', 'rk.icu': 'ICU', 'rk.ccu': 'CCU', 'rk.iccu': 'ICCU', 'rk.nicu': 'NICU',
+    noOrders: 'इस दिन कोई लैब ऑर्डर नहीं।', toCollect: 'सैंपल लेने हैं', toReport: 'रिपोर्ट बाकी', ready: 'रिपोर्ट तैयार', late: 'देर', results: 'नतीजे भरें', normal: 'सामान्य {r}', high: 'ज़्यादा', low: 'कम', fromAnalyser: 'एनालाइज़र से चिपकाएँ', newTest: 'नई जाँच', noTests: 'अभी कोई लैब जाँच नहीं। "जाँचें" में जोड़ें।',
   },
 );
 export type BKey = Parameters<typeof bT>[0];

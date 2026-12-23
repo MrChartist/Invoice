@@ -1,0 +1,205 @@
+/* The clinic desk: the day's patients first, forms in a sheet. Tokens only. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.gap { flex: 1; }
+.find { flex: 0 1 20rem; }
+
+.head, .group h2 {
+  margin: 0;
+  color: var(--label);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.sub { margin: 0; color: var(--label-2); font-size: var(--text-sm); }
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--sp-3) 0;
+  border: var(--card-edge);
+  border-radius: var(--r-20);
+  background: var(--bg-grouped-2);
+}
+
+.figures > div { min-width: 0; padding: 0 var(--sp-4); }
+.figures > div + div { border-inline-start: var(--hairline) solid var(--sep); }
+.figures dt { color: var(--label-2); font-size: var(--text-sm); }
+.figures dd { margin: 0; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); min-width: 0; }
+
+.doctors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.docHead { display: flex; align-items: center; gap: var(--sp-3); }
+
+.sheet {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: var(--card-edge);
+  border-radius: var(--r-20);
+  background: var(--bg-grouped-2);
+}
+
+.sheet > li + li { border-top: var(--hairline) solid var(--sep); }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.none { margin: 0; padding: var(--sp-4); color: var(--label-2); font-size: var(--text-sm); text-align: center; }
+
+/* The part of a row that opens it. */
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.who { display: grid; flex: 1; min-width: 0; color: var(--label-2); font-size: var(--text-sm); }
+.who strong { color: var(--label); font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.alert, .who .alert { color: var(--sys-red-ink); font-weight: 600; }
+
+.meta { display: grid; justify-items: end; color: var(--label-2); font-size: var(--text-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meta strong:not(.alert) { color: var(--label); font-weight: 600; }
+
+.token {
+  min-width: 2rem;
+  color: var(--label);
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.visit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+/* Who is inside with the doctor now. */
+.visit[data-status='with_doctor'] { background: color-mix(in srgb, var(--tint) 12%, var(--bg-grouped-2)); }
+.visit[data-status='billed'] .token { color: var(--label-2); }
+
+.acts { display: flex; align-items: center; gap: var(--sp-1); }
+.billing { display: grid; grid-column: 2 / -1; gap: var(--sp-1); }
+.billRow { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.billRow > :first-child:not(button) { flex: 1 1 9rem; min-width: 0; }
+.line { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-sm); }
+.line > :first-child { flex: 1; min-width: 0; }
+
+/* Patient picker */
+.pick { display: grid; gap: var(--sp-2); }
+.options { margin: 0; padding: 0; overflow: hidden; list-style: none; border-radius: var(--r-12); background: var(--fill-4); }
+.options > li + li { border-top: var(--hairline) solid var(--sep); }
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.option:hover { background: var(--fill-3); }
+.option > svg { flex: none; width: 2rem; color: var(--link, var(--tint)); }
+.picked, .next { display: flex; align-items: center; gap: var(--sp-3); margin: 0; padding: var(--sp-3); border-radius: var(--r-12); background: var(--fill-4); }
+
+/* Beds */
+.beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--sp-3); }
+.bed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-height: 7.25rem;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--card-edge);
+  border-radius: var(--r-20);
+  background: var(--bg-grouped-2);
+  color: var(--label-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.bed:hover { background: var(--bg-grouped-3); }
+.bed b { color: var(--label); font-size: var(--text-md); font-weight: 600; }
+.bed > :last-child { margin-top: auto; }
+.occ { background: color-mix(in srgb, var(--tint) 12%, var(--bg-grouped-2)); }
+.bedWho { display: flex; align-items: center; gap: var(--sp-2); }
+.free { color: var(--sys-green-ink); font-weight: 600; }
+
+/* One line to add: fields that share the row, the button at the end. */
+.addRow { display: flex; flex-wrap: wrap; align-items: end; gap: var(--sp-2); --field-w: 100%; }
+.addRow > label { flex: 1 1 6rem; min-width: 0; }
+
+.totals { display: grid; gap: var(--sp-1); margin: 0; padding: 0 var(--sp-4); }
+.totals > div { display: flex; justify-content: space-between; }
+.totals dt { color: var(--label-2); }
+.totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.totals > :last-child { padding-top: var(--sp-2); border-top: var(--hairline) solid var(--sep); font-weight: 600; }
+.totals > :last-child dt { color: var(--label); }
+
+/* Lab */
+.samples { display: grid; gap: var(--sp-1); }
+.sample { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); color: var(--label-2); font-size: var(--text-sm); }
+.result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 9rem) 4rem 1.75rem; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); }
+.unit { color: var(--label-2); font-size: var(--text-sm); }
+.flag { text-align: center; }
+
+@media (max-width: 37.4375em) {
+  .wide { display: none; }
+  .find { flex: 1 1 100%; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-3); }
+  .figures > div:nth-child(3) { border-inline-start: 0; }
+  .beds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row { padding-inline: var(--sp-3); }
+  .wrap { flex-wrap: wrap; }
+  .wrap > .open { flex-basis: 100%; }
+  .samples { flex: 1 1 100%; }
+  .sample { justify-content: space-between; }
+  .wrap > :last-child { margin-inline-start: auto; }
+  .billing { grid-column: 1 / -1; }
+  .result { grid-template-columns: minmax(0, 1fr) 6rem auto 1.75rem; gap: var(--sp-2); }
+}

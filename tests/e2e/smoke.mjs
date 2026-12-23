@@ -4167,6 +4167,7 @@ try {
     await writeJson(page, 'lab_tests', [{ id: 'cbc', code: 'CBC', name: 'CBC', dept: 'Haematology', sample: 'EDTA', price: 400, params: [{ code: 'HB', name: 'Haemoglobin', unit: 'g/dL', kind: 'numeric', ranges: [{ sex: 'F', low: 12, high: 15 }] }], created_at: '2026-01-01T00:00:00.000Z' }]);
     // B1: register a patient.
     await page.goto(srv.origin + '/time?tab=clinic&view=patients');
+    await page.locator('[data-patient-new]').click({ timeout: 15000 });
     await page.locator('[data-patient-name]').fill('E2E Mrs Rao', { timeout: 15000 });
     await page.locator('[data-patient-sex]').selectOption('F');
     await page.locator('[data-patient-save]').click();
@@ -4181,12 +4182,17 @@ try {
     check(/^E2E\d{2}-\d{4}$/.test(pt?.patient?.uhid ?? ''), `the patient gets a UHID (${pt?.patient?.uhid ?? (JSON.stringify((await readJson(page, 'clients', [])).filter((c) => c.name === 'E2E Mrs Rao')) + toast)})`);
     // OPD token 1, then the bill with a cosmetic peel.
     await page.goto(srv.origin + '/time?tab=clinic&view=opd');
-    await page.locator('[data-patient-pick]').selectOption(pt.id, { timeout: 15000 });
+    await page.locator('[data-opd-add]').click({ timeout: 15000 });
+    await page.locator('[data-patient-search]').fill(pt.patient.uhid);
+    await page.locator(`[data-patient-option="${pt.id}"]`).click();
     await page.locator('[data-doctor-pick="doctor"]').selectOption('dr-shah');
     await page.locator('[data-visit-new]').click();
     const visit = (await readJson(page, 'clinic_visits', [], (v) => v.length > 0))[0];
     check(visit?.token === 1 && visit.fee === 600 && /^OPD\/FY/.test(visit.number), `OPD token 1 with the ₹600 fee (${visit?.number})`);
     const vrow = page.locator(`[data-visit="${visit.number}"]`);
+    await vrow.locator('[data-visit-step]').click(); // called in
+    await vrow.locator('[data-visit-step]').click(); // done
+    check((await readJson(page, 'clinic_visits', [], (v) => v[0]?.status === 'done'))[0]?.status === 'done', 'the visit goes waiting → with doctor → done');
     await vrow.locator('select').selectOption('E2E Chemical peel');
     await vrow.locator('[data-visit-bill]').click();
     await page.waitForURL(/\/invoice\//, { timeout: 15000 });
@@ -4197,7 +4203,9 @@ try {
     check(bill?.sv?.rule46a === true && bill.sv.visit.uhid === pt.patient.uhid && bill.sv.visit.doctor_reg === 'MMC 2011/04/1234', 'Rule 46A title and the UHID / registration snapshot on the bill');
     // B3: a lab order with a high haemoglobin → "H" on the report preview.
     await page.goto(srv.origin + '/time?tab=clinic&view=lab');
-    await page.locator('[data-patient-pick]').selectOption(pt.id, { timeout: 15000 });
+    await page.locator('[data-lab-add]').click({ timeout: 15000 });
+    await page.locator('[data-patient-search]').fill(pt.patient.uhid);
+    await page.locator(`[data-patient-option="${pt.id}"]`).click();
     await page.locator('[data-lab-test="CBC"]').check();
     await page.locator('[data-lab-order]').click();
     const order = (await readJson(page, 'lab_orders', [], (v) => v.length > 0))[0];
@@ -4208,7 +4216,9 @@ try {
     check((await page.locator('[data-lab-report] [data-flag]').first().innerText({ timeout: 15000 })).trim() === 'H', 'the report preview flags the high haemoglobin "H"');
     // B2: admission in the ₹6,000 / day private room → the final bill has a 5% room line.
     await page.goto(srv.origin + '/time?tab=clinic&view=ipd');
-    await page.locator('[data-patient-pick]').selectOption(pt.id, { timeout: 15000 });
+    await page.locator('[data-bed="Deluxe"]').click({ timeout: 15000 }); // a free bed opens the admission
+    await page.locator('[data-patient-search]').fill(pt.patient.uhid);
+    await page.locator(`[data-patient-option="${pt.id}"]`).click();
     await page.locator('[data-admit-room]').selectOption('rp');
     await page.locator('[data-admit]').click();
     const adm = (await readJson(page, 'admissions', [], (v) => v.length > 0))[0];
