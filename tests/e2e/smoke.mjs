@@ -3480,11 +3480,13 @@ try {
     check(st.industry_packs?.includes('jewellery') && rs.cash_guard === 'block' && rs.require_pan === true, 'Jewellery: pack on, cash guard block, Require PAN');
     // RT-E1: today's rate, then a tagged ring.
     await page.goto(srv.origin + '/inventory?tab=jewellery&view=rates');
+    await page.locator('[data-rates-set]').click({ timeout: 15000 });
     await page.locator('[data-rate-sale="gold:22K"]').fill('9350', { timeout: 15000 });
     await page.locator('[data-rates-save]').click();
     const rates = await readJson(page, 'metal_rates', [], (v) => v.length > 0);
     check(rates.some((r) => r.metal === 'gold' && r.purity === '22K' && r.sale === 9350), 'the 22K sale rate is on today\'s board');
     await page.goto(srv.origin + '/inventory?tab=jewellery&view=tags');
+    await page.locator('[data-tag-new]').click({ timeout: 15000 });
     const fill = async (k, v) => page.locator(`[data-tag-form] [data-jw="${k}"]`).fill(String(v), { timeout: 15000 });
     await fill('item', 'E2E Rings');
     for (const [k, v] of [['gross', 6.42], ['stone', 0.38], ['stones', 4800], ['wastage', 2], ['making', 650], ['hallmark', 45], ['huid', 'AB12CD']]) await fill(k, v);
@@ -3515,6 +3517,7 @@ try {
     // RT-E3: old gold settles part of the bill by exchange (no cash).
     await page.goto(srv.origin + '/inventory?tab=jewellery&view=oldgold');
     const og = (k, v) => page.locator(`[data-og-form] [data-og="${k}"], [data-og-form] [data-jw="${k}"]`).first().fill(String(v), { timeout: 15000 });
+    await page.locator('[data-og-new]').click({ timeout: 15000 });
     await og('name', 'E2E Mrs Rao');
     for (const [k, v] of [['og-gross', 2], ['og-touch', 84], ['og-melt', 2], ['og-rate', 10000], ['bill', sale.invoice_number]]) await og(k, v);
     await page.locator('[data-og-value]', { hasText: '16,464' }).waitFor({ timeout: 15000 });

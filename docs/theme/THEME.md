@@ -91,7 +91,7 @@ On phones, grouped lists take the iOS 27 kit's 26px corners.
 The frame itself never scrolls (`overflow: clip` on `.layout`); only `<main>` does. A new page opens at its top, and
 Back / Forward return to where that page was left.
 
-## Trade desks (hotel, restaurant, appointments, clinic, workshop, petrol pump)
+## Trade desks (hotel, restaurant, appointments, clinic, workshop, petrol pump, jewellery)
 
 Apple's kit sets the quality of the parts; the job sets the layout.
 
@@ -109,5 +109,7 @@ Apple's kit sets the quality of the parts; the job sets the layout.
   the rest under "…" (the workshop). Columns stack on a phone and empty ones are left out.
 - **A handover is checked while it is typed** (the pump): each attendant's card shows to hand in, handed in and short
   or extra as the money is entered; a rarely used box waits behind one icon button.
+- **The number of the day is big, and says when it is old** (jewellery rates): unset rates show the last day's with its
+  date, and one button repeats them.
 - **A switch that scrolls on a phone keeps the picked button in view** (`src/lib/keep-in-view.ts` as its `ref`).
 - Shared parts: `src/components/services-r10/desk.module.css`.

@@ -1,6 +1,6 @@
 /**
  * AG-A Farm desk (`/inventory?tab=farm&view=`, pack `agri`): farmers and members, farmer purchase vouchers, pooled
- * payment cycles, quality-cut tables and farm batches — each view its own lazy chunk. Working papers — verify with your CA.
+ * payment cycles, quality-cut tables and farm batches (one lazy chunk, `farm-views.ts`). Working papers — verify with your CA.
  */
 import { lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -9,12 +9,14 @@ import { agT } from '../../i18n/areas/agri-r12a';
 import controls from '../../styles/controls.module.css';
 import type { Done } from './agri-util';
 
+/** The five views share one lazy chunk (`farm-views.ts`). */
+const farm = (k: 'farmers' | 'vouchers' | 'cycles' | 'quality' | 'batches') => lazy(() => import('./farm-views').then((m) => ({ default: m[k] })));
 const VIEWS = {
-  farmers: lazy(() => import('./FarmersView')),
-  vouchers: lazy(() => import('./VouchersView')),
-  cycles: lazy(() => import('./CyclesView')),
-  quality: lazy(() => import('./QualityView')),
-  batches: lazy(() => import('./BatchesView')),
+  farmers: farm('farmers'),
+  vouchers: farm('vouchers'),
+  cycles: farm('cycles'),
+  quality: farm('quality'),
+  batches: farm('batches'),
 } as const;
 type View = keyof typeof VIEWS;
 
