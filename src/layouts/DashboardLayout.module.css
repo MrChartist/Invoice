@@ -655,13 +655,21 @@
   }
 }
 
-/* ── Mac (a pointer and a full-width window): a compact source list and an edge-to-edge unified toolbar ── */
+/* ── Mac (docs/theme/THEME.md): the sidebar is a gray pane joined to the window, with plain blue glyphs and a gray
+   selection; the toolbar is part of the window. ── */
 @media (min-width: 52.125em) and (pointer: fine) {
-  .sidebar {
-    margin: var(--sp-2) 0 var(--sp-2) var(--sp-2);
+  .layout .sidebar {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--side-bg);
+    border-inline-end: var(--hairline) solid var(--sep);
+    box-shadow: none;
   }
   .sidebar:not(.rail) { padding: var(--sp-3) var(--sp-2) var(--sp-2); }
   .brand { padding: var(--sp-1) var(--sp-2) var(--sp-3); }
+  .brandRow { align-items: center; }
+  .beta { margin: 0; }
   .nav { gap: var(--sp-3); margin-top: var(--sp-2); }
   .groupTitle {
     padding: 0 var(--sp-2) var(--sp-0-5);
@@ -672,21 +680,32 @@
     min-height: 1.75rem;
     padding: 0 var(--sp-2);
     gap: var(--sp-2);
-    border-radius: var(--r-8);
     font-size: var(--text-base);
   }
-  .rail .navItem { min-height: 2.25rem; }
-  .sidebar:not(.rail) .navIcon {
-    width: 20px;
-    height: 20px;
-    padding: 3.5px;
+  .navItem { border-radius: var(--r-8); }
+  .navItemActive,
+  .navItemActive:hover {
+    background-color: var(--side-select);
+    color: var(--label);
   }
+  .rail .navItem { min-height: 2.25rem; }
+  .navItem .navIcon {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--side-glyph);
+  }
+  .rail .navItem .navIcon { width: 20px; height: 20px; }
   .bottom { padding-top: var(--sp-2); }
   .userCard {
     padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
     gap: var(--sp-2);
-    border-radius: var(--r-10);
+    background: none;
   }
   .userName { font-size: var(--text-base); }
-  .content { padding-top: var(--sp-4); }
+  .searchBtn { background: var(--fill-4); }
+  .content { padding-top: var(--sp-3); }
+  .overlayOpen .main { margin-inline-start: var(--rail-w); }
 }

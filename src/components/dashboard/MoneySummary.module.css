@@ -20,6 +20,7 @@
   --ms-muted: var(--on-navy-2);
   --ms-open: var(--marigold);
   --btn-tint: var(--on-navy);
+  --link: var(--on-navy);
   position: relative;
   gap: var(--sp-5);
   padding: var(--sp-6);

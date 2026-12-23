@@ -17,8 +17,8 @@
   --btn-fill-h: var(--fill);
   --btn-thumb: #fff; /* the chosen segment */
   --btn-paper: #fff;
-  --btn-main: #0059c8; /* the one main action of a screen (SwiftUI .borderedProminent) */
-  --btn-main-h: #004dae;
+  --btn-main: #0071e3; /* the one main action of a screen (SwiftUI .borderedProminent) */
+  --btn-main-h: #0064cb;
   --btn-on-main: #ffffff;
   --btn-edge: rgb(60 60 67 / 0.16);
   --btn-edge-strong: rgb(60 60 67 / 0.36);
@@ -48,6 +48,7 @@
 
 html.a11y-contrast .btn:not(.primary, .quiet) { --b-edge: var(--btn-edge); }
 html.a11y-contrast .chip { border-color: var(--btn-edge); }
+html.a11y-contrast:not(.dark) { --btn-main: #0050b4; --btn-main-h: #00418f; }
 html.a11y-contrast { --btn-edge: rgb(0 0 0 / 0.6); --btn-edge-strong: #000; --btn-mute: #27272a; }
 html.dark.a11y-contrast { --btn-edge: rgb(255 255 255 / 0.65); --btn-edge-strong: #fff; --btn-mute: #e4e4e7; }
 
@@ -473,7 +474,7 @@ html.a11y-focus .btn:focus {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--btn-tint);
+  color: var(--link, var(--tint));
   font: inherit;
   font-weight: 600;
   text-align: inherit;
@@ -506,11 +507,16 @@ html.a11y-motion-reduce :is(.btn, .join, .seg > *, .seg-item):active,
 
 /* ── Mac sizes (docs/theme/THEME.md, "On a computer"): a pointer and a full-width window ── */
 @media (min-width: 52.125em) and (pointer: fine) {
-  /* ── Control sizes: regular 32, small 28, mini 24, large 40 ── */
-  :where(html.density-compact) .btn { --b-h: 2rem; --b-fs: 0.8125rem; --b-pad: 0.875rem; --b-icon: 0.9375rem; gap: 0.375rem; }
-  :where(html.density-compact) .btn.xs { --b-h: 1.5rem; --b-fs: 0.75rem; --b-pad: 0.625rem; --b-icon: 0.8125rem; }
+  /* The kit's bordered button: gray with a black label. Words without a shape (quiet, links, rows) stay blue. */
+  :root { --btn-tint: var(--label); }
+  .btn.quiet:not(.icon, .round, .danger),
+  td .btn:not(.icon, .round, .primary, .danger) { --b-fg: var(--tint); }
+
+  /* ── Control sizes from the kit: small 24 and large 28 are the row and the page size, extra large 36. ── */
+  :where(html.density-compact) .btn { --b-h: 1.75rem; --b-fs: 0.8125rem; --b-pad: 0.875rem; --b-icon: 0.9375rem; gap: 0.375rem; font-weight: 500; }
+  :where(html.density-compact) .btn.xs { --b-h: 1.5rem; --b-fs: 0.75rem; --b-pad: 0.5rem; --b-icon: 0.8125rem; }
   :where(html.density-compact) .btn.sm { --b-h: 1.75rem; --b-fs: 0.8125rem; --b-pad: 0.75rem; --b-icon: 0.9375rem; }
-  :where(html.density-compact) .btn.lg { --b-h: 2.5rem; --b-fs: 0.875rem; --b-pad: 1.25rem; }
+  :where(html.density-compact) .btn.lg { --b-h: 2.25rem; --b-fs: 0.8125rem; --b-pad: 1.125rem; }
   :where(html.density-compact) :is(.seg > button, .seg > a, .seg > [role='tab'], .seg-item) { min-height: 1.5rem; padding: 0 0.6875rem; }
   :where(html.density-compact) .seg { padding: 2px; }
   :where(html.density-compact) .chip { --b-h: 1.75rem; }

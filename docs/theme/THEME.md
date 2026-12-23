@@ -63,21 +63,30 @@ A new trade adds its desk to `WORK_DESKS` or `STOCK_DESKS`, a `nav.w.*` label in
 - **Each trade's desk has its own icon** (`src/components/layout/desk-icons.ts`), used by the menu and Home.
 - **Day screens use `DayStepper`** (back a day, the date, forward a day, Today); forms use `DateField`. The calendar shows the day, how far it is from today, and its financial year and quarter; Sundays are red; today wears a small bar.
 
-## On a computer: Mac proportions
+## On a computer: the Mac look
 
-A window with a pointer (`(min-width: 52.125em) and (pointer: fine)`) gets the same theme at Mac sizes. The rules live in
-`src/styles/mac.css` (tokens), the Mac block at the end of `src/styles/buttons.css` (control sizes, row buttons) and in the matching media block of each shell module; phones and tablets
-keep the iOS sizes.
+A window with a pointer (`(min-width: 52.125em) and (pointer: fine)`) looks like a macOS 27 app. The sizes, corners and
+grays were measured from Apple's public macOS 27 UI kit and written from scratch; no Apple file, font (SF Pro) or symbol
+(SF Symbols) is in the app, and none may be added: we use our own fonts and lucide icons.
+Where it lives: `src/styles/mac.css` (tokens), the Mac block at the end of `src/styles/buttons.css` (control sizes, row
+buttons), and the matching media block of each shell module. Phones and tablets keep the iOS look.
 
-- Controls: regular 32px, small 28px, mini 24px, large 40px; one-line fields 32px. They follow the density setting, so
-  Display > Comfortable still gives the larger controls on a computer.
-- Corners: cards 14px, dialogs 12px, fields 7 to 8px. Buttons stay capsules.
-- Cards carry a barely visible edge (`--card-edge`), as grouped boxes do in a Mac window.
-- Sidebar: 28px rows with 20px tiles and a rounded-rectangle selection.
-- Toolbar: sidebar toggle and page title on the left (the title fades in once the large one has scrolled away), search and
-  one capsule of tools on the right.
-- Lists: a row's button is plain blue words until the pointer is on that row.
-- Motion: a page fades in over `--dur-2`; opened sections fade; everything stops under reduced motion.
+| Part | Rule |
+|---|---|
+| Window | White (`--bg-grouped`); dark is a dark gray, not black |
+| Group box (card) | 3% gray, 12px corners, no edge |
+| Sidebar | A gray pane joined to the window, 28px rows, plain blue glyphs, a gray selection with a black label |
+| Toolbar | Part of the window: toggle and title on the left (the title fades in once the large one has scrolled away), search and one capsule of tools on the right |
+| Button | 28px capsule, gray with a **black** label; the main action is blue (`--btn-main`); 24px in dense rows, 36px large. Only words without a shape (links, quiet buttons, row buttons) are blue |
+| Field | White, a 1px edge, 7px corners, 28px (`--field-bg`, `--field-line`) |
+| Tabs | The chosen one is a gray shape with a black label |
+| Motion | A page fades in over `--dur-2`; opened sections fade; everything stops under reduced motion |
+
+Control sizes follow the density setting, so Display > Comfortable still gives larger controls on a computer. Two
+departures from the kit, both for reading: our blue is a little deeper (white words on it pass 4.5:1), and text is never
+under 12px (the kit goes down to 10).
+
+On phones, grouped lists take the iOS 27 kit's 26px corners.
 
 The frame itself never scrolls (`overflow: clip` on `.layout`); only `<main>` does. A new page opens at its top, and
 Back / Forward return to where that page was left.

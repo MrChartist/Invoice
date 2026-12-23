@@ -37,7 +37,7 @@ const inScope = (f: string) => !PRINTED.some((r) => r.test(f));
 const CSS = walk(join(ROOT, 'src'), /\.css$/).map(rel).filter(inScope);
 const TSX = walk(join(ROOT, 'src'), /\.tsx$/).map(rel).filter(inScope);
 /** The token files and the button rulebook define raw values on purpose. */
-const TOKEN_FILES = new Set(['src/styles/ios.css', 'src/index.css', 'src/styles/buttons.css']);
+const TOKEN_FILES = new Set(['src/styles/ios.css', 'src/index.css', 'src/styles/buttons.css', 'src/styles/mac.css']);
 
 // ── 1. Tokens ─────────────────────────────────────────────────────────────────────────────────────────────────
 

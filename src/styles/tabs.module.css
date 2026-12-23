@@ -65,7 +65,7 @@
 
 @media (min-width: 52.125em) and (pointer: fine) {
   .tabItem {
-    min-height: 1.875rem;
+    min-height: 1.75rem;
     padding: 0 var(--sp-3);
     font-size: var(--text-base);
   }
@@ -91,5 +91,14 @@
     min-height: var(--row-h);
     padding: 0 var(--sp-3);
     border-radius: var(--r-8);
+  }
+}
+
+/* Mac: the chosen tab is a gray shape with a black label, as the sidebar's selection. */
+@media (min-width: 52.125em) and (pointer: fine) {
+  .tabItem[aria-selected='true'],
+  .tabItem[aria-current='page'] {
+    background: var(--fill-3);
+    color: var(--label);
   }
 }

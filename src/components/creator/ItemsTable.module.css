@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   container-type: inline-size;
+  font-size: 1rem; /* the em of the @container widths below; every cell sets its own size */
 }
 
 .row {
@@ -76,6 +77,10 @@
 .catalogBtn:hover {
   color: var(--tint);
   background: var(--fill-4);
+}
+
+.desc:not(:focus) {
+  border-color: var(--field-line);
 }
 
 .desc {
@@ -193,8 +198,9 @@
 
   .cell input,
   .cell select {
-    background-color: var(--fill-3);
-    min-height: 2.75rem;
+    background-color: var(--field-bg);
+    border-color: var(--field-line);
+    min-height: var(--row-h);
   }
 
   .cell[data-label='HSN / SAC'],
@@ -246,7 +252,7 @@
 
 /* The cells look like what they are: places to type. */
 @container (min-width: 52.125em) {
-  .cell :is(input, select) { background-color: var(--fill-3); }
+  .cell :is(input, select) { background-color: var(--field-bg); border-color: var(--field-line); }
   .cell :is(input, select):focus { background-color: var(--bg-grouped-2); }
 }
 

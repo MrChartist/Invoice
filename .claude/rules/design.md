@@ -14,7 +14,7 @@ paths:
 **Read `docs/theme/THEME.md` first** ("Glass", Dec 2026): it decides colour, buttons and page layout, and wins
 over the older documents below where they differ.
 
-- **Brand source of truth**: mrchartist.com (logo `public/branding/*`, tokens in `src/index.css`; app palette = gray page, white cards, blue main action, deep-blue money panel with marigold, orange kept only for the logo and the Ember template).
+- **Brand source of truth**: mrchartist.com (logo `public/branding/*`, tokens in `src/index.css`; app palette = gray page with white cards on phones, white window with gray group boxes on computers, blue main action, deep-blue money panel with marigold, orange kept only for the logo and the Ember template).
   **Type system** (`docs/theme/TYPE-SYSTEM.md`, licences `docs/theme/type/LICENSE.md`): three self-hosted OFL fonts only —
   Chartist Sans Flex (text / UI / numbers, `--font-body`, `--font-num`), Chartist Sans (headings 600, `--font-heading` =
   `--font-display`), Chartist Serif (italic accent, `--font-accent`); files + `OFL.txt` in `public/fonts/chartist-*`,

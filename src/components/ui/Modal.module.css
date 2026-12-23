@@ -227,3 +227,8 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+/* Mac: a dialog's corners are rounder than the groups inside it. */
+@media (min-width: 52.125em) and (pointer: fine) {
+  .dialog { border-radius: var(--r-20); }
+}

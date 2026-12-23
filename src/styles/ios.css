@@ -90,6 +90,9 @@
   --hairline: 1px;
   --field-edge: rgb(60 60 67 / 0.24);
   --card-edge: 1px solid transparent;
+  /* What a text field is painted with; a Mac window (mac.css) turns it white with a fine edge. */
+  --field-bg: var(--fill-3);
+  --field-line: transparent;
 
   /* ── 1.7 Materials: background + blur pairs (use .material, never your own blur) ── */
   --mat-ultrathin: rgb(255 255 255 / 0.48);
@@ -388,6 +391,8 @@ html.a11y-motion-reduce .material {
 
 /* ── The navy frame: whatever sits inside reads light on navy, controls included ── */
 .on-navy {
+  --field-bg: var(--fill-3);
+  --field-line: transparent;
   --label: var(--on-navy);
   --label-2: var(--on-navy-2);
   --label-3: var(--on-navy-2);
@@ -402,6 +407,7 @@ html.a11y-motion-reduce .material {
   --bg-3: rgb(255 255 255 / 0.08);
   --btn-ink: #ffffff;
   --btn-tint: #ffffff;
+  --link: #ffffff;
   --btn-main: var(--marigold);
   --btn-main-h: var(--marigold-hover);
   --btn-on-main: var(--on-marigold);
@@ -427,6 +433,7 @@ html.a11y-motion-reduce .material {
   --btn-ink: var(--page-label);
   --btn-paper: var(--page-card);
   --btn-tint: var(--page-tint);
+  --link: var(--page-tint);
   --btn-edge: var(--page-sep);
 }
 
@@ -457,3 +464,8 @@ html.a11y-motion-reduce .material {
 input[type='number'] { appearance: textfield; }
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+/* Phones: a grouped list has the 26px corners of the iOS 27 kit. */
+@media (max-width: 37.4375em) {
+  :root { --r-20: 26px; }
+}

@@ -25,6 +25,7 @@
 
 .list > span,
 .list > div,
+.list > div > div:has(> button),
 .list > span > div { display: block; }
 
 .list.list > button,
@@ -49,7 +50,7 @@
 .list.list > :last-child button { --b-rad: 0 0 var(--r-12) var(--r-12); }
 
 /* A row that opens a menu keeps its arrow at the end. */
-.list button[aria-haspopup] > svg:last-child { margin-inline-start: auto; }
+.list.list button > svg:last-child:not(:first-child) { margin-inline-start: auto; }
 
 .activity {
   border-top: var(--hairline) solid var(--sep);
