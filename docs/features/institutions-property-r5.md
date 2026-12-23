@@ -3,6 +3,15 @@
 Spec: `docs/prd/round-5.md` §4 R5-C1…C6, §6, §7 Q8–Q12. Everything here is a **working paper**: the GST / income-tax /
 FCRA portals and the law are the authority — verify with your CA.
 
+## Fees desk screens
+
+Recurring → Fees opens on **Dues** (`DuesPanel`): one row per student (`fee-desk.ts` `duesByStudent`), *Receive* spreads
+the money over the oldest fee first (`spreadFee`, saved by `savePartyReceipt`; the rest stays as an advance) and then
+offers the receipt to print or send. **Bills** (`FeeBills`) opens on the first instalment with someone to bill; a student
+who left with a refund is not billed (`stillHere`). **Students** edits in a sheet and keeps the batch, visits and refund on
+the enrolment. **Plans** (`FeePlans`) copies a plan for next year. Batches, attendance and refunds: `FeesR10Views`.
+Session packages (every plan on the clinic preset) hide batches, attendance and refunds. Words: `fees-desk.ts` (`fT`).
+
 ## Pack gate
 
 - Packs (`src/lib/industry-packs.ts`, declared by R5-A1): `fees` (business type `institution`), `nonprofit`

@@ -11,7 +11,7 @@ export const TOPICS: readonly HelpTopic[] = [
   t('receivables:marketplace:settlements', 'Settlements', 'सेटलमेंट', 'Payout statements matched to orders, fees, TCS and refunds.', 'When the marketplace pays out.', { statutory: ca(['I4', 'I7']) }),
   t('receivables:marketplace:tcs', 'GST TCS', 'GST TCS', 'TCS collected by operators, to match with what the portal shows.', 'Monthly, before claiming the credit.', { statutory: ca(['I4', 'I5']) }),
   t('receivables:marketplace:returns', 'Returns', 'वापसी', 'Customer returns and RTO, with claims and credit notes.', 'When goods come back.', { statutory: ca(['I6', 'I9']) }),
-  t('recurring:fees', 'Fees', 'फ़ीस', 'Fee plans for students or patients, billed by instalment.', 'Each term or month.', { statutory: ca(['I20', 'I21']) }),
+  t('recurring:fees', 'Fees', 'फ़ीस', 'Who owes, bills for a whole instalment at once, students and their plans.', 'Each term or month.', { statutory: ca(['I20', 'I21']) }),
   t('recurring:leases', 'Leases', 'लीज़', 'Rent, CAM and escalation per lease, billed every month.', 'Monthly rent billing.', { statutory: ca(['I28', 'I29', 'I30']) }),
   t('receivables:donations', 'Donations', 'दान', 'Donation receipts with 80G / 35 details and Form 10BD / 10BE.', 'When a donation comes in; yearly for 10BD.', { statutory: ca(['I23', 'I24', 'I25'], '10BD, 10BE') }),
   t('books:funds', 'Funds', 'फ़ंड', 'Fund-wise income and spending, FCRA accounts and Sec 11 application.', 'Monthly and at year end.', { statutory: ca(['I26', 'I27'], 'FC-4') }),

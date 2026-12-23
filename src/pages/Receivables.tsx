@@ -65,11 +65,11 @@ const RemindQueue = lazy(() => import('../components/khata/RemindQueue'));
 // 8.106: bulk remind / write-off on the filtered ageing list.
 const ReceivablesBulk = lazy(() => import('../components/invoicing-ux/ReceivablesBulk'));
 // Round 2 (R2-A): follow-ups & promises, write-off register / single write-off, party timeline — loaded on use.
-const FollowUpsTab = lazy(() => import('../components/collections/FollowUpsTab'));
+const FollowUpsTab = lazy(() => import('../components/collections/collection-views').then((m) => ({ default: m.FollowUpsTab })));
 const FollowUpDialog = lazy(() => import('../components/collections/FollowUpDialog'));
-const WriteOffRegister = lazy(() => import('../components/collections/WriteOffRegister'));
-const WriteOffDialog = lazy(() => import('../components/collections/WriteOffDialog'));
-const PartyTimeline = lazy(() => import('../components/collections/PartyTimeline'));
+const WriteOffRegister = lazy(() => import('../components/collections/collection-views').then((m) => ({ default: m.WriteOffRegister })));
+const WriteOffDialog = lazy(() => import('../components/collections/collection-views').then((m) => ({ default: m.WriteOffDialog })));
+const PartyTimeline = lazy(() => import('../components/collections/collection-views').then((m) => ({ default: m.PartyTimeline })));
 
 // R4-B1: gift vouchers (a customer liability, like advances) — sell, register, breakage; loaded when opened.
 const GiftVouchersPanel = lazy(() => import('../components/retail/GiftVouchersPanel'));

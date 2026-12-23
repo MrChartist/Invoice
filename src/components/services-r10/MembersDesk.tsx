@@ -272,8 +272,8 @@ function Checkin({ notify, tick, refresh, onMembers }: P & { onMembers: () => vo
   );
 }
 
-/** Class / batch form (also the Fees → Batches view). */
-export function ClassForm({ notify, onSaved, feePlanId, kind = 'class' }: { notify: Notify; onSaved: () => void; feePlanId?: string; kind?: ClassSchedule['kind'] }) {
+/** Class form. */
+function ClassForm({ notify, onSaved }: { notify: Notify; onSaved: () => void }) {
   const [f, setF] = useState({ name: '', days: [] as number[], start: '06:30', minutes: '60', capacity: '', staff: '', from: '', to: '', holidays: '' });
   const set = (x: Partial<typeof f>) => setF({ ...f, ...x });
   return (
@@ -290,7 +290,7 @@ export function ClassForm({ notify, onSaved, feePlanId, kind = 'class' }: { noti
     </div>
     <div className={desk.checks}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <C key={i} l={wd(i)} v={f.days.includes(i)} on={(on) => set({ days: on ? [...f.days, i] : f.days.filter((x) => x !== i) })} />)}</div>
     <div className={desk.actions}><B p l={mcT('save')} d="class-save" on={() => attempt(notify, () => {
-        saveClass({ name: f.name, kind, days: f.days, start: f.start, minutes: Number(f.minutes) || 60, capacity: n(f.capacity), staff_id: f.staff || undefined, from: f.from || undefined, to: f.to || undefined, holidays: list(f.holidays), ...(feePlanId ? { fee_plan_id: feePlanId } : {}), active: true });
+        saveClass({ name: f.name, kind: 'class', days: f.days, start: f.start, minutes: Number(f.minutes) || 60, capacity: n(f.capacity), staff_id: f.staff || undefined, from: f.from || undefined, to: f.to || undefined, holidays: list(f.holidays), active: true });
         onSaved();
       }, mcT('saved'))} /></div>
     </div>
@@ -298,7 +298,7 @@ export function ClassForm({ notify, onSaved, feePlanId, kind = 'class' }: { noti
 }
 
 /** Week timetable: one column per weekday. */
-export function Timetable({ classes }: { classes: readonly ClassSchedule[] }) {
+function Timetable({ classes }: { classes: readonly ClassSchedule[] }) {
   return <Tbl d="timetable" h={[0, 1, 2, 3, 4, 5, 6].map(wd)} rows={[[0, 1, 2, 3, 4, 5, 6].map((i) => classes.filter((c) => c.days.includes(i)).sort((a, b) => a.start.localeCompare(b.start)).map((c) => `${c.start} ${c.name}`).join(' · '))]} />;
 }
 

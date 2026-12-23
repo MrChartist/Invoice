@@ -91,7 +91,7 @@ On phones, grouped lists take the iOS 27 kit's 26px corners.
 The frame itself never scrolls (`overflow: clip` on `.layout`); only `<main>` does. A new page opens at its top, and
 Back / Forward return to where that page was left.
 
-## Trade desks (hotel, restaurant, appointments, clinic, workshop, petrol pump, jewellery, pharmacy, housing society)
+## Trade desks (hotel, restaurant, appointments, clinic, workshop, petrol pump, jewellery, pharmacy, housing society, fees)
 
 Apple's kit sets the quality of the parts; the job sets the layout.
 

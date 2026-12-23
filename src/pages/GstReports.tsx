@@ -101,15 +101,15 @@ const EINVOICE_META_TABLE = 'einvoice_meta';
 const Gstr9Modal = lazy(() => import('../components/gst-reports/Gstr9Modal'));
 const BulkEInvoiceModal = lazy(() => import('../components/einvoice/BulkEInvoiceModal'));
 // WP-6 GST depth: set-off & PMT-06 challans, purchase HSN register, monthly 1-vs-3B-vs-books, HSN master, GSTR-9C.
-const SetOffPanel = lazy(() => import('../components/gst-reports/SetOffPanel'));
-const PurchaseHsnView = lazy(() => import('../components/gst-reports/PurchaseHsnView'));
-const ReconMonthly = lazy(() => import('../components/gst-reports/ReconMonthly'));
-const HsnMasterPanel = lazy(() => import('../components/gst-reports/HsnMasterPanel'));
-const Gstr9cView = lazy(() => import('../components/gst-reports/Gstr9cView'));
+const SetOffPanel = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.SetOffPanel })));
+const PurchaseHsnView = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.PurchaseHsnView })));
+const ReconMonthly = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.ReconMonthly })));
+const HsnMasterPanel = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.HsnMasterPanel })));
+const Gstr9cView = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.Gstr9cView })));
 // 7O: RCM self-invoices (Rule 46(f)) and payment vouchers (Rule 52); IFF B2B working paper.
-const RcmDocsPanel = lazy(() => import('../components/gst-reports/RcmDocsPanel'));
+const RcmDocsPanel = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.RcmDocsPanel })));
 // 7R: cash ledger / PMT-09 / refunds, ISD + GSTR-6, consolidated e-Way Bill, GSTR-1 / 3B per GSTIN (one lazy chunk).
-const Gst7rPanel = lazy(() => import('../components/gst-reports/Gst7rPanel'));
+const Gst7rPanel = lazy(() => import('../components/gst-reports/gst-panels').then((m) => ({ default: m.Gst7rPanel })));
 // 8D: GST guards 2025-26 (IRP window, exceptions, GSTR-1A, Table 3.2, pushed 2B ITC).
 const Gst8dPanel = lazy(() => import('../components/gst-reports/Gst8dPanel'));
 

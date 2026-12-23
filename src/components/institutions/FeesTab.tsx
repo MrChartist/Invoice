@@ -1,93 +1,67 @@
 /**
- * Recurring → Fees (R5-C1): plans, students / patients, the billing run (one Bill of Supply and / or one tax invoice
- * per student per instalment, issued in one batch, undo by cancelling) and dues. Lazy; listed with the `fees` pack.
+ * Recurring → Fees (R5-C1, with the R10 coaching views): who owes (the first view), the billing run, students,
+ * batches, attendance, refunds and the plans. One Bill of Supply and / or one tax invoice per student per instalment,
+ * issued in one batch; undo cancels. Lazy; listed with the `fees` pack. Working papers — verify with your CA.
  */
-import { GraduationCap } from 'lucide-react';
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { CalendarCheck, CalendarDays, GraduationCap, IndianRupee, ListChecks, ReceiptText, Undo2, Users, type LucideIcon } from 'lucide-react';
 import type { FeePlan } from '../../types/institutions-r5';
 import { localDb } from '../../lib/localDb';
-import { deletePlan, loadPlans } from '../../lib/institutions/fee-plans';
-import { studentsOf } from '../../lib/institutions/enrolments';
-import { issueFeeRun, loadFeeRuns, planFeeRun, undoFeeRun, type FeeRunPlan } from '../../lib/institutions/fee-billing';
+import { loadPlans } from '../../lib/institutions/fee-plans';
+import { keepInView } from '../../lib/keep-in-view';
 import { useT } from '../../i18n';
 import { iT } from '../../i18n/areas/packs-institutions-r5';
-import styles from './institutions.module.css';
-import desk from '../services-r10/services.module.css';
+import { fT } from '../../i18n/areas/fees-desk';
+import controls from '../../styles/controls.module.css';
+import css from '../services-r10/desk.module.css';
 import { EmptyState } from '../ui/EmptyState';
 import { FeePlanForm } from './FeePlanForm';
 import { EnrolmentsPanel } from './EnrolmentsPanel';
 import { DuesPanel } from './DuesPanel';
-import { B, S, Shell, T } from './Views';
-import { attempt, feeCtx, rs, today, useView, type Notify } from './ui';
-import { useAskText } from '../ui/ConfirmDialog';
+import FeesR10Views from '../services-r10/FeesR10Views';
+import { FeeBills } from './FeeBills';
+import { FeePlans } from './FeePlans';
+import { PackNote } from './Views';
+import type { FeeProps } from './fee-ui';
+import { useView, type Notify } from './ui';
 
-const VIEWS = ['plans', 'students', 'bill', 'dues', 'batches', 'attendance', 'refunds'] as const; // R10 (SV-C): coaching views
-const FeesR10Views = lazy(() => import('../services-r10/FeesR10Views'));
+const VIEWS = ['dues', 'bill', 'students', 'batches', 'attendance', 'refunds', 'plans'] as const; // R10 (SV-C): coaching views
+type View = (typeof VIEWS)[number];
+const ICONS: Record<View, LucideIcon> = { dues: IndianRupee, bill: ReceiptText, students: Users, batches: CalendarDays, attendance: CalendarCheck, refunds: Undo2, plans: ListChecks };
 
 export default function FeesTab({ notify }: { notify: Notify }) {
-  const { askText, askTextNode } = useAskText(); // UX-C R8: the in-app prompt
   useT();
-  const [view, go] = useView(VIEWS);
+  const [view, goView] = useView(VIEWS);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
-  const plans = useMemo(() => loadPlans(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [planId, setPlanId] = useState('');
+  const { plans, clients, invoices } = useMemo(() => { void tick; return { plans: loadPlans(), clients: localDb.clients.getAll(), invoices: localDb.invoices.getAll() }; }, [tick]);
+  const [planId, setPlan] = useState('');
   const plan = plans.find((p) => p.id === planId) ?? plans[0];
-  const [editing, setEditing] = useState<FeePlan | null>();
-  const [b, setB] = useState({ idx: 0, cls: '', date: today() });
-  const [pre, setPre] = useState<FeeRunPlan | null>(null);
-  const runs = useMemo(() => loadFeeRuns().filter((r) => !r.undone).reverse(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const setBill = (x: Partial<typeof b>) => { setB({ ...b, ...x }); setPre(null); };
-  const pick = plans.length > 1 && <S l={iT('plan')} v={plan?.id} o={plans.map((p) => [p.id, p.name] as const)} on={(v) => { setPlanId(v); setPre(null); }} />;
-  const nameOf = (id: string, i: number) => { const p = plans.find((x) => x.id === id); return `${p?.name}: ${p?.instalments[i]?.label}`; };
-
-  const newPlan = <B p l={iT('newPlan')} d="fee-plan-new" on={() => { setEditing(null); go('plans'); }} />;
-  const noPlans = <EmptyState icon={GraduationCap} title={iT('noPlans')} text={iT('feesNote')} action={newPlan} />;
-
+  const [editing, setEditing] = useState<FeePlan | null>(); // null = a new plan
+  const clinic = plans.length > 0 && plans.every((p) => p.preset === 'clinic'); // session packages: no classes
+  const label = (v: View) => v === 'bill' ? fT('bills') : v === 'students' ? fT(clinic ? 'patients' : 'students') : iT(`fees.${v}`);
+  const shown = VIEWS.filter((v) => !clinic || v === view || !['batches', 'attendance', 'refunds'].includes(v));
+  const props: FeeProps = { plans, plan: plan!, setPlan, clients, invoices, notify, refresh, go: (v, id) => { if (id) setPlan(id); goView(v as View); } };
   return (
-    <Shell pack="fees" views={VIEWS} view={view} go={go} label={(v) => iT(`fees.${v}`)} note={plans.length ? iT('feesNote') : ''} d="fees-tab">
-      {view === 'plans' && (editing !== undefined ? (
-        <FeePlanForm key={editing?.id ?? 'new'} plan={editing ?? undefined} notify={notify} onSaved={() => { setEditing(undefined); refresh(); }} />
-      ) : !plans.length ? noPlans : (
-        <div className={styles.lines}>
-          <div>{newPlan}</div>
-          {plans.map((p) => (
-            <div key={p.id} className={styles.line}>
-              <strong>{p.name}</strong><span className={styles.note}>{p.year_label} · {p.instalments.length} × · {rs(p.heads.reduce((s, h) => s + h.amount, 0))}</span>
-              <B sm l={iT('edit')} on={() => setEditing(p)} />
-              <B g sm l={iT('remove')} on={() => attempt(notify, () => { deletePlan(p.id); refresh(); })} />
-            </div>
-          ))}
-        </div>
-      ))}
-      {view !== 'plans' && !plan && noPlans}
-      {view === 'students' && plan && <div className={styles.stack}>{pick}<EnrolmentsPanel plan={plan} notify={notify} tick={tick} refresh={refresh} /></div>}
-      {view === 'bill' && plan && (
-        <div className={styles.stack}>
-          <div className={desk.form}>
-            {pick}
-            <S l={iT('instalment')} v={b.idx} o={plan.instalments.map((x, i) => [i, `${x.label} · ${x.due_date}`] as const)} on={(v) => setBill({ idx: +v })} />
-            <T l={iT('classLabel')} v={b.cls} on={(cls) => setBill({ cls })} />
-            <T l={iT('date')} t="date" v={b.date} on={(date) => setBill({ date })} />
-            <B l={iT('preview')} d="fee-preview" on={() => attempt(notify, () => setPre(planFeeRun(plan, b.idx, studentsOf(plan.id, localDb.clients.getAll(), b.cls), localDb.invoices.getAll(), feeCtx(b.date))))} />
-          </div>
-          {pre && (
-            <div className={styles.stack} data-fee-run-preview>
-              <p>{iT('previewLine', { bos: pre.drafts.filter((d) => d.record.doc_type === 'BILL_OF_SUPPLY').length, tax: pre.drafts.filter((d) => d.record.doc_type !== 'BILL_OF_SUPPLY').length, total: rs(pre.drafts.reduce((s, d) => s + d.record.total, 0)), skipped: pre.skipped.length })}</p>
-              <div><B p l={iT('issue')} d="fee-issue" dis={!pre.drafts.length} on={() => attempt(notify, () => { const r = issueFeeRun(plan, b.idx, pre, b.date); notify(iT('nDone', { n: r.invoices.length })); setPre(null); refresh(); })} /></div>
-            </div>
-          )}
-          {runs.map((r) => (
-            <div key={r.id} className={styles.line}>
-              <span>{r.date} · {nameOf(r.plan_id, r.instalment)} · {r.student_ids.length}</span>
-              <B g sm l={iT('undo')} on={async () => { const why = await askText({ title: iT('undo'), label: iT('reason'), confirmLabel: iT('undo') }); if (why) attempt(notify, () => { undoFeeRun(r.id, why); refresh(); }, iT('saved')); }} />
-            </div>
-          ))}
+    <section className={css.desk} data-fees-tab={view}>
+      <PackNote pack="fees" />
+      {plan && (
+        <div className={controls.segment} role="tablist" aria-label={fT('desk')} style={{ justifySelf: 'start', maxWidth: '100%' }}>
+          {shown.map((v) => {
+            const Icon = ICONS[v];
+            return <button key={v} ref={v === view ? keepInView : undefined} type="button" role="tab" aria-selected={v === view} className={v === view ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => goView(v)} data-r5c-view={v}><Icon size={14} aria-hidden="true" /> {label(v)}</button>;
+          })}
         </div>
       )}
-      {view === 'dues' && plan && <DuesPanel plans={plans} notify={notify} tick={tick} refresh={refresh} />}
-      {(view === 'batches' || view === 'attendance' || view === 'refunds') && <Suspense fallback={null}><FeesR10Views view={view} notify={notify} /></Suspense>}
-      {askTextNode}
-    </Shell>
+      {!plan ? (
+        <EmptyState icon={GraduationCap} title={iT('noPlans')} text={fT('note')} action={<button type="button" className={controls.btnPrimary} onClick={() => setEditing(null)} data-fee-plan-new>{fT('newPlan')}</button>} />
+      ) : view === 'dues' ? <DuesPanel {...props} />
+        : view === 'bill' ? <FeeBills key={plan.id} {...props} />
+          : view === 'students' ? <EnrolmentsPanel key={plan.id} {...props} clinic={clinic} />
+            : view === 'plans' ? <FeePlans {...props} edit={setEditing} />
+              : <FeesR10Views key={`${view}${plan.id}`} view={view} {...props} />}
+      {plan && (view === 'bill' || view === 'plans' || view === 'refunds') && <p className={controls.hint}>{view === 'refunds' ? fT('verify') : fT('note')}</p>}
+      {editing !== undefined && <FeePlanForm plan={editing ?? undefined} notify={notify} onClose={() => setEditing(undefined)} onSaved={(id) => { setPlan(id); setEditing(undefined); refresh(); if (view !== 'plans') goView('students'); }} />}
+    </section>
   );
 }
