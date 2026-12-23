@@ -19,11 +19,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.75rem;
-  border: var(--hairline) solid var(--sep);
+  gap: var(--sp-2);
+  padding: var(--sp-3);
   border-radius: var(--r-12);
-  background: var(--bg-grouped-2);
+  background: var(--bg-grouped-3);
   font-size: var(--text-sm);
 }
 
@@ -34,20 +33,21 @@
   width: 1.4rem;
   height: 1.4rem;
   border-radius: var(--r-full);
-  background: var(--muted);
-  color: var(--label-2);
+  background: var(--fill-2);
+  color: var(--label);
   font-weight: 600;
   font-size: var(--text-xs);
   flex-shrink: 0;
 }
 
-.stepDone { composes: step; border-color: color-mix(in srgb, var(--sys-green-ink) 45%, var(--sep)); }
-.stepDone::before { content: '✓'; background: color-mix(in srgb, var(--sys-green-ink) 20%, transparent); color: var(--label); }
-.stepWarn { composes: step; border-color: color-mix(in srgb, var(--sys-orange-ink) 55%, var(--sep)); }
+.stepDone { composes: step; }
+.stepDone::before { content: '✓'; background: var(--sys-green-tile); color: var(--on-tile); }
+.stepWarn { composes: step; }
+.stepWarn::before { background: var(--sys-orange-tile); color: var(--on-tile); }
 
 .stepName { font-weight: 600; }
-.stepSub { color: var(--label-2); overflow-wrap: anywhere; flex-basis: 100%; padding-left: 1.8rem; }
-.stepBtns { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.stepSub { color: var(--label-2); overflow-wrap: anywhere; flex-basis: 100%; }
+.stepBtns { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: var(--sp-2); }
 
 .stepBtn { composes: btn sm from global; }
 
@@ -57,8 +57,8 @@
   font-weight: 600;
   padding: 0.05rem 0.4rem;
   border-radius: var(--r-full);
-  background: color-mix(in srgb, var(--sys-orange-ink) 22%, transparent);
-  color: var(--label);
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  color: inherit;
 }
 
 /* ── Preflight dialog ── */

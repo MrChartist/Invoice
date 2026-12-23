@@ -79,7 +79,7 @@ export default function RequestsTab({ ctx }: { ctx: TransferCtx }) {
               <Fragment key={r.id}>
                 <tr data-trq-row={r.number}>
                   <td className={css.mono}>{r.number}</td>
-                  <td>{formatDate(r.date)}</td>
+                  <td data-col="date">{formatDate(r.date)}</td>
                   <td>{nameOfGodown(ctx, r.from_godown)} → {nameOfGodown(ctx, r.to_godown)}</td>
                   <td>{r.lines.map((l) => `${itemName(l.item_id)} × ${l.qty}${l.unit ? ` ${l.unit}` : ''}`).join(', ')}</td>
                   <td>{r.needed_by ? formatDate(r.needed_by) : '-'}</td>

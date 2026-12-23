@@ -78,7 +78,7 @@ export default function BillAllocation({ party, total, voucherId, value, onChang
                 <tr key={r.id}>
                   <td>{mastersT('agstRef')}</td>
                   <td>{r.ref}{r.opening ? ` · ${mastersT('openingTag')}` : ''}</td>
-                  <td>{formatDate(r.due)}</td>
+                  <td data-col="date">{formatDate(r.due)}</td>
                   <td className={surface.numeric}>
                     {formatMoney(r.outstanding)}
                     {r.tds ? <div className={styles.note} data-testid="alloc-tds">{c6T('allocTds', { amount: formatMoney(r.tds) })}</div> : null}

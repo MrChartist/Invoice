@@ -58,7 +58,7 @@ export function PrincipalPanel({ data }: { data: JwData }) {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={styles.mono}>{r.number}</td>
-                <td>{formatDate(r.date)}</td>
+                <td data-col="date">{formatDate(r.date)}</td>
                 <td><span className={styles.badge}>{r.kind === 'receipt' ? jwT('kindReceipt') : jwT('kindReturn')}</span></td>
                 <td>{r.party_name}{r.challan_no ? <div className={styles.muted}>{r.challan_no}</div> : null}</td>
                 <td>{r.lines.map((l) => `${l.name} × ${qtyText(l.qty)}${l.unit ? ` ${l.unit}` : ''}`).join(', ')}</td>

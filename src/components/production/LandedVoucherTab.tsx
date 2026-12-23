@@ -162,7 +162,7 @@ export function LandedVoucherTab({ ctx }: { ctx: MfgContext }) {
             {[...vouchers].sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number, undefined, { numeric: true })).map((v) => (
               <tr key={v.id}>
                 <td className={surface.mono}>{v.number}</td>
-                <td>{formatDate(v.date)}</td>
+                <td data-col="date">{formatDate(v.date)}</td>
                 <td>{pT(`method_${v.method}` as 'method_value')}</td>
                 <td className={mfg.num}>{money(v.charges.reduce((s, c) => s + num(c.amount), 0))}</td>
                 <td>{v.targets.map(docLabel).join('; ')}</td>

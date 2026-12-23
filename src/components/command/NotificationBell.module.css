@@ -4,14 +4,14 @@
 }
 
 .bell {
-  composes: btn quiet icon from global;
+  composes: btn icon sm from global;
   position: relative;
 }
 
 .badge {
   position: absolute;
-  top: 0.125rem;
-  right: 0.125rem;
+  top: -0.25rem;
+  right: -0.25rem;
   min-width: 1.125rem;
   height: 1.125rem;
   padding: 0 0.25rem;
@@ -23,7 +23,7 @@
   line-height: 1;
   color: var(--on-tint);
   background: var(--tint);
-  outline: 2px solid var(--bg-grouped-2);
+  outline: 2px solid var(--bg-grouped);
   border-radius: var(--r-full);
   box-sizing: border-box;
 }

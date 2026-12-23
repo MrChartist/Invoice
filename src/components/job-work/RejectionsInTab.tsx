@@ -48,7 +48,7 @@ export function RejectionsInTab({ ctx }: { ctx: MfgContext }) {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className={styles.mono}>{r.number}</td>
-                <td>{formatDate(r.date)}</td>
+                <td data-col="date">{formatDate(r.date)}</td>
                 <td className={styles.mono}>{r.challan_number ?? ''}</td>
                 <td>{r.client_name ?? ''}</td>
                 <td>{r.lines.map((l) => `${l.name} × ${qtyText(l.quantity)}${l.unit ? ` ${l.unit}` : ''}`).join(', ')}</td>

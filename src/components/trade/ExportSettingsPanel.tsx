@@ -90,9 +90,9 @@ export default function ExportSettingsPanel({ profile, onChange }: Props) {
                     <td>{r.fy}</td>
                     <td>{r.gstin || trT('lutAllGstins')}</td>
                     <td className={controls.inputMono}>{r.arn}</td>
-                    <td>{formatDate(r.filed_on)}</td>
-                    <td>{formatDate(r.valid_from)}</td>
-                    <td>{formatDate(r.valid_to)}</td>
+                    <td data-col="date">{formatDate(r.filed_on)}</td>
+                    <td data-col="date">{formatDate(r.valid_from)}</td>
+                    <td data-col="date">{formatDate(r.valid_to)}</td>
                     <td><button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={trT('lutRemove', { arn: r.arn })} onClick={() => remove(r.id)}><Trash2 size={14} aria-hidden="true" /></button></td>
                   </tr>
                 ))}

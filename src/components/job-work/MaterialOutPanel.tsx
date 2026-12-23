@@ -79,7 +79,7 @@ export function MaterialOutPanel({ data }: { data: JwData }) {
             {rows.map((o) => (
               <tr key={o.id}>
                 <td className={styles.mono}>{o.number}</td>
-                <td>{formatDate(o.date)}</td>
+                <td data-col="date">{formatDate(o.date)}</td>
                 <td>{o.party_name}<div className={styles.muted}>{godownName(ctx.godowns, o.job_worker_godown)}</div></td>
                 <td>{o.lines.map((l) => `${byId.get(l.item_id)?.name ?? '?'} × ${qtyText(num(l.qty))}${l.unit ? ` ${l.unit}` : ''}`).join(', ')}</td>
                 <td className={styles.num}>{qtyText(pendingByOut.get(o.id) ?? 0)}</td>

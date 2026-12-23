@@ -27,7 +27,7 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'default', til
     <div className={cn(styles.stat, className)}>
       <div className={styles.statTop}>
         <span className={styles.statLabel}>{label}</span>
-        <span className={cn(styles.statIcon, SYS[tile ?? TONE_TILE[tone]])} aria-hidden="true">
+        <span className={cn(styles.statIcon, tile || tone !== 'default' ? SYS[tile ?? TONE_TILE[tone]] : styles.statPlain)} aria-hidden="true">
           <Icon size={16} />
         </span>
       </div>

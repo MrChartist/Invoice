@@ -80,7 +80,7 @@ export default function QuietCustomers({ clients, notify }: { clients: Client[];
                   return (
                     <tr key={r.key} data-quiet-row={r.name}>
                       <td>{r.name}</td>
-                      <td>{formatDate(r.last_date)}{r.last_number ? ` · ${r.last_number}` : ''}</td>
+                      <td data-col="date">{formatDate(r.last_date)}{r.last_number ? ` · ${r.last_number}` : ''}</td>
                       <td className={surface.numeric}>{svcT('nDays', { n: Math.round(r.median_gap) })}</td>
                       <td className={surface.numeric}><strong>{svcT('nDays', { n: r.days_quiet })}</strong></td>
                       <td className={surface.numeric}>{formatCurrency(r.sales_12m, 'INR')} · {r.count_12m}</td>

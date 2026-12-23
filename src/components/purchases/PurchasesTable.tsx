@@ -30,9 +30,7 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
           <tr>
             <th>{purT('thVendor')}</th>
             <th>{purT('thDate')}</th>
-            <th>{purT('thCategory')}</th>
             <th>{purT('thStatus')}</th>
-            <th className={surface.numeric}>{purT('thGst')}</th>
             <th className={surface.numeric}>{purT('thTotal')}</th>
             <th className={surface.numeric}>{purT('thBalance')}</th>
             <th aria-label={purT('thActions')} />
@@ -48,7 +46,7 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
               <tr key={p.id} {...list.row(i)}>
                 <td data-col="name">
                   <div className={tabStyles.name}>
-                    <span className={styles.oneLine} title={p.vendor_name || undefined}>{p.vendor_name || '-'}</span>
+                    <span className={styles.oneLine} title={p.vendor_name || undefined}>{p.vendor_name || purCategory(p.category)}</span>
                     <span className={styles.kindTag}>{p.kind === 'EXPENSE' ? purT('kindExpense') : purT('kindBill')}</span>
                     {p.attachments?.length ? (
                       <span className={styles.kindTag} title={purT(p.attachments.length === 1 ? 'attachedOne' : 'attachedMany', { n: p.attachments.length })} aria-label={purT(p.attachments.length === 1 ? 'attachedOne' : 'attachedMany', { n: p.attachments.length })}>
@@ -56,7 +54,7 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
                       </span>
                     ) : null}
                   </div>
-                  {p.bill_number && <div className={tabStyles.sub}>{p.bill_number}</div>}
+                  <div className={tabStyles.sub}>{[p.vendor_name && purCategory(p.category), p.bill_number].filter(Boolean).join(' · ')}</div>
                 </td>
                 <td data-col="date" style={{ whiteSpace: 'nowrap' }}>
                   {formatDate(p.date)}
@@ -64,13 +62,11 @@ export function PurchasesTable({ rows, today, onPay, onEdit, onDelete }: Purchas
                     <div className={cn(tabStyles.sub, status === 'Overdue' && styles.overdue)}>{purT('due', { date: formatDate(p.due_date) })}</div>
                   )}
                 </td>
-                <td>{purCategory(p.category)}</td>
                 <td><PurchaseStatusBadge status={status} /></td>
                 <td className={surface.numeric} data-col="num">
-                  {tax > 0 ? formatCurrency(tax) : '-'}
-                  {p.itc_eligible && tax > 0 && <div><span className={styles.itcTag}>ITC</span></div>}
+                  {formatCurrency(p.total)}
+                  {tax > 0 && <div className={tabStyles.sub}>{purT('thGst')} {formatCurrency(tax)}{p.itc_eligible && <> <span className={styles.itcTag}>ITC</span></>}</div>}
                 </td>
-                <td className={surface.numeric} data-col="num">{formatCurrency(p.total)}</td>
                 <td className={surface.numeric} data-col="num">{balance > 0 ? formatCurrency(balance) : '-'}</td>
                 <td>
                   {/* UX-C (R7): "Pay" visible while something is due; history, edit and delete in the row menu. */}

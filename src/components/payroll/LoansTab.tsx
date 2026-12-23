@@ -149,7 +149,7 @@ export function LoansTab({ month, version, refresh, notify }: TabProps) {
                     <tr key={l.id}>
                       <td className={surface.mono}>{l.number}<span className={styles.sub}>{l.kind === 'advance' ? pT('loan.kindAdvance') : pT('loan.kindLoan')}{l.purpose === 'medical' ? ` · ${pT('loan.medical')}` : ''}</span></td>
                       <td>{name.get(l.employee_id) ?? ''}</td>
-                      <td>{formatDate(l.date)}</td>
+                      <td data-col="date">{formatDate(l.date)}</td>
                       <td className={styles.num}>{inr(l.amount)}</td>
                       <td className={styles.num}>{inr(l.emi)}</td>
                       <td className={styles.num}>{l.interest_rate ? `${l.interest_rate}%` : pT('loan.free')}</td>

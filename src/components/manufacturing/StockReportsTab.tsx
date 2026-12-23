@@ -75,7 +75,7 @@ function SummaryDrill({ positions, today }: { positions: Positions; today: strin
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key}>
-                  <td>{formatDate(r.date)}</td><td>{r.particulars}</td>
+                  <td data-col="date">{formatDate(r.date)}</td><td>{r.particulars}</td>
                   <td className={styles.num}>{r.qtyIn ? qtyText(r.qtyIn) : ''}</td><td className={styles.num}>{r.qtyOut ? qtyText(r.qtyOut) : ''}</td>
                   <td className={styles.num}>{money(r.rate)}</td><td className={styles.num}>{qtyText(r.balance)}</td><td className={styles.num}>{money(r.value)}</td>
                 </tr>
@@ -274,7 +274,7 @@ function Negative({ positions }: { positions: Positions }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.position.item.id}>
-              <td>{r.position.item.name}</td><td>{formatDate(r.firstDate)} · {r.firstRef}</td>
+              <td>{r.position.item.name}</td><td data-col="date">{formatDate(r.firstDate)} · {r.firstRef}</td>
               <td className={cn(styles.num, styles.loss)}>{qtyText(r.lowest)} ({formatDate(r.lowestDate)})</td>
               <td className={styles.num}>{r.episodes}</td>
               <td className={cn(styles.num, r.current < 0 && styles.loss)}>{qtyText(r.current)}</td>

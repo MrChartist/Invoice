@@ -175,7 +175,7 @@ export function LeaveTab({ month, version, refresh, notify }: TabProps) {
                   <tbody>
                     {recent.map((x) => (
                       <tr key={x.id}>
-                        <td>{formatDate(x.date)}</td>
+                        <td data-col="date">{formatDate(x.date)}</td>
                         <td>{name.get(x.employee_id) ?? ''}</td>
                         <td>{typeCode.get(x.type_id) ?? ''}</td>
                         <td>{pT(KIND_KEY[x.kind])}{x.month ? ` · ${monthLabel(x.month)}` : ''}</td>

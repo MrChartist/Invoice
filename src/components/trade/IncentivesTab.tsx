@@ -99,7 +99,7 @@ export default function IncentivesTab({ rows, notify, changed }: { rows: Realisa
                   <tr key={r.id}>
                     <td>{trT(`k_${r.kind}`)}{r.appendix ? ` · ${r.appendix}` : ''}{r.rate ? ` · ${r.rate}%` : ''}</td>
                     <td>{numberOf(r.invoice_id)}</td>
-                    <td>{formatDate(r.date)}</td>
+                    <td data-col="date">{formatDate(r.date)}</td>
                     <td className={styles.num}>{money(f.claimed)}</td>
                     <td className={styles.num}>{money(f.credited)}{r.credited_on ? <div className={styles.muted}>{formatDate(r.credited_on)}</div> : null}</td>
                     <td className={styles.num}>{money(f.receivable)}</td>

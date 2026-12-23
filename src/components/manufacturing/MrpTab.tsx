@@ -244,7 +244,7 @@ export function MrpTab({ ctx }: { ctx: MfgContext }) {
             {[...plans].sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number, undefined, { numeric: true })).map((p) => (
               <tr key={p.id}>
                 <td className={surface.mono}>{p.number}</td>
-                <td>{formatDate(p.date)}</td>
+                <td data-col="date">{formatDate(p.date)}</td>
                 <td>{p.due_date ? formatDate(p.due_date) : '-'}</td>
                 <td>{p.lines.map((l) => `${ctx.items.find((i) => i.id === l.item_id)?.name ?? '?'} × ${qtyText(num(l.qty))}`).join(', ')}</td>
                 <td className={surface.rowActions}>

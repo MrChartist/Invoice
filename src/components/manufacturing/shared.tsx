@@ -30,7 +30,7 @@ export function VoucherList<T extends { id: string; number: string; date: string
             return (
               <tr key={r.id}>
                 <td className={surface.mono}>{r.number}</td>
-                <td>{formatDate(r.date)}</td>
+                <td data-col="date">{formatDate(r.date)}</td>
                 <td>{describe(r)}</td>
                 {value && <td className={styles.num}>{v === undefined ? '-' : money(v)}</td>}
                 <td className={surface.rowActions}>{actions?.(r)}</td>

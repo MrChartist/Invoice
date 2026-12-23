@@ -68,7 +68,7 @@ export default function JobsView({ notify, startNew }: SoViewProps) {
                 const st = stuckFor(j, today, days);
                 return (
                   <tr key={j.id} data-so-job={j.id}>
-                    <td>{formatDate(j.date)}</td>
+                    <td data-col="date">{formatDate(j.date)}</td>
                     <td>{data.name.get(j.client_id) ?? j.client_id}<br /><span className={controls.hint}>{j.discom} · {j.consumer_no}</span></td>
                     <td>{soList('segments', SO_SEGMENTS, j.segment)}</td>
                     <td>{kwp(j.dc_kwp)}</td>

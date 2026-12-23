@@ -63,9 +63,13 @@ p.muted { margin: 0; }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.75rem;
-  align-items: end;
+  align-items: start;
   padding: 1rem 1.25rem;
 }
+
+/* The button lines up with the fields, not with the labels above them. */
+.timerForm > button { align-self: start; margin-top: 1.5rem; }
+@media (width < 37.5em) { .timerForm > button { margin-top: 0; } }
 
 .timerForm + .formError { margin: 0 1.25rem 1rem; }
 

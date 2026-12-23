@@ -185,8 +185,7 @@
 
   .cell input,
   .cell select {
-    border-color: var(--field-edge);
-    background: var(--bg-grouped-2);
+    background-color: var(--fill-3);
     min-height: 2.75rem;
   }
 
@@ -237,7 +236,7 @@
 
 /* The cells look like what they are: places to type. */
 @container (min-width: 52.125em) {
-  .cell :is(input, select) { background-color: var(--fill-4); }
+  .cell :is(input, select) { background-color: var(--fill-3); }
   .cell :is(input, select):focus { background-color: var(--bg-grouped-2); }
 }
 
@@ -268,9 +267,9 @@
 .cessInput {
   width: 4.5rem;
   padding: var(--sp-1) var(--sp-2);
-  border: var(--hairline) solid var(--field-edge);
+  border: 0;
   border-radius: var(--r-8);
-  background: var(--bg-grouped-2);
+  background: var(--fill-3);
   color: var(--label);
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;

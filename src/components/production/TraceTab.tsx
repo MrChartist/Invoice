@@ -108,7 +108,7 @@ export function TraceTab({ ctx }: { ctx: MfgContext }) {
               <tbody>
                 {[...result.fwd.outward, ...result.fwd.returned].map((o, i) => (
                   <tr key={i}>
-                    <td className={surface.mono}>{o.refNumber}</td><td>{formatDate(o.date)}</td><td>{o.party || '-'}</td><td>{name(o.itemId)}</td><td>{o.batch}</td>
+                    <td className={surface.mono}>{o.refNumber}</td><td data-col="date">{formatDate(o.date)}</td><td>{o.party || '-'}</td><td>{name(o.itemId)}</td><td>{o.batch}</td>
                     <td className={mfg.num}>{qtyText(o.qty)}</td><td>{pT(`out_${o.kind}` as 'out_sale')}</td>
                   </tr>
                 ))}

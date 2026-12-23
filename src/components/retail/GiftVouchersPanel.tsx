@@ -160,7 +160,7 @@ export default function GiftVouchersPanel() {
                     <td className={css.mono}>{v.number}{v.promo ? ` · ${sT('gvPromo')}` : ''}</td>
                     <td className={css.mono}>{v.code}</td>
                     <td className={css.num}>{formatCurrency(v.face_value)}</td>
-                    <td>{formatDate(v.expires_on)}</td>
+                    <td data-col="date">{formatDate(v.expires_on)}</td>
                     <td>{v.buyer ?? ''}</td>
                     <td className={css.num}>{formatCurrency(state.balance)}</td>
                     <td><span className={cn(css.chip, css[state.status])}>{sT(`st.${state.status}`)}</span></td>

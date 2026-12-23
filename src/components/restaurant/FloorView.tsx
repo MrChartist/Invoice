@@ -50,7 +50,7 @@ export function FloorView({ view, tables, orders, selectedId, now, onTable, onOr
                 <span className={styles.tableAmt}>{formatCurrency(r.amount)}</span>
               </>
             ) : (
-              <span className={styles.tableMeta}>{r.table.seats}</span>
+              <span className={styles.tableMeta}>{rT('seats')}: {r.table.seats}</span>
             )}
           </button>
         ))}

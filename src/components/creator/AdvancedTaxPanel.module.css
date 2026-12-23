@@ -22,7 +22,7 @@
 .groupTitle { font-size: var(--text-sm); color: var(--label-2); font-weight: 500; }
 .row { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .check { display: inline-flex; gap: var(--sp-2); align-items: center; font-size: var(--text-base); color: var(--label); }
-.field { flex: 1 1 8rem; min-width: 0; height: 2.25rem; padding: 0 var(--sp-2); border: var(--hairline) solid var(--field-edge); border-radius: var(--r-8); background: var(--bg-grouped-2); color: var(--label); font-size: var(--text-base); }
+.field { flex: 1 1 8rem; min-width: 0; height: 2.25rem; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-10); background: var(--fill-3); color: var(--label); font-size: var(--text-base); }
 .hint { margin: 0; font-size: var(--text-sm); color: var(--label-2); line-height: 1.35; }
 .result { display: flex; justify-content: space-between; font-size: var(--text-base); color: var(--label); }
 .resultStrong { font-weight: 600; }

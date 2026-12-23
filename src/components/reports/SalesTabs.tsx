@@ -72,7 +72,7 @@ export function CustomersTab({ report, period }: { report: CustomerReport; perio
     { id: 'share', label: repT('colShare'), numeric: true, sort: (r) => r.share, cell: (r) => <Share value={r.share} />, total: '100%' },
     {
       id: 'last', label: repT('colLastInvoice'), sort: (r) => r.lastDate,
-      cell: (r) => (r.lastDate ? <InvoiceLink id={r.lastId}>{formatDate(r.lastDate)}</InvoiceLink> : '-'),
+      cell: (r) => (r.lastDate ? <span data-col="date"><InvoiceLink id={r.lastId}>{formatDate(r.lastDate)}</InvoiceLink></span> : '-'),
     },
   ];
   return (

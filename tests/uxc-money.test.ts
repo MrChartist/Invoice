@@ -84,7 +84,7 @@ test('UX-C R10: Loans empty state is "No loans yet" with the action inside; Bank
   assert.match(loans, /<EmptyActions help="loans"/);
   const rec = code('src/pages/Reconcile.tsx');
   assert.doesNotMatch(rec, /reconAccount/, 'the empty state no longer repeats "Add bank account"');
-  assert.match(rec, /action=\{<EmptyActions help="reconcile" data-recon-empty \/>\}/, 'the shared empty actions (Learn more)');
+  assert.match(rec, /<EmptyActions help="reconcile" data-recon-empty \/>/, 'the shared empty actions (Learn more)');
   assert.doesNotMatch(read('src/i18n/areas/discover-r6.ts'), /reconAccount/, 'the unused string is gone');
   assert.match(code('src/components/advances/AdvancesTab.tsx'), /styles\.open : ''\}`\} data-col="num">\{money\(b\.open\)\}/, 'the open cell is a number column');
 });

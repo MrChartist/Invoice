@@ -173,7 +173,7 @@ export function PaymentsTab({ month, version, refresh, notify }: Props) {
               <tbody>
                 {payments.map((p) => (
                   <tr key={p.id}>
-                    <td>{formatDate(p.date)}</td>
+                    <td data-col="date">{formatDate(p.date)}</td>
                     <td className={surface.mono}>{p.number}</td>
                     <td>{pT(KIND_KEY[p.kind])}{p.period ? ` · ${p.period}` : ''}{p.bsr_code ? ` · BSR ${p.bsr_code}/${p.challan_no ?? ''}` : ''}</td>
                     <td>{p.reference ?? ''}</td>

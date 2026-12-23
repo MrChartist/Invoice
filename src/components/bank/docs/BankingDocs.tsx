@@ -100,7 +100,7 @@ function SlipDocument({ v }: { v: DepositSlipView }) {
           <thead><tr><th>Cheque no.</th><th>Drawn on (bank / branch)</th><th>Date</th><th>Drawer</th><th className="num">Amount (₹)</th></tr></thead>
           <tbody>
             {v.cheques.map((c) => (
-              <tr key={c.number + c.bank}><td>{c.number}</td><td>{[c.bank, c.branch].filter(Boolean).join(', ')}</td><td>{formatDate(c.date)}</td><td>{c.party}</td><td className={styles.num}>{formatMoney(c.amount)}</td></tr>
+              <tr key={c.number + c.bank}><td>{c.number}</td><td>{[c.bank, c.branch].filter(Boolean).join(', ')}</td><td data-col="date">{formatDate(c.date)}</td><td>{c.party}</td><td className={styles.num}>{formatMoney(c.amount)}</td></tr>
             ))}
             <tr><td colSpan={4}><strong>Total cheques</strong></td><td className={styles.num}><strong>{formatMoney(v.chequeTotal)}</strong></td></tr>
           </tbody>
@@ -247,7 +247,7 @@ function AdviceDocument({ a }: { a: PaymentAdvice }) {
         <thead><tr><th>Bill no.</th><th>Bill date</th><th className="num">Bill amount</th><th className="num">TDS deducted</th><th className="num">Paid now</th><th className="num">Balance</th></tr></thead>
         <tbody>
           {a.lines.map((l) => (
-            <tr key={l.billNo + l.billDate}><td>{l.billNo}</td><td>{formatDate(l.billDate)}</td><td className={styles.num}>{formatMoney(l.billAmount)}</td><td className={styles.num}>{formatMoney(l.tdsOnBill + l.tdsNow)}</td><td className={styles.num}>{formatMoney(l.paid)}</td><td className={styles.num}>{formatMoney(l.balance)}</td></tr>
+            <tr key={l.billNo + l.billDate}><td>{l.billNo}</td><td data-col="date">{formatDate(l.billDate)}</td><td className={styles.num}>{formatMoney(l.billAmount)}</td><td className={styles.num}>{formatMoney(l.tdsOnBill + l.tdsNow)}</td><td className={styles.num}>{formatMoney(l.paid)}</td><td className={styles.num}>{formatMoney(l.balance)}</td></tr>
           ))}
           {a.onAccount > 0 && <tr><td colSpan={4}>{a.onAccountLabel}</td><td className={styles.num}>{formatMoney(a.onAccount)}</td><td /></tr>}
           <tr><td colSpan={3}><strong>Total</strong></td><td className={styles.num}><strong>{formatMoney(a.totalTds)}</strong></td><td className={styles.num}><strong>{formatMoney(a.totalPaid)}</strong></td><td /></tr>

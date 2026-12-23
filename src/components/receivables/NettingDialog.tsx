@@ -123,7 +123,7 @@ export default function NettingDialog({ clientId, vendorId, onClose, onDone }: {
                 <tbody>
                   {all.map((n) => (
                     <tr key={n.id} data-netting-row>
-                      <td>{formatDate(n.date)}</td>
+                      <td data-col="date">{formatDate(n.date)}</td>
                       <td className={surface.numeric}>{formatCurrency(n.amount)}</td>
                       <td>
                         <button type="button" className={controls.btnGhost} onClick={() => run(() => { reverseNetting(n.id); return netT('reversed'); })} data-netting-reverse>{netT('reverse')}</button>

@@ -26,7 +26,7 @@ export const recT = defineArea(
     earlyMsg: 'The next invoice is for {date}, which is not due yet. Create it now, dated today? It will not be created again on {date}.',
     earlyLabel: 'Create now',
     draftShort: 'a draft (numbered when issued)',
-    title: 'Recurring',
+    title: 'Repeat bills',
     subtitle: 'Subscriptions and retainers that invoice themselves every month or quarter.',
     newSchedule: 'New schedule',
     summary: 'Recurring summary',

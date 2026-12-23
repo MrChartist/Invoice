@@ -362,7 +362,7 @@ export function GstReports() {
     if (run()) downloaded(form);
   };
   const warn = checkCount > 0 ? `${checkCount} ⚠` : undefined;
-  const badge = checkCount > 0 ? <span className={filing.badge} title={fiT('badgeTitle', { n: checkCount })} data-json-badge>· {checkCount} ⚠</span> : null;
+  const badge = checkCount > 0 ? <span className={filing.badge} title={fiT('badgeTitle', { n: checkCount })} data-json-badge>{checkCount} ⚠</span> : null;
 
   // Arrow keys move between section tabs across the groups (Tab still walks every tab button).
   // R5-C: a pack tab is listed only with one of its packs on (or while it is the open tab).

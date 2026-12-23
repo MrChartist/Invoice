@@ -19,6 +19,8 @@
 }
 
 .title {
+  flex: 1 0 auto;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--text-lg);

@@ -143,7 +143,7 @@ export function OrdersTab({ ctx }: { ctx: MfgContext }) {
             {rows.map(({ o, p, status }) => (
               <tr key={o.id} aria-selected={o.id === selectedId}>
                 <td className={surface.mono}>{o.number}</td>
-                <td>{formatDate(o.date)}</td>
+                <td data-col="date">{formatDate(o.date)}</td>
                 <td>{name(o.item_id)}</td>
                 <td className={mfg.num}>{qtyText(o.planned_qty)} {unit(o.item_id)}</td>
                 <td className={mfg.num}>{qtyText(p.output)}</td>

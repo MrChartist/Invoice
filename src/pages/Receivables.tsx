@@ -363,7 +363,7 @@ export function Receivables() {
                 <tbody>
                   {[...months].reverse().map((r) => (
                     <tr key={r.month}>
-                      <td>{formatDate(`${r.month}-01`).replace(/^1 /, '')}</td>
+                      <td data-col="date">{formatDate(`${r.month}-01`).replace(/^1 /, '')}</td>
                       <td className={surface.numeric}>{formatMoney(r.billed, currency)}</td>
                       <td className={surface.numeric}>{r.credited ? formatMoney(r.credited, currency) : '-'}</td>
                       <td className={surface.numeric}>{formatMoney(r.received, currency)}</td>
@@ -658,8 +658,8 @@ function BillsTable({ party: p, currency, lateFeeRules, onLateFee, onWriteOff }:
           return (
             <tr key={b.invoiceId} {...virtual.rowProps(slot.index)}>
               <td className={surface.mono}>{b.number}</td>
-              <td>{formatDate(b.issueDate)}</td>
-              <td>{formatDate(b.dueDate)}</td>
+              <td data-col="date">{formatDate(b.issueDate)}</td>
+              <td data-col="date">{formatDate(b.dueDate)}</td>
               <td className={surface.numeric}>{formatMoney(b.total, currency)}</td>
               <td className={surface.numeric}>{m(b.paid)}</td>
               <td className={surface.numeric}><strong>{formatMoney(b.outstanding, currency)}</strong></td>
@@ -879,7 +879,7 @@ function StatementsTab({ report, data, currency, now, partyKey, autoWeb, onPick,
                 const e = ledger.entries[slot.index];
                 return (
                 <tr key={entryKeys[slot.index]} {...virtual.rowProps(slot.index)}>
-                  <td>{formatDate(e.date)}</td>
+                  <td data-col="date">{formatDate(e.date)}</td>
                   <td className={surface.mono}>{e.ref}</td>
                   <td>{e.particulars}</td>
                   <td className={surface.numeric}>{e.debit ? formatMoney(e.debit, currency) : ''}</td>

@@ -2,7 +2,7 @@
 
 .checklist {
   composes: continuous from global;
-  --rc: var(--r-16);
+  --rc: var(--r-20);
   border: var(--card-edge);
   background: var(--bg-grouped-2);
   padding: var(--sp-4) var(--card-pad);
@@ -31,7 +31,24 @@
   transition: background-color var(--dur-1) var(--ease-out);
 }
 
-.action svg { flex: none; }
+/* Each action wears its own coloured tile, as in iOS Settings. */
+.action svg {
+  box-sizing: border-box;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: var(--r-8);
+  background: var(--tile);
+  color: var(--on-tile);
+}
+
+.actions > :nth-child(6n + 1) { --tile: var(--sys-green-tile); }
+.actions > :nth-child(6n + 2) { --tile: var(--sys-blue-tile); }
+.actions > :nth-child(6n + 3) { --tile: var(--sys-orange-tile); }
+.actions > :nth-child(6n + 4) { --tile: var(--sys-purple-tile); }
+.actions > :nth-child(6n + 5) { --tile: var(--sys-teal-tile); }
+.actions > :nth-child(6n) { --tile: var(--sys-pink-tile); }
 
 @media (hover: hover) {
   .action:hover { background-image: linear-gradient(var(--fill-4), var(--fill-4)); }

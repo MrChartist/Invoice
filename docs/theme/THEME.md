@@ -1,4 +1,4 @@
-# Midnight & Marigold: the app theme
+# Glass: the app theme
 
 _23 Dec 2026. This file decides colour, buttons and page layout for the invoice app. Where `IOS-UI.md`, `TYPE-SYSTEM.md`
 or `BUTTON-SYSTEM.md` say something else about those, this file wins. Printed invoices are not part of it: templates keep
@@ -6,18 +6,21 @@ their own accents._
 
 ## The idea
 
-A navy frame, a cool light page, and one marigold button. The frame says "app", the page holds the work, and the marigold
-says what to do next.
+The app should feel like a good iPhone or iPad app: glass panels that float over a quiet gray page, white rounded cards,
+coloured icon tiles as in Settings, and one blue capsule that says what to do next.
 
-| Part | Token | Rule |
+| Part | Token or class | Rule |
 |---|---|---|
-| Frame: sidebar, phone top bar, money panel, invoice total, lock screen | `--navy`, `--navy-2`, `--on-navy`, `--on-navy-2` | Put `.on-navy` on the container: every token inside switches to its on-navy value. |
-| A popover opened from the frame | `.off-navy` | Puts the page tokens back. Without it the popover inherits white text. |
-| Main action | `--marigold`, `--on-marigold` (through `.btn.primary`) | One per screen section. Never for a second action, never as text on white (it fails contrast). |
-| Links, focus, selected tabs | `--tint` | Blue on the page, marigold on navy. |
+| Page | `--bg-grouped` (#f2f2f7, black in dark) | Never white behind white cards. |
+| Card | `surface.card`, `--r-20`, no border, no shadow | A block inside a card uses `--bg-grouped-3`; `--card-edge` inside a card turns into a hairline by itself. |
+| Sidebar, phone tab bar, sheets, menus | `.material` + `--elev-2` | They float: a margin all round, large corners. |
+| Menu row, everyday action, figure | `.tile` colours (`--sys-*-tile`) | One colour per place, set in `NAV_COLOURS` (`DashboardLayout.tsx`) and `SYS`. A colour is never the only signal. |
+| Main action | `.btn.primary` (`--btn-main`) | One blue capsule per screen section. |
+| Links, focus, selected row or tab | `--tint`, `--tint-soft` | Selected = tint text on a soft tint capsule. |
+| The money: Home balance, invoice total, till dock, lock screen | `.on-navy` / `--navy`, `--navy-2`, with `--marigold` for the figure or the till's Save | The one deep-blue panel on a screen. A popover opened inside it needs `.off-navy`. |
 | Good, waiting, late | `--sys-green`, `--sys-orange`, `--sys-red` | Always next to a word or a figure. |
 
-Both themes keep the navy and the marigold. Light and dark values live in `src/styles/ios.css`; components use tokens only.
+Light, dark (true black) and high-contrast values live in `src/styles/ios.css`; components use tokens only.
 
 ## Type
 
@@ -26,7 +29,9 @@ the page title is 2rem, the Home balance goes up to 3.75rem. The font files stop
 
 ## Shape
 
-Buttons are 12px rounded rectangles, icon buttons are circles, cards are 16px, the money panel is 20px.
+Buttons and chips are capsules, icon buttons are circles, segmented controls are a gray track with a raised white thumb,
+fields are filled gray with 10px corners and no outline, cards are 20px, the sidebar is 28px.
+A button that is not ready is gray, never a dim blue.
 
 ## Page rules
 
@@ -36,7 +41,7 @@ Buttons are 12px rounded rectangles, icon buttons are circles, cards are 16px, t
 4. **Rows keep their action in view.** When a table is narrow, columns fold under each other before an action is cut off.
 5. **Rare filters fold away** behind "Filters"; search and status stay out.
 6. **Phones:** one column, the main action within thumb reach, no text cut by a button.
-7. **The till never scrolls away.** On the counter, the total, change, Save, hold and recall sit in a navy dock that stays
+7. **The till never scrolls away.** On the counter, the total, change, Save, hold and recall sit in a deep-blue dock that stays
    at the bottom of the window. Cash, UPI and Card show; cheque and wallet open on request or with their key.
 
 ## The trade shapes the app
@@ -56,4 +61,4 @@ A new trade adds its desk to `WORK_DESKS` or `STOCK_DESKS`, a `nav.w.*` label in
 ## Icons and dates
 - **Actions wear an icon plus a word** when they sit in a page's action row (Edit = pencil, load = package, count = clipboard). Never an icon alone unless the row is a compact table.
 - **Each trade's desk has its own icon** (`src/components/layout/desk-icons.ts`), used by the menu and Home.
-- **Day screens use `DayStepper`** (back a day, the date, forward a day, Today); forms use `DateField`. The calendar shows the day, how far it is from today, and its financial year and quarter; Sundays are red; today wears a marigold bar.
+- **Day screens use `DayStepper`** (back a day, the date, forward a day, Today); forms use `DateField`. The calendar shows the day, how far it is from today, and its financial year and quarter; Sundays are red; today wears a small bar.

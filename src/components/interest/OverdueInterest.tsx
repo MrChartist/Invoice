@@ -74,8 +74,8 @@ export function OverdueInterest({ invoice, asOf, onAddLine }: OverdueInterestPro
             <tbody>
               {r.segments.map((s) => (
                 <tr key={s.from}>
-                  <td>{formatDate(s.from)}</td>
-                  <td>{formatDate(s.to)}</td>
+                  <td data-col="date">{formatDate(s.from)}</td>
+                  <td data-col="date">{formatDate(s.to)}</td>
                   <td className={styles.num}>{s.days}</td>
                   <td className={styles.num}>{formatCurrency(s.balance, cur)}</td>
                   <td className={styles.num}>{formatCurrency(s.amount, cur)}</td>

@@ -22,13 +22,12 @@
 .tabStrip {
   display: flex;
   align-items: stretch;
-  gap: var(--sp-5);
+  gap: var(--sp-1);
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  border-bottom: var(--hairline) solid var(--sep);
   mask-image: linear-gradient(to right, transparent 0, black var(--tab-fade-l), black calc(100% - var(--tab-fade-r)), transparent 100%);
   animation: tabFade linear both;
   animation-timeline: scroll(self inline);
@@ -43,10 +42,11 @@
   flex: none;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 2.75rem;
+  min-height: 2.5rem;
   position: relative;
-  padding: 0 var(--sp-0-5);
+  padding: 0 var(--sp-4);
   border: 0;
+  border-radius: var(--r-full);
   background: none;
   color: var(--label-2);
   font: inherit;
@@ -64,20 +64,9 @@
 }
 
 .tabItem[aria-selected='true'] {
-  color: var(--label);
+  background-color: var(--tint-soft);
+  color: var(--tint);
   font-weight: 600;
-}
-
-/* The selected bar: 2px tint (one of the three allowed accents, spec 1.6), drawn over the strip's hairline. */
-.tabItem[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  border-radius: var(--r-full);
-  background-color: var(--tint);
 }
 
 .tabItem:focus-visible {
@@ -94,11 +83,5 @@
     min-height: var(--row-h);
     padding: 0 var(--sp-3);
     border-radius: var(--r-8);
-  }
-  .tabStripSide .tabItem[aria-selected='true'] {
-    background-color: var(--tint-soft);
-  }
-  .tabStripSide .tabItem[aria-selected='true']::after {
-    display: none;
   }
 }

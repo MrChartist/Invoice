@@ -185,7 +185,7 @@ export function ImportPanel({ existing, onImport, onCancel }: ImportPanelProps) 
                     <tbody>
                       {parsed.lines.slice(0, 8).map((l, i) => (
                         <tr key={i}>
-                          <td>{formatDate(l.date)}</td>
+                          <td data-col="date">{formatDate(l.date)}</td>
                           <td>{l.narration}</td>
                           <td className={`num ${styles.neg}`}>{l.debit ? formatMoney(l.debit) : ''}</td>
                           <td className={`num ${styles.pos}`}>{l.credit ? formatMoney(l.credit) : ''}</td>

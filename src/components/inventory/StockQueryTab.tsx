@@ -27,7 +27,7 @@ export function StockQueryTab({ items, version, today, initialId }: { items: Sto
           <thead><tr><th>{imT('date')}</th><th>{imT('party')}</th><th className={styles.num}>{imT('qty')}</th><th className={styles.num}>{imT('ratePer', { unit })}</th></tr></thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i}><td>{formatDate(r.date)}<div className={styles.muted}>{r.ref}</div></td><td>{r.party || '-'}</td><td className={styles.num}>{r.qty}</td><td className={styles.num}>{formatMoney(r.rate)}</td></tr>
+              <tr key={i}><td data-col="date">{formatDate(r.date)}<div className={styles.muted}>{r.ref}</div></td><td>{r.party || '-'}</td><td className={styles.num}>{r.qty}</td><td className={styles.num}>{formatMoney(r.rate)}</td></tr>
             ))}
           </tbody>
         </table>

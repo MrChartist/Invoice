@@ -56,7 +56,6 @@ import { capT } from '../i18n/areas/capture';
 import { paymentsDb, purchasesDb } from '../lib/purchases';
 import { RECONCILE_PRIMARY, RECONCILE_TABS, type ReconcileTab } from './page-tabs'; // R6-B1; UX-L3
 import { TabStrip } from '../components/ui/TabStrip';
-import { discoverT } from '../i18n/areas/discover-r6';
 import { SelectField } from '../components/ui/SelectField';
 
 // WP-5: deposit slip, payment advice, e-payments, cash tally — loaded only when the tab opens.
@@ -277,19 +276,13 @@ export function Reconcile() {
   if (statements.length === 0 && tab !== 'documents' && tab !== 'rules') {
     return (
       <Page head={header}>
-        {/* R6-B3 / UX-C (R10): nothing imported yet: one empty block; the import is the head's primary, the accounts
-            card below holds the one "Add account". */}
-        <EmptyState
-          icon={Landmark}
-          title={discoverT('reconTitle')}
-          text={discoverT('reconText')}
-          action={<EmptyActions help="reconcile" data-recon-empty />}
-        />
-        <div data-recon-accounts>{accountsCard}</div>
+        {/* Nothing imported yet: the drop zone is the empty state (one block, not a message above a second one). */}
         {accountPicker}
         <div data-recon-import>
           <ImportPanel existing={statements} onImport={importStatement} />
         </div>
+        <div data-recon-accounts>{accountsCard}</div>
+        <EmptyActions help="reconcile" data-recon-empty />
         {toastNode}
       </Page>
     );

@@ -63,10 +63,13 @@
 /* IOS-UI.md 2.1: frameless inset card on the grouped page (D4: --card-edge is a frame only in high contrast). */
 .card {
   composes: continuous from global;
-  --rc: var(--r-16);
+  --rc: var(--r-20);
   background-color: var(--bg-grouped-2);
   border: var(--card-edge);
 }
+
+/* A framed block inside a card (white on white) shows its edge as a hairline. */
+:global(html:not(.a11y-contrast)) .card > * { --card-edge: 1px solid var(--sep); }
 
 .cardHead {
   display: flex;
@@ -183,6 +186,12 @@
   order: -1;
 }
 
+/* A plain tile takes a colour by its place in the grid, so a row of figures reads as four things, not one. */
+.statPlain { --tile: var(--sys-blue-tile); }
+.statGrid > :nth-child(4n + 2) .statPlain { --tile: var(--sys-indigo-tile); }
+.statGrid > :nth-child(4n + 3) .statPlain { --tile: var(--sys-teal-tile); }
+.statGrid > :nth-child(4n + 4) .statPlain { --tile: var(--sys-purple-tile); }
+
 .statIcon svg {
   width: 16px;
   height: 16px;
@@ -280,6 +289,7 @@
 .tableWrap {
   width: 100%;
   overflow-x: auto;
+  border-radius: var(--r-20);
 }
 
 .table {

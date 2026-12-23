@@ -71,7 +71,7 @@ export function QcTab({ ctx }: { ctx: MfgContext }) {
                   <td>{r.batch || '-'}</td>
                   <td>{ctx.godowns.find((g) => g.id === r.godownId)?.name ?? ''}</td>
                   <td>{pT(`srcKind_${r.source.kind}` as 'srcKind_grn')} {r.source.number ?? ''}{r.source.party ? ` · ${r.source.party}` : ''}</td>
-                  <td>{formatDate(r.since)}</td>
+                  <td data-col="date">{formatDate(r.since)}</td>
                   <td className={cn(mfg.num, r.ageDays > settings.alert_days && styles.adverse)}>{r.ageDays}</td>
                   <td className={mfg.num}>{qtyText(r.qty)}</td>
                   <td className={surface.rowActions}>
@@ -95,7 +95,7 @@ export function QcTab({ ctx }: { ctx: MfgContext }) {
           <div className={surface.tableWrap}>
             <table className={surface.table}>
               <thead><tr><th>{pT('date')}</th><th>{pT('item')}</th><th>{pT('batch')}</th><th className={mfg.num}>{pT('qty')}</th><th>{pT('result')}</th><th>{pT('inspector')}</th><th>{pT('note')}</th></tr></thead>
-              <tbody>{results.map((r) => <tr key={r.id}><td>{formatDate(r.date)}</td><td>{name(r.item_id)}</td><td>{r.batch_no ?? '-'}</td><td className={mfg.num}>{qtyText(r.qty)}</td><td className={r.result === 'pass' ? styles.favourable : styles.adverse}>{pT(r.result === 'pass' ? 'pass' : 'fail')}</td><td>{r.inspector ?? '-'}</td><td>{r.note ?? ''}</td></tr>)}</tbody>
+              <tbody>{results.map((r) => <tr key={r.id}><td data-col="date">{formatDate(r.date)}</td><td>{name(r.item_id)}</td><td>{r.batch_no ?? '-'}</td><td className={mfg.num}>{qtyText(r.qty)}</td><td className={r.result === 'pass' ? styles.favourable : styles.adverse}>{pT(r.result === 'pass' ? 'pass' : 'fail')}</td><td>{r.inspector ?? '-'}</td><td>{r.note ?? ''}</td></tr>)}</tbody>
             </table>
           </div>
         </>

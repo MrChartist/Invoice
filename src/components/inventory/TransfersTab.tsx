@@ -122,7 +122,7 @@ function TransferList({ transfers, godowns, items, inputs, onChanged, onError }:
           {sorted.map((t) => (
             <tr key={t.id}>
               <td className={styles.mono}>{t.transfer_number}</td>
-              <td>{formatDate(t.date)}</td>
+              <td data-col="date">{formatDate(t.date)}</td>
               <td>{godownName(godowns, t.from_godown)} → {godownName(godowns, t.to_godown)}</td>
               <td>
                 {t.lines.map((l) => `${byId.get(l.item_id)?.name ?? invT('deletedItem')} × ${l.qty}${l.unit ? ` ${l.unit}` : ''}${l.batch_no ? ` (${l.batch_no})` : ''}`).join(', ')}

@@ -43,7 +43,7 @@ export function OrdersPanel({ data, goTo }: { data: JwData; goTo: (s: 'out' | 'i
             {rows.map((o) => (
               <tr key={o.id}>
                 <td className={styles.mono}>{o.number}</td>
-                <td>{formatDate(o.date)}</td>
+                <td data-col="date">{formatDate(o.date)}</td>
                 <td><span className={styles.badge}>{o.direction === 'in' ? jwT('inShort') : jwT('outShort')}</span>{o.closed ? <> <span className={styles.badge}>{jwT('closed')}</span></> : null}</td>
                 <td>{o.party_name}</td>
                 <td>{o.process ?? ''}</td>

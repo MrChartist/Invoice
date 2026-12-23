@@ -92,7 +92,7 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
                   const lb = claimLiveBills(c, live);
                   return (
                     <tr key={c.id} data-claim={c.number}>
-                      <td>{c.number}</td><td>{formatDate(c.date)}</td><td>{c.payer_name}</td><td>{c.beneficiary_name}</td><td>{formatCurrency(c.approved)}</td><td>{svT(`cs.${c.status}`)}</td>
+                      <td>{c.number}</td><td data-col="date">{formatDate(c.date)}</td><td>{c.payer_name}</td><td>{c.beneficiary_name}</td><td>{formatCurrency(c.approved)}</td><td>{svT(`cs.${c.status}`)}</td>
                       <td>{o.due ? `${formatCurrency(o.due)} · ${o.age} ${svT('c.age')}` : '-'}</td>
                       <td>
                         {!lb.payer && !lb.beneficiary && !lb.rebill && (

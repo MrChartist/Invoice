@@ -211,7 +211,7 @@ export function Loans() {
                       const p = paid.get(r.n);
                       return (
                         <tr key={r.n}>
-                          <td>{r.n}</td><td>{formatDate(r.date)}</td><td>{formatCurrency(r.opening)}</td><td>{formatCurrency(r.emi)}</td>
+                          <td>{r.n}</td><td data-col="date">{formatDate(r.date)}</td><td>{formatCurrency(r.opening)}</td><td>{formatCurrency(r.emi)}</td>
                           <td>{formatCurrency(r.interest)}</td><td>{formatCurrency(r.principal)}</td><td>{formatCurrency(r.closing)}</td>
                           <td>
                             {p ? (

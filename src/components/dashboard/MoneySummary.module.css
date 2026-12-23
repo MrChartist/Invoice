@@ -2,7 +2,7 @@
    Every part has its word and figure; the bar and the dots only repeat them, so colour is never alone. */
 .summary {
   composes: continuous from global;
-  --rc: var(--r-16);
+  --rc: var(--r-20);
   --ms-muted: var(--label-2);
   --ms-open: var(--sys-orange);
   display: flex;
@@ -19,6 +19,7 @@
   --rc: var(--r-20);
   --ms-muted: var(--on-navy-2);
   --ms-open: var(--marigold);
+  --btn-tint: var(--on-navy);
   position: relative;
   gap: var(--sp-5);
   padding: var(--sp-6);

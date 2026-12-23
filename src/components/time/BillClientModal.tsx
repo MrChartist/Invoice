@@ -172,7 +172,7 @@ function BillForm({ clientKey: key, projectId, prefs, onClose, onCreated }: {
                   <tbody>
                     {changes.map((c) => (
                       <tr key={c.id}>
-                        <td>{formatDate(c.date)}</td>
+                        <td data-col="date">{formatDate(c.date)}</td>
                         <td>{c.description || '-'}</td>
                         <td className={surface.numeric}>{formatCurrency(c.from)}</td>
                         <td className={surface.numeric}>{formatCurrency(c.to)}</td>

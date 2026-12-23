@@ -40,6 +40,7 @@ import {
 import { Logo } from '../components/brand/Logo';
 import { CompanySwitcher } from '../components/companies/CompanySwitcher';
 import { deskIcon } from '../components/layout/desk-icons';
+import { SYS, type SysColour } from '../components/ui/sys-colour';
 import { Avatar } from '../components/ui/Avatar';
 import { useToast } from '../components/ui/useToast';
 import { readRaw, storageFailure, subscribeStorageFailure } from '../lib/storage';
@@ -170,6 +171,16 @@ const NAV_GROUPS: { title?: MessageKey; items: NavEntry[] }[] = [
 
 // Settings is pinned beside the profile card so it is reachable at any window height.
 const SETTINGS_ENTRY: NavEntry = { label: 'nav.settings', path: '/settings', icon: Settings };
+
+/** Icon-tile colour of a menu row, by route (a trade's own desk is pink wherever it lives). */
+const NAV_COLOURS: Record<string, SysColour> = {
+  '/': 'blue', '/invoice': 'green', '/pos': 'orange', '/tables': 'brown', '/transactions': 'blue', '/clients': 'indigo',
+  '/receivables': 'green', '/expenses': 'red', '/reconcile': 'cyan', '/cheques': 'teal', '/loans': 'purple',
+  '/inventory': 'orange', '/manufacturing': 'gray', '/distribution': 'teal', '/time': 'purple', '/recurring': 'teal',
+  '/books': 'brown', '/reports': 'blue', '/gst-reports': 'indigo', '/tds': 'purple', '/payroll': 'cyan', '/exports': 'green',
+  '/design': 'pink',
+};
+const navColour = (path: string): SysColour => NAV_COLOURS[path] ?? (path.includes('?tab=') ? 'pink' : 'gray');
 
 const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ENTRY];
 
@@ -424,7 +435,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
         </button>
         <span className={styles.brandRow}>
           <Link to="/" aria-label={t('shell.home')}>
-            <Logo height={30} product={false} tone="on-dark" />
+            <Logo height={30} product={false} />
           </Link>
           {beta}
         </span>
@@ -447,7 +458,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
       >
         <div className={styles.brandRow}>
           <Link to="/" className={styles.brand} aria-label={t('shell.home')}>
-            <Logo height={40} tone="on-dark" />
+            <Logo height={34} product={false} />
           </Link>
           {beta}
         </div>
@@ -469,7 +480,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
                     cn(styles.navItem, (item.match ? item.match(location.pathname, location.search) : isActive) && styles.navItemActive)
                   }
                 >
-                  <item.icon className={styles.navIcon} size={18} />
+                  <item.icon className={cn(styles.navIcon, SYS[navColour(item.path)])} />
                   <span>{t(item.label)}</span>
                 </NavLink>
               ))}
@@ -480,7 +491,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
         <div className={styles.bottom}>
           {/* UX-L1: every page, the hidden ones too (replaces R6-B2's "N more features" link). */}
           <button type="button" className={styles.navItem} title={rail ? t('nav.allTools') : undefined} onClick={() => { setMenuOpen(false); openPalette(true); }} data-all-tools>
-            <Search className={styles.navIcon} size={18} />
+            <Search className={cn(styles.navIcon, SYS.gray)} />
             <span>{t('nav.allTools')}</span>
           </button>
           <NavLink
@@ -488,22 +499,22 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
             title={rail ? t(SETTINGS_ENTRY.label) : undefined}
             className={({ isActive }) => cn(styles.navItem, isActive && styles.navItemActive)}
           >
-            <SETTINGS_ENTRY.icon className={styles.navIcon} size={18} />
+            <SETTINGS_ENTRY.icon className={cn(styles.navIcon, SYS.gray)} />
             <span>{t(SETTINGS_ENTRY.label)}</span>
           </NavLink>
           <div className={styles.install}>
             <InstallPrompt variant="button" />
           </div>
           <button type="button" className={cn(styles.navItem, styles.mobileOnly)} onClick={toggle}>
-            {theme === 'dark' ? <Sun className={styles.navIcon} size={18} /> : <Moon className={styles.navIcon} size={18} />}
+            {theme === 'dark' ? <Sun className={cn(styles.navIcon, SYS.orange)} /> : <Moon className={cn(styles.navIcon, SYS.indigo)} />}
             <span>{theme === 'dark' ? t('shell.lightMode') : t('shell.darkMode')}</span>
           </button>
           <button type="button" className={cn(styles.navItem, styles.mobileOnly)} onClick={() => openHelp()}>
-            <HelpCircle className={styles.navIcon} size={18} />
+            <HelpCircle className={cn(styles.navIcon, SYS.blue)} />
             <span>{t('shell.help')}</span>
           </button>
           <button type="button" className={cn(styles.navItem, styles.mobileOnly)} onClick={() => openShortcuts()}>
-            <Keyboard className={styles.navIcon} size={18} />
+            <Keyboard className={cn(styles.navIcon, SYS.gray)} />
             <span>{t('shell.shortcuts')}</span>
           </button>
 

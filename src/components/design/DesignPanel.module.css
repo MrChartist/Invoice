@@ -117,6 +117,7 @@
 }
 
 .segScroll { max-width: 100%; overflow-x: auto; }
+.segScroll > div { flex-wrap: wrap; }
 
 .footerRow {
   display: flex;

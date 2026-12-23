@@ -98,7 +98,7 @@ function RegisterView({ rows, today, notify, changed }: { rows: RealisationRow[]
                 <td className={styles.num}>{money(r.fcy, r.currency)}</td>
                 <td className={styles.num}>{money(r.realisedFcy, r.currency)}</td>
                 <td className={styles.num}>{money(r.outstandingFcy, r.currency)}</td>
-                <td>{formatDate(r.dueDate)}<div className={styles.muted}>{r.months} m</div></td>
+                <td data-col="date">{formatDate(r.dueDate)}<div className={styles.muted}>{r.months} m</div></td>
                 <td className={`${styles.num} ${r.status === 'overdue' ? styles.bad : ''}`}>{r.outstandingFcy > 0.005 ? r.daysLeft : '-'}</td>
                 <td><span className={`${styles.status} ${styles[`st_${r.status}`] ?? ''}`}>{trT(`st_${r.status}`)}</span>{r.writeOffReason && <div className={styles.muted}>{r.writeOffReason}</div>}</td>
                 <td>{r.irms.map((x) => <div key={x.id + x.irm_no}>{x.irm_no}{x.ebrc_no ? ` · ${x.ebrc_no}` : ''}</div>)}</td>

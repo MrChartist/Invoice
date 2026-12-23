@@ -50,7 +50,7 @@ export default function IrmsTab({ rows, notify, changed }: { rows: RealisationRo
                 return (
                   <tr key={r.id}>
                     <td>{r.irm_no}<div className={styles.muted}>{r.bank ?? ''}{r.purpose ? ` · ${r.purpose}` : ''}</div></td>
-                    <td>{formatDate(r.date)}</td>
+                    <td data-col="date">{formatDate(r.date)}</td>
                     <td>{r.remitter ?? ''}</td>
                     <td className={styles.num}>{money(r.fcy, r.currency)}</td>
                     <td>
