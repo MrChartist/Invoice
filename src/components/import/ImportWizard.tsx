@@ -134,7 +134,7 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
   const loadFile = useCallback(
     async (file: File | undefined) => {
       if (!file) return;
-      if (/\.(xls|ods|numbers)$/i.test(file.name)) {
+      if (/\.(ods|numbers)$/i.test(file.name)) {
         dispatch({ type: 'loadFailed', message: 'This spreadsheet format cannot be read directly. Save it as Excel .xlsx or "CSV UTF-8 (Comma delimited)" and pick that file.' });
         return;
       }
@@ -143,11 +143,13 @@ function WizardBody({ onClose, kind: initialKind, onDone }: ImportWizardProps) {
         return;
       }
       try {
-        if (/\.(xlsx|xlsm)$/i.test(file.name)) {
-          // .xlsx → first sheet as CSV text; the parser is loaded only when needed.
-          const { xlsxToCsv } = await import('../../lib/xlsx');
+        if (/\.(xls|xlsx|xlsm)$/i.test(file.name)) {
+          // Excel → first sheet as CSV text; the parser is loaded only when needed. An .xls may hold several formats.
           try {
-            loadText(await xlsxToCsv(await file.arrayBuffer()), file.name);
+            const toCsv = /\.xls$/i.test(file.name)
+              ? async (b: ArrayBuffer) => (await import('../../lib/statement-file')).readStatementFile(b, file.name)
+              : (await import('../../lib/xlsx')).xlsxToCsv;
+            loadText(await toCsv(await file.arrayBuffer()), file.name);
           } catch (err) {
             dispatch({ type: 'loadFailed', message: err instanceof Error ? err.message : 'Could not read that workbook.' });
           }
