@@ -298,7 +298,7 @@ export function normalizePurchase(raw: unknown, vendors: unknown[] = []): Normal
   // One shared reader for the purchases table (see purchase-normalize.ts).
   const c = readPurchase(r, vendors);
   const date = c?.date || isoDate(r.created_at);
-  if (!c || !date || !c.partyName || !c.total) return null;
+  if (!c || !date || !c.total) return null;
   // A legacy row with only a lump tax: split it like GST reports do (the bill's place of supply
   // stands for the buyer's state), so Tally / registers never post it all as IGST.
   const heads = splitLumpTax(c, r, c.placeOfSupply);
@@ -306,7 +306,8 @@ export function normalizePurchase(raw: unknown, vendors: unknown[] = []): Normal
     id: c.id,
     number: c.number,
     date,
-    partyName: c.partyName,
+    // An expense saved without a supplier is still in the books: same name as there, never left out of a register.
+    partyName: c.partyName || 'Unknown vendor',
     partyGstin: c.partyGstin,
     stateCode: resolveStateCode({
       code: c.placeOfSupply || c.vendorStateCode,

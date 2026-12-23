@@ -5,11 +5,8 @@ import {
 import surface from '../../styles/surface.module.css';
 import controls from '../../styles/controls.module.css';
 import styles from './ExportCenter.module.css';
-import { getTable, setTable, KEYS } from '../../lib/storage';
+import { getTable, setTable } from '../../lib/storage';
 import { localDb } from '../../lib/localDb';
-import type { AdvanceRecord } from '../../types/advances';
-import type { PurchaseReturn } from '../../types/purchases';
-import type { Client, InvoiceRecord, Payment } from '../../types/invoice';
 import {
   DATASETS,
   buildAccountantBundle,
@@ -26,7 +23,7 @@ import {
   type ExportSource,
 } from '../../lib/accounting-export';
 import { generateTallyExport, DEFAULT_LEDGER_NAMES, type TallyOptions } from '../../lib/tally-xml';
-import { loadTallyBooksSource } from '../../lib/tally-books';
+import { loadExportSource } from '../../lib/export-source';
 import { useToast } from '../ui/useToast';
 import { downloadFile, downloadSequentially } from './download';
 import { useT } from '../../i18n';
@@ -42,7 +39,7 @@ import { booksT } from '../../i18n/areas/books';
 import { defineArea } from '../../i18n/area';
 import { fyPeriod, type Period, type PeriodPreset } from '../../lib/books';
 
-// UX-C R1: one ink button on the page, "Download for Tally" (a menu holding Masters, Vouchers and the combined file).
+// UX-C R1: one button for the three Tally files (the page's main button is the month card's), "Download for Tally" (a menu holding Masters, Vouchers and the combined file).
 const uxcExpT = defineArea({ tally: 'Download for Tally', needName: 'Fill in the company name first' } as const,
   { tally: 'Tally के लिए डाउनलोड', needName: 'पहले कंपनी का नाम भरें' });
 
@@ -103,21 +100,6 @@ function defaultPrefs(company: string): Prefs {
   };
 }
 
-function loadSource(): ExportSource {
-  return {
-    invoices: getTable<InvoiceRecord>(KEYS.invoices),
-    payments: getTable<Payment>(KEYS.transactions),
-    clients: getTable<Client>(KEYS.clients),
-    items: getTable<Record<string, unknown>>(KEYS.items),
-    purchases: getTable<unknown>('purchases'),
-    vendors: getTable<unknown>('vendors'),
-    advances: getTable<AdvanceRecord>('advances'),
-    purchaseReturns: getTable<PurchaseReturn>('purchase_returns'),
-    // WP-7 (P0-12 / P1-22): supplier payments, manual vouchers, asset journals, stock transfers, openings.
-    books: loadTallyBooksSource(isoDate(new Date())),
-  };
-}
-
 export interface ExportCenterProps {
   /** Overrides the company name detected from the active sender profile. */
   companyName?: string;
@@ -137,7 +119,7 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
     const base = defaultPrefs(detected);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPrefs({ ...base, ...saved, companyName: companyName || saved.companyName || detected });
-    const s = loadSource();
+    const s = loadExportSource();
     setSource(s);
     // 7.49: TDS / TCS challans in the Tally export (tally-tds.ts reads the ledger's challan postings, lazily).
     if (s.books) void import('../../lib/tally-tds').then((m) => m.withTdsChallans(s.books!)).then((books) => setSource((cur) => (cur === s ? { ...s, books } : cur)));
@@ -407,7 +389,7 @@ export function ExportCenter({ companyName }: ExportCenterProps) {
             <div className={styles.btnRow} data-tally-download>
               <Menu
                 label={uxcExpT('tally')}
-                triggerClassName={controls.btnPrimary}
+                triggerClassName={controls.btnOutline}
                 trigger={<><Download size={16} aria-hidden="true" /> {uxcExpT('tally')} <ChevronDown size={14} aria-hidden="true" /></>}
                 items={[
                   { label: expT('mastersXml'), icon: <FileCode2 size={16} />, disabled: noCompany || tally.counts.ledgers === 0, hint: why(tally.counts.ledgers), onSelect: () => downloadFile(xmlFile('masters')) },

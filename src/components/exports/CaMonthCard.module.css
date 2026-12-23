@@ -1,0 +1,51 @@
+/* Send this month to my CA: layout only; card, buttons and chips come from the shared modules. */
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.title { margin: 0; font-family: var(--font-heading); font-size: var(--text-xl); font-weight: 600; line-height: 1.25; }
+.sub { margin: 0.25rem 0 0; font-size: var(--text-base); line-height: 1.5; color: var(--label-2); }
+.month { width: 11rem; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem 2rem; margin-top: 1rem; align-items: start; }
+.checks { list-style: none; margin: 0; padding: 0; }
+.check { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; min-height: 3.25rem; padding: 0.5rem 0; border-bottom: var(--hairline) solid var(--sep); }
+.check:last-child { border-bottom: 0; }
+.name { display: block; font-weight: 600; font-size: var(--text-base); }
+.detail { display: block; margin-top: 0.125rem; font-size: var(--text-sm); line-height: 1.4; color: var(--label-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ok { color: var(--sys-green-ink); }
+.look { color: var(--sys-orange-ink); }
+.none { color: var(--label-2); }
+
+.side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.send { display: flex; flex-direction: column; gap: 0.625rem; }
+.note { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--label-2); }
+.done { scroll-margin-block: 9rem; display: flex; flex-direction: column; gap: 0.625rem; padding: 0.875rem 1rem; border-radius: var(--r-12); background: var(--sys-green-soft); }
+.doneHead { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-weight: 600; font-size: var(--text-base); }
+.file { margin: 0; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.insideHead { margin: 0 0 0.5rem; font-size: var(--text-base); font-weight: 600; }
+.inside { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.375rem 0.75rem; font-size: var(--text-sm); line-height: 1.45; }
+.inside dt { display: flex; align-items: center; gap: 0.375rem; font-weight: 600; white-space: nowrap; align-self: start; }
+.inside dt svg { color: var(--label-2); }
+.inside dd { margin: 0; color: var(--label-2); }
+
+.more { margin-top: 1.25rem; }
+.more > summary { display: flex; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0.75rem 1.25rem; cursor: pointer; list-style: none; border: var(--card-edge); border-radius: var(--r-16); background: var(--bg-grouped-2); }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+.more > summary > svg:last-child { margin-left: auto; flex: none; }
+.more[open] > summary { margin-bottom: 1rem; }
+.more[open] > summary > svg:last-child { transform: rotate(180deg); }
+.moreName { font-weight: 600; font-size: var(--text-base); }
+.moreText { font-size: var(--text-sm); color: var(--label-2); }
+
+@media (max-width: 52.0625em) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 37.4375em) {
+  .month { width: 100%; }
+  /* The main action stays within thumb reach while the list is read, just above the tab bar. */
+  .cols { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
+  .side { display: contents; }
+  .sendBtn { position: sticky; bottom: calc(var(--sp-3) + var(--tab-bar-h, 0px)); z-index: 1; }
+  .send { display: contents; }
+  .moreText { display: none; }
+}

@@ -1140,6 +1140,18 @@ export interface BookIndex {
   purchasePayments: ReadonlySet<string>;
 }
 
+/** The book entries a bank line may be matched to: receipts, supplier payments, and bank lines of manual vouchers. */
+export function bookIndexOf(
+  payments: readonly { id?: string }[],
+  purchasePayments: readonly { id?: string }[],
+  vouchers: { receipts: readonly { id: string }[]; payouts: readonly { id: string }[] },
+): BookIndex {
+  return {
+    payments: new Set([...payments.map((t) => String(t.id ?? '')), ...vouchers.receipts.map((c) => c.id)]),
+    purchasePayments: new Set([...purchasePayments.map((p) => String(p.id ?? '')), ...vouchers.payouts.map((c) => c.id)]),
+  };
+}
+
 /**
  * `orphan` = matched to a book entry that has since been deleted: it counts as unreconciled again.
  */

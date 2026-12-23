@@ -146,10 +146,10 @@ test('R6-C4: GSTR-9 Table 7 includes the journal reversal and agrees with the mo
   const without = buildGstr9([], FIXTURE, { fyStart: 2026 });
   assert.equal(without.table7.find((x) => x.id === '7C')!.cgst, 0, 'without the option nothing is added');
   assert.equal(g9.months.find((m) => m.period.month === 5)!.gstr3b.itc.reversedRules.cgst, 187.5, 'each month\'s 3B in GSTR-9 carries it');
-  // The month-end pack, GSTR-9C and the Compliance interest base pass the same option (report-pack.ts imports a
-  // directory module Node's test loader cannot resolve, so this is a source check).
+  // The month-end pack, GSTR-9C and the Compliance interest base pass the same option (the pack reads it through
+  // gst-month.ts; a source check).
   const { readFileSync } = await import('node:fs');
-  for (const f of ['src/lib/report-pack.ts', 'src/components/gst-reports/Gstr9Modal.tsx', 'src/components/gst-reports/Gstr9cView.tsx', 'src/components/gst-reports/ComplianceView.tsx']) {
+  for (const f of ['src/lib/gst-month.ts', 'src/components/gst-reports/Gstr9Modal.tsx', 'src/components/gst-reports/Gstr9cView.tsx', 'src/components/gst-reports/ComplianceView.tsx']) {
     assert.match(readFileSync(f, 'utf8'), /itcReversals(: journalItcReversals\(getTable\('vouchers'\)\)|\b)/, f);
     assert.match(readFileSync(f, 'utf8'), /journalItcReversals\(getTable\('vouchers'\)\)/, f);
   }

@@ -10,6 +10,21 @@ its own preferences row.
 - **Component:** `src/components/exports/ExportCenter.tsx` — `ExportCenter({ companyName?: string })`
   (self-loading; no other props needed). Helpers: `download.ts` (`downloadFile`, `downloadSequentially`).
 
+## Send this month to my CA
+
+The card at the top (`CaMonthCard.tsx`): pick a month (default: the last completed one), read a short list, press one button.
+
+- `src/lib/ca-month.ts`: `loadCaMonth(month)` + `caChecks()`. Sales come from `sales-reports.ts` (the Reports page), bills from
+  `filterPurchases`, GST findings from `gst-month.ts` (same report options and preflight as the GST page), bank lines from
+  `bank-recon.ts`. A finding opens its document, or `PreflightDialog` when there are several.
+- `src/lib/ca-month-zip.ts` (lazy): `Sales/`, `Purchases/`, `GST/`, `Accounts/`, `Bank/`, `Tally/` and `README.txt` (totals, open
+  points, file list). It reuses `buildPackFiles` (month-end pack), `buildDataset` / `buildAccountantBundle`, the GSTR JSON writers.
+  Empty registers and GSTR-1 sections are left out. No GSTIN or composition: no GSTR files. QRMP: no monthly JSON.
+- Sending: the share sheet when the browser accepts the ZIP, else a download plus a WhatsApp / e-mail draft without an address
+  (the app stores no CA contact). Chrome refuses ZIP files in its share sheet, so there it downloads.
+- Everything older on the page is under "More files and formats", built when opened.
+- An expense saved without a supplier is exported as "Unknown vendor", the name Books uses.
+
 ## Tables
 
 | Table | Use |
@@ -23,7 +38,7 @@ its own preferences row.
 `purchase_number`, `vendor_invoice_number`, `invoice_number`, `number`), date (`bill_date`,
 `purchase_date`, `date`, `issue_date`), party (`vendor_name`/`supplier_name`, nested `vendor`/`supplier`,
 or lookup in `vendors` via `vendor_id`), amounts (`taxable_value`/`subtotal`, `cgst_amount`/`cgst`,
-`sgst_amount`, `igst_amount`, `tax_amount`, `total`/`grand_total`). Rows without date, party or total are skipped.
+`sgst_amount`, `igst_amount`, `tax_amount`, `total`/`grand_total`). Rows without date or total are skipped.
 If the purchases module uses other names, add them to the `pick([...])` lists there.
 
 ## Lib exports

@@ -7,7 +7,7 @@ import { defineArea } from '../area';
 export const expT = defineArea(
   {
     title: 'For your CA',
-    subtitle: 'Tally Prime XML, Zoho, Vyapar and Busy CSVs, and one bundle for your accountant.',
+    subtitle: 'Your month in one ZIP. Tally XML and other files are below.',
     downloaded: 'Downloaded {n} files for your accountant',
     downloadFailed: 'Download failed: your browser may have blocked multiple downloads.',
     periodFormat: 'Period and format',
@@ -67,7 +67,7 @@ export const expT = defineArea(
     vouchersXml: '2. Vouchers XML ({n})',
     combined: 'Combined (single file)',
     sendHead: 'Send to accountant',
-    sendNote: 'Downloads every ticked CSV, both Tally XML files and one combined JSON file for {period}. Browsers cannot create zip files without extra software, so the files download one after another: attach them all to one email. If your browser asks, allow multiple downloads.',
+    sendNote: 'Downloads every ticked CSV, both Tally XML files and one combined JSON file for {period}. The files download one after another: attach them all to one email. For one ZIP of a month, use Send this month to my CA above. If your browser asks, allow multiple downloads.',
     allTimeLower: 'all time',
     downloading: 'Downloading…',
     downloadBundle: 'Download bundle',
@@ -85,7 +85,7 @@ export const expT = defineArea(
   } as const,
   {
     title: 'CA के लिए फ़ाइलें',
-    subtitle: 'Tally Prime XML, Zoho, Vyapar और Busy CSV, और अकाउंटेंट के लिए एक बंडल।',
+    subtitle: 'पूरा महीना एक ZIP में। Tally XML और बाकी फ़ाइलें नीचे हैं।',
     downloaded: 'आपके अकाउंटेंट के लिए {n} फ़ाइलें डाउनलोड हुईं',
     downloadFailed: 'डाउनलोड नहीं हुआ: शायद ब्राउज़र ने एक साथ कई डाउनलोड रोक दिए।',
     periodFormat: 'अवधि और प्रारूप',
@@ -145,7 +145,7 @@ export const expT = defineArea(
     vouchersXml: '2. वाउचर XML ({n})',
     combined: 'संयुक्त (एक फ़ाइल)',
     sendHead: 'अकाउंटेंट को भेजें',
-    sendNote: '{period} के लिए हर चुनी गई CSV, दोनों Tally XML फ़ाइलें और एक संयुक्त JSON फ़ाइल डाउनलोड होती है। ब्राउज़र बिना अतिरिक्त सॉफ़्टवेयर के zip नहीं बना सकते, इसलिए फ़ाइलें एक के बाद एक डाउनलोड होती हैं: सभी को एक ईमेल में अटैच करें। ब्राउज़र पूछे तो कई डाउनलोड की अनुमति दें।',
+    sendNote: '{period} के लिए हर चुनी गई CSV, दोनों Tally XML फ़ाइलें और एक संयुक्त JSON फ़ाइल डाउनलोड होती है। फ़ाइलें एक के बाद एक डाउनलोड होती हैं: सभी को एक ईमेल में अटैच करें। एक महीने की एक ZIP के लिए ऊपर वाला कार्ड देखें। ब्राउज़र पूछे तो कई डाउनलोड की अनुमति दें।',
     allTimeLower: 'शुरू से अब तक',
     downloading: 'डाउनलोड हो रहा है…',
     downloadBundle: 'बंडल डाउनलोड करें',
