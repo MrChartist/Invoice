@@ -7,6 +7,7 @@
  *  - commission: staff, commission plans and the monthly statement with its payout (payroll adjustment or journal).
  * Keyboard: Alt + ← / → day, N new appointment. Working papers — verify with your CA.
  */
+import { Cake, CalendarClock, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { InvoiceRecord } from '../../types/invoice';
@@ -31,6 +32,7 @@ import { CommissionDesk } from './CommissionDesk';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
 import { TimeField } from '../ui/TimeField';
@@ -145,7 +147,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
   return (
     <section className={surface.card} data-front-desk>
       <div className={surface.cardBody}>
-        <div className={controls.segment} role="tablist">{VIEWS.map(viewBtn)}</div>
+        <div className={`${controls.segment} ${styles.fit}`} role="tablist">{VIEWS.map(viewBtn)}</div>
         <div className={styles.bar}>
           <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setDay(shiftDay(day, view === 'week' ? -7 : -1))} aria-label={svT('prev')}>‹</button>
           <DateField className={controls.input} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={svT('date')} style={{ maxWidth: '11rem' }} />
@@ -216,9 +218,9 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
 
         {view === 'queue' && (
           <>
-            <p className={styles.now} data-now-serving>{serving ? svT('nowServing', { n: serving.token! }) : '-'}</p>
+            {queue.length > 0 && <p className={styles.now} data-now-serving>{serving ? svT('nowServing', { n: serving.token! }) : '-'}</p>}
             {serving && <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => window.print()}>{svT('printNow')}</button>}
-            {!queue.length ? <p className={controls.hint}>{svT('noQueue')}</p> : (
+            {!queue.length ? <EmptyState icon={Users} title={svT('noQueue')} /> : (
               <ul className={styles.list}>
                 {queue.map((a) => (
                   <li key={a.id}>
@@ -235,7 +237,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
         {view === 'birthdays' && (
           <>
             <h3>{svT('tomorrow')}</h3>
-            {!tomorrowList(all, today).length ? <p className={controls.hint}>{svT('noTomorrow')}</p> : (
+            {!tomorrowList(all, today).length ? <EmptyState size="sm" icon={CalendarClock} title={svT('noTomorrow')} /> : (
               <ul className={styles.list}>
                 {tomorrowList(all, today).map((a) => {
                   const link = waLink(a.phone, appointmentText('reminder', a, { messages: settings.messages, business, staff: staffName(a.staff_id), date: formatDate(a.date) }));
@@ -246,7 +248,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
             <h3>{svT('birthdays')}</h3>
             {(() => {
               const list = birthdaysIn(localDb.clients.getAll(), today, 7);
-              if (!list.length) return <p className={controls.hint}>{svT('noBirthdays')}</p>;
+              if (!list.length) return <EmptyState size="sm" icon={Cake} title={svT('noBirthdays')} />;
               return (
                 <ul className={styles.list}>
                   {list.map((b) => {

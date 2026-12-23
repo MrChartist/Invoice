@@ -2,6 +2,7 @@
  * Recurring → Fees (R5-C1): plans, students / patients, the billing run (one Bill of Supply and / or one tax invoice
  * per student per instalment, issued in one batch, undo by cancelling) and dues. Lazy; listed with the `fees` pack.
  */
+import { GraduationCap } from 'lucide-react';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import type { FeePlan } from '../../types/institutions-r5';
 import { localDb } from '../../lib/localDb';
@@ -11,6 +12,8 @@ import { issueFeeRun, loadFeeRuns, planFeeRun, undoFeeRun, type FeeRunPlan } fro
 import { useT } from '../../i18n';
 import { iT } from '../../i18n/areas/packs-institutions-r5';
 import styles from './institutions.module.css';
+import desk from '../services-r10/services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { FeePlanForm } from './FeePlanForm';
 import { EnrolmentsPanel } from './EnrolmentsPanel';
 import { DuesPanel } from './DuesPanel';
@@ -38,13 +41,16 @@ export default function FeesTab({ notify }: { notify: Notify }) {
   const pick = plans.length > 1 && <S l={iT('plan')} v={plan?.id} o={plans.map((p) => [p.id, p.name] as const)} on={(v) => { setPlanId(v); setPre(null); }} />;
   const nameOf = (id: string, i: number) => { const p = plans.find((x) => x.id === id); return `${p?.name}: ${p?.instalments[i]?.label}`; };
 
+  const newPlan = <B p l={iT('newPlan')} d="fee-plan-new" on={() => { setEditing(null); go('plans'); }} />;
+  const noPlans = <EmptyState icon={GraduationCap} title={iT('noPlans')} text={iT('feesNote')} action={newPlan} />;
+
   return (
-    <Shell pack="fees" views={VIEWS} view={view} go={go} label={(v) => iT(`fees.${v}`)} note={iT('feesNote')} d="fees-tab">
+    <Shell pack="fees" views={VIEWS} view={view} go={go} label={(v) => iT(`fees.${v}`)} note={plans.length ? iT('feesNote') : ''} d="fees-tab">
       {view === 'plans' && (editing !== undefined ? (
         <FeePlanForm key={editing?.id ?? 'new'} plan={editing ?? undefined} notify={notify} onSaved={() => { setEditing(undefined); refresh(); }} />
-      ) : (
+      ) : !plans.length ? noPlans : (
         <div className={styles.lines}>
-          <div><B p l={iT('newPlan')} d="fee-plan-new" on={() => setEditing(null)} /></div>
+          <div>{newPlan}</div>
           {plans.map((p) => (
             <div key={p.id} className={styles.line}>
               <strong>{p.name}</strong><span className={styles.note}>{p.year_label} · {p.instalments.length} × · {rs(p.heads.reduce((s, h) => s + h.amount, 0))}</span>
@@ -54,11 +60,11 @@ export default function FeesTab({ notify }: { notify: Notify }) {
           ))}
         </div>
       ))}
-      {view !== 'plans' && !plan && <p className={styles.note}>{iT('noPlans')}</p>}
+      {view !== 'plans' && !plan && noPlans}
       {view === 'students' && plan && <div className={styles.stack}>{pick}<EnrolmentsPanel plan={plan} notify={notify} tick={tick} refresh={refresh} /></div>}
       {view === 'bill' && plan && (
         <div className={styles.stack}>
-          <div className={styles.toolbar}>
+          <div className={desk.form}>
             {pick}
             <S l={iT('instalment')} v={b.idx} o={plan.instalments.map((x, i) => [i, `${x.label} · ${x.due_date}`] as const)} on={(v) => setBill({ idx: +v })} />
             <T l={iT('classLabel')} v={b.cls} on={(cls) => setBill({ cls })} />
@@ -79,7 +85,7 @@ export default function FeesTab({ notify }: { notify: Notify }) {
           ))}
         </div>
       )}
-      {view === 'dues' && <DuesPanel plans={plans} notify={notify} tick={tick} refresh={refresh} />}
+      {view === 'dues' && plan && <DuesPanel plans={plans} notify={notify} tick={tick} refresh={refresh} />}
       {(view === 'batches' || view === 'attendance' || view === 'refunds') && <Suspense fallback={null}><FeesR10Views view={view} notify={notify} /></Suspense>}
       {askTextNode}
     </Shell>

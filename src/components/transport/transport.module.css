@@ -4,33 +4,25 @@
   gap: 1rem;
 }
 
+/* The sub-view switch is the app's segmented control. */
 .views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+  composes: seg from global;
+  justify-self: start;
 }
 
 .view {
-  padding: 0.375rem 0.75rem;
-  border: var(--hairline) solid var(--sep);
-  border-radius: var(--r-8);
-  background: var(--bg-grouped-2);
-  color: var(--label-2);
-  font: inherit;
-  cursor: pointer;
+  composes: seg-item from global;
 }
 
 .viewActive {
-  composes: view;
-  border-color: var(--tint);
-  color: var(--label);
-  background: color-mix(in srgb, var(--tint) 10%, var(--bg-grouped-2));
+  composes: seg-item on from global;
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
   gap: 0.75rem;
+  align-items: end;
 }
 
 .toolbar {
@@ -60,17 +52,20 @@
   color: var(--sys-green-ink);
 }
 
+/* An open form inside the card: no second frame, its parts share one gap. */
 .box {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: var(--hairline) dashed var(--sep);
-  border-radius: var(--r-8);
+  gap: var(--sp-4);
+}
+
+.box > h3,
+.box > h4 {
+  margin: 0;
 }
 
 .lineRow {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
   gap: 0.5rem;
   align-items: end;
 }

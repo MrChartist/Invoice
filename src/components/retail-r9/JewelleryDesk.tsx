@@ -35,6 +35,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { downloadTextFile } from '../receivables/exportUtils';
 import { NumberInput } from '../ui/NumberInput';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import surface from '../../styles/surface.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
@@ -47,7 +49,7 @@ const ghost = `${controls.btnGhost} ${controls.btnSm}`;
 const row = { flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end' } as const;
 const g3 = (x: number) => num(x).toFixed(3);
 
-const F = ({ l, w, children }: { l: string; w?: number; children: ReactNode }) => <label className={controls.field} style={w ? { maxWidth: w } : undefined}><span className={controls.label}>{l}</span>{children}</label>;
+const F = ({ l, w, children }: { l: string; w?: number; children: ReactNode }) => <label className={controls.field} style={w ? { maxWidth: `var(--field-w, ${w}px)` } : undefined}><span className={controls.label}>{l}</span>{children}</label>;
 const N = ({ l, v, set, w = 110, d }: { l: string; v: number; set: (n: number) => void; w?: number; d?: string }) => <F l={l} w={w}><NumberInput className={controls.input} value={v} onChange={set} data-jw={d} /></F>;
 const PuritySelect = ({ metal, value, set }: { metal: Metal; value: string; set: (p: string) => void }) => (
   <F l={rteT('purity')} w={120}><SelectField className={controls.select} value={value} onChange={(e) => set(e.target.value)} data-jw="purity">{PURITIES[metal].map(([k]) => <option key={k} value={k}>{purityLabel(metal, k)}</option>)}</SelectField></F>
@@ -111,13 +113,13 @@ function RatesView({ onDone }: { onDone: Done }) {
     <>
       <h3 className={surface.cardHeadIcon}><Scale size={16} aria-hidden="true" /> {rteT('ratesTitle')}</h3>
       <p className={surface.sectionNote}>{rteT('ratesHint')}</p>
-      <div className={controls.row} style={row}>
+      <div className={desk.form}>
         <F l={rteT('date')} w={170}><DateField className={controls.input} value={day} onChange={(e) => setDay(e.target.value)} /></F>
-        <button type="button" className={sm} onClick={() => setGrid(board(lastBoard(rates, day)))}>{rteT('copyYesterday')}</button>
-        <button type="button" className={controls.btnPrimary} onClick={save} data-rates-save>{rteT('save')}</button>
+        <button type="button" className={controls.btnOutline} onClick={() => setGrid(board(lastBoard(rates, day)))}>{rteT('copyYesterday')}</button>
       </div>
       <div className={surface.tableWrap}>
-        <table className={surface.table}>
+        <table className={surface.table} style={{ minWidth: 0, tableLayout: 'fixed' }}>
+          <colgroup><col style={{ width: '21%' }} /><col style={{ width: '19%' }} /><col /><col /></colgroup>
           <thead><tr><th>{rteT('metal')}</th><th>{rteT('purity')}</th><th className={surface.numeric}>{rteT('sale')}</th><th className={surface.numeric}>{rteT('buy')}</th></tr></thead>
           <tbody>
             {KEYS.map(([m, p]) => {
@@ -125,14 +127,15 @@ function RatesView({ onDone }: { onDone: Done }) {
               return (
                 <tr key={k}>
                   <td>{rteT(`m.${m}`)}</td><td>{purityLabel(m, p)}</td>
-                  <td className={surface.numeric}><NumberInput className={controls.input} value={grid[k]?.sale ?? 0} onChange={(n) => set(k, 'sale', n)} aria-label={`${k} ${rteT('sale')}`} data-rate-sale={k} /></td>
-                  <td className={surface.numeric}><NumberInput className={controls.input} value={grid[k]?.buy ?? 0} onChange={(n) => set(k, 'buy', n)} aria-label={`${k} ${rteT('buy')}`} data-rate-buy={k} /></td>
+                  <td className={surface.numeric}><NumberInput className={controls.input} style={{ paddingInline: 'var(--sp-2)' }} value={grid[k]?.sale ?? 0} onChange={(n) => set(k, 'sale', n)} aria-label={`${k} ${rteT('sale')}`} data-rate-sale={k} /></td>
+                  <td className={surface.numeric}><NumberInput className={controls.input} style={{ paddingInline: 'var(--sp-2)' }} value={grid[k]?.buy ?? 0} onChange={(n) => set(k, 'buy', n)} aria-label={`${k} ${rteT('buy')}`} data-rate-buy={k} /></td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </div>
+      <button type="button" className={`${controls.btnPrimary} ${desk.fit}`} onClick={save} data-rates-save>{rteT('save')}</button>
     </>
   );
 }
@@ -164,7 +167,7 @@ function TagsView({ onDone }: { onDone: Done }) {
     <>
       <h3 className={surface.cardHeadIcon}><Tags size={16} aria-hidden="true" /> {rteT('tagsTitle')}</h3>
       <p className={surface.sectionNote}>{rteT('tagsHint')}</p>
-      <div className={controls.row} style={row} data-tag-form>
+      <div className={desk.form} data-tag-form>
         <F l={rteT('item')}><input className={controls.input} list="jw-items" value={f.item} placeholder={rteT('defaultItem')} onChange={(e) => s('item')(e.target.value)} data-jw="item" /></F>
         <datalist id="jw-items">{data.items.map((i) => <option key={i.id} value={i.name} />)}</datalist>
         <MetalSelect value={f.metal} set={(metal) => setF({ ...f, metal, purity: PURITIES[metal][metal === 'gold' ? 2 : 1][0] })} />
@@ -189,9 +192,9 @@ function TagsView({ onDone }: { onDone: Done }) {
           </table>
         </div>
       )}
-      {data.stock.length === 0 ? <p className={controls.hint}>{rteT('noTags')}</p> : (
+      {data.stock.length === 0 ? <EmptyState size="sm" icon={Tags} title={rteT('noTags')} /> : (
         <>
-          <button type="button" className={sm} onClick={print}>{rteT('printTags')}</button>
+          <button type="button" className={`${sm} ${desk.fit}`} onClick={print}>{rteT('printTags')}</button>
           <div className={surface.tableWrap}>
             <table className={surface.table}>
               <thead><tr><th>{rteT('tag')}</th><th>{rteT('item')}</th><th>{rteT('purity')}</th><th className={surface.numeric}>{rteT('gross')}</th><th className={surface.numeric}>{rteT('net')}</th><th>HUID</th><th /></tr></thead>
@@ -265,7 +268,7 @@ function OldGoldView({ onDone }: { onDone: Done }) {
     <>
       <h3 className={surface.cardHeadIcon}><Landmark size={16} aria-hidden="true" /> {rteT('ogTitle')}</h3>
       <p className={surface.sectionNote}>{rteT('ogHint')}</p>
-      <div className={controls.row} style={row} data-og-form>
+      <div className={desk.form} data-og-form>
         <F l={rteT('customer')}><input className={controls.input} value={f.name} onChange={(e) => s('name')(e.target.value)} data-og="name" /></F>
         <F l={rteT('phone')} w={140}><input className={controls.input} inputMode="tel" value={f.phone} onChange={(e) => s('phone')(e.target.value)} /></F>
         <MetalSelect value={f.metal} set={s('metal')} />
@@ -277,12 +280,12 @@ function OldGoldView({ onDone }: { onDone: Done }) {
         <F l={rteT('basis')} w={150}><SelectField className={controls.select} value={f.basis} onChange={(e) => s('basis')(e.target.value as 'fine' | 'purity')}><option value="fine">{rteT('basisFine')}</option><option value="purity">{rteT('basisPurity')}</option></SelectField></F>
         <F l={rteT('test')} w={130}><input className={controls.input} value={f.test} placeholder={rteT('testPh')} onChange={(e) => s('test')(e.target.value)} /></F>
         <F l="PAN" w={130}><input className={controls.input} value={f.pan} maxLength={10} onChange={(e) => s('pan')(e.target.value.toUpperCase())} /></F>
-        <label className={controls.hint}><input type="checkbox" checked={f.form60} onChange={(e) => s('form60')(e.target.checked)} /> {rteT('form60')}</label>
+        <label className={controls.check}><input type="checkbox" checked={f.form60} onChange={(e) => s('form60')(e.target.checked)} /> {rteT('form60')}</label>
         <F l={rteT('againstBill')} w={170}><input className={controls.input} value={f.bill} onChange={(e) => s('bill')(e.target.value)} data-og="bill" /></F>
       </div>
       <p className={controls.hint} data-og-value>{rteT('ogPreview', { net: g3(v.net), fine: g3(v.fine), value: formatCurrency(v.value) })}</p>
-      <button type="button" className={controls.btnPrimary} disabled={!f.name.trim() || !(v.value > 0)} onClick={save} data-og-save>{rteT('ogSave')}</button>
-      {list.length === 0 ? <p className={controls.hint}>{rteT('ogEmpty')}</p> : (
+      <button type="button" className={`${controls.btnPrimary} ${desk.fit}`} disabled={!f.name.trim() || !(v.value > 0)} onClick={save} data-og-save>{rteT('ogSave')}</button>
+      {list.length === 0 ? <EmptyState size="sm" icon={Landmark} title={rteT('ogEmpty')} /> : (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
             <thead><tr><th>#</th><th>{rteT('customer')}</th><th className={surface.numeric}>{rteT('fine')}</th><th className={surface.numeric}>₹</th><th className={surface.numeric}>{rteT('exchanged')}</th><th className={surface.numeric}>{rteT('open')}</th><th /></tr></thead>
@@ -341,7 +344,7 @@ function KarigarView({ onDone }: { onDone: Done }) {
     <>
       <h3 className={surface.cardHeadIcon}><Calculator size={16} aria-hidden="true" /> {rteT('kTitle')}</h3>
       <p className={surface.sectionNote}>{rteT('kHint')}</p>
-      <div className={controls.row} style={row} data-k-form>
+      <div className={desk.form} data-k-form>
         <F l={rteT('karigar')}><SelectField className={controls.select} value={f.karigar} onChange={(e) => s('karigar')(e.target.value)} data-k="karigar"><option value="">-</option>{[...d.vendors].sort((a, b) => Number(!!b.karigar) - Number(!!a.karigar)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</SelectField></F>
         <F l={rteT('kind')} w={150}><SelectField className={controls.select} value={f.kind} onChange={(e) => s('kind')(e.target.value as typeof f.kind)} data-k="kind">{(['issue', 'receipt', 'return_metal'] as const).map((k) => <option key={k} value={k}>{rteT(`k.${k}`)}</option>)}</SelectField></F>
         <F l={rteT('item')}><input className={controls.input} list="jw-k-items" value={f.item} onChange={(e) => s('item')(e.target.value)} data-k="item" /></F>
@@ -359,6 +362,8 @@ function KarigarView({ onDone }: { onDone: Done }) {
           <F l={rteT('consume')}><SelectField className={controls.select} value={f.consume} onChange={(e) => s('consume')(e.target.value)}><option value="">-</option>{d.items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</SelectField></F>
           <F l={rteT('bulk')}><textarea className={controls.input} rows={1} value={f.tags} placeholder="6.420, 0.380, 22K, AB12CD" onChange={(e) => s('tags')(e.target.value)} /></F>
         </>}
+      </div>
+      <div className={desk.actions}>
         <button type="button" className={controls.btnPrimary} disabled={!f.karigar || !(f.gross > 0 || f.net > 0)} onClick={save} data-k-save>{rteT('save')}</button>
       </div>
       {ledger.length > 0 && (

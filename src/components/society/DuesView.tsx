@@ -14,16 +14,19 @@ import { localDb } from '../../lib/localDb';
 import { formatCurrency, todayInput } from '../../lib/utils';
 import { wingsOf } from '../../lib/society/hs-units';
 import { issueCertificate, loadDues, printText, receiptSplit, recordUnitReceipt, reminderLink, transferMembership, applySocietyWording, waiveInterest } from '../../lib/society/hs-dues-io';
+import { IndianRupee } from 'lucide-react';
 import controls from '../../styles/controls.module.css';
+import { EmptyState } from '../ui/EmptyState';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
-import { Field as F, type HsViewProps } from './hs-ui';
-import { numIn, row } from './hs-form';
+import { Field as F, NoUnits, type HsViewProps } from './hs-ui';
+import { numIn } from './hs-form';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
 
 type Mode = 'receipt' | 'cert' | 'transfer' | 'waive';
 
-export default function DuesView({ notify }: HsViewProps) {
+export default function DuesView({ notify, onNewUnit }: HsViewProps) {
   useT();
   const [asOf, setAsOf] = useState(todayInput());
   const [wing, setWing] = useState('');
@@ -42,16 +45,17 @@ export default function DuesView({ notify }: HsViewProps) {
   const open = (id: string, mode: Mode) => { setSel({ id, mode }); setF({ date: asOf }); setSplit([]); setCert(''); };
   const amt = (x: string) => { set('amount', x); const n = numIn(x) ?? 0; setSplit(sel && n > 0 ? receiptSplit(sel.id, n, v('date') || asOf) : []); };
   const sm = `${controls.btnGhost} ${controls.btnSm}`;
+  if (!all.length) return <NoUnits onNew={onNewUnit!} />;
   return (
-    <section data-hs-dues>
-      <div style={row}>
+    <section className={desk.stack} data-hs-dues>
+      <div className={desk.form}>
         <F label={hscT('asOf')}><DateField className={controls.input} value={asOf} onChange={(e) => setAsOf(e.target.value)} data-hs-asof /></F>
         <F label={hsT('wing')}><SelectField className={controls.select} value={wing} onChange={(e) => setWing(e.target.value)}><option value="">{hsT('all')}</option>{wingsOf(all.map((l) => l.unit)).map((w) => <option key={w}>{w}</option>)}</SelectField></F>
         <F label={hscT('overdue')}><SelectField className={controls.select} value={age} onChange={(e) => setAge(Number(e.target.value))}><option value={0}>{hsT('all')}</option><option value={1}>{hscT('m1')}</option><option value={3}>{hscT('m3')}</option></SelectField></F>
         <button type="button" className={controls.btnOutline} onClick={() => printText(hscT('notice'), lines.map((l) => `${l.unit.code}: ${formatCurrency(l.open)}`))}>{hscT('notice')}</button>
         <button type="button" className={controls.btnOutline} onClick={() => act(() => { applySocietyWording(); return hscT('worded'); })}>{hscT('wording')}</button>
       </div>
-      {!lines.length ? <p className={controls.hint}>{hscT('none')}</p> : (
+      {!lines.length ? <EmptyState size="sm" icon={IndianRupee} tone="green" title={hscT('none')} /> : (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
             <thead><tr><th>{hsT('unit')}</th><th>{hsT('member')}</th><th className={surface.numeric}>{hscT('months')}</th><th className={surface.numeric}>{hscT('open')}</th><th className={surface.numeric}>{hscT('interest')}</th><th className={surface.numeric}>{hscT('accrued')}</th><th>{hscT('promise')}</th><th /></tr></thead>
@@ -72,7 +76,7 @@ export default function DuesView({ notify }: HsViewProps) {
         </div>
       )}
       {sel && (
-        <div style={row} data-hs-form={sel.mode}>
+        <div className={desk.form} data-hs-form={sel.mode}>
           {sel.mode !== 'cert' && <F label={hscT('date')}><DateField className={controls.input} value={v('date')} onChange={(e) => set('date', e.target.value)} /></F>}
           {(sel.mode === 'receipt' || sel.mode === 'waive') && <F label={hscT('amount')}><input type="number" min={0} className={controls.input} value={v('amount')} onChange={(e) => (sel.mode === 'receipt' ? amt(e.target.value) : set('amount', e.target.value))} data-hs-amount /></F>}
           {sel.mode === 'receipt' && (

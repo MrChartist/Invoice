@@ -51,24 +51,24 @@ export default function CreditView({ onDone }: { onDone: Done }) {
   return (
     <div data-fuel-credit key={n}>
       <Row>
-        <In d={d} set={setD} k="slip" label={dT('slipNo')} w="6rem" />
+        <In d={d} set={setD} k="slip" label={dT('slipNo')} />
         <In d={d} set={setD} k="date" label={dT('day')} type="date" />
         <Sel d={d} set={setD} k="client" label={dT('customer')} opts={clients.map((x) => [x.id ?? '', x.name])} />
-        <In d={d} set={setD} k="vehicle" label={dT('vehicle')} w="7rem" />
-        <In d={d} set={setD} k="driver" label={dT('driver')} w="7rem" />
+        <In d={d} set={setD} k="vehicle" label={dT('vehicle')} />
+        <In d={d} set={setD} k="driver" label={dT('driver')} />
         <Sel d={d} set={setD} k="item" label={fuT('product')} opts={items.map((i) => [i.id, i.name])} />
         {shifts.length > 1 && <Sel d={d} set={setD} k="shift" label={fuT('shift')} opts={shifts.map((x) => [x.id, String(x.shift_no)])} />}
         {noz.length > 1 && <Sel d={d} set={setD} k="noz" label={fuT('nozzle')} opts={noz.map((z) => [z.id, nozzleLabel(z)])} />}
-        <In d={d} set={setD} k="litres" label={fuT('litres')} type="number" w="6rem" />
+        <In d={d} set={setD} k="litres" label={fuT('litres')} type="number" />
         <label className={controls.field}><span className={controls.label}>{dT('amount')}</span><input className={controls.input} style={{ width: '7rem' }} type="number" step="any" value={amount} onChange={(e) => setD({ ...d, amount: e.target.value })} data-fu-field="amount" /></label>
         <button type="button" className={controls.btnPrimary} onClick={add} data-fu-add-slip>{dT('addSlip')}</button>
       </Row>
       {c && (
         <Row>
           <span className={controls.hint}>{(c.fu?.vehicles ?? []).map((v) => `${v.no}${v.limit_l ? ` ≤ ${v.limit_l} L` : ''}${v.limit_amount ? ` ≤ ₹${v.limit_amount}` : ''}`).join(' · ')}</span>
-          <In d={d} set={setD} k="vno" label={dT('vehicle')} w="7rem" />
-          <In d={d} set={setD} k="ll" label={dT('limitL')} type="number" w="6rem" />
-          <In d={d} set={setD} k="la" label={dT('limitA')} type="number" w="6rem" />
+          <In d={d} set={setD} k="vno" label={dT('vehicle')} />
+          <In d={d} set={setD} k="ll" label={dT('limitL')} type="number" />
+          <In d={d} set={setD} k="la" label={dT('limitA')} type="number" />
           <button type="button" className={controls.btnOutline} onClick={addVehicle}>{dT('addVehicle')}</button>
         </Row>
       )}

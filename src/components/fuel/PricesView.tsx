@@ -37,10 +37,10 @@ export default function PricesView({ onDone }: { onDone: Done }) {
       <Row>
         <Sel d={d} set={setD} k="item" label={fuT('product')} opts={items.map((i) => [i.id, i.name])} />
         <In d={d} set={setD} k="date" label={fuT('date')} type="date" />
-        <In d={d} set={setD} k="time" label={fuT('time')} w="5rem" />
-        <In d={d} set={setD} k="rsp" label={fuT('price')} type="number" w="6rem" />
-        <In d={d} set={setD} k="excise" label={fuT('excise')} type="number" w="6rem" />
-        <In d={d} set={setD} k="vat" label={fuT('vat')} type="number" w="6rem" />
+        <In d={d} set={setD} k="time" label={fuT('time')} />
+        <In d={d} set={setD} k="rsp" label={fuT('price')} type="number" />
+        <In d={d} set={setD} k="excise" label={fuT('excise')} type="number" />
+        <In d={d} set={setD} k="vat" label={fuT('vat')} type="number" />
         <button type="button" className={controls.btnPrimary} onClick={() => act(() => savePrice({ item_id: d.item ?? '', date: d.date ?? '', time: d.time ?? '', rsp: Number(d.rsp), ...(d.excise || d.vat ? { build: { excise: num('excise'), vat: num('vat') } } : {}) }))} data-fu-add-price>{fuT('addPrice')}</button>
       </Row>
       {rows.length > 0 && (

@@ -5,7 +5,7 @@
  * `*View.tsx` files only. A view whose file is missing or whose pack is off is not listed (its URL still opens it, when
  * the file exists). Nothing is read until the tab opens. Working papers — verify with your CA.
  */
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useState, type ComponentType } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Calculator, ClipboardList, FileText, Landmark, ShieldCheck, Tags, Wallet, Zap } from 'lucide-react';
 import { useT } from '../../i18n';
@@ -13,6 +13,8 @@ import { soT } from '../../i18n/areas/solar-r22a';
 import { activePacks, type PackId } from '../../lib/industry-packs';
 import { localDb } from '../../lib/localDb';
 import controls from '../../styles/controls.module.css';
+import surface from '../../styles/surface.module.css';
+import desk from '../services-r10/services.module.css';
 import JobsView from './JobsView';
 import type { SoViewProps } from './so-ui';
 
@@ -31,15 +33,17 @@ export default function SolarDesk({ view, notify }: { view?: string } & SoViewPr
   const ids = ORDER.filter(([v, , p]) => VIEWS[v] && (v === view || on.includes(p) || (p === 'solar' && on.includes('kusum'))));
   const v = (VIEWS[view ?? ''] ? view : 'jobs') as View;
   const Body = VIEWS[v];
+  const [fresh, setFresh] = useState(false); // "New job" on another view's empty state
+  const go = (k: string, startNew = false) => { setFresh(startNew); setParams({ tab: 'solar', view: k }, { replace: true }); };
   return (
-    <section data-solar-desk>
+    <section className={desk.stack} data-solar-desk>
       <Suspense fallback={null}><AboutStrip /></Suspense>
-      <div className={controls.segment} role="tablist" style={{ marginBottom: '0.75rem' }}>
+      <div className={controls.segment} role="tablist">
         {ids.map(([k, Icon]) => (
-          <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setParams({ tab: 'solar', view: k }, { replace: true })} data-solar-view={k}><Icon size={14} /> {soT(k)}</button>
+          <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => go(k)} data-solar-view={k}><Icon size={14} /> {soT(k)}</button>
         ))}
       </div>
-      <Suspense fallback={null}><Body notify={notify} /></Suspense>
+      <div className={surface.card}><div className={surface.cardBody}><Suspense fallback={null}><Body notify={notify} startNew={fresh} onNewJob={() => go('jobs', true)} /></Suspense></div></div>
       <p className={controls.hint}>{soT('wp')}</p>
     </section>
   );

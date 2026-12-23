@@ -14,7 +14,7 @@ export const soT = defineArea(
     // shared words
     plant: 'Solar plant', module: 'Panel (module)', inverter: 'Inverter', kwp: 'kWp', discom: 'DISCOM', netMeter: 'Net meter', job: 'Job', stage: 'Stage',
     // job fields
-    newJob: 'New job', open: 'Open', save: 'Save', cancel: 'Cancel', del: 'Delete', back: 'Back', all: 'All', total: 'Total', none: 'No solar jobs yet. Add the first one with "New job".',
+    newJob: 'New job', open: 'Open', save: 'Save', cancel: 'Cancel', del: 'Delete', back: 'Back', all: 'All', total: 'Total', none: 'No solar jobs yet.',
     date: 'Booking date', client: 'Customer', address: 'Site address', state: 'Site State', consumerNo: 'Consumer no.', sanctioned: 'Sanctioned load (kW)', portalNo: 'Portal application no.',
     segment: 'Segment', scheme: 'Scheme', households: 'Houses served (RWA)', special: 'Special-category State', dcKwp: 'DC capacity (kWp)', modCount: 'Panels (count)', modWp: 'Panel rating (Wp)',
     invKw: 'Inverter (kW)', batt: 'Battery (kWh)', grid: 'Grid connection', nonDcr: 'A panel is not DCR (domestic content)', prior: 'Subsidy capacity already taken here (kWp)', dupReason: 'Why a second system on this connection',
@@ -33,7 +33,7 @@ export const soT = defineArea(
     jobs: 'जॉब', quote: 'कोटेशन', money: 'पैसा', subsidy: 'सब्सिडी', install: 'इंस्टॉलेशन', cmc: 'CMC', kusum: 'KUSUM पंप', statutory: 'वैधानिक',
     wp: 'सब्सिडी और GST के आँकड़े अनुमान और कार्य-पत्र हैं: अपने CA से जाँच लें।',
     plant: 'सोलर प्लांट', module: 'पैनल (मॉड्यूल)', inverter: 'इन्वर्टर', kwp: 'kWp', discom: 'डिस्कॉम', netMeter: 'नेट मीटर', job: 'जॉब', stage: 'चरण',
-    newJob: 'नई जॉब', open: 'खोलें', save: 'सहेजें', cancel: 'रद्द करें', del: 'हटाएँ', back: 'वापस', all: 'सभी', total: 'कुल', none: 'अभी कोई सोलर जॉब नहीं। "नई जॉब" से पहली जोड़ें।',
+    newJob: 'नई जॉब', open: 'खोलें', save: 'सहेजें', cancel: 'रद्द करें', del: 'हटाएँ', back: 'वापस', all: 'सभी', total: 'कुल', none: 'अभी कोई सोलर जॉब नहीं।',
     date: 'बुकिंग तारीख', client: 'ग्राहक', address: 'साइट का पता', state: 'साइट का राज्य', consumerNo: 'उपभोक्ता सं.', sanctioned: 'स्वीकृत लोड (kW)', portalNo: 'पोर्टल आवेदन सं.',
     segment: 'वर्ग', scheme: 'योजना', households: 'घरों की संख्या (RWA)', special: 'विशेष श्रेणी राज्य', dcKwp: 'DC क्षमता (kWp)', modCount: 'पैनल (संख्या)', modWp: 'पैनल रेटिंग (Wp)',
     invKw: 'इन्वर्टर (kW)', batt: 'बैटरी (kWh)', grid: 'ग्रिड कनेक्शन', nonDcr: 'कोई पैनल DCR (घरेलू) नहीं है', prior: 'यहाँ पहले ली गई सब्सिडी क्षमता (kWp)', dupReason: 'इस कनेक्शन पर दूसरा सिस्टम क्यों',

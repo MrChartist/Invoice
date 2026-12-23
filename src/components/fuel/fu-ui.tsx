@@ -1,16 +1,17 @@
 /** R21: the small form bits the fuel views share (a labelled input / select over a draft object, a row). */
 import type { ReactNode } from 'react';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import { TypedInput } from '../ui/TypedInput';
 import { SelectField } from '../ui/SelectField';
 
-/** A wrapping row of fields / buttons. */
-export const Row = ({ children }: { children: ReactNode }) => <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'flex-end', marginBottom: '0.75rem' }}>{children}</div>;
+/** Fields (and a button) on the desks' form grid. */
+export const Row = ({ children }: { children: ReactNode }) => <div className={desk.form} style={{ marginBottom: 'var(--sp-3)' }}>{children}</div>;
 type Draft = Record<string, string>;
 
 /** A labelled input bound to `d[k]` (`type` number / date / time / text). */
-export const In = ({ d, set, k, label, type = 'text', w = '8rem' }: { d: Draft; set: (d: Draft) => void; k: string; label: string; type?: string; w?: string }) => (
-  <label className={controls.field}><span className={controls.label}>{label}</span><TypedInput className={controls.input} style={{ width: w }} type={type} step="any" value={d[k] ?? ''} onChange={(e) => set({ ...d, [k]: e.target.value })} data-fu-field={k} /></label>
+export const In = ({ d, set, k, label, type = 'text' }: { d: Draft; set: (d: Draft) => void; k: string; label: string; type?: string }) => (
+  <label className={controls.field}><span className={controls.label}>{label}</span><TypedInput className={controls.input} type={type} step="any" value={d[k] ?? ''} onChange={(e) => set({ ...d, [k]: e.target.value })} data-fu-field={k} /></label>
 );
 
 /** A labelled select bound to `d[k]` over [value, label] pairs (a blank first option). */

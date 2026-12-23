@@ -83,7 +83,7 @@ export function Shell<V extends string>({ pack, views, view, go, label, note, d,
       <PackNote pack={pack} />
       <Views views={views} value={view} onChange={go} label={label} />
       <div className={s.card}><div className={s.cardBody}>{children}</div></div>
-      <p className={styles.note}>{note}</p>
+      {note && <p className={styles.note}>{note}</p>}
     </div>
   );
 }

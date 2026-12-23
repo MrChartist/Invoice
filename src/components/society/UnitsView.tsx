@@ -15,18 +15,18 @@ import { guessUnitColumns, planUnitsImport, UNIT_IMPORT_TEMPLATE, type UnitColum
 import { reloadAfterFlush } from '../../lib/storage';
 import { readSocietySettings } from '../../lib/society/hs-settings';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import UnitForm from './UnitForm';
-import { Field, type HsViewProps } from './hs-ui';
-import { row } from './hs-form';
+import { Field, NoUnits, type HsViewProps } from './hs-ui';
 import { SelectField } from '../ui/SelectField';
 import { useAsk } from '../ui/ConfirmDialog';
 
-export default function UnitsView({ notify }: HsViewProps) {
+export default function UnitsView({ notify, startNew }: HsViewProps) {
   const { ask, askNode } = useAsk(); // UX-C R8: the in-app confirm
   useT();
   const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(startNew ? '' : null);
   const [f, setF] = useState<UnitFilter>({});
   const [imp, setImp] = useState<{ t: UnitTable; cols: UnitColumns; plan: UnitImportPlan; name: string } | null>(null);
   const [undo, setUndo] = useState(false);
@@ -69,7 +69,7 @@ export default function UnitsView({ notify }: HsViewProps) {
   if (imp) {
     const p = imp.plan;
     return (
-      <section data-hs-import>
+      <section className={desk.stack} data-hs-import>
         <p className={controls.hint} data-hs-import-sum>{hsT('impSum', { c: p.create, u: p.update, e: p.errors, m: p.newMembers.join(', ') || '0' })}</p>
         <div className={surface.tableWrap}>
           <table className={surface.table}>
@@ -78,7 +78,7 @@ export default function UnitsView({ notify }: HsViewProps) {
           </table>
         </div>
         {p.errors > 0 && <p className={controls.hint}>{hsT('impFix')}</p>}
-        <div style={row}>
+        <div className={desk.actions}>
           <button type="button" className={controls.btnPrimary} disabled={p.errors > 0 || !p.rows.length} onClick={() => void runImport()} data-hs-import-go>{hsT('impGo')}</button>
           <button type="button" className={controls.btnGhost} onClick={() => setImp(null)}>{hsT('cancel')}</button>
         </div>
@@ -96,40 +96,46 @@ export default function UnitsView({ notify }: HsViewProps) {
       </SelectField>
     </Field>
   );
+  const importer = (
+    <>
+      <label className={controls.btnOutline}>{hsT('imp')}<input type="file" accept=".csv,.xlsx" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} data-hs-import-file /></label>
+      <button type="button" className={controls.btnGhost} onClick={() => void template()}>{hsT('impTpl')}</button>
+      {undo && <button type="button" className={controls.btnOutline} onClick={() => void undoImport()} data-hs-import-undo>{hsT('impUndo')}</button>}
+    </>
+  );
+  if (!data.units.length) return <><NoUnits onNew={() => setOpen('')} extra={importer} />{askNode}</>;
   return (
     <>
-      <div style={row}>
+      <div className={desk.actions}>
         <button type="button" className={controls.btnPrimary} onClick={() => setOpen('')} data-hs-new-unit>{hsT('newUnit')}</button>
-        <label className={controls.btnOutline}>{hsT('imp')}<input type="file" accept=".csv,.xlsx" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} data-hs-import-file /></label>
-        <button type="button" className={controls.btnGhost} onClick={() => void template()}>{hsT('impTpl')}</button>
-        {undo && <button type="button" className={controls.btnOutline} onClick={() => void undoImport()} data-hs-import-undo>{hsT('impUndo')}</button>}
+        {importer}
+      </div>
+      <div className={desk.form}>
         {pick('wing', wingsOf(data.units), (w) => w)}
         {pick('occupancy', OCCUPANCIES, (o) => hsList('occs', OCCUPANCIES, o))}
       </div>
       {unitWarnings(data.units).map((w) => <p key={w} className={controls.hint} style={{ color: 'var(--sys-orange-ink)' }}>{w}</p>)}
-      {data.units.length ? (
-        <div className={surface.tableWrap}>
-          <table className={surface.table} data-hs-units>
-            <thead><tr><th>{hsT('unit')}</th><th className={surface.numeric}>{hsT('carpet')}</th><th className={surface.numeric}>{hsT('cost')}</th><th>{hsT('member')}</th><th>{hsT('occupancy')}</th><th className={surface.numeric}>{hsT('parking')}</th><th /></tr></thead>
-            <tbody>
-              {shown.map((u) => (
-                <tr key={u.id} data-hs-unit={u.code}>
-                  <td>{u.code}</td>
-                  <td className={surface.numeric}>{u.carpet_area}</td>
-                  <td className={surface.numeric}>{u.construction_cost ? formatCurrency(u.construction_cost) : ''}</td>
-                  <td>{memberNames(u, data.byId).join(', ')}</td>
-                  <td>{hsList('occs', OCCUPANCIES, u.occupancy)}</td>
-                  <td className={surface.numeric}>{u.parking.length || ''}</td>
-                  <td><button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setOpen(u.id)} data-hs-open-unit={u.code}>{hsT('open')}</button></td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr><th>{hsT('total')} ({shown.length})</th><td className={surface.numeric}>{tot.carpet}</td><td className={surface.numeric}>{formatCurrency(tot.cost)}</td><td /><td /><td className={surface.numeric}>{tot.slots}</td><td /></tr>
-            </tfoot>
-          </table>
-        </div>
-      ) : <p className={controls.hint}>{hsT('none')}</p>}
+      <div className={surface.tableWrap}>
+        <table className={surface.table} data-hs-units>
+          <thead><tr><th>{hsT('unit')}</th><th className={surface.numeric}>{hsT('carpet')}</th><th className={surface.numeric}>{hsT('cost')}</th><th>{hsT('member')}</th><th>{hsT('occupancy')}</th><th className={surface.numeric}>{hsT('parking')}</th><th /></tr></thead>
+          <tbody>
+            {shown.map((u) => (
+              <tr key={u.id} data-hs-unit={u.code}>
+                <td>{u.code}</td>
+                <td className={surface.numeric}>{u.carpet_area}</td>
+                <td className={surface.numeric}>{u.construction_cost ? formatCurrency(u.construction_cost) : ''}</td>
+                <td>{memberNames(u, data.byId).join(', ')}</td>
+                <td>{hsList('occs', OCCUPANCIES, u.occupancy)}</td>
+                <td className={surface.numeric}>{u.parking.length || ''}</td>
+                <td><button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setOpen(u.id)} data-hs-open-unit={u.code}>{hsT('open')}</button></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th>{hsT('total')} ({shown.length})</th><td className={surface.numeric}>{tot.carpet}</td><td className={surface.numeric}>{formatCurrency(tot.cost)}</td><td /><td /><td className={surface.numeric}>{tot.slots}</td><td /></tr>
+          </tfoot>
+        </table>
+      </div>
       {askNode}
     </>
   );

@@ -12,8 +12,9 @@ import type { HsHead, HsOccupancy, HsUnitUse, SocietyUnit } from '../../types/so
 import { OCCUPANCIES, suggestCode, UNIT_USES, validateUnit } from '../../lib/society/hs-units';
 import { addMember, deleteUnit, saveUnit } from '../../lib/society/hs-units-save';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import { Field as F, type Notify } from './hs-ui';
-import { numIn, row } from './hs-form';
+import { numIn } from './hs-form';
 import { SelectField } from '../ui/SelectField';
 import { useAsk } from '../ui/ConfirmDialog';
 
@@ -38,9 +39,9 @@ export default function UnitForm({ unit, units, clients, heads, notify, onDone }
   );
   const slots = u.parking.length;
   return (
-    <section data-hs-unit-form>
+    <section className={desk.stack} data-hs-unit-form>
       <datalist id="hs-members">{clients.map((c) => <option key={c.id} value={c.name} />)}</datalist>
-      <div style={row}>
+      <div className={desk.form}>
         <F label={hsT('wing')}><input className={controls.input} value={u.wing ?? ''} onChange={(e) => set({ wing: e.target.value, ...(unit ? {} : { code: suggestCode(units, e.target.value) }) })} data-hs-unit-field="wing" /></F>
         <F label={hsT('code')}><input className={controls.input} value={u.code} onChange={(e) => set({ code: e.target.value })} data-hs-unit-field="code" /></F>
         <F label={hsT('use')}>
@@ -54,7 +55,7 @@ export default function UnitForm({ unit, units, clients, heads, notify, onDone }
         {num('construction_cost', hsT('cost'))}
         <F label={hsT('parking')}><input type="number" min={0} max={20} className={controls.input} value={slots} onChange={(e) => { const n = Math.min(20, Math.max(0, Math.floor(Number(e.target.value) || 0))); set({ parking: Array.from({ length: n }, (_, i) => u.parking[i] ?? { slot: `P${i + 1}`, kind: 'covered' }) }); }} data-hs-unit-field="parking" /></F>
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <F label={hsT('owner')}><input className={controls.input} list="hs-members" value={owner} onChange={(e) => setOwner(e.target.value)} data-hs-unit-field="owner" /></F>
         <F label={hsT('occupancy')}>
           <SelectField className={controls.select} value={u.occupancy} onChange={(e) => set({ occupancy: e.target.value as HsOccupancy })} data-hs-unit-field="occupancy">
@@ -63,13 +64,13 @@ export default function UnitForm({ unit, units, clients, heads, notify, onDone }
         </F>
         {u.occupancy === 'tenant' && <F label={hsT('tenant')}><input className={controls.input} list="hs-members" value={tenant} onChange={(e) => setTenant(e.target.value)} data-hs-unit-field="tenant" /></F>}
         {heads.some((h) => h.basis === 'per_inlet') && <F label={hsT('inlets')}><input type="number" min={0} max={50} className={controls.input} value={u.inlets ?? ''} onChange={(e) => set({ inlets: numIn(e.target.value) })} data-hs-unit-field="inlets" /></F>}
-        {heads.some((h) => h.basis === 'per_lifted_unit') && <label className={controls.label}><input type="checkbox" checked={!!u.lifted} onChange={(e) => set({ lifted: e.target.checked || undefined })} data-hs-unit-field="lifted" /> {hsT('lifted')}</label>}
-        <label className={controls.label}><input type="checkbox" checked={u.status === 'closed'} onChange={(e) => set({ status: e.target.checked ? 'closed' : 'active' })} data-hs-unit-field="closed" /> {hsT('closed')}</label>
+        {heads.some((h) => h.basis === 'per_lifted_unit') && <label className={controls.check}><input type="checkbox" checked={!!u.lifted} onChange={(e) => set({ lifted: e.target.checked || undefined })} data-hs-unit-field="lifted" /> {hsT('lifted')}</label>}
+        <label className={controls.check}><input type="checkbox" checked={u.status === 'closed'} onChange={(e) => set({ status: e.target.checked ? 'closed' : 'active' })} data-hs-unit-field="closed" /> {hsT('closed')}</label>
         {heads.filter((h) => h.basis === 'typed' && h.active !== false).map((h) => (
           <F key={h.id} label={`${h.name} (${hsT('typed')})`}><input type="number" min={0} step="0.01" className={controls.input} value={u.typed?.[h.id] ?? ''} onChange={(e) => set({ typed: { ...u.typed, [h.id]: numIn(e.target.value) ?? 0 } })} data-hs-typed-head={h.kind} /></F>
         ))}
       </div>
-      <div style={row}>
+      <div className={desk.actions}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-hs-save-unit>{hsT('save')}</button>
         <button type="button" className={controls.btnGhost} onClick={onDone}>{hsT('cancel')}</button>
         {unit && <button type="button" className={controls.btnDanger} onClick={async () => { if (!(await ask({ title: hsT('del'), message: hsT('delAsk', { c: unit.code }), confirmLabel: hsT('del'), destructive: true }))) return; try { deleteUnit(unit.id); notify(hsT('deleted')); onDone(); } catch (e) { notify((e as Error).message, 'error'); } }} data-hs-delete-unit>{hsT('del')}</button>}

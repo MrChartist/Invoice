@@ -14,17 +14,19 @@ import { invoiceSummaryText, whatsappLink } from '../../lib/share';
 import { BASES, HEAD_KINDS, periodOf, periodRange } from '../../lib/society/hs-tariff';
 import { issueRun, loadRuns, planRun, societySettings, undoRun } from '../../lib/society/hs-issue-io';
 import type { HsBasis, HsHeadKind, SocietyRun } from '../../types/society-r18';
+import { loadUnits } from '../../lib/society/hs-units-save';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
-import { Field as F, type HsViewProps } from './hs-ui';
-import { numIn, row } from './hs-form';
+import { Field as F, NoUnits, type HsViewProps } from './hs-ui';
+import { numIn } from './hs-form';
 import RegimeChip from './parts/RegimeChip';
 import { DateField } from '../ui/DateField';
 import { SelectField } from '../ui/SelectField';
 
 const LEVY_BASES = BASES.filter((b) => ['per_unit', 'area_carpet', 'area_super', 'undivided_pct'].includes(b));
 
-export default function BillsView({ notify }: HsViewProps) {
+export default function BillsView({ notify, onNewUnit }: HsViewProps) {
   useT();
   const s = useMemo(() => societySettings(), []);
   const day = (p: string) => { const r = periodRange(p); return r ? `${r.from.slice(0, 8)}${String(Math.min(28, Math.max(1, s.bill_day ?? 1))).padStart(2, '0')}` : todayInput(); };
@@ -43,16 +45,17 @@ export default function BillsView({ notify }: HsViewProps) {
   const act = (fn: () => string) => { try { notify(fn()); setTick((t) => t + 1); } catch (e) { notify((e as Error).message, 'error'); } };
   const n = (r: string) => plan?.skipped.filter((x) => x.reason === r).map((x) => x.code) ?? [];
   const lv = (o: Partial<NonNullable<SocietyRun['levy']>>) => setLevy((x) => ({ ...x!, ...o }));
+  if (!runs.length && !loadUnits().length) return <NoUnits onNew={onNewUnit!} />;
   return (
-    <section data-hs-bills>
-      <div style={row}>
+    <section className={desk.stack} data-hs-bills>
+      <div className={desk.form}>
         <F label={hsbT('period')}><input className={controls.input} value={p} onChange={(e) => pick(e.target.value.trim())} placeholder="2026-10 / 2026-Q3" data-hs-run-period disabled={!!levy} /></F>
         <F label={hsbT('billDate')}><DateField className={controls.input} value={date} onChange={(e) => setDate(e.target.value)} data-hs-bill-date /></F>
         <F label={hsbT('due')}><DateField className={controls.input} value={due} onChange={(e) => setDue(e.target.value)} data-hs-due /></F>
         <label className={controls.check}><input type="checkbox" checked={!!levy} onChange={(e) => setLevy(e.target.checked ? { name: '', kind: 'major_repair', basis: 'area_carpet', total: 0 } : null)} /> {hsbT('levy')}</label>
       </div>
       {levy && (
-        <div style={row} data-hs-levy>
+        <div className={desk.form} data-hs-levy>
           <F label={hsbT('levyName')}><input className={controls.input} value={levy.name} onChange={(e) => lv({ name: e.target.value })} /></F>
           <F label={hsT('kind')}><SelectField className={controls.select} value={levy.kind} onChange={(e) => lv({ kind: e.target.value as HsHeadKind })}>{HEAD_KINDS.map((k) => <option key={k} value={k}>{hsList('kinds', HEAD_KINDS, k)}</option>)}</SelectField></F>
           <F label={hsT('basis')}><SelectField className={controls.select} value={levy.basis} onChange={(e) => lv({ basis: e.target.value as HsBasis })}>{LEVY_BASES.map((b) => <option key={b} value={b}>{hsList('bases', BASES, b)}</option>)}</SelectField></F>
@@ -67,7 +70,7 @@ export default function BillsView({ notify }: HsViewProps) {
           {plan.commercial.length > 0 && ` ${hsbT('commercial', { u: plan.commercial.join(', ') })}`}
         </p>
       )}
-      <div style={row}>
+      <div className={desk.form}>
         <button type="button" className={controls.btnPrimary} disabled={!plan?.bills.length || (!!levy && !(levy.name.trim() && levy.total > 0))} data-hs-run
           onClick={() => act(() => { const r = issueRun(input); return [hsbT('issued', { n: r.invoices.length }), r.held ? hsbT('held', { n: r.held }) : '', n('billed').length ? hsbT('billed', { n: n('billed').length }) : ''].filter(Boolean).join(' '); })}>{levy ? hsbT('runLevy') : hsbT('run')}</button>
         <F label={hsbT('reason')}><input className={controls.input} value={reason} onChange={(e) => setReason(e.target.value)} data-hs-reason /></F>

@@ -4,7 +4,7 @@
  * `registers`) add one entry each in their block of `VIEWS`. Nothing is read until the tab opens.
  * Working papers — verify with your CA.
  */
-import { Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { Suspense, useState, type ComponentType, type LazyExoticComponent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useT } from '../../i18n';
 import { hsT } from '../../i18n/areas/society-r18a';
@@ -12,6 +12,8 @@ import { hsbT } from '../../i18n/areas/society-r18b';
 import { hscT } from '../../i18n/areas/society-r18c';
 import { hsdT } from '../../i18n/areas/society-r18d';
 import controls from '../../styles/controls.module.css';
+import surface from '../../styles/surface.module.css';
+import desk from '../services-r10/services.module.css';
 import UnitsView from './UnitsView';
 import HeadsView from './HeadsView';
 import BillsView from './BillsView';
@@ -42,14 +44,16 @@ export default function SocietyDesk({ view, notify }: HsViewProps & { view?: str
   const ids = Object.keys(VIEWS);
   const v = ids.includes(view ?? '') ? view! : 'units';
   const C = VIEWS[v].C;
+  const [fresh, setFresh] = useState(false); // "New unit" on another view's empty state
+  const go = (k: string, startNew = false) => { setFresh(startNew); setParams({ tab: 'society', view: k }, { replace: true }); };
   return (
-    <section data-society-desk>
-      <div className={controls.segment} role="tablist" style={{ marginBottom: '0.75rem' }}>
+    <section className={desk.stack} data-society-desk>
+      <div className={controls.segment} role="tablist">
         {ids.map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setParams({ tab: 'society', view: k }, { replace: true })}>{VIEWS[k].label()}</button>
+          <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => go(k)}>{VIEWS[k].label()}</button>
         ))}
       </div>
-      <Suspense fallback={null}><C notify={notify} /></Suspense>
+      <div className={surface.card}><div className={surface.cardBody}><Suspense fallback={null}><C notify={notify} startNew={fresh} onNewUnit={() => go('units', true)} /></Suspense></div></div>
       <p className={controls.hint}>{hsT('wp')}</p>
     </section>
   );
