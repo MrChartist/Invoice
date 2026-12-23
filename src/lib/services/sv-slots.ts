@@ -53,3 +53,22 @@ export const nextToken = (all: readonly Pick<Appointment, 'date' | 'token'>[], d
 
 /** Duration of a set of services (at least one step). */
 export const durationOf = (services: readonly { minutes: number }[], step = 15): number => Math.max(step, services.reduce((s, x) => s + (Number(x.minutes) || 0), 0));
+
+/** Day-view columns inside a column: bookings that overlap stand side by side. Id → its lane and how many share the time. */
+export function lanes(list: readonly Pick<Appointment, 'id' | 'start' | 'minutes'>[]): Map<string, { lane: number; of: number }> {
+  const out = new Map<string, { lane: number; of: number }>();
+  let ends: number[] = [];
+  let group: string[] = [];
+  const close = () => { for (const id of group) out.get(id)!.of = ends.length; ends = []; group = []; };
+  for (const a of [...list].sort((x, y) => toMin(x.start) - toMin(y.start) || y.minutes - x.minutes)) {
+    const s = toMin(a.start);
+    if (group.length && ends.every((e) => e <= s)) close();
+    const free = ends.findIndex((e) => e <= s);
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = s + Math.max(1, a.minutes);
+    out.set(a.id, { lane, of: 1 });
+    group.push(a.id);
+  }
+  close();
+  return out;
+}

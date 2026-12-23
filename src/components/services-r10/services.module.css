@@ -245,3 +245,96 @@
   color: var(--label-2);
   font-size: var(--text-sm);
 }
+
+.gap { flex: 1; }
+
+/* ── Appointment book ─────────────────────────────────────────── */
+
+.upTitle { margin: 0 0 var(--sp-2); font-size: var(--text-md); font-weight: 600; }
+
+/* The next guests, each with its one button. */
+.up {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.up li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-12);
+  background: var(--bg-grouped-3);
+}
+.rows { grid-template-columns: minmax(0, 1fr); }
+.upWho { display: grid; flex: 1; min-width: 0; color: var(--label-2); font-size: var(--text-xs); }
+.upWho > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upWho strong { color: var(--label); font-size: var(--text-md); font-weight: 600; }
+.upWho .late { color: var(--sys-red-ink); font-weight: 600; }
+.token { min-width: 2rem; color: var(--link, var(--tint)); font-size: 1.375rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+.day { --slot: 1.5rem; border-collapse: separate; border-spacing: 0; }
+.day thead th { padding: var(--sp-2) var(--sp-3); font-weight: 600; text-align: start; vertical-align: middle; }
+.who { display: flex; align-items: center; gap: var(--sp-2); }
+.who small { display: block; color: var(--label-2); font-size: var(--text-xs); font-weight: 400; }
+/* Quarter hours have no line of their own: the hour does. */
+.day tbody td { height: var(--slot); padding: 0; border-bottom: 0; }
+.day tbody tr[data-hour] td { border-top: var(--hairline) solid var(--sep); }
+.day tbody td:first-child { z-index: var(--z-raised); min-width: 4.25rem; padding: var(--sp-0-5) var(--sp-2); font-size: var(--text-xs); white-space: nowrap; }
+.day .cell { position: relative; }
+.day .offTime { background: var(--fill-4); }
+
+.block {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--from) * var(--slot) + 1px);
+  inset-inline-start: calc(100% * var(--lane) / var(--of) + 2px);
+  width: calc(100% / var(--of) - 4px);
+  height: calc(var(--len) * var(--slot) - 2px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1px var(--sp-2);
+  border: 0;
+  border-radius: var(--r-8);
+  background: color-mix(in srgb, var(--tone) 20%, var(--bg-grouped-2));
+  color: var(--tone-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  text-align: start;
+  cursor: grab;
+  --tone: var(--sys-blue);
+  --tone-ink: var(--sys-blue-ink);
+}
+.block > * { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block strong { color: var(--label); font-size: var(--text-sm); font-weight: 600; }
+.block:is([data-status='arrived'], [data-status='in_service']) { --tone: var(--sys-orange); --tone-ink: var(--sys-orange-ink); }
+.block:is([data-status='done'], [data-status='billed']) { --tone: var(--sys-green); --tone-ink: var(--sys-green-ink); }
+.block:is([data-status='no_show'], [data-status='cancelled']) { --tone: var(--sys-gray); --tone-ink: var(--sys-gray-ink); }
+.block:is([data-status='no_show'], [data-status='cancelled']) strong { text-decoration: line-through; }
+
+.nowLine {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  top: calc(var(--from) * var(--slot));
+  height: 2px;
+  background: var(--sys-red);
+  pointer-events: none;
+}
+
+/* A quarter-hour booking has room for one line. */
+.block[data-short] { flex-direction: row; align-items: center; gap: var(--sp-2); padding-block: 0; }
+
+.week :is(th, td) { min-width: 6.75rem; }
+.week .today { color: var(--link, var(--tint)); }
+
+@media (max-width: 37.4375em) {
+  .gap { flex: 1 0 100%; }
+  .up:not(.rows) li:nth-child(n + 4) { display: none; }
+}

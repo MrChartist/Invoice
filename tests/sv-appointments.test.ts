@@ -9,7 +9,7 @@ import { getTable } from '../src/lib/storage.ts';
 import type { Appointment } from '../src/types/services-r10.ts';
 import type { InvoiceRecord } from '../src/types/invoice.ts';
 import { appointmentDraft, appointmentText, billLines, billedMap, birthdaysIn, deleteAppointment, loadAppointments, noShowCount, saveAppointment, setAppointmentStatus, shownStatus, tomorrowList } from '../src/lib/services/sv-appointments.ts';
-import { nextToken, overlaps, slotsFor, staffFree, weekdayOf } from '../src/lib/services/sv-slots.ts';
+import { lanes, nextToken, overlaps, slotsFor, staffFree, weekdayOf } from '../src/lib/services/sv-slots.ts';
 import { saveServiceSettings } from '../src/lib/services/sv-settings.ts';
 
 beforeEach(() => {
@@ -100,4 +100,12 @@ test('desk settings: clean values only', () => {
   assert.equal(s.hours, undefined);
   assert.equal(s.resources?.[0].name, 'Chair 1');
   assert.ok(s.resources?.[0].id);
+});
+
+test('day view lanes: overlapping bookings share the width, the next free time starts a new group', () => {
+  const at = (id: string, start: string, minutes: number) => ({ id, start, minutes });
+  const m = lanes([at('a', '10:00', 60), at('b', '10:30', 60), at('c', '11:00', 30), at('d', '11:30', 30), at('e', '09:00', 60)]);
+  assert.deepEqual(m.get('e'), { lane: 0, of: 1 }, 'ends as the next begins: no overlap');
+  assert.deepEqual([m.get('a'), m.get('b'), m.get('c')], [{ lane: 0, of: 2 }, { lane: 1, of: 2 }, { lane: 0, of: 2 }], 'c takes the lane a left');
+  assert.deepEqual(m.get('d'), { lane: 0, of: 1 });
 });

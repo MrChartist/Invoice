@@ -7,8 +7,8 @@
  *  - commission: staff, commission plans and the monthly statement with its payout (payroll adjustment or journal).
  * Keyboard: Alt + ← / → day, N new appointment. Working papers — verify with your CA.
  */
-import { Pencil, Cake, CalendarClock, Users } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Cake, CalendarClock, Plus, Settings2, UserPlus, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { InvoiceRecord } from '../../types/invoice';
 import type { Appointment, ServiceSettings } from '../../types/services-r10';
@@ -17,14 +17,17 @@ import { openBroadcast } from '../../lib/cross-tab';
 import { SERVING_CHANNEL, isHello, servingMessage } from '../../lib/pos-serving';
 import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
-import { shiftDay } from '../../lib/dates';
+import { parseDay, shiftDay } from '../../lib/dates';
 import { formatCurrency, formatDate, todayInput } from '../../lib/utils';
-import { appointmentDraft, appointmentText, billedMap, birthdaysIn, fillMessage, loadAppointments, saveAppointment, setQueue, shownStatus, tomorrowList, waLink } from '../../lib/services/sv-appointments';
-import { fromMin, overlaps, slotsFor, toMin, weekdayOf } from '../../lib/services/sv-slots';
+import { appointmentDraft, appointmentText, billedMap, birthdaysIn, fillMessage, loadAppointments, saveAppointment, setAppointmentStatus, setQueue, shownStatus, tomorrowList, waLink } from '../../lib/services/sv-appointments';
+import { fromMin, lanes, overlaps, slotsFor, staffFree, toMin, weekdayOf } from '../../lib/services/sv-slots';
 import { DEFAULT_MESSAGES, hoursOf, readServiceSettings, saveServiceSettings } from '../../lib/services/sv-settings';
 import { bookableStaff, loadStaff } from '../../lib/services/sv-staff';
+import { showTime } from '../ui/pickers/format';
+import { Avatar } from '../ui/Avatar';
+import { cn } from '../../lib/utils';
 import { compositionNote } from '../../lib/services/sv-tax';
-import { useT } from '../../i18n';
+import { dateLocale, getLanguage, useT } from '../../i18n';
 import { svT, type SvKey } from '../../i18n/areas/services-r10a';
 import { Modal } from '../ui/Modal';
 import { AppointmentDialog } from './AppointmentDialog';
@@ -63,6 +66,9 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
   /* eslint-enable react-hooks/exhaustive-deps */
   const staff = bookableStaff(staffAll);
   const today = todayInput();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const h = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(h); }, []);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
   const posOn = enabledModules(localDb.settings.get())?.has('pos') ?? true;
 
   useEffect(() => {
@@ -99,9 +105,30 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
   const chip = (a: Appointment) => (
     <button key={a.id} type="button" className={styles.chip} data-status={status(a)} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', a.id)}
       onClick={(e) => { e.stopPropagation(); setDialog({ appt: a }); }} data-appt-chip={a.client_name}>
-      <strong>{a.start}</strong> {a.client_name}{a.token ? ` #${a.token}` : ''} · {a.services.map((s) => s.name).join(', ') || '-'} · {svT(`s.${status(a)}`)}
+      <strong>{showTime(a.start)}</strong> {a.client_name}{a.token ? ` #${a.token}` : ''} · {a.services.map((s) => s.name).join(', ') || '-'} · {svT(`s.${status(a)}`)}
     </button>
   );
+
+  /** Day view: a block as long as the booking, beside the ones it overlaps. */
+  const block = (a: Appointment, slot: string, at?: { lane: number; of: number }) => (
+    <button key={a.id} type="button" className={styles.block} data-status={status(a)} data-short={a.minutes / step < 2 || undefined} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', a.id)}
+      style={{ '--from': (toMin(a.start) - toMin(slot)) / step, '--len': Math.max(1, a.minutes / step), '--lane': at?.lane ?? 0, '--of': at?.of ?? 1 } as CSSProperties}
+      title={`${showTime(a.start)} ${a.client_name} · ${svT(`s.${status(a)}`)}`}
+      onClick={(e) => { e.stopPropagation(); setDialog({ appt: a }); }} data-appt-chip={a.client_name}>
+      <strong>{a.client_name}{a.token ? ` #${a.token}` : ''}</strong>
+      <span>{showTime(a.start)} · {svT(`s.${status(a)}`)}</span>
+      {a.minutes / step >= 3 && <span>{a.services.map((s) => s.name).join(', ')}</span>}
+    </button>
+  );
+  const arrive = (a: Appointment) => {
+    try {
+      setAppointmentStatus(a.id, 'arrived');
+      notify(`${a.client_name}: ${svT('s.arrived')}`);
+      refresh();
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
 
   const drop = (id: string, start: string, staffId: string) => {
     const a = all.find((x) => x.id === id);
@@ -122,12 +149,21 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
     ...(!staff.length || dayList.some((a) => !a.staff_id || !staff.some((s) => s.id === a.staff_id)) ? [{ id: '', name: svT('unassigned') }] : []),
     ...staff.filter((s) => !filter || s.id === filter),
   ];
-  const inCell = (col: string, slot: string) => dayList.filter((a) => (col ? a.staff_id === col : !a.staff_id || !staff.some((s) => s.id === a.staff_id)) && toMin(a.start) >= toMin(slot) && toMin(a.start) < toMin(slot) + step);
+  const ofCol = (col: string) => dayList.filter((a) => (col ? a.staff_id === col : !a.staff_id || !staff.some((s) => s.id === a.staff_id)));
+  const laneOf = new Map(cols.flatMap((c) => [...lanes(ofCol(c.id))]));
+  const inCell = (col: string, slot: string) => ofCol(col).filter((a) => toMin(a.start) >= toMin(slot) && toMin(a.start) < toMin(slot) + step);
+  // Who to look after now: guests in the shop first, then the next ones due.
+  const nextUp = day === today ? [...live.filter((a) => status(a) === 'arrived' || status(a) === 'in_service'), ...live.filter((a) => status(a) === 'booked' || status(a) === 'confirmed')].filter((a) => !filter || a.staff_id === filter).slice(0, 4) : [];
+  const whenText = (a: Appointment) => {
+    const d = toMin(a.start) - nowMin;
+    return status(a) === 'arrived' || status(a) === 'in_service' ? svT(`s.${status(a)}`) : d < 0 ? svT('lateBy', { n: -d }) : d < 60 ? svT('inMin', { n: d }) : showTime(a.start);
+  };
   const viewBtn = (v: View) => (
     <button key={v} type="button" role="tab" aria-selected={view === v} className={view === v ? controls.segmentBtnActive : controls.segmentBtn}
       onClick={() => setParams((p) => { p.set('tab', 'appointments'); p.set('view', v); return p; }, { replace: true })}>{svT(`v.${v}`)}</button>
   );
 
+  const weekHead = new Intl.DateTimeFormat(dateLocale(getLanguage()), { weekday: 'short', day: 'numeric', month: 'short' });
   const weekStart = shiftDay(day, -weekdayOf(day));
   const queue = all.filter((a) => a.date === today && a.token).sort((a, b) => (a.token ?? 0) - (b.token ?? 0));
   const serving = queue.filter((a) => a.queue === 'called').at(-1);
@@ -150,13 +186,14 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
         <div className={`${controls.segment} ${styles.fit}`} role="tablist">{VIEWS.map(viewBtn)}</div>
         <div className={styles.bar}>
           <DayStepper label={svT('date')} value={day} onChange={setDay} step={view === 'week' ? 7 : 1} />
-          <SelectField className={controls.select} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={svT('staff')} style={{ maxWidth: '12rem' }}>
+          {staff.length > 1 && <SelectField className={controls.select} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={svT('staff')} style={{ maxWidth: '12rem' }}>
             <option value="">{svT('allStaff')}</option>
             {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </SelectField>
-          <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} onClick={() => setDialog({ preset: { date: day, staff_id: filter || undefined } })} data-appt-new>+ {svT('new')}</button>
-          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setDialog({ preset: { date: today, source: 'walk-in', start: fromMin(Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / step) * step) } })}>+ {svT('walkIn')}</button>
-          <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setSetup(true)}>{svT('settings')}</button>
+          </SelectField>}
+          <button type="button" className="btn ghost sm icon" onClick={() => setSetup(true)} aria-label={svT('settings')} title={svT('settings')}><Settings2 size={16} aria-hidden="true" /></button>
+          <span className={styles.gap} />
+          <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} onClick={() => setDialog({ preset: { date: day, staff_id: filter || undefined } })} data-appt-new><Plus size={16} aria-hidden="true" /> {svT('new')}</button>
+          <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => setDialog({ preset: { date: today, source: 'walk-in', start: fromMin(Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / step) * step) } })}><UserPlus size={16} aria-hidden="true" /> {svT('walkIn')}</button>
         </div>
 
         {!settings.composition_note_seen && (() => {
@@ -170,20 +207,43 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
         })()}
         {view === 'day' && (
           <>
+            {nextUp.length > 0 && (
+              <section aria-label={svT('nextUp')} data-next-up>
+                <h2 className={styles.upTitle}>{svT('nextUp')}</h2>
+                <ul className={styles.up}>
+                  {nextUp.map((a) => {
+                    const inShop = status(a) === 'arrived' || status(a) === 'in_service';
+                    return (
+                      <li key={a.id}>
+                        <Avatar name={a.client_name} size={32} />
+                        <span className={styles.upWho}>
+                          <strong>{a.client_name}</strong>
+                          <span>{[a.services.map((s) => s.name).join(', '), staffName(a.staff_id)].filter(Boolean).join(' · ')}</span>
+                          <span className={!inShop && toMin(a.start) < nowMin ? styles.late : undefined}>{whenText(a)}</span>
+                        </span>
+                        {inShop ? <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => bill(a)}>{svT('bill')}</button>
+                          : <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => arrive(a)} data-next-arrived>{svT('s.arrived')}</button>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             <p className={styles.muted}>{svT('totals', { n: live.length, value: formatCurrency(value) })}{!staff.length ? ` · ${svT('noStaff')}` : ''}</p>
             {hoursOf(settings, weekdayOf(day)).closed ? <p className={controls.hint}>{svT('closed')}</p> : (
               <div className={styles.gridWrap}>
-                <table className={styles.grid} data-day-grid>
-                  <thead><tr><th />{cols.map((c) => <th key={c.id || '_'}>{c.name}</th>)}</tr></thead>
+                <table className={cn(styles.grid, styles.day)} data-day-grid>
+                  <thead><tr><th />{cols.map((c) => <th key={c.id || '_'}><span className={styles.who}><Avatar name={c.name} size={24} /><span>{c.name}<small>{svT('nBooked', { n: ofCol(c.id).filter((a) => live.includes(a)).length })}</small></span></span></th>)}</tr></thead>
                   <tbody>
                     {rows.map((slot) => (
-                      <tr key={slot}>
-                        <td>{slot}</td>
+                      <tr key={slot} data-hour={toMin(slot) % 60 === 0 || undefined}>
+                        <td>{toMin(slot) % 60 === 0 || slot === rows[0] ? <span>{showTime(slot)}</span> : null}</td>
                         {cols.map((c) => (
-                          <td key={c.id || '_'} className={styles.cell} data-slot={`${c.name}@${slot}`}
+                          <td key={c.id || '_'} className={cn(styles.cell, !staffFree(staffAll.find((s) => s.id === c.id), day, toMin(slot), step) && styles.offTime)} data-slot={`${c.name}@${slot}`}
                             onClick={() => setDialog({ preset: { date: day, start: slot, staff_id: c.id || undefined } })}
                             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData('text/plain'), slot, c.id); }}>
-                            {inCell(c.id, slot).map(chip)}
+                            {day === today && nowMin >= toMin(slot) && nowMin < toMin(slot) + step && <span className={styles.nowLine} style={{ '--from': (nowMin - toMin(slot)) / step } as CSSProperties} aria-hidden="true" />}
+                            {inCell(c.id, slot).map((a) => block(a, slot, laneOf.get(a.id)))}
                           </td>
                         ))}
                       </tr>
@@ -197,8 +257,8 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
 
         {view === 'week' && (
           <div className={styles.gridWrap}>
-            <table className={styles.grid}>
-              <thead><tr><th />{Array.from({ length: 7 }, (_x, i) => shiftDay(weekStart, i)).map((d) => <th key={d}>{formatDate(d)}</th>)}</tr></thead>
+            <table className={cn(styles.grid, styles.week)}>
+              <thead><tr><th />{Array.from({ length: 7 }, (_x, i) => shiftDay(weekStart, i)).map((d) => <th key={d} className={d === today ? styles.today : undefined}>{weekHead.format(parseDay(d))}</th>)}</tr></thead>
               <tbody>
                 {cols.map((c) => (
                   <tr key={c.id || '_'}>
@@ -215,13 +275,14 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
 
         {view === 'queue' && (
           <>
-            {queue.length > 0 && <p className={styles.now} data-now-serving>{serving ? svT('nowServing', { n: serving.token! }) : '-'}</p>}
+            {serving && <p className={styles.now} data-now-serving>{svT('nowServing', { n: serving.token! })}</p>}
             {serving && <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => window.print()}>{svT('printNow')}</button>}
             {!queue.length ? <EmptyState icon={Users} title={svT('noQueue')} /> : (
-              <ul className={styles.list}>
+              <ul className={cn(styles.up, styles.rows)}>
                 {queue.map((a) => (
                   <li key={a.id}>
-                    <strong>{svT('token', { n: a.token! })}</strong> {a.client_name} · {svT(a.queue === 'called' ? 'call' : a.queue === 'served' ? 'served' : 'waiting')}
+                    <span className={styles.token}>{a.token}</span>
+                    <span className={styles.upWho}><strong>{a.client_name}</strong><span>{svT(a.queue === 'called' ? 'called' : a.queue === 'served' ? 'served' : 'waiting')} · {a.services.map((s) => s.name).join(', ')}</span></span>
                     {a.queue !== 'served' && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} onClick={() => { setQueue(a.id, a.queue === 'called' ? 'served' : 'called'); refresh(); }}>{svT(a.queue === 'called' ? 'served' : 'call')}</button>}
                     <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setDialog({ appt: a })}><Pencil size={14} aria-hidden="true" /> {svT('edit')}</button>
                   </li>
@@ -238,7 +299,7 @@ function Appointments({ view, notify }: { view: View; notify: Notify }) {
               <ul className={styles.list}>
                 {tomorrowList(all, today).map((a) => {
                   const link = waLink(a.phone, appointmentText('reminder', a, { messages: settings.messages, business, staff: staffName(a.staff_id), date: formatDate(a.date) }));
-                  return <li key={a.id}><strong>{a.start}</strong> {a.client_name} · {staffName(a.staff_id)} {link && <a className={`${controls.btnGhost} ${controls.btnSm}`} href={link} target="_blank" rel="noreferrer">{svT('remindWa')}</a>}</li>;
+                  return <li key={a.id}><strong>{showTime(a.start)}</strong> {a.client_name} · {staffName(a.staff_id)} {link && <a className={`${controls.btnGhost} ${controls.btnSm}`} href={link} target="_blank" rel="noreferrer">{svT('remindWa')}</a>}</li>;
                 })}
               </ul>
             )}
