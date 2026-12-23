@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowDown, ArrowUp, Copy, Library, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, Library, Plus, Trash2 } from 'lucide-react';
 import { NumberInput } from '../ui/NumberInput';
 import { Typeahead } from '../ui/Typeahead';
 import { localDb } from '../../lib/localDb';
@@ -28,6 +28,7 @@ import flagStyles from './QuoteLineFlags.module.css';
 import { isExcludedLine, num } from '../../lib/invoice-calc';
 import { lineValue } from '../../lib/proposal-sections';
 import { s2T } from '../../i18n/areas/sales-r2';
+import { poPickT } from '../../i18n/areas/editor-paste-pick';
 
 // R2-B3: proposal sections editor, quotations only (lazy).
 const ProposalSectionsCard = lazy(() => import('./ProposalSectionsCard').then((m) => ({ default: m.ProposalSectionsCard })));
@@ -52,6 +53,7 @@ const TravelRows = lazy(() => import('../travel/TravelRows')); // R15-B3 trip an
 const ManpowerRows = lazy(() => import('../manpower/ManpowerRows')); // R17-A3 site, month and GST regime
 const AgEwayHint = lazy(() => import('../agri/AgEwayHint')); // PENDING 10 (AG-C4-4) e-Way hint
 const RedeemChip = lazy(() => import('../services-r10/SvRedeem').then((m) => ({ default: m.RedeemChip }))); // R10 (SV-C1) "Use package"
+const PasteOrder = lazy(() => import('./PasteOrder')); // a WhatsApp order pasted as text
 const LineFields = lazy(() => import('../custom-fields/LineFields')); // 6.23 (PENDING #25): item custom fields per line
 import { impliedPacks } from '../../lib/shop-mode';
 import { customFieldsDb, fieldsFor } from '../../lib/custom-fields';
@@ -130,6 +132,7 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
   // A Bill of Supply charges no GST: the rate / cess columns are hidden (Rule 49).
   const showTax = gstMode !== 'NONE' && docType !== 'BILL_OF_SUPPLY';
   const priced = docType !== 'DELIVERY_CHALLAN';
+  const [pasting, setPasting] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   // Where focus should land after the next render (a new line, or a line that just moved).
   const focusReq = useRef<{ id?: string; index?: number; field: string } | null>(null);
@@ -371,6 +374,10 @@ export function ItemsTable({ onPickCatalog }: { onPickCatalog: (itemId: string) 
         <button type="button" className={controls.btnOutline} onClick={addItem}>
           <Plus size={16} /> {t('items.addLine')}
         </button>
+        <button type="button" className={controls.btnGhost} onClick={() => setPasting(true)} data-paste-order>
+          <ClipboardPaste size={16} aria-hidden="true" /> {poPickT('open')}
+        </button>
+        {pasting && <Suspense fallback={null}><PasteOrder priced={priced} onClose={() => setPasting(false)} /></Suspense>}
         {(apparelOn || items.some((i) => i.band_rate)) && <Suspense fallback={null}><EditorApparel gridOn={apparelOn && priced} /></Suspense>}
         {devicesOn && priced && <Suspense fallback={null}><EditorDevices /></Suspense>}
         {(jewelOn || items.some((i) => i.jw)) && <Suspense fallback={null}><EditorJewel /></Suspense>}

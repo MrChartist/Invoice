@@ -1,0 +1,45 @@
+/* "Paste an order": the text box, then one block per line of the order. */
+.text { min-height: 14rem; resize: vertical; }
+
+.summary { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-2); font-size: var(--text-md); }
+
+.sure { color: var(--sys-green-ink); }
+.check { color: var(--sys-orange-ink); }
+.none { color: var(--sys-red-ink); }
+
+.list { list-style: none; margin: 0; padding: 0; }
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-3) 0;
+  border-top: var(--hairline) solid var(--sep);
+}
+.row > div, .row > p, .row > label { grid-column: 1 / -1; }
+
+.raw { overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--label-2); }
+.off .raw { text-decoration: line-through; }
+.tag { font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 3.25rem 6rem; align-items: center; gap: var(--sp-2); }
+.freeName { font-weight: 500; overflow-wrap: anywhere; }
+.unit { font-size: var(--text-sm); color: var(--label-2); overflow: hidden; text-overflow: ellipsis; }
+.price { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.choices > span { flex-basis: 100%; font-size: var(--text-sm); }
+.choices button { max-width: 100%; height: auto; white-space: normal; text-align: left; }
+.muted { color: var(--label-2); font-weight: 400; }
+
+.why, .foot { margin: 0; font-size: var(--text-sm); color: var(--label-2); overflow-wrap: anywhere; }
+.why { color: var(--sys-orange-ink); }
+.foot { margin-top: var(--sp-2); }
+.asTyped { grid-column: 3 / -1; justify-self: end; white-space: nowrap; }
+.left { margin-right: auto; font-size: var(--text-sm); color: var(--sys-orange-ink); }
+
+@media (max-width: 37.4375em) {
+  .fields { grid-template-columns: 5.5rem minmax(0, 1fr) auto; }
+  .fields > :first-child { grid-column: 1 / -1; }
+}

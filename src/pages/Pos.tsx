@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Keyboard, Minus, Pause, Plus, Printer, ReceiptText, RotateCcw, Save, Tags, Trash2, X } from 'lucide-react';
-import { Camera, Clock, MessageCircle, Monitor, Pencil, Settings2, Store } from 'lucide-react';
+import { Camera, ClipboardPaste, Clock, MessageCircle, Monitor, Pencil, Settings2, Store } from 'lucide-react';
 import { Page } from '../components/ui/Page';
 import { HeaderActions } from '../components/ui/HeaderActions';
 import { useBottomBarInset } from '../hooks/useBottomBarInset';
@@ -77,6 +77,8 @@ import { saltIndex, saltOf } from '../lib/salt-search'; // 8.84
 import { crT } from '../i18n/areas/credit';
 import { rPosT } from '../i18n/areas/restaurant-pos'; // R3-A
 import { SelectField } from '../components/ui/SelectField';
+import { poPickT } from '../i18n/areas/editor-paste-pick';
+import type { OrderPick } from '../lib/paste-order';
 
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
 const ZReportModal = lazy(() => import('../components/pos/ZReportModal').then((m) => ({ default: m.ZReportModal })));
@@ -105,6 +107,7 @@ const posSignable = (d: Pick<InvoiceRecord, 'doc_type' | 'status' | 'delivery_pr
   ['INVOICE', 'TAX_INVOICE', 'BILL_OF_SUPPLY'].includes(d.doc_type) && d.status !== 'Draft' && d.status !== 'Cancelled' && !d.delivery_proof && can('doc.edit');
 const DeliveryProofDialog = lazy(() => import('../components/creator/DeliveryProofDialog'));
 const BillImageShare = lazy(() => import('../components/restaurant/BillImageShare').then((m) => ({ default: m.BillImageShare })));
+const PasteOrderDialog = lazy(() => import('../components/orders/PasteOrderDialog')); // a WhatsApp order pasted as text
 type ModGroup = import('../types/restaurant').ModifierGroup;
 
 interface Party {
@@ -131,6 +134,13 @@ const PosPackages = lazy(() => import('../components/services-r10/SvRedeem').the
 const PosStaff = lazy(() => import('../components/services-r10/PosStaff')); // R10 (SV-A) staff per line, tip
 // R4-B3: the counter's branch (store price list). Inline labels, so the POS does not load the stores catalogue.
 const storeT = defineArea({ counter: 'This counter is branch', none: 'No branch' } as const, { counter: 'यह काउंटर इस शाखा का है', none: 'कोई शाखा नहीं' });
+
+/** A typed price wins over the automatic one. */
+const typedRate = (l: InvoiceItem, rate: number): InvoiceItem => {
+  const out = { ...l, rate, amount: round2(rate * num(l.quantity)) };
+  delete out.price_basis;
+  return out;
+};
 
 /** Everything the counter reads, loaded once per bill. */
 function loadCounter() {
@@ -242,6 +252,11 @@ export function Pos() {
   const [waPhone, setWaPhone] = useState('');
   const [changeStrip, setChangeStrip] = useState<{ amount: number; key: number } | null>(null);
   const [modFor, setModFor] = useState<{ item: InvoiceItem; groups: ModGroup[]; qty?: number } | null>(null); // R3-A4
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const modClosed = useRef<(() => void) | null>(null); // a pasted order waits for one modifier picker before the next
+  useEffect(() => {
+    if (!modFor) modClosed.current?.();
+  }, [modFor]);
   const [imageFor, setImageFor] = useState<InvoiceRecord | null>(null); // R3-A5
   const [signFor, setSignFor] = useState<InvoiceRecord | null>(null); // PENDING 49
   const [lastShare, setLastShare] = useState<InvoiceRecord | null>(null);
@@ -355,17 +370,19 @@ export function Pos() {
   );
 
   const addSource = useCallback(
-    (source: InvoiceItem, qty?: number) => {
+    (source: InvoiceItem, qty?: number, rate?: number) => {
       setItems((cur) => {
-        const r = addScannedLine(cur, source, { newId: generateId, fallbackTaxRate: settings.defaultTaxRate, qty });
+        // A kept rate from a pasted order gets its own line, so it never re-prices one already on the bill.
+        const r = addScannedLine(rate ? [] : cur, source, { newId: generateId, fallbackTaxRate: settings.defaultTaxRate, qty });
         lastLine.current = r.lineId;
-        let next = r.items;
+        let next = rate ? [...cur, ...r.items] : r.items;
         if (!r.incremented) {
           // Item custom fields travel with the line, as in the editor.
           const values = snapshotFromMap(source.custom_fields, customFieldsDb.all(), 'item');
           if (values.length) next = next.map((l) => (l.id === r.lineId ? { ...l, custom_values: values } : l));
         }
-        return finish(next, r.lineId, !r.incremented);
+        const done = finish(next, r.lineId, !r.incremented);
+        return rate ? done.map((l) => (l.id === r.lineId ? typedRate(l, rate) : l)) : done;
       });
       setErrors([]);
     },
@@ -374,15 +391,25 @@ export function Pos() {
 
   /** R3-A4: an item "not available today" asks first; one with modifier groups opens the picker. */
   const day86 = todayInput();
-  /** Resolves true when the line went on the bill (false: the ask was declined, or the modifier picker opened). */
-  const addPicked = async (source: InvoiceItem, qty?: number): Promise<boolean> => {
+  /** Resolves true when the line went on the bill (false: the ask was declined; null: the modifier picker opened). */
+  const addPicked = async (source: InvoiceItem, qty?: number, rate?: number): Promise<boolean | null> => {
     // UXC-D (R8): the in-app confirm, not the browser's; the title is the question, the button names the act.
     if (source.unavailable_on === day86 && !(await ask({ title: rPosT('unavailable', { name: source.name }), message: rPosT('unavailableText'), confirmLabel: rPosT('addAnyway') }))) return false;
     const gid = source.group_id ?? data.groupOf.get(source.name.trim().toLowerCase());
     const groups = data.modGroups.filter((g) => g.item_ids?.includes(source.id) || (gid && g.group_ids?.includes(gid)));
-    if (groups.length) setModFor({ item: source, groups, qty });
-    else addSource(source, qty);
-    return !groups.length;
+    if (groups.length) setModFor({ item: rate ? { ...source, rate } : source, groups, qty });
+    else addSource(source, qty, rate);
+    return groups.length ? null : true;
+  };
+  /** A reviewed pasted order: every line through the same path as a picked item, one question at a time. */
+  const addOrder = async (picks: OrderPick[]) => {
+    setPasteOpen(false);
+    for (const p of picks) {
+      if (!p.item) continue;
+      const closed = new Promise<void>((ok) => { modClosed.current = ok; });
+      if (await addPicked(p.item, p.qty, p.rate) === null) await closed;
+    }
+    setTimeout(() => searchRef.current?.focus(), 0);
   };
   const addWithModifiers = async (m: { item: InvoiceItem; groups: ModGroup[]; qty?: number }, picks: Record<string, string[]>) => {
     const { modifierLines } = await import('../lib/restaurant/modifiers');
@@ -416,12 +443,7 @@ export function Pos() {
       return out;
     }));
   const setRate = (id: string, rate: number) =>
-    setItems((cur) => cur.map((l) => {
-      if (l.id !== id) return l;
-      const out = { ...l, rate, amount: round2(rate * num(l.quantity)) };
-      delete out.price_basis; // a typed price wins
-      return out;
-    }));
+    setItems((cur) => cur.map((l) => (l.id === id ? typedRate(l, rate) : l)));
   const setDisc = (id: string, d: number) => setItems((cur) => cur.map((l) => (l.id === id ? { ...l, discount_percent: Math.min(Math.max(d, 0), 100) } : l)));
   const setSerials = (id: string, serials: string[]) =>
     setItems((cur) => finish(cur.map((l) => {
@@ -899,6 +921,7 @@ export function Pos() {
             </button>
           }
           more={[
+            { label: poPickT('open'), icon: <ClipboardPaste size={16} />, onSelect: () => setPasteOpen(true), attrs: { 'data-paste-order': true } },
             { label: returnsT('title'), icon: <RotateCcw size={16} />, onSelect: () => setRetOpen(true), attrs: { 'data-pos-returns': true } },
             { label: posT('zReport'), icon: <ReceiptText size={16} />, onSelect: () => setZOpen(true), attrs: { 'data-pos-zreport': true } },
             { label: rPosT('tables'), icon: <Store size={16} />, onSelect: () => navigate('/tables?tab=floor'), attrs: { 'data-pos-tables': true } },
@@ -1401,6 +1424,7 @@ export function Pos() {
             onSaved={(k, sc) => { setKeymap(k); setScale(sc); notify(retailT('settingsSaved')); }}
           />
         )}
+        {pasteOpen && <PasteOrderDialog sources={data.sources} stock={data.stock} onAdd={(p) => void addOrder(p)} onClose={() => { setPasteOpen(false); setTimeout(() => searchRef.current?.focus(), 0); }} />}
         {shiftOpen && <ShiftPanel open={shiftOpen} onClose={() => setShiftOpen(false)} held={held.length} notify={notify} onChanged={setShift} />}
         {unknown && (
           <QuickItemSheet
