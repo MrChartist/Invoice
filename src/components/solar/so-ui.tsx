@@ -1,11 +1,20 @@
 /** R22: the UI bits every Solar desk view shares (props, a labelled field, a select, an input, money / kWp format). */
 import type { ReactNode } from 'react';
+import { Sun } from 'lucide-react';
+import { soT } from '../../i18n/areas/solar-r22a';
 import controls from '../../styles/controls.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { TypedInput } from '../ui/TypedInput';
 
 export type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
-export interface SoViewProps { notify: Notify }
+/** `startNew`: the jobs view opens on a blank job; `onNewJob`: another view's empty state asks for it. */
+export interface SoViewProps { notify: Notify; startNew?: boolean; onNewJob?: () => void }
+
+/** No solar jobs yet: the one next step of the whole desk. */
+export const NoJobs = ({ onNew, title = soT('none') }: { onNew?: () => void; title?: string }) => (
+  <EmptyState icon={Sun} title={title} action={onNew && <button type="button" className={controls.btnPrimary} onClick={onNew} data-so-new-job>{soT('newJob')}</button>} />
+);
 
 export const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className={controls.field}><span className={controls.label}>{label}</span>{children}</label>;
 

@@ -13,7 +13,10 @@ import { B, csvDownload, errText, fmtMoney, today, type PanelProps } from './sha
 import { F } from './Field';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import styles from './transport.module.css';
+import { useSearchParams } from 'react-router-dom';
+import desk from '../services-r10/services.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
@@ -25,6 +28,7 @@ export function TripsPanel({ notify, refresh, tick }: PanelProps) {
   const pnl = useMemo(() => tripPnl({ trips, vehicles, lrs, invoices, purchases: peekTable('purchases') }), [trips, vehicles, lrs, invoices]);
   const [by, setBy] = useState<'trip' | 'vehicle' | 'month'>('trip');
   const [open, setOpen] = useState('');
+  const [, setParams] = useSearchParams();
   const [f, setF] = useState<{ vehicle: string; driver: string; start: string; km: string; route: string; lrs: string[] } | null>(null);
   const free = lrs.filter((l) => !l.trip_id && effectiveStatus(l, invoices) === 'booked');
   const create = () => {
@@ -41,6 +45,11 @@ export function TripsPanel({ notify, refresh, tick }: PanelProps) {
   };
   const trip = trips.find((t) => t.id === open);
   if (trip) return <TripSheet trip={trip} pnl={pnl.find((p) => p.trip.id === trip.id)} notify={notify} refresh={refresh} tick={tick} onBack={() => setOpen('')} />;
+  const add = <button type="button" className={B.p} onClick={() => setF({ vehicle: vehicles[0]?.id ?? '', driver: '', start: today(), km: '', route: '', lrs: [] })} disabled={!vehicles.length}><Plus size={16} aria-hidden="true" /> {twT('tripNew')}</button>;
+  // A trip needs a vehicle: without one the next step is the Vehicles view.
+  if (!f && !trips.length) return vehicles.length
+    ? <EmptyState icon={MapPin} title={twT('tripEmpty')} action={add} />
+    : <EmptyState icon={MapPin} title={twT('tripEmpty')} text={twT('vehicleFirst')} action={<button type="button" className={B.p} onClick={() => setParams((p) => { p.set('view', 'vehicles'); return p; }, { replace: true })}>{twT('vehicleNew')}</button>} />;
   const roll = by === 'trip' ? null : rollup(pnl, by);
   return (
     <div className={styles.stack}>
@@ -54,7 +63,7 @@ export function TripsPanel({ notify, refresh, tick }: PanelProps) {
             <F l={twT('startKm')}><input className={controls.input} type="number" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></F>
             <F l={twT('route')}><input className={controls.input} value={f.route} onChange={(e) => setF({ ...f, route: e.target.value })} /></F>
           </div>
-          {free.length > 0 && <fieldset className={styles.toolbar}><legend>{twT('lrsCarried')}</legend>{free.map((l) => (
+          {free.length > 0 && <fieldset className={desk.checks}><legend className={controls.label}>{twT('lrsCarried')}</legend>{free.map((l) => (
             <label key={l.id} className={controls.check}><input type="checkbox" checked={f.lrs.includes(l.id)} onChange={(e) => setF({ ...f, lrs: e.target.checked ? [...f.lrs, l.id] : f.lrs.filter((x) => x !== l.id) })} /> {l.number}</label>
           ))}</fieldset>}
           <div className={styles.toolbar}>
@@ -64,14 +73,13 @@ export function TripsPanel({ notify, refresh, tick }: PanelProps) {
         </div>
       ) : (
         <div className={styles.toolbar}>
-          <button type="button" className={B.p} onClick={() => setF({ vehicle: vehicles[0]?.id ?? '', driver: '', start: today(), km: '', route: '', lrs: [] })} disabled={!vehicles.length}><Plus size={16} aria-hidden="true" /> {twT('tripNew')}</button>
+          {add}
           <div className={controls.segment} role="tablist">
             {(['trip', 'vehicle', 'month'] as const).map((b) => <button key={b} type="button" role="tab" aria-selected={by === b} className={by === b ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setBy(b)}>{twT(`by.${b}`)}</button>)}
           </div>
           <button type="button" className={B.o} onClick={() => csvDownload(`trip_pnl_${today()}.csv`, [['Trip', 'Vehicle', 'Start', 'Freight', 'Expenses', 'Lorry hire', 'Margin', 'Km', 'Litres', 'Km/l'], ...pnl.map((p) => [p.trip.number, p.vehicle?.reg_no ?? '', p.trip.start_date, p.freight, p.expenses, p.hire, p.margin, p.km, p.litres, p.kmpl ?? ''])])}>CSV</button>
         </div>
       )}
-      {!vehicles.length && <p className={styles.note}>{twT('vehicleFirst')}</p>}
       {roll ? (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
@@ -79,7 +87,7 @@ export function TripsPanel({ notify, refresh, tick }: PanelProps) {
             <tbody>{roll.map((r) => <tr key={r.key}><td>{r.key}</td><td className={surface.numeric}>{r.trips}</td><td className={surface.numeric}>{fmtMoney(r.freight)}</td><td className={surface.numeric}>{fmtMoney(r.expenses)}</td><td className={surface.numeric}>{fmtMoney(r.hire)}</td><td className={surface.numeric}>{fmtMoney(r.margin)}</td></tr>)}</tbody>
           </table>
         </div>
-      ) : pnl.length === 0 ? <p className={styles.note}><MapPin size={14} aria-hidden="true" /> {twT('tripEmpty')}</p> : (
+      ) : pnl.length === 0 ? null : (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
             <thead><tr><th>{twT('trip')}</th><th>{twT('vehicle')}</th><th>{twT('startDate')}</th><th>{twT('status')}</th><th className={surface.numeric}>{twT('freight')}</th><th className={surface.numeric}>{twT('expenses')}</th><th className={surface.numeric}>{twT('hire')}</th><th className={surface.numeric}>{twT('margin')}</th><th>{twT('kmpl')}</th></tr></thead>

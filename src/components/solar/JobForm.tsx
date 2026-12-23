@@ -15,8 +15,9 @@ import { SO_STAGES } from '../../lib/solar/so-shared';
 import type { SolarJob } from '../../types/solar-r22';
 import type { Client } from '../../types/invoice';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import { Field, In, Pick, type Notify } from './so-ui';
-import { num, row } from '../../lib/solar/so-fmt';
+import { num } from '../../lib/solar/so-fmt';
 import { useAsk } from '../ui/ConfirmDialog';
 
 export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJob; jobs: readonly SolarJob[]; clients: readonly Client[]; notify: Notify; onDone: () => void }) {
@@ -43,51 +44,51 @@ export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJ
     set({ modules: m, ...(m.count && m.wp ? { dc_kwp: Math.round(m.count * m.wp) / 1000 } : {}) });
   };
   return (
-    <section data-so-job-form>
-      <div style={row}>
+    <section className={desk.stack} data-so-job-form>
+      <div className={desk.actions}>
         <button type="button" className={controls.btnGhost} onClick={onDone}>{soT('back')}</button>
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <In label={soT('date')} type="date" value={j.date} onChange={(v) => set({ date: v })} attr="date" />
         <Pick label={soT('client')} value={j.client_id} ids={clients.map((c) => c.id ?? '').filter(Boolean)} name={(id) => clients.find((c) => c.id === id)?.name ?? id} blank="" onChange={(v) => set({ client_id: v })} attr="client" />
         <Pick label={soT('status')} value={j.status} ids={SO_STATUSES} name={(x) => soList('statuses', SO_STATUSES, x)} onChange={(v) => set({ status: v as SolarJob['status'] })} attr="status" />
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <In label={soT('address')} value={j.site.address} onChange={(v) => set({ site: { ...j.site, address: v } })} attr="address" />
         <Pick label={soT('state')} value={j.site.state_code} ids={INDIAN_STATES.map((s) => s.code)} name={(c) => `${c} (${INDIAN_STATES.find((s) => s.code === c)?.name ?? ''})`} blank="" onChange={setState} attr="state" />
         <label className={controls.check}><input type="checkbox" checked={j.special_category} onChange={(e) => set({ special_category: e.target.checked })} data-so-field="special" /> {soT('special')}</label>
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <In label={soT('discom')} value={j.discom} onChange={(v) => set({ discom: v })} attr="discom" />
         <In label={soT('consumerNo')} value={j.consumer_no} onChange={(v) => set({ consumer_no: v })} attr="consumer" />
         <In label={soT('sanctioned')} type="number" value={j.sanctioned_kw} onChange={(v) => set({ sanctioned_kw: num(v) })} />
         <In label={soT('portalNo')} value={j.portal_app_no} onChange={(v) => set({ portal_app_no: v })} />
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <Pick label={soT('segment')} value={j.segment} ids={SO_SEGMENTS} name={(x) => soList('segments', SO_SEGMENTS, x)} onChange={(v) => set({ segment: v as SolarJob['segment'] })} attr="segment" />
         <Pick label={soT('scheme')} value={j.scheme} ids={SO_SCHEMES} name={(x) => soList('schemes', SO_SCHEMES, x)} onChange={(v) => set({ scheme: v as SolarJob['scheme'] })} attr="scheme" />
         {j.segment === 'rwa' && <In label={soT('households')} type="number" value={j.households} onChange={(v) => set({ households: num(v) })} />}
         <Pick label={soT('grid')} value={j.grid} ids={SO_GRIDS} name={(x) => soList('grids', SO_GRIDS, x)} onChange={(v) => set({ grid: v as SolarJob['grid'] })} />
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <In label={soT('modCount')} type="number" value={j.modules?.count} onChange={(v) => setModules(num(v) ?? 0)} />
         <In label={soT('modWp')} type="number" value={j.modules?.wp} onChange={(v) => setModules(undefined, num(v) ?? 0)} />
         <In label={soT('dcKwp')} type="number" value={j.dc_kwp || ''} onChange={(v) => set({ dc_kwp: num(v) ?? 0 })} attr="kwp" />
         <In label={soT('invKw')} type="number" value={j.inverter_kw} onChange={(v) => set({ inverter_kw: num(v) })} />
         <In label={soT('batt')} type="number" value={j.battery_kwh} onChange={(v) => set({ battery_kwh: num(v) })} />
       </div>
-      <div style={row}>
+      <div className={desk.form}>
         <label className={controls.check}><input type="checkbox" checked={!!j.non_dcr} onChange={(e) => set({ non_dcr: e.target.checked || undefined })} /> {soT('nonDcr')}</label>
         <In label={soT('prior')} type="number" value={j.prior_cfa_kw} onChange={(v) => set({ prior_cfa_kw: num(v) })} />
         <In label={soT('dupReason')} value={j.dup_reason} onChange={(v) => set({ dup_reason: v })} />
       </div>
-      <fieldset className={controls.field} data-so-stages>
+      <fieldset className={`${desk.checks} ${desk.stack}`} data-so-stages>
         <legend className={controls.label}>{soT('stages')}</legend>
-        <div style={row}>
+        <div className={desk.form}>
           {SO_STAGES.map((s) => <In key={s} label={soList('stageList', SO_STAGES, s)} type="date" value={j.stages[s] ?? ''} onChange={(v) => set({ stages: { ...j.stages, [s]: v || undefined } })} attr={`stage-${s}`} />)}
         </div>
       </fieldset>
-      <div style={row}>
+      <div className={desk.form}>
         <In label={soT('cfaExp')} type="number" value={j.cfa.expected || ''} onChange={(v) => set({ cfa: { ...j.cfa, expected: num(v) ?? 0 } })} attr="cfa" />
         <Pick label={soT('cfaTo')} value={j.cfa.to} ids={['consumer', 'loan']} name={(x) => soList('cfaToList', ['consumer', 'loan'], x)} onChange={(v) => set({ cfa: { ...j.cfa, to: v as 'consumer' | 'loan' } })} />
         {j.cfa.to === 'loan' && <>
@@ -96,7 +97,7 @@ export default function JobForm({ job, clients, notify, onDone }: { job?: SolarJ
         </>}
       </div>
       <Field label={soT('notes')}><textarea className={controls.input} value={j.notes ?? ''} onChange={(e) => set({ notes: e.target.value || undefined })} rows={2} /></Field>
-      <div style={row}>
+      <div className={desk.actions}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-so-save>{soT('save')}</button>
         <button type="button" className={controls.btnOutline} onClick={onDone}>{soT('cancel')}</button>
         {job && <button type="button" className={controls.btnDanger} onClick={() => void del()} data-so-delete>{soT('del')}</button>}

@@ -5,6 +5,7 @@
  * payment is written off with reason "Claim deduction"; a rejection re-bills the beneficiary and cancels the payer bill.
  * Working papers — verify with your CA (SV9, SV22).
  */
+import { FileText } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { InvoiceRecord } from '../../types/invoice';
 import type { ClaimKind, PayerClaim } from '../../types/services-r10';
@@ -18,6 +19,7 @@ import { svT, type SvKey } from '../../i18n/areas/services-r10a';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
@@ -80,7 +82,7 @@ export default function ClaimsView({ notify }: { notify: Notify }) {
           {field('c.approved', <input className={controls.input} type="number" min={0} value={f.approved || ''} onChange={(e) => set({ approved: Number(e.target.value) })} data-claim-approved />)}
         </div>
         <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={() => create() && setF(blank())} data-claim-save>{svT('c.new')}</button></div>
-        {!claims.length ? <p className={controls.hint}>{svT('c.none')}</p> : (
+        {!claims.length ? <EmptyState size="sm" icon={FileText} title={svT('c.none')} /> : (
           <div className={surface.tableWrap}>
             <table className={surface.table}>
               <thead><tr><th>#</th><th>{svT('date')}</th><th>{svT('c.payer')}</th><th>{svT('c.beneficiary')}</th><th>{svT('c.approved')}</th><th>{svT('c.status')}</th><th>{svT('c.due')}</th><th /></tr></thead>

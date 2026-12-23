@@ -9,6 +9,7 @@ import { B, errText, today, type PanelProps } from './shared';
 import { F } from './Field';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import styles from './transport.module.css';
 import { TypedInput } from '../ui/TypedInput';
 import { SelectField } from '../ui/SelectField';
@@ -58,6 +59,7 @@ export function VehiclesPanel({ notify, refresh, tick }: PanelProps) {
   const txt = (k: 'reg' | 'type' | 'cap' | 'min' | 'max' | 'declOn' | 'declN' | 'declPan', label: string, type = 'text') => f && (
     <F l={label}><TypedInput className={controls.input} type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-veh-field={k} /></F>
   );
+  const add = <button type="button" className={B.p} onClick={() => open()} data-veh-new><Plus size={16} aria-hidden="true" /> {twT('vehicleNew')}</button>;
   return (
     <div className={styles.stack}>
       {alerts.length > 0 && <ul className={styles.warn}>{alerts.map((a) => <li key={`${a.vehicle.id}${a.doc.kind}`}>{a.vehicle.reg_no}: {twT(`doc.${a.doc.kind}`)} {a.expired ? twT('expired') : twT('expires')} {a.doc.expires_on}</li>)}</ul>}
@@ -83,10 +85,8 @@ export function VehiclesPanel({ notify, refresh, tick }: PanelProps) {
             <button type="button" className={B.g} onClick={() => setF(null)}>{twT('cancel')}</button>
           </div>
         </div>
-      ) : (
-        <div className={styles.toolbar}><button type="button" className={B.p} onClick={() => open()} data-veh-new><Plus size={16} aria-hidden="true" /> {twT('vehicleNew')}</button></div>
-      )}
-      {vehicles.length === 0 ? <p className={styles.note}><Car size={14} aria-hidden="true" /> {twT('vehicleEmpty')}</p> : (
+      ) : vehicles.length > 0 && <div className={styles.toolbar}>{add}</div>}
+      {vehicles.length === 0 ? !f && <EmptyState icon={Car} title={twT('vehicleEmpty')} action={add} /> : (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
             <thead><tr><th>{twT('regNo')}</th><th>{twT('vehicleType')}</th><th>{twT('ownVehicle')}</th><th>{twT('nextExpiry')}</th><th /></tr></thead>

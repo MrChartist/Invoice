@@ -20,9 +20,10 @@ import { sortUnits } from '../../lib/society/hs-units';
 import { readSocietySettings, saveSocietySettings, societyDefaultsFor } from '../../lib/society/hs-settings';
 import type { HsBasis, HsCycle, HsHead, HsHeadKind, SocietySettings } from '../../types/society-r18';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import { Field as F, type HsViewProps } from './hs-ui';
-import { numIn, row } from './hs-form';
+import { numIn } from './hs-form';
 import { SelectField } from '../ui/SelectField';
 
 const PREVIEW = 50;
@@ -49,8 +50,8 @@ export default function HeadsView({ notify }: HsViewProps) {
   };
   const money = (n: number) => <td className={surface.numeric}>{formatCurrency(n)}</td>;
   return (
-    <section data-hs-heads>
-      <div style={row}>
+    <section className={desk.stack} data-hs-heads>
+      <div className={desk.form}>
         <F label={hsT('state')}>
           <SelectField className={controls.select} value={s.state ?? ''} onChange={(e) => set({ state: e.target.value || undefined })}>
             <option value="">-</option>
@@ -76,7 +77,7 @@ export default function HeadsView({ notify }: HsViewProps) {
           {h.code === 'proposed' && <label className={controls.check}> <input type="checkbox" onChange={(e) => e.target.checked && set({ confirmed: [...(s.confirmed ?? []), s.state!] })} data-hs-confirm /> {hsT('confirm')}</label>}
         </p>
       ))}
-      <div className={surface.tableWrap}>
+      {heads.length > 0 && <div className={surface.tableWrap}>
         <table className={surface.table}>
           <thead><tr><th>{hsT('head')}</th><th>{hsT('kind')}</th><th>{hsT('basis')}</th><th>{hsT('rate')}</th><th>{hsT('active')}</th><th /></tr></thead>
           <tbody>
@@ -100,8 +101,8 @@ export default function HeadsView({ notify }: HsViewProps) {
             ))}
           </tbody>
         </table>
-      </div>
-      <div style={row}>
+      </div>}
+      <div className={desk.actions}>
         <button type="button" className={controls.btnOutline} onClick={() => set({ heads: applyStateDefaults(heads, rule, today, generateId) })} data-hs-apply-defaults>{hsT('applyDefaults')}</button>
         <button type="button" className={controls.btnOutline} onClick={() => set({ heads: [...heads, newHead('other', '', rule, today, generateId())] })}>{hsT('addHead')}</button>
         <button type="button" className={controls.btnPrimary} onClick={save} data-hs-save-tariff>{hsT('save')}</button>

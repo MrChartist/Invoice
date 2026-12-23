@@ -16,9 +16,9 @@ import { FUND_NAMES } from '../../lib/society/hs-funds';
 import { periodOf } from '../../lib/society/hs-tariff';
 import { readSocietySettings, saveSocietySettings } from '../../lib/society/hs-settings';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import { Field as F, type HsViewProps } from './hs-ui';
-import { row } from './hs-form';
 import { Toggle } from '../ui/Toggle';
 
 export default function FundsView({ notify }: HsViewProps) {
@@ -32,16 +32,18 @@ export default function FundsView({ notify }: HsViewProps) {
   const act = (fn: () => string) => { try { notify(fn()); setTick((t) => t + 1); } catch (e) { notify((e as Error).message, 'error'); } };
   const per = yearEnd ? `FY${fy}` : p;
   return (
-    <section data-hs-funds>
-      <div style={row}>
+    <section className={desk.stack} data-hs-funds>
+      <div className={desk.actions}>
         <button type="button" className={s.funds ? controls.btnOutline : controls.btnPrimary} data-hs-map onClick={() => act(() => { mapFunds(); return hsdT('mapped'); })}>{hsdT('map')}</button>
         <Toggle label={hsdT('yearEnd')} checked={yearEnd} onChange={(on) => act(() => { saveSocietySettings({ fund_transfer: on ? 'year_end' : 'period' }); return hsdT('saved'); })} />
-        {!yearEnd && <F label={hsbT('period')}><input className={controls.input} value={p} onChange={(e) => setP(e.target.value.trim())} data-hs-fund-period /></F>}
-        <button type="button" className={controls.btnPrimary} disabled={!s.funds} data-hs-transfer onClick={() => act(() => (postFundTransfer(per) ? hsdT('posted') : hsdT('nothing')))}>{hsdT('transfer', { p: per })}</button>
       </div>
-      <div style={row}>
+      <div className={desk.form}>
+        {!yearEnd && <F label={hsbT('period')}><input className={controls.input} value={p} onChange={(e) => setP(e.target.value.trim())} data-hs-fund-period /></F>}
+        <button type="button" className={s.funds ? controls.btnPrimary : controls.btnOutline} disabled={!s.funds} data-hs-transfer onClick={() => act(() => (postFundTransfer(per) ? hsdT('posted') : hsdT('nothing')))}>{hsdT('transfer', { p: per })}</button>
+      </div>
+      <div className={desk.form}>
         <F label={hsdT('fy')}><input type="number" className={controls.input} value={fy} onChange={(e) => setFy(Number(e.target.value) || fy)} /></F>
-        <Link to="/books?tab=funds">{hsdT('statement')}</Link>
+        <Link className={controls.btnGhost} to="/books?tab=funds">{hsdT('statement')}</Link>
       </div>
       {v.low.map((l) => <p key={l.fund} className={controls.hint} data-hs-fund-low={l.fund}>{hsdT('fundLow', { f: FUND_NAMES[l.fund], b: formatCurrency(l.billed), m: formatCurrency(l.min) })}</p>)}
       {v.rows.length > 0 && (

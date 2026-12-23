@@ -13,18 +13,19 @@ import { loadSolarJobs } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
 import { SO_STAGES } from '../../lib/solar/so-shared';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import JobForm from './JobForm';
-import { In, Pick, type SoViewProps } from './so-ui';
-import { kwp, row, rupees } from '../../lib/solar/so-fmt';
+import { In, NoJobs, Pick, type SoViewProps } from './so-ui';
+import { kwp, rupees } from '../../lib/solar/so-fmt';
 
 const sm = (c: string) => `${c} ${controls.btnSm}`;
 const stageLabel = (s: string) => (s === 'booked' ? soList('statuses', SO_STATUSES, 'won') : soList('stageList', SO_STAGES, s));
 
-export default function JobsView({ notify }: SoViewProps) {
+export default function JobsView({ notify, startNew }: SoViewProps) {
   useT();
   const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState<{ id?: string } | null>(null);
+  const [open, setOpen] = useState<{ id?: string } | null>(startNew ? {} : null);
   const [f, setF] = useState<SoFilter>({});
   const data = useMemo(() => {
     void tick;
@@ -32,6 +33,7 @@ export default function JobsView({ notify }: SoViewProps) {
     return { jobs: loadSolarJobs(), clients, name: new Map(clients.map((c) => [c.id ?? '', c.name])), money: jobMoney(localDb.invoices.getAll()) };
   }, [tick]);
   if (open) return <JobForm key={open.id ?? 'new'} job={data.jobs.find((j) => j.id === open.id)} jobs={data.jobs} clients={data.clients} notify={notify} onDone={() => { setTick((t) => t + 1); setOpen(null); }} />;
+  if (!data.jobs.length) return <NoJobs onNew={() => setOpen({})} />;
   const today = todayInput();
   const days = soDefaultsFor(localDb.settings.get().solar_kind).stuck_days;
   const shown = filterJobs(data.jobs, f);
@@ -39,8 +41,8 @@ export default function JobsView({ notify }: SoViewProps) {
   const discoms = [...new Set(data.jobs.map((j) => j.discom).filter(Boolean))].sort();
   return (
     <>
-      <div style={row}>
-        <button type="button" className={controls.btnPrimary} onClick={() => setOpen({})} data-so-new-job>{soT('newJob')}</button>
+      <button type="button" className={`${controls.btnPrimary} ${desk.fit}`} onClick={() => setOpen({})} data-so-new-job>{soT('newJob')}</button>
+      <div className={desk.form}>
         <Pick label={soT('scheme')} value={f.scheme ?? ''} ids={SO_SCHEMES} name={(x) => soList('schemes', SO_SCHEMES, x)} blank={soT('all')} onChange={(v) => setF({ ...f, scheme: v || undefined })} />
         <Pick label={soT('segment')} value={f.segment ?? ''} ids={SO_SEGMENTS} name={(x) => soList('segments', SO_SEGMENTS, x)} blank={soT('all')} onChange={(v) => setF({ ...f, segment: v || undefined })} />
         {discoms.length > 1 && <Pick label={soT('discom')} value={f.discom ?? ''} ids={discoms} name={(x) => x} blank={soT('all')} onChange={(v) => setF({ ...f, discom: v || undefined })} />}
@@ -80,7 +82,7 @@ export default function JobsView({ notify }: SoViewProps) {
             </tbody>
           </table>
         </div>
-      ) : <p className={controls.hint}>{soT('none')}</p>}
+      ) : null}
     </>
   );
 }

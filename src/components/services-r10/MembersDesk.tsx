@@ -17,6 +17,7 @@ import { whatsappLink } from '../../lib/share';
 import { toCsv } from '../../lib/csv';
 import { labelSheetHtml, layoutById } from '../../lib/label-sheet';
 import { shiftDay } from '../../lib/dates';
+import { Ticket, Users } from 'lucide-react';
 import { dateLocale, useT } from '../../i18n';
 import { mcT, type McKey } from '../../i18n/areas/services-r10c';
 import { svT } from '../../i18n/areas/services-r10a';
@@ -38,6 +39,9 @@ import { recipeReport } from '../../lib/services/sv-recipes';
 import { B, C, S, T, Tbl, Views } from '../institutions/Views';
 import { attempt, csv, printPage, rs, today, useView, type Notify } from '../institutions/ui';
 import styles from '../institutions/institutions.module.css';
+import desk from './services.module.css';
+import surface from '../../styles/surface.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import controls from '../../styles/controls.module.css';
 
 const VIEWS = ['plans', 'members', 'checkin', 'classes', 'recipes'] as const;
@@ -64,11 +68,13 @@ export default function MembersDesk({ notify }: { notify: Notify }) {
   return (
     <div className={styles.stack} data-members-desk>
       <Views views={VIEWS} value={view} onChange={go} label={(v) => mcT(`v.${v}`)} />
+      <div className={surface.card}><div className={surface.cardBody}>
       {view === 'plans' && <Plans {...p} />}
-      {view === 'members' && <Members {...p} />}
-      {view === 'checkin' && <Checkin {...p} />}
+      {view === 'members' && <Members {...p} onPlans={() => go('plans')} />}
+      {view === 'checkin' && <Checkin {...p} onMembers={() => go('members')} />}
       {view === 'classes' && <Classes {...p} />}
       {view === 'recipes' && <Recipes />}
+      </div></div>
       <p className={styles.note}>{mcT('note')}</p>
     </div>
   );
@@ -99,16 +105,16 @@ function Plans({ notify, tick, refresh }: P) {
   const fl = flags(f.kind);
   return (
     <div className={styles.stack}>
-      <div className={styles.toolbar}>
+      <div className={desk.form}>
         <T l={mcT('name')} v={f.name} on={(name) => set({ name })} d="mp-name" />
         <S l={mcT('kind')} v={f.kind} o={o(KINDS, 'k.')} on={(k) => set({ kind: k as MemberPlanKind })} d="mp-kind" />
         {NUMS.filter(([, , show]) => [...show].some((c) => fl.includes(c))).map(([k, l]) => <T key={k} l={mcT(l)} t="number" v={f.x[k]} on={(val) => set({ x: { ...f.x, [k]: val } })} d={`mp-${k}`} />)}
         <S l={mcT('cls')} v={f.cls} o={[['', '-'], ...SV_CLASSES.map((c) => [c, svT(`cl.${c}`)] as const)]} on={(cls) => set({ cls })} d="mp-cls" />
         {fl.includes('s') && <><T l={mcT('covers')} v={f.covers} on={(covers) => set({ covers })} d="mp-covers" /><S l={mcT('trainer')} v={f.trainer} o={staffOpts()} on={(trainer) => set({ trainer })} /><C l={mcT('onCheckin')} v={f.onCheckin} on={(onCheckin) => set({ onCheckin })} /></>}
         {fl !== 'w' && <S l={mcT('refund')} v={f.refund} o={o(['none', 'pro_rata'], 'r.')} on={(refund) => set({ refund })} />}
-        <B p l={mcT('save')} on={save} d="mp-save" />
       </div>
-      <Tbl h={[mcT('name'), mcT('kind'), mcT('price'), '']} rows={plans.map((p) => [p.name, mcT(`k.${p.kind}`), rs(p.price), <span key="a"><B sm l={mcT('edit')} on={() => edit(p)} /> <B g sm l={mcT('del')} on={() => attempt(notify, () => { deleteMemberPlan(p.id); refresh(); })} /></span>])} />
+      <div className={desk.actions}><B p l={mcT('save')} on={save} d="mp-save" /></div>
+      {!plans.length ? <EmptyState size="sm" icon={Ticket} title={mcT('noPlans')} /> : <Tbl h={[mcT('name'), mcT('kind'), mcT('price'), '']} rows={plans.map((p) => [p.name, mcT(`k.${p.kind}`), rs(p.price), <span key="a"><B sm l={mcT('edit')} on={() => edit(p)} /> <B g sm l={mcT('del')} on={() => attempt(notify, () => { deleteMemberPlan(p.id); refresh(); })} /></span>])} />}
     </div>
   );
 }
@@ -120,7 +126,7 @@ function Who({ v, on, d }: { v: string; on: (v: string) => void; d?: string }) {
   return <label className={controls.field}><span className={controls.label}>{mcT('member')}</span><input className={controls.input} value={v} list="mc-clients" onChange={(e) => on(e.target.value)} data-mem-client={d ?? ''} /></label>;
 }
 
-function Members({ notify, tick, refresh }: P) {
+function Members({ notify, tick, refresh, onPlans }: P & { onPlans: () => void }) {
   /* eslint-disable react-hooks/exhaustive-deps */
   const all = useMemo(() => loadMemberships().slice().reverse(), [tick]);
   const plans = useMemo(() => loadMemberPlans(), [tick]);
@@ -153,25 +159,26 @@ function Members({ notify, tick, refresh }: P) {
   const used = (m: Membership) => sessionsUsed(m, invoices, checkins);
   const due = renewals(all, d);
   const lost = forfeited(all, invoices, checkins, d);
+  if (!plans.length && !all.length) return <EmptyState icon={Ticket} title={mcT('noPlans')} action={<B p l={mcT('v.plans')} on={onPlans} />} />;
   return (
     <div className={styles.stack}>
       <ClientList />
-      <div className={styles.toolbar}>
+      <div className={desk.form}>
         <Who v={s.client} on={(client) => setS({ ...s, client })} />
         <T l={mcT('phone')} v={s.phone} on={(phone) => setS({ ...s, phone })} />
         <S l={mcT('plan')} v={plan?.id} o={plans.map((p) => [p.id, p.name] as const)} on={(v) => setS({ ...s, plan: v })} d="mem-plan" />
         <T l={mcT('start')} t="date" v={s.start} on={(start) => setS({ ...s, start })} d="mem-start" />
         <S l={mcT('trainer')} v={s.trainer} o={staffOpts()} on={(trainer) => setS({ ...s, trainer })} />
         {plan?.kind === 'wallet' ? <T l={mcT('topup')} t="number" v={s.topup} on={(topup) => setS({ ...s, topup })} /> : <C l={mcT('autoRenew')} v={s.auto} on={(auto) => setS({ ...s, auto })} />}
-        <B p l={mcT('sell')} on={sell} d="mem-sell" dis={!plan} />
       </div>
-      <Tbl d="mem-list" h={[mcT('number'), mcT('member'), mcT('plan'), mcT('start'), mcT('end'), mcT('status'), mcT('used'), '']} rows={all.slice(0, 300).map((m) => [
+      <div className={desk.actions}><B p l={mcT('sell')} on={sell} d="mem-sell" dis={!plan} /></div>
+      {!all.length ? <EmptyState size="sm" icon={Users} title={mcT('noMembers')} /> : <Tbl d="mem-list" h={[mcT('number'), mcT('member'), mcT('plan'), mcT('start'), mcT('end'), mcT('status'), mcT('used'), '']} rows={all.slice(0, 300).map((m) => [
         m.number, m.client_name, m.plan.name, m.start, m.end || '-', <span key="s" data-mem-status={m.number}>{mcT(`s.${statusOf(m, d, used(m), invoices)}`)}</span>,
         m.plan.sessions ? `${used(m)} / ${m.plan.sessions}` : m.plan.kind === 'wallet' ? mcT('bonusLeft', { amount: rs(bonusLeft(m)) }) : '',
         <span key="a">{m.invoice_ids[0] && <Link to={`/invoice/${m.invoice_ids[0]}`}>{mcT('bill')}</Link>} <B sm l={mcT('act')} on={() => setSel(m)} d="mem-act-row" /></span>,
-      ])} />
+      ])} />}
       {sel && (
-        <div className={styles.toolbar} data-mem-action>
+        <div className={desk.form} data-mem-action>
           <strong>{sel.number}</strong>
           <S l={mcT('act')} v={a.act} o={(['freeze', 'unfreeze', 'upgrade', 'transfer', 'cancel', 'renew', ...(sel.plan.kind === 'wallet' ? ['topup'] : [])] as McKey[]).map((k) => [k, mcT(k)] as const)} on={(act) => setA({ ...a, act })} d="mem-act" />
           <T l={mcT('from')} t="date" v={a.from} on={(from) => setA({ ...a, from })} d="mem-from" />
@@ -183,8 +190,8 @@ function Members({ notify, tick, refresh }: P) {
           <B p l={mcT('go')} on={act} d="mem-go" />
         </div>
       )}
-      <h4>{mcT('renewals')}</h4>
-      <Tbl h={[mcT('member'), mcT('plan'), mcT('end'), '']} rows={due.map(({ m }) => [m.client_name, m.plan.name, m.end, <span key="a"><a className={styles.note} target="_blank" rel="noreferrer" href={whatsappLink(m.phone, mcT('waRenew', { name: m.client_name, plan: m.plan.name, number: m.number, date: m.end }))}>{mcT('remind')}</a> <B sm l={mcT('renew')} on={() => attempt(notify, () => { renew(m.id, d); refresh(); }, mcT('saved'))} /></span>])} />
+      {due.length > 0 && <><h4>{mcT('renewals')}</h4>
+      <Tbl h={[mcT('member'), mcT('plan'), mcT('end'), '']} rows={due.map(({ m }) => [m.client_name, m.plan.name, m.end, <span key="a"><a className={styles.note} target="_blank" rel="noreferrer" href={whatsappLink(m.phone, mcT('waRenew', { name: m.client_name, plan: m.plan.name, number: m.number, date: m.end }))}>{mcT('remind')}</a> <B sm l={mcT('renew')} on={() => attempt(notify, () => { renew(m.id, d); refresh(); }, mcT('saved'))} /></span>])} /></>}
       {!!lost.length && <><h4>{mcT('forfeit')}</h4><Tbl h={[mcT('month'), mcT('number'), mcT('member'), mcT('used'), mcT('amount')]} rows={lost.map((x) => [x.month, x.m.number, x.m.client_name, x.unused, rs(x.value)])} /></>}
       <Deferral notify={notify} tick={tick} refresh={refresh} />
     </div>
@@ -216,7 +223,7 @@ function Deferral({ notify, tick, refresh }: P) {
   );
 }
 
-function Checkin({ notify, tick, refresh }: P) {
+function Checkin({ notify, tick, refresh, onMembers }: P & { onMembers: () => void }) {
   /* eslint-disable react-hooks/exhaustive-deps */
   const all = useMemo(() => loadMemberships(), [tick]);
   const days = useMemo(() => loadCheckins(), [tick]);
@@ -239,6 +246,7 @@ function Checkin({ notify, tick, refresh }: P) {
   }, `${m.client_name}: ${mcT('in')}`);
   const todays = days.find((x) => x.date === d)?.entries ?? [];
   const peak = footfall(days, shiftDay(d, -29), d).byHour.slice(0, 3);
+  if (!all.length) return <EmptyState icon={Users} title={mcT('noMembers')} action={<B p l={mcT('v.members')} on={onMembers} />} />;
   const cards = () => printPage(labelSheetHtml(all.filter((m) => !m.closed).map((m) => ({ name: m.client_name, code: m.number, note: `${m.plan.name}${m.end ? ` · ${m.end}` : ''}`, copies: 1 })), { layout: layoutById('member-card'), price: 'none', business: localDb.settings.activeProfile()?.companyName }), 'member-cards.html');
   return (
     <div className={styles.stack}>
@@ -269,9 +277,9 @@ export function ClassForm({ notify, onSaved, feePlanId, kind = 'class' }: { noti
   const [f, setF] = useState({ name: '', days: [] as number[], start: '06:30', minutes: '60', capacity: '', staff: '', from: '', to: '', holidays: '' });
   const set = (x: Partial<typeof f>) => setF({ ...f, ...x });
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.stack}>
+    <div className={desk.form}>
       <T l={mcT('name')} v={f.name} on={(name) => set({ name })} d="class-name" />
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => <C key={i} l={wd(i)} v={f.days.includes(i)} on={(on) => set({ days: on ? [...f.days, i] : f.days.filter((x) => x !== i) })} />)}
       <T l={mcT('time')} t="time" v={f.start} on={(start) => set({ start })} />
       <T l={mcT('minutes')} t="number" v={f.minutes} on={(minutes) => set({ minutes })} />
       <T l={mcT('capacity')} t="number" v={f.capacity} on={(capacity) => set({ capacity })} />
@@ -279,10 +287,12 @@ export function ClassForm({ notify, onSaved, feePlanId, kind = 'class' }: { noti
       <T l={mcT('dateFrom')} t="date" v={f.from} on={(from) => set({ from })} />
       <T l={mcT('dateTo')} t="date" v={f.to} on={(to) => set({ to })} d="class-to" />
       <T l={mcT('holidays')} v={f.holidays} on={(holidays) => set({ holidays })} />
-      <B p l={mcT('save')} d="class-save" on={() => attempt(notify, () => {
+    </div>
+    <div className={desk.checks}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <C key={i} l={wd(i)} v={f.days.includes(i)} on={(on) => set({ days: on ? [...f.days, i] : f.days.filter((x) => x !== i) })} />)}</div>
+    <div className={desk.actions}><B p l={mcT('save')} d="class-save" on={() => attempt(notify, () => {
         saveClass({ name: f.name, kind, days: f.days, start: f.start, minutes: Number(f.minutes) || 60, capacity: n(f.capacity), staff_id: f.staff || undefined, from: f.from || undefined, to: f.to || undefined, holidays: list(f.holidays), ...(feePlanId ? { fee_plan_id: feePlanId } : {}), active: true });
         onSaved();
-      }, mcT('saved'))} />
+      }, mcT('saved'))} /></div>
     </div>
   );
 }
@@ -301,9 +311,11 @@ function Classes({ notify, tick, refresh }: P) {
   return (
     <div className={styles.stack}>
       <ClassForm notify={notify} onSaved={refresh} />
-      <h4>{mcT('timetable')}</h4>
-      <Timetable classes={classes} />
-      <T l={mcT('bookOn')} t="date" v={day} on={setDay} d="sv-book-day" />
+      {classes.length > 0 && <>
+        <h4>{mcT('timetable')}</h4>
+        <Timetable classes={classes} />
+        <div className={desk.form}><T l={mcT('bookOn')} t="date" v={day} on={setDay} d="sv-book-day" /></div>
+      </>}
       {classes.map((c) => (
         <div key={c.id} className={styles.line}>
           <strong>{c.name}</strong>

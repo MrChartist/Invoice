@@ -14,6 +14,7 @@ import { B, errText, fmtMoney, printHtml, today, type PanelProps } from './share
 import { F } from './Field';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import styles from './transport.module.css';
 import { TypedInput } from '../ui/TypedInput';
 
@@ -64,12 +65,12 @@ export function LrList({ notify, refresh, tick }: PanelProps) {
     <F l={label}><TypedInput className={controls.input} type={type} value={v[k]} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} /></F>
   );
 
+  const newLr = <button type="button" className={B.p} onClick={() => setEdit('new')} data-lr-new><Plus size={16} aria-hidden="true" /> {twT('lrNew')}</button>;
   if (edit) return <LrForm lr={edit === 'new' ? undefined : edit} notify={notify} onSaved={() => { setEdit(null); refresh(); }} onCancel={() => setEdit(null)} />;
+  if (!lrs.length) return <EmptyState icon={ClipboardList} title={twT('lrEmpty')} action={newLr} />;
   return (
     <div className={styles.stack}>
-      <div className={styles.toolbar}>
-        <button type="button" className={B.p} onClick={() => setEdit('new')} data-lr-new><Plus size={16} aria-hidden="true" /> {twT('lrNew')}</button>
-      </div>
+      <div className={styles.toolbar}>{newLr}</div>
       {act && (
         <div className={styles.box}>
           <strong>{act.lr.number} · {twT(`act.${act.kind}`)}</strong>
@@ -89,39 +90,37 @@ export function LrList({ notify, refresh, tick }: PanelProps) {
           </div>
         </div>
       )}
-      {lrs.length === 0 ? <p className={styles.note}><ClipboardList size={14} aria-hidden="true" /> {twT('lrEmpty')}</p> : (
-        <div className={surface.tableWrap}>
-          <table className={surface.table}>
-            <thead><tr><th>{twT('lrNo')}</th><th>{twT('date')}</th><th>{twT('route')}</th><th>{twT('consignor')} → {twT('consignee')}</th><th className={surface.numeric}>{twT('freightTotal')}</th><th>{twT('payBasis')}</th><th>{twT('liable')}</th><th>{twT('status')}</th><th /></tr></thead>
-            <tbody>
-              {lrs.map((lr) => {
-                const st = effectiveStatus(lr, invoices);
-                return (
-                  <tr key={lr.id} data-lr-row={lr.number}>
-                    <td className={surface.mono}>{lr.number}</td>
-                    <td>{lr.date}</td>
-                    <td>{lr.from.place} → {lr.to.place}</td>
-                    <td>{name(lr.consignor_id)} → {name(lr.consignee_id)}</td>
-                    <td className={surface.numeric}>{fmtMoney(freightOf(lr).total)}</td>
-                    <td>{twT(`pay.${lr.payment_basis}`)}</td>
-                    <td>{twT(`liable.${lr.liable}`)}</td>
-                    <td data-lr-status>{twT(`st.${st}`)}</td>
-                    <td className={surface.rowActions}>
-                      {st === 'booked' && !lr.trip_id && <button type="button" className={B.gs} onClick={() => setEdit(lr)}>{twT('edit')}</button>}
-                      {(st === 'booked' || st === 'in_transit') && <button type="button" className={B.gs} onClick={() => setAct({ kind: 'pod', lr })}>{twT('act.pod')}</button>}
-                      {lr.payment_basis !== 'tbb' && st !== 'billed' && st !== 'cancelled' && <button type="button" className={B.os} onClick={() => setAct({ kind: 'collect', lr })}>{twT('act.collect')}</button>}
-                      <button type="button" className={B.gs} onClick={() => print(lr)}><Download size={14} aria-hidden="true" /> {twT('print')}</button>
-                      <button type="button" className={B.gs} onClick={() => share(lr)}>{twT('share')}</button>
-                      {st !== 'cancelled' && <button type="button" className={B.gs} onClick={() => void partB(lr)}><Truck size={14} aria-hidden="true" /> {twT('partB')}</button>}
-                      {st !== 'billed' && st !== 'cancelled' && <button type="button" className={B.gs} onClick={() => setAct({ kind: 'cancel', lr })}>{twT('act.cancel')}</button>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className={surface.tableWrap}>
+        <table className={surface.table}>
+          <thead><tr><th>{twT('lrNo')}</th><th>{twT('date')}</th><th>{twT('route')}</th><th>{twT('consignor')} → {twT('consignee')}</th><th className={surface.numeric}>{twT('freightTotal')}</th><th>{twT('payBasis')}</th><th>{twT('liable')}</th><th>{twT('status')}</th><th /></tr></thead>
+          <tbody>
+            {lrs.map((lr) => {
+              const st = effectiveStatus(lr, invoices);
+              return (
+                <tr key={lr.id} data-lr-row={lr.number}>
+                  <td className={surface.mono}>{lr.number}</td>
+                  <td>{lr.date}</td>
+                  <td>{lr.from.place} → {lr.to.place}</td>
+                  <td>{name(lr.consignor_id)} → {name(lr.consignee_id)}</td>
+                  <td className={surface.numeric}>{fmtMoney(freightOf(lr).total)}</td>
+                  <td>{twT(`pay.${lr.payment_basis}`)}</td>
+                  <td>{twT(`liable.${lr.liable}`)}</td>
+                  <td data-lr-status>{twT(`st.${st}`)}</td>
+                  <td className={surface.rowActions}>
+                    {st === 'booked' && !lr.trip_id && <button type="button" className={B.gs} onClick={() => setEdit(lr)}>{twT('edit')}</button>}
+                    {(st === 'booked' || st === 'in_transit') && <button type="button" className={B.gs} onClick={() => setAct({ kind: 'pod', lr })}>{twT('act.pod')}</button>}
+                    {lr.payment_basis !== 'tbb' && st !== 'billed' && st !== 'cancelled' && <button type="button" className={B.os} onClick={() => setAct({ kind: 'collect', lr })}>{twT('act.collect')}</button>}
+                    <button type="button" className={B.gs} onClick={() => print(lr)}><Download size={14} aria-hidden="true" /> {twT('print')}</button>
+                    <button type="button" className={B.gs} onClick={() => share(lr)}>{twT('share')}</button>
+                    {st !== 'cancelled' && <button type="button" className={B.gs} onClick={() => void partB(lr)}><Truck size={14} aria-hidden="true" /> {twT('partB')}</button>}
+                    {st !== 'billed' && st !== 'cancelled' && <button type="button" className={B.gs} onClick={() => setAct({ kind: 'cancel', lr })}>{twT('act.cancel')}</button>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

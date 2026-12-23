@@ -17,11 +17,12 @@ import { makeQuotation } from '../../lib/solar/so-issue-io';
 import { loadSolarJobs, tagSolarItem } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
 import { SO_SEGMENTS, specialFor } from '../../lib/solar/so-job';
-import { kwp as fmtKwp, num, row, rupees } from '../../lib/solar/so-fmt';
+import { kwp as fmtKwp, num, rupees } from '../../lib/solar/so-fmt';
 import type { StockItem } from '../../lib/inventory';
 import type { Bom } from '../../types/manufacturing';
 import type { SolarJob } from '../../types/solar-r22';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import { In, Pick, type SoViewProps } from './so-ui';
 
@@ -64,8 +65,8 @@ export default function QuoteView({ notify }: SoViewProps) {
     notify(soQT('made', { n: rec.invoice_number }), 'success');
   };
   return (
-    <div data-so-quote>
-      <div style={row}>
+    <div className={desk.stack} data-so-quote>
+      <div className={desk.form}>
         <Pick label={soQT('jobOpt')} value={jobId} ids={data.jobs.map((j) => j.id)} name={(id) => { const j = data.jobs.find((x) => x.id === id)!; return `${data.names.get(j.client_id) ?? ''} · ${j.consumer_no}`; }} blank={soQT('noJob')} onChange={(v) => { setJobId(v); setKw(undefined); }} attr="job" />
         {!job && <Pick label={soT('segment')} value={seg} ids={SO_SEGMENTS} name={(x) => soList('segments', SO_SEGMENTS, x)} onChange={(v) => setSeg(v as SolarJob['segment'])} />}
         <Pick label={soQT('kit')} value={kitId} ids={data.kits.map((k) => k.id)} name={(id) => data.kits.find((k) => k.id === id)?.name ?? id} blank={soQT('noKit')} onChange={(v) => { setKitId(v); setKw(undefined); }} attr="kit" />
@@ -101,13 +102,13 @@ function KitParts({ kitId, items, boms, onTag }: { kitId: string; items: readonl
   const parts = (bom?.components ?? []).map((c) => ({ c, it: items.find((i) => i.id === c.item_id) })).filter((x) => x.it);
   if (!parts.length) return null;
   return (
-    <div data-so-kit-parts>
+    <div className={desk.stack} data-so-kit-parts>
       <p className={controls.hint}>{soQT('tagLede')}</p>
       {parts.map(({ c, it }) => {
         const so = it!.so;
         const mod = so?.role === 'module';
         return (
-          <div key={c.id} style={row}>
+          <div key={c.id} className={desk.form}>
             <label className={controls.check}><input type="checkbox" checked={mod} onChange={(e) => onTag(it!.id, e.target.checked ? { role: 'module', wp: so?.wp, dcr: so?.dcr } : undefined)} data-so-part-module={it!.id} /> {soQT('isModule')}: {it!.name} × {c.qty}</label>
             {mod && <In label={soQT('wp')} type="number" value={so?.wp} onChange={(v) => onTag(it!.id, { ...so!, wp: num(v) })} attr={`wp-${it!.id}`} />}
             {mod && <label className={controls.check}><input type="checkbox" checked={!!so?.dcr} onChange={(e) => onTag(it!.id, { ...so!, dcr: e.target.checked || undefined })} /> {soQT('dcr')}</label>}

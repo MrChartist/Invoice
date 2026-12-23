@@ -57,30 +57,30 @@ export default function DipsView({ onDone }: { onDone: Done }) {
     <div data-fuel-dips key={k}>
       <Row>
         <In d={d} set={setD} k="date" label={fuT('date')} type="date" />
-        <In d={d} set={setD} k="time" label={fcT('time')} type="time" w="6rem" />
+        <In d={d} set={setD} k="time" label={fcT('time')} type="time" />
         <Sel d={d} set={setD} k="tank" label={fuT('tank')} opts={tanks.map((t) => [t.id, t.name])} />
       </Row>
       <Row>
-        {tank?.fu?.chart.length === 0 ? <In d={d} set={setD} k="stock" label={fcT('stock')} type="number" /> : <><In d={d} set={setD} k="mm" label={fuT('dip')} type="number" w="6rem" /><In d={d} set={setD} k="water" label={fcT('water')} type="number" w="6rem" /></>}
+        {tank?.fu?.chart.length === 0 ? <In d={d} set={setD} k="stock" label={fcT('stock')} type="number" /> : <><In d={d} set={setD} k="mm" label={fuT('dip')} type="number" /><In d={d} set={setD} k="water" label={fcT('water')} type="number" /></>}
         <button type="button" className={controls.btnPrimary} onClick={() => save({ ...base, kind: 'dip', mm: n(d.mm), water_mm: n(d.water), litres: n(d.stock) })} data-fu-add-dip>{fcT('addDip')}</button>
       </Row>
       <h3>{fcT('densH')}</h3>
       <Row>
         <Sel d={d} set={setD} k="noz" label={fuT('nozzle')} opts={nozzles.map((z) => [z.id, nozzleLabel(z)])} />
-        <In d={d} set={setD} k="dens" label="kg/m³" type="number" w="6rem" />
+        <In d={d} set={setD} k="dens" label="kg/m³" type="number" />
         <button type="button" className={controls.btnPrimary} onClick={() => save({ date: d.date, ...(d.time ? { time: d.time } : {}), kind: 'density', ...(d.noz ? { nozzle_id: d.noz } : { tank_id: d.tank }), density_15: n(d.dens) })} data-fu-add-density>{fcT('addDens')}</button>
       </Row>
       <h3>{fcT('rcpH')}</h3>
       <Row>
         <Sel d={d} set={setD} k="bill" label={fcT('bill')} opts={bills.map((b) => [b.id, `${b.number} · ${b.date} · ${b.litres} L`])} />
-        <In d={d} set={setD} k="before" label={fcT('before')} type="number" w="6rem" />
-        <In d={d} set={setD} k="after" label={fcT('after')} type="number" w="6rem" />
-        <In d={d} set={setD} k="sold" label={fcT('sold')} type="number" w="6rem" />
+        <In d={d} set={setD} k="before" label={fcT('before')} type="number" />
+        <In d={d} set={setD} k="after" label={fcT('after')} type="number" />
+        <In d={d} set={setD} k="sold" label={fcT('sold')} type="number" />
       </Row>
       <Row>
-        <In d={d} set={setD} k="l" label={fcT('invL')} type="number" w="6rem" />
-        <In d={d} set={setD} k="id" label={fcT('invD')} type="number" w="6rem" />
-        <In d={d} set={setD} k="od" label={fcT('obsD')} type="number" w="6rem" />
+        <In d={d} set={setD} k="l" label={fcT('invL')} type="number" />
+        <In d={d} set={setD} k="id" label={fcT('invD')} type="number" />
+        <In d={d} set={setD} k="od" label={fcT('obsD')} type="number" />
         <button type="button" className={controls.btnPrimary} onClick={() => save({ ...base, kind: 'receipt', ...(d.bill ? { purchase_id: d.bill } : {}), before_mm: n(d.before), after_mm: n(d.after), sold_l: n(d.sold), compartments: [{ invoice_l: Number(d.l) || 0, invoice_density: n(d.id), observed_density: n(d.od) }] })} data-fu-add-receipt>{fcT('addRcp')}</button>
       </Row>
       <h3>{fcT('chk')}</h3>

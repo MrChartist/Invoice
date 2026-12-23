@@ -6,7 +6,8 @@
  * *reminders* (service and insurance due, AMC visits → job), *labour* (operations, workshop settings, efficiency) and
  * *vehicles* (master and history). Engines: `lib/services/sv-*` over RT-D4. Working papers — verify with your CA.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { Car, Plus, Wrench } from 'lucide-react';
+import { Children, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { InvoiceItem, InvoiceRecord } from '../../types/invoice';
 import type { ServiceJob, ServiceStatus } from '../../types/retail-r9';
@@ -39,6 +40,7 @@ import { printWorkshop } from './WorkshopJobCardPrint';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { TypedInput } from '../ui/TypedInput';
 
@@ -70,7 +72,8 @@ function Fields({ spec, f, set }: { spec: readonly (readonly [string, (string | 
   );
 }
 
-const Table = ({ head, children }: { head: string[]; children: ReactNode }) => (
+/** Rows under a head, or the compact empty state. */
+const Table = ({ head, children }: { head: string[]; children: ReactNode }) => !Children.toArray(children).length ? <EmptyState size="sm" icon={Wrench} title={wsT('none')} /> : (
   <div className={surface.tableWrap}><table className={surface.table}><thead><tr>{head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
 );
 
@@ -146,19 +149,23 @@ function Jobs({ c }: { c: Ctx }) {
     setChk([]);
     return r.warning || r.job.number;
   });
+  // A job card is opened on a vehicle or appliance: the first one comes first.
+  if (!c.assets.length && !c.jobs.length) return (
+    <EmptyState icon={Car} title={wsT('noAssets')} action={<Link className={controls.btnPrimary} to="/time?tab=workshop&view=vehicles"><Plus size={16} aria-hidden="true" /> {wsT('asset')}</Link>} />
+  );
   const move = (j: ServiceJob, to: ServiceStatus) => c.run(() => {
     const out = to === 'delivered' && j.asset_id ? num(window.prompt(wsT('odoOut'))) || undefined : undefined;
     return moveWorkshopJob(j.id, to, c.day, out).warning || rtdT(`s.${to}`);
   });
   return (
     <>
-      <Fields f={f} set={setF} spec={[['asset', assetOpts(c)], ['odometer', 'number'], ['fuel', ['E', '1/4', '1/2', '3/4', 'F'].map((x) => [x, x] as const)], ['complaints', 'area'], ['promised', 'datetime-local'], ['bay', bays], ...(asset?.kind === 'appliance' ? [['visit_at', 'datetime-local'], ['site']] as const : [])]} />
-      <fieldset className={styles.bar}>
+      <Fields f={f} set={setF} spec={[['asset', assetOpts(c)], ['odometer', 'number'], ['fuel', ['E', '1/4', '1/2', '3/4', 'F'].map((x) => [x, x] as const)], ['promised', 'datetime-local'], ['bay', bays], ...(asset?.kind === 'appliance' ? [['visit_at', 'datetime-local'], ['site']] as const : []), ['complaints', 'area']]} />
+      <fieldset className={styles.checks}>
         <legend className={controls.label}>{wsT('checklist')}</legend>
         {(c.settings.checklists?.length ? c.settings.checklists : DEFAULT_CHECKLIST).map((x) => <label key={x} className={controls.check}><input type="checkbox" checked={chk.includes(x)} onChange={() => setChk(chk.includes(x) ? chk.filter((y) => y !== x) : [...chk, x])} /> {x}</label>)}
       </fieldset>
-      {c.staff.length > 0 && <fieldset className={styles.bar}><legend className={controls.label}>{wsT('technicians')}</legend>{c.staff.map((s) => <label key={s.id} className={controls.check}><input type="checkbox" checked={techs.includes(s.id)} onChange={() => setTechs(techs.includes(s.id) ? techs.filter((y) => y !== s.id) : [...techs, s.id])} /> {s.name}</label>)}</fieldset>}
-      <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={take} data-ws-open>{wsT('open')}</button><label className={controls.check}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {wsT('all')}</label></div>
+      {c.staff.length > 0 && <fieldset className={styles.checks}><legend className={controls.label}>{wsT('technicians')}</legend>{c.staff.map((s) => <label key={s.id} className={controls.check}><input type="checkbox" checked={techs.includes(s.id)} onChange={() => setTechs(techs.includes(s.id) ? techs.filter((y) => y !== s.id) : [...techs, s.id])} /> {s.name}</label>)}</fieldset>}
+      <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={take} data-ws-open>{wsT('open')}</button>{c.jobs.length > 0 && <label className={controls.check}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {wsT('all')}</label>}</div>
       <Table head={['#', wsT('asset'), wsT('owner_name'), rtdT('status'), '']}>
         {rows.map((j) => {
           const a = c.assets.find((x) => x.id === j.asset_id);
@@ -181,7 +188,6 @@ function Jobs({ c }: { c: Ctx }) {
           ];
         })}
       </Table>
-      {!rows.length && <p className={controls.hint}>{wsT('none')}</p>}
     </>
   );
 }

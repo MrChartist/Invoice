@@ -24,12 +24,13 @@ import { serialKnown } from '../../lib/solar/so-stock-io';
 import { loadSolarJobs, saveInstall } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
 import { SO_CHECKS } from '../../lib/solar/so-shared';
-import { kwp, num, row, rupees } from '../../lib/solar/so-fmt';
+import { kwp, num, rupees } from '../../lib/solar/so-fmt';
 import type { SoInstall, SolarJob, SoRole } from '../../types/solar-r22';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
 import { Button } from '../ui/Button';
-import { Field, In, Pick, type SoViewProps } from './so-ui';
+import { Field, In, Pick, NoJobs, type SoViewProps } from './so-ui';
 
 type Item = InstItem & { warranty_months?: number };
 const ROLES = ['module', 'inverter'] as const satisfies readonly SoRole[];
@@ -73,7 +74,7 @@ async function printPack(j: SolarJob, items: readonly Item[]) {
   printHtmlDocument(html, (h) => downloadText(`handover-${j.consumer_no}.html`, h, 'text/html'));
 }
 
-export default function InstallView({ notify }: SoViewProps) {
+export default function InstallView({ notify, onNewJob }: SoViewProps) {
   useT();
   const [tick, setTick] = useState(0);
   const [id, setId] = useState('');
@@ -96,16 +97,17 @@ export default function InstallView({ notify }: SoViewProps) {
   };
   const imp = async (role: string, f?: File) => { if (f && d) set({ text: { ...d.text, [role]: [d.text[role], ...lines(await f.text())].filter(Boolean).join('\n') } }); };
   const itemIds = data.items.map((i) => i.id);
+  if (!data.jobs.length) return <NoJobs onNew={onNewJob} />;
   return (
-    <div data-so-install>
-      <div style={row}>
+    <div className={desk.stack} data-so-install>
+      <div className={desk.form}>
         <Pick label={soT('job')} value={id} ids={data.jobs.map((j) => j.id)} name={(x) => { const j = data.jobs.find((y) => y.id === x)!; return `${data.names.get(j.client_id) ?? ''} · ${j.consumer_no} · ${kwp(j.dc_kwp)}`; }} blank={soCT('pick')} onChange={pick} attr="install-job" />
         {job && d && <In label={soCT('instOn')} type="date" value={d.date} onChange={(v) => set({ date: v })} />}
       </div>
       {job && d && (
-        <section className={surface.card}>
+        <section className={`${surface.panel} ${desk.stack}`}>
           {ROLES.map((role) => (
-            <div key={role} style={row}>
+            <div key={role} className={desk.form}>
               <Pick label={`${soT(role)}: ${soCT('item')}`} value={d.item[role]} ids={itemIds} name={(x) => data.items.find((i) => i.id === x)?.name ?? x} blank="" onChange={(v) => set({ item: { ...d.item, [role]: v } })} attr={`${role}-item`} />
               <Field label={`${soT(role)}: ${soCT('serials')}`}><textarea className={controls.input} rows={4} value={d.text[role]} onChange={(e) => set({ text: { ...d.text, [role]: e.target.value } })} data-so-field={`${role}-serials`} /></Field>
               <Field label={soCT('imp')}><input type="file" accept=".csv,.txt,text/plain,text/csv" onChange={(e) => void imp(role, e.target.files?.[0])} /></Field>
@@ -113,21 +115,21 @@ export default function InstallView({ notify }: SoViewProps) {
           ))}
           <strong>{soCT('lots')}</strong>
           {d.lots.map((l, i) => (
-            <div key={i} style={row}>
+            <div key={i} className={desk.form}>
               <Pick label={soCT('item')} value={l.item_id} ids={itemIds} name={(x) => data.items.find((it) => it.id === x)?.name ?? x} blank="" onChange={(v) => set({ lots: d.lots.map((y, k) => (k === i ? { ...y, item_id: v } : y)) })} />
               <In label={soCT('cert')} value={l.cert_no} onChange={(v) => set({ lots: d.lots.map((y, k) => (k === i ? { ...y, cert_no: v } : y)) })} />
               <In label={soCT('qty')} type="number" value={l.qty || ''} onChange={(v) => set({ lots: d.lots.map((y, k) => (k === i ? { ...y, qty: num(v) ?? 0 } : y)) })} />
             </div>
           ))}
-          <div style={row}><Button size="sm" onClick={() => set({ lots: [...d.lots, { item_id: d.item.module, cert_no: '', qty: 0 }] })} data-so-lot-add>{soCT('add')}</Button></div>
-          <div style={row}>
+          <div className={desk.actions}><Button size="sm" onClick={() => set({ lots: [...d.lots, { item_id: d.item.module, cert_no: '', qty: 0 }] })} data-so-lot-add>{soCT('add')}</Button></div>
+          <div className={desk.checks}>
             {SO_CHECKS.map((k) => <label key={k} className={controls.check}><input type="checkbox" checked={!!d.checks[k]} onChange={(e) => set({ checks: { ...d.checks, [k]: e.target.checked } })} /> {soCList('checks', SO_CHECKS, k)}</label>)}
           </div>
-          <div style={row}>
+          <div className={desk.form}>
             {WARR.map((k) => <In key={k} label={soCList('warr', WARR, k)} type="number" value={d.warranty?.[k]} onChange={(v) => set({ warranty: { ...d.warranty, [k]: num(v) } })} />)}
           </div>
           {check && [...check.errors, ...check.hints].map((h) => <p key={h} className={controls.hint} data-so-install-hint>{h}</p>)}
-          <div style={row}>
+          <div className={desk.actions}>
             <Button variant="primary" disabled={!!check?.errors.length} onClick={save} data-so-install-save>{soT('save')}</Button>
             <Button disabled={!job.install} onClick={() => void printPack(job, data.items)} data-so-handover>{soCT('pack')}</Button>
           </div>

@@ -20,15 +20,16 @@ import { billJob, receiveJobAdvance } from '../../lib/solar/so-issue-io';
 import { loadAdvances } from '../../lib/advances';
 import { loadSolarJobs } from '../../lib/solar/so-save';
 import { soDefaultsFor } from '../../lib/solar/so-settings';
-import { kwp, num, row, rupees } from '../../lib/solar/so-fmt';
+import { kwp, num, rupees } from '../../lib/solar/so-fmt';
 import controls from '../../styles/controls.module.css';
+import desk from '../services-r10/services.module.css';
 import surface from '../../styles/surface.module.css';
-import { In, Pick, type SoViewProps } from './so-ui';
+import { In, Pick, NoJobs, type SoViewProps } from './so-ui';
 
 const BASES = ['inclusive', 'exclusive'] as const;
 const sm = (c: string) => `${c} ${controls.btnSm}`;
 
-export default function MoneyView({ notify }: SoViewProps) {
+export default function MoneyView({ notify, onNewJob }: SoViewProps) {
   useT();
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState('');
@@ -59,8 +60,9 @@ export default function MoneyView({ notify }: SoViewProps) {
     return soBT('advSaved', { n: a.number, t: rupees(a.tax.cgst + a.tax.sgst + a.tax.igst), s: rupees(Math.round(a.amount * (a.tax.share ?? 1) * 100) / 100) });
   });
   const t = soAdvanceTax(100, today);
+  if (!data.jobs.length) return <NoJobs onNew={onNewJob} />;
   return (
-    <div data-so-money>
+    <div className={desk.stack} data-so-money>
       <div className={surface.tableWrap}>
         <table className={surface.table} data-so-buckets>
           <thead><tr><th>{soT('stage')}</th><th>{soT('jobs')}</th><th>{soT('kwp')}</th><th>{soBT('amount')}</th></tr></thead>
@@ -85,13 +87,13 @@ export default function MoneyView({ notify }: SoViewProps) {
                   </tr>,
                   open === j.id && (
                     <tr key={`${j.id}-x`}><td colSpan={6}>
-                      <div style={row}>
+                      <div className={desk.form}>
                         <In label={soBT('contract')} type="number" value={amt} onChange={(v) => setAmt(num(v))} attr="contract" />
                         <Pick label={soQT('basis')} value={basis} ids={BASES} name={(x) => soQT('basisList').split(',')[BASES.indexOf(x as 'inclusive')]} onChange={(v) => setBasis(v as 'inclusive')} />
                         <button type="button" className={controls.btnPrimary} disabled={!amt || !!m?.billed} onClick={() => bill(j.id)} data-so-bill>{soBT('bill')}</button>
                       </div>
                       {md && amt ? <p className={controls.hint}>{soBT('dueNow')}: {rupees(md.due)} ({soBT('reached', { m: md.reached.join(', ') })})</p> : null}
-                      <div style={row}>
+                      <div className={desk.form}>
                         <In label={soBT('advance')} type="number" value={adv} onChange={(v) => setAdv(num(v))} attr="advance" />
                         <button type="button" className={controls.btnOutline} disabled={!adv} onClick={() => receive(j.id)} data-so-advance>{soBT('advance')}</button>
                       </div>
@@ -102,7 +104,7 @@ export default function MoneyView({ notify }: SoViewProps) {
             </tbody>
           </table>
         </div>
-      ) : <p className={controls.hint}>{soT('none')}</p>}
+      ) : null}
     </div>
   );
 }

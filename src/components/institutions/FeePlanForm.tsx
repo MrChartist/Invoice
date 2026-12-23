@@ -5,6 +5,7 @@ import { FEE_PRESETS, equalShares, presetHead, savePlan } from '../../lib/instit
 import { localDb } from '../../lib/localDb';
 import { iT } from '../../i18n/areas/packs-institutions-r5';
 import styles from './institutions.module.css';
+import desk from '../services-r10/services.module.css';
 import { B, S, T } from './Views';
 import { attempt, num, opts, type Notify } from './ui';
 
@@ -19,7 +20,7 @@ export function FeePlanForm({ plan, notify, onSaved }: { plan?: FeePlan; notify:
   const fine = p.fine;
   return (
     <div className={styles.stack} data-fee-plan-form>
-      <div className={styles.toolbar}>
+      <div className={desk.form}>
         <T l={iT('planName')} v={p.name} on={(name) => set({ name })} d="fee-plan-name" />
         <T l={iT('yearLabel')} v={p.year_label} on={(year_label) => set({ year_label })} ph="2026-27" />
         <S l={iT('preset')} v={p.preset} o={opts(PRESETS, 'preset.')} on={(v) => {
@@ -29,7 +30,7 @@ export function FeePlanForm({ plan, notify, onSaved }: { plan?: FeePlan; notify:
       </div>
       <p className={styles.note}>{iT('presetNote')}</p>
       {p.heads.map((h, i) => (
-        <div key={i} className={styles.toolbar}>
+        <div key={i} className={desk.form}>
           <T l={iT('head')} v={h.name} on={(name) => head(i, { name })} d="fee-head-name" />
           <T l={iT('amount')} v={h.amount || ''} on={(v) => head(i, { amount: num(v) })} d="fee-head-amount" />
           <T l="SAC" v={h.sac} on={(sac) => head(i, { sac })} />
@@ -42,14 +43,14 @@ export function FeePlanForm({ plan, notify, onSaved }: { plan?: FeePlan; notify:
       ))}
       <div><B sm l={iT('addHead')} on={() => set({ heads: [...p.heads, presetHead(p.preset, '', 0)] })} /></div>
       {p.instalments.map((x, i) => (
-        <div key={i} className={styles.toolbar}>
+        <div key={i} className={desk.form}>
           <T l={iT('instalment')} v={x.label} on={(label) => inst(i, { label })} />
           <T l={iT('dueDate')} t="date" v={x.due_date} on={(due_date) => inst(i, { due_date })} d="fee-due" />
           <T l={iT('share')} v={x.share} on={(v) => inst(i, { share: num(v) })} />
         </div>
       ))}
       <div className={styles.line}>{[1, 2, 3, 4, 12].map((n) => <B key={n} sm l={iT('nEqual', { n })} on={() => set({ instalments: equalShares(n).map((share, i) => ({ label: p.instalments[i]?.label || `${i + 1}`, due_date: p.instalments[i]?.due_date ?? '', share })) })} />)}</div>
-      <div className={styles.toolbar}>
+      <div className={desk.form}>
         <S l={iT('fine')} v={fine?.kind ?? ''} o={[['', '-'], ...opts(['flat', 'per_day'] as const, 'fine.')]} on={(v) => set({ fine: v ? { amount: 0, grace_days: 0, ...fine, kind: v as 'flat' } : undefined })} />
         {fine && (<>
           <T l={iT('amount')} v={fine.amount || ''} on={(v) => set({ fine: { ...fine, amount: num(v) } })} />

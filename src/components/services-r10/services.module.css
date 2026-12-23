@@ -1,4 +1,56 @@
-/* R10 (SV-A) front desk views. */
+/* The trade desks (R10 front desk, clinic, members, workshop; society, fees, solar, fuel, pharmacy, jewellery): one form
+   grid, one actions row, one checkbox group. Tokens only; the grid wraps by itself, so no breakpoints. */
+
+/* A desk outside a flex card body: sections stacked with one gap. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.stack > button,
+.stack > [role='tablist'],
+.fit {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* Two or more buttons under an empty state. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+/* Checkboxes that belong together (days, lab tests, inspection points): a legend, then chips that wrap. */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks > legend {
+  padding: 0;
+  margin-bottom: var(--sp-2);
+}
+
+.checks > label {
+  min-height: 2.25rem;
+  padding: 0 var(--sp-3);
+  border: var(--hairline) solid var(--sep);
+  border-radius: var(--r-10);
+}
+
+.checks > label:has(input:checked) {
+  border-color: var(--tint);
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -7,10 +59,61 @@
   margin-bottom: 0.75rem;
 }
 
+/* Label over field; fields line up on their lower edge when one label wraps. A button here keeps its own width. */
 .form {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 0.5rem 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--sp-3);
+  align-items: end;
+  --field-w: 100%;
+}
+
+.form > button,
+.form > a {
+  justify-self: start;
+}
+
+.form > :has(> textarea),
+.form > p {
+  grid-column: 1 / -1;
+}
+
+/* A lone checkbox sits level with the fields beside it. */
+.form > label:has(> input[type='checkbox']) {
+  min-height: 2.25rem;
+}
+
+.bar > .form {
+  flex: 1 1 20rem;
+}
+
+/* A folded set-up section (doctors, rooms, outsourced tests). */
+.fold {
+  display: block;
+  padding-top: var(--sp-3);
+  border-top: var(--hairline) solid var(--sep);
+}
+
+.fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.fold[open] > summary {
+  margin-bottom: var(--sp-3);
+}
+
+/* A section title inside a desk. */
+.title {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+@media (pointer: coarse) {
+  .checks > label,
+  .form > label:has(> input[type='checkbox']) {
+    min-height: var(--field-h);
+  }
 }
 
 .lines {
@@ -63,7 +166,8 @@
 
 .grid th:first-child,
 .grid td:first-child {
-  min-width: 3.5rem;
+  width: 4rem;
+  min-width: 4rem;
   color: var(--label-2);
   position: sticky;
   left: 0;

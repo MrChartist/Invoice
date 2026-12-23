@@ -13,6 +13,7 @@ import { B, csvDownload, errText, fmtMoney, printHtml, today, type PanelProps } 
 import { F } from './Field';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import styles from './transport.module.css';
 import { PRINT_FONT, PRINT_FONT_FACE } from '../../lib/print-fonts';
 import { DateField } from '../ui/DateField';
@@ -55,12 +56,12 @@ export default function FreightBillDialog({ notify, refresh, tick }: PanelProps)
   };
   return (
     <div className={styles.stack}>
-      <div className={styles.toolbar}>
+      {lrs.length > 0 && <div className={styles.grid}>
         <F l={twT('from')}><DateField className={controls.input} value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></F>
         <F l={twT('to')}><DateField className={controls.input} value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></F>
         <F l={twT('billDate')}><DateField className={controls.input} value={date} onChange={(e) => setDate(e.target.value)} /></F>
-      </div>
-      {pickable.length === 0 ? <p className={styles.note}>{twT('nothingToBill')}</p> : (
+      </div>}
+      {pickable.length === 0 ? <EmptyState size={bills.length ? 'sm' : undefined} icon={ReceiptText} title={twT('nothingToBill')} /> : (
         <div className={surface.tableWrap}>
           <table className={surface.table}>
             <thead><tr><th /><th>{twT('lrNo')}</th><th>{twT('date')}</th><th>{twT('billingParty')}</th><th>{twT('liable')}</th><th>{twT('payBasis')}</th></tr></thead>

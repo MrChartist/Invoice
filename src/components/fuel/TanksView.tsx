@@ -48,7 +48,7 @@ export default function TanksView({ onDone }: { onDone: Done }) {
         <In d={t} set={setT} k="name" label={fuT('tank')} />
         <Sel d={t} set={setT} k="item" label={fuT('product')} opts={items.map((i) => [i.id, i.name])} />
         <Sel d={t} set={setT} k="kind" label={fuT('kind')} opts={KINDS.map((k) => [k, fuT(`p.${k}`)])} />
-        <In d={t} set={setT} k="cap" label={fuT('capacity')} type="number" w="6rem" />
+        <In d={t} set={setT} k="cap" label={fuT('capacity')} type="number" />
         <In d={t} set={setT} k="due" label={fuT('calDue')} type="date" />
       </Row>
       <label className={controls.field}><span className={controls.label}>{fuT('chart')}</span><textarea className={controls.input} rows={3} value={t.chart ?? ''} onChange={(e) => setT({ ...t, chart: e.target.value })} data-fu-field="chart" /></label>
@@ -63,8 +63,8 @@ export default function TanksView({ onDone }: { onDone: Done }) {
       )}
       <h3>{fuT('nozzle')}</h3>
       <Row>
-        <In d={z} set={setZ} k="du" label={fuT('du')} w="4rem" />
-        <In d={z} set={setZ} k="no" label={fuT('nozzleNo')} w="4rem" />
+        <In d={z} set={setZ} k="du" label={fuT('du')} />
+        <In d={z} set={setZ} k="no" label={fuT('nozzleNo')} />
         <Sel d={z} set={setZ} k="tank" label={fuT('tank')} opts={tanks.map((g) => [g.id, g.name])} />
         <In d={z} set={setZ} k="tot" label={fuT('totaliser')} type="number" />
         <In d={z} set={setZ} k="wm" label={fuT('wmDue')} type="date" />

@@ -1,4 +1,5 @@
 /** R5-C1 dues / defaulters: per class, instalment, amount, days overdue, fine due (added only on click), wa.me reminder, CSV. */
+import { IndianRupee } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { FeePlan } from '../../types/institutions-r5';
 import { localDb } from '../../lib/localDb';
@@ -8,6 +9,8 @@ import { addFine } from '../../lib/institutions/fee-billing';
 import { iT } from '../../i18n/areas/packs-institutions-r5';
 import controls from '../../styles/controls.module.css';
 import styles from './institutions.module.css';
+import desk from '../services-r10/services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { B, T, Tbl } from './Views';
 import { attempt, csv, feeCtx, rs, today, type Notify } from './ui';
 import { attendanceLine } from '../../lib/services/sv-attendance'; // R10 (SV-C2): "Attendance this month: 18 / 22"
@@ -18,10 +21,13 @@ export function DuesPanel({ plans, notify, tick, refresh }: { plans: readonly Fe
   const shown = rows.filter((r) => !cls || (r.student.class_label ?? '').toLowerCase() === cls.toLowerCase());
   const text = (r: DueRow) => iT('reminder', { who: r.student.name, what: `${r.plan.name}: ${r.label}`, amount: rs(r.due), date: r.due_date }) + attendanceLine(r.student.id, today());
   const head = [iT('name'), iT('rollNo'), iT('classLabel'), iT('plan'), iT('instalment'), iT('dueDate'), iT('due'), iT('days'), iT('fine'), iT('guardian'), iT('phone')];
+  if (!rows.length) return <EmptyState icon={IndianRupee} tone="green" title={iT('noDues')} />;
   return (
     <div className={styles.stack}>
-      <div className={styles.toolbar}>
+      <div className={desk.form}>
         <T l={iT('classLabel')} v={cls} on={setCls} />
+      </div>
+      <div className={desk.actions}>
         <B l={iT('csv')} on={() => csv('fee-dues.csv', duesCsv(shown, head))} />
         <B l={iT('copy')} on={() => void navigator.clipboard?.writeText(shown.map(text).join('\n\n'))} />
       </div>

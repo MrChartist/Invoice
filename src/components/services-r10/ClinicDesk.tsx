@@ -5,6 +5,7 @@
  * report, outsourced bills), tests (master, CSV), referrals (referral report, consultant fee-share payout, referral
  * payments only when switched on) and the rate list. Working papers — verify with your CA.
  */
+import { Stethoscope, UserPlus } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Client, InvoiceItem, InvoiceRecord } from '../../types/invoice';
@@ -38,6 +39,7 @@ import { LabReportPrint } from './LabReportPrint';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './services.module.css';
+import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 import { TimeField } from '../ui/TimeField';
@@ -78,7 +80,7 @@ export default function ClinicDesk({ view, notify }: { view?: string; notify: No
   return (
     <section className={surface.card} data-clinic-desk>
       <div className={surface.cardBody}>
-        <div className={controls.segment} role="tablist">
+        <div className={`${controls.segment} ${styles.fit}`} role="tablist">
           {VIEWS.map((x) => (
             <button key={x} type="button" role="tab" aria-selected={v === x} className={v === x ? controls.segmentBtnActive : controls.segmentBtn}
               onClick={() => setParams((p) => { p.set('tab', 'clinic'); p.set('view', x); return p; }, { replace: true })}>{bT(`v.${x}`)}</button>
@@ -120,6 +122,16 @@ const DocPick = ({ doctors, value, onChange, k = 'doctor' }: { doctors: Doctor[]
 const refOf = (doctors: Doctor[], id: string) => (id ? { doctor_id: id, name: doctors.find((d) => d.id === id)?.name } : undefined);
 const open = (nav: (to: string) => void, inv: InvoiceRecord) => nav(`/invoice/${inv.id}`);
 
+/** No patients yet: every clinic view starts with the first one. */
+function NoPatients() {
+  const [, setParams] = useSearchParams();
+  return (
+    <EmptyState icon={UserPlus} title={bT('noPatients')} action={
+      <button type="button" className={controls.btnPrimary} onClick={() => setParams((p) => { p.set('tab', 'clinic'); p.set('view', 'patients'); return p; }, { replace: true })}>{bT('register')}</button>
+    } />
+  );
+}
+
 /* ── Patients ── */
 function Patients({ run, patients, doctors }: Ctx) {
   const blank = { id: '', name: '', phone: '', dob: '', uhid: '', age: '', sex: '', guardian: '', blood: '', referred_by: '', allergies: '' };
@@ -154,12 +166,13 @@ function Patients({ run, patients, doctors }: Ctx) {
         <F k="blood"><input className={controls.input} value={f.blood} onChange={(e) => set({ blood: e.target.value })} /></F>
         <DocPick doctors={doctors} value={f.referred_by} onChange={(id) => set({ referred_by: id })} k="referredBy" />
         <F k="allergies"><input className={controls.input} value={f.allergies} onChange={(e) => set({ allergies: e.target.value })} /></F>
+        {can('settings.manage') && <F k="uhidPrefix"><input className={controls.input} defaultValue={s.uhid_prefix ?? ''} onBlur={(e) => e.target.value !== (s.uhid_prefix ?? '') && run(() => saveClinicSettings({ uhid_prefix: e.target.value }))} /></F>}
       </div>
       <div className={styles.actions}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-patient-save>{f.id ? svT('save') : bT('register')}</button>
         {f.id && <button type="button" className={controls.btnGhost} onClick={() => setF(blank)}>{svT('cancel')}</button>}
-        {can('settings.manage') && <F k="uhidPrefix"><input className={controls.input} defaultValue={s.uhid_prefix ?? ''} onBlur={(e) => e.target.value !== (s.uhid_prefix ?? '') && run(() => saveClinicSettings({ uhid_prefix: e.target.value }))} style={{ maxWidth: '6rem' }} /></F>}
       </div>
+      {!patients.length ? <EmptyState size="sm" icon={UserPlus} title={bT('noPatients')} /> : <>
       <div className={styles.bar}>
         <input className={controls.input} placeholder={bT('find')} value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: '16rem' }} />
         <button type="button" className={btn} onClick={() => downloadText('patients.csv', toCsv([['UHID', 'Name', 'Phone', 'Age', 'Sex', 'Visits', 'Bills', 'Balance'], ...rows.map((c) => { const x = stats(c); return [uhidOf(c), c.name, c.phone ?? '', ageOn(c, today) ?? '', c.patient?.sex ?? '', x.visits, x.bills, x.balance]; })]), 'text/csv')}>{svT('csv')}</button>
@@ -172,6 +185,7 @@ function Patients({ run, patients, doctors }: Ctx) {
           </tbody>
         </table>
       </div>
+      </>}
     </>
   );
 }
@@ -200,6 +214,7 @@ function Opd({ run, patients, doctors, tick }: Ctx) {
   };
   const byDoc = [...new Set(visits.map((x) => x.doctor_name ?? ''))];
   const NEXT = { waiting: 'with_doctor', with_doctor: 'done' } as const;
+  if (!patients.length && !visits.length && !appts.length) return <><NoPatients /><Doctors run={run} doctors={doctors} /></>;
   return (
     <>
       <div className={styles.form}>
@@ -209,8 +224,8 @@ function Opd({ run, patients, doctors, tick }: Ctx) {
         <DocPick doctors={doctors} value={ref} onChange={setRef} k="referredBy" />
       </div>
       <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={add} data-visit-new>{bT('newVisit')}</button></div>
-      {appts.length > 0 && <p className={styles.muted}>{bT('arrived')}: {appts.map((a) => <button key={a.id} type="button" className={btn} onClick={() => run(() => visitFromAppointment(a), bT('visitSaved'))}>{a.start} {a.client_name}</button>)}</p>}
-      {!visits.length && <p className={controls.hint}>{bT('noVisits')}</p>}
+      {appts.length > 0 && <div className={styles.actions}><span className={styles.muted}>{bT('arrived')}:</span>{appts.map((a) => <button key={a.id} type="button" className={btn} onClick={() => run(() => visitFromAppointment(a), bT('visitSaved'))}>{a.start} {a.client_name}</button>)}</div>}
+      {!visits.length && <EmptyState size="sm" icon={Stethoscope} title={bT('noVisits')} />}
       {byDoc.map((d) => (
         <div key={d || '_'} className={surface.tableWrap} data-token-board={d}>
           <h4>{d || bT('noDoctor')}</h4>
@@ -257,7 +272,7 @@ function Doctors({ run, doctors }: Pick<Ctx, 'run' | 'doctors'>) {
   const txt = (k: 'name' | 'reg_no' | 'council' | 'qualification' | 'speciality', l: BKey) => <F k={l}><input className={controls.input} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} data-doctor-field={k} /></F>;
   const numF = (k: 'consult_fee' | 'follow_up_fee' | 'follow_up_days' | 'pct' | 'per_visit', l: BKey) => <F k={l}><input className={controls.input} type="number" min={0} value={f[k]} onChange={(e) => set({ [k]: e.target.value })} data-doctor-field={k} /></F>;
   return (
-    <details className={surface.card} style={{ marginTop: '1rem' }}>
+    <details className={styles.fold}>
       <summary>{bT('doctors')} ({doctors.length})</summary>
       <div className={styles.form}>
         {txt('name', 'name')}{txt('qualification', 'qual')}{txt('council', 'council')}{txt('reg_no', 'regNo')}{txt('speciality', 'speciality')}
@@ -266,7 +281,7 @@ function Doctors({ run, doctors }: Pick<Ctx, 'run' | 'doctors'>) {
         <label className={controls.check}><input type="checkbox" checked={f.in_house} onChange={(e) => set({ in_house: e.target.checked })} /> {bT('inHouse')}</label>
         {numF('pct', 'sharePct')}{numF('per_visit', 'sharePer')}
       </div>
-      <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={save} data-doctor-save>{svT('save')}</button></div>
+      <div className={styles.actions}><button type="button" className={controls.btnOutline} onClick={save} data-doctor-save>{svT('save')}</button></div>
       <ul className={styles.list}>
         {doctors.map((d) => <li key={d.id}><button type="button" className={controls.btnGhost} onClick={() => setF({ ...blank, id: d.id, name: d.name, reg_no: d.reg_no ?? '', council: d.council ?? '', qualification: d.qualification ?? '', speciality: d.speciality ?? '', consult_fee: String(d.consult_fee ?? ''), follow_up_fee: String(d.follow_up_fee ?? ''), follow_up_days: String(d.follow_up_days ?? ''), staff_id: d.staff_id ?? '', in_house: d.in_house !== false, pct: String(d.share?.pct ?? ''), per_visit: String(d.share?.per_visit ?? '') })}>{d.name}</button> {[d.speciality, d.reg_no, d.consult_fee != null && money(d.consult_fee)].filter(Boolean).join(' · ')}</li>)}
       </ul>
@@ -317,6 +332,7 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
     }
   });
   const saveRooms = (text: string) => run(() => saveClinicSettings({ rooms: text.split('\n').map((l) => l.split(',').map((x) => x.trim())).filter((x) => x[0]).map(([name, kind, rate], i) => ({ id: rooms[i]?.id ?? `r${i}-${name}`, name, kind: (kind || 'general') as ClinicRoom['kind'], rate: Number(rate) || 0 })) }));
+  if (!patients.length && !list.length) return <><NoPatients /><Suspense fallback={null}><ClaimsView notify={notify} /></Suspense></>;
   return (
     <>
       <div className={styles.form}>
@@ -342,7 +358,7 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
         </table>
       </div>
       {a && (
-        <div className={surface.card} data-admission-open={a.number}>
+        <div className={`${surface.panel} ${styles.stack}`} data-admission-open={a.number}>
           <h4>{a.number} · {a.patient_name}</h4>
           <ul className={styles.list}>{admissionLines(a, today, mode).map((l) => <li key={l.id}>{l.name} · {l.quantity} × {money(Number(l.rate))}{Number(l.tax_rate) ? ` + ${l.tax_rate}%` : ` · ${bT('exempt')}`}</li>)}</ul>
           {a.status !== 'billed' && (
@@ -365,7 +381,7 @@ function Ipd({ run, patients, doctors, tick, notify }: Ctx) {
         </div>
       )}
       {can('settings.manage') && (
-        <details style={{ marginTop: '1rem' }}>
+        <details className={styles.fold}>
           <summary>{bT('roomsSetup')}</summary>
           <F k="roomsHint"><textarea className={controls.textarea} rows={4} defaultValue={rooms.map((r) => `${r.name}, ${r.kind}, ${r.rate}`).join('\n')} onBlur={(e) => saveRooms(e.target.value)} data-rooms /></F>
           <F k="roomDay"><SelectField className={controls.select} value={mode} onChange={(e) => run(() => saveClinicSettings({ room_day: e.target.value as ClinicSettings['room_day'] }))}><option value="midnight">{bT('midnight')}</option><option value="24h">{bT('h24')}</option></SelectField></F>
@@ -398,6 +414,7 @@ function Lab({ run, patients, doctors, tick }: Ctx) {
   const o = orders.find((x) => x.id === sel);
   const now = new Date();
   const due = outsourcedDue(orders, period.from, period.to);
+  if (!patients.length && !orders.length) return <NoPatients />;
   return (
     <>
       <div className={styles.form}>
@@ -405,7 +422,7 @@ function Lab({ run, patients, doctors, tick }: Ctx) {
         <PatientPick patients={patients} value={pt} onChange={(c) => setPt(c?.id ?? '')} />
         <DocPick doctors={doctors} value={ref} onChange={setRef} k="referredBy" />
       </div>
-      <div className={styles.bar}>{tests.map((t) => <label key={t.id} className={controls.check}><input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} data-lab-test={t.code} /> {t.code} {t.name}</label>)}</div>
+      <div className={styles.checks}>{tests.map((t) => <label key={t.id} className={controls.check}><input type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} data-lab-test={t.code} /> {t.code} {t.name}</label>)}</div>
       <div className={styles.actions}><button type="button" className={controls.btnPrimary} onClick={book} data-lab-order>{bT('order')}</button></div>
       <div className={surface.tableWrap}>
         <table className={surface.table}>
@@ -422,7 +439,7 @@ function Lab({ run, patients, doctors, tick }: Ctx) {
         </table>
       </div>
       {o && <Results key={o.id + tick} o={o} run={run} onBill={() => { let inv: InvoiceRecord | undefined; if (run(() => { inv = billOrder(o.id, today); }, bT('billed')) && inv) open(nav, inv); }} />}
-      <details style={{ marginTop: '1rem' }}>
+      <details className={styles.fold}>
         <summary>{bT('outsourced')}</summary>
         <div className={styles.bar}>
           <DateField className={controls.input} value={period.from} onChange={(e) => setPeriod({ ...period, from: e.target.value })} aria-label={bT('from')} />
@@ -454,7 +471,7 @@ function Results({ o, run, onBill }: { o: LabOrder; run: Run; onBill: () => void
     return p.kind === 'option' ? <SelectField {...props} className={controls.select}><option value="" />{(p.options ?? []).map((x) => <option key={x}>{x}</option>)}</SelectField> : <input {...props} inputMode={p.kind === 'numeric' ? 'decimal' : undefined} />;
   };
   return (
-    <div className={surface.card} data-results={o.number}>
+    <div className={`${surface.panel} ${styles.stack}`} data-results={o.number}>
       <h4>{o.number} · {o.patient_name}</h4>
       <table className={styles.lines}>
         <tbody>
@@ -504,7 +521,7 @@ function Tests({ run, tick }: Ctx) {
     <>
       <div className={styles.form}>{txt('code', 'code')}{txt('name', 'name')}{txt('dept', 'dept')}{txt('sample', 'sample')}{txt('tat', 'tat')}{txt('price', 'price')}{txt('vendor', 'refLab')}{txt('cost', 'refCost')}{txt('note', 'interp')}</div>
       <F k="paramsHint"><textarea className={controls.textarea} rows={4} value={f.params} onChange={(e) => set({ params: e.target.value })} data-test-params /></F>
-      <div className={styles.bar}>{bT('panelOf')}: {tests.filter((t) => t.id !== f.id).map((t) => <label key={t.id} className={controls.check}><input type="checkbox" checked={f.panel.includes(t.id)} onChange={(e) => set({ panel: e.target.checked ? [...f.panel, t.id] : f.panel.filter((x) => x !== t.id) })} /> {t.code}</label>)}</div>
+      {tests.length > 0 && <fieldset className={styles.checks}><legend className={controls.label}>{bT('panelOf')}</legend>{tests.filter((t) => t.id !== f.id).map((t) => <label key={t.id} className={controls.check}><input type="checkbox" checked={f.panel.includes(t.id)} onChange={(e) => set({ panel: e.target.checked ? [...f.panel, t.id] : f.panel.filter((x) => x !== t.id) })} /> {t.code}</label>)}</fieldset>}
       <div className={styles.actions}>
         <button type="button" className={controls.btnPrimary} onClick={save} data-test-save>{svT('save')}</button>
         <button type="button" className={btn} onClick={() => downloadText('lab-tests.csv', toCsv(testsCsvRows(tests)), 'text/csv')}>{svT('csv')}</button>
@@ -586,7 +603,7 @@ function Rates({ run, tick }: Ctx) {
   return (
     <>
       {ratesOutOfDate(rows, s) && <p className={controls.hint} role="alert" data-rates-stale>{bT('stale')}</p>}
-      <div className={styles.bar}>
+      <div className={styles.form}>
         <F k="lang"><input className={controls.input} value={lang} onChange={(e) => setLang(e.target.value)} /></F>
         <SelectField className={controls.select} value={size} onChange={(e) => setSize(e.target.value as 'A4')} aria-label="A4 / A3"><option>A4</option><option>A3</option></SelectField>
         <button type="button" className={controls.btnPrimary} onClick={print}>{svT('print')}</button>
