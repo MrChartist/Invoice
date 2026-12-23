@@ -37,11 +37,11 @@ export default function FuelDesk({ view, onDone }: { view?: string; onDone: Done
   return (
     <section data-fuel-desk>
       <Suspense fallback={null}><AboutStrip /></Suspense>
-      <div className={controls.segment} role="tablist" style={{ marginBottom: '0.75rem' }}>
+      {ids.length > 1 && <div className={controls.segment} role="tablist" style={{ marginBottom: '0.75rem' }}>
         {ids.map(([k, Icon]) => (
           <button key={k} type="button" role="tab" aria-selected={k === v} className={k === v ? controls.segmentBtnActive : controls.segmentBtn} onClick={() => setParams({ tab: 'fuel', view: k }, { replace: true })} data-fuel-view={k}><Icon size={14} /> {fuT(`v.${k}`)}</button>
         ))}
-      </div>
+      </div>}
       {Body && <Suspense fallback={null}><Body onDone={onDone} /></Suspense>}
       <p className={controls.hint}>{fuT('wp')}</p>
     </section>

@@ -98,5 +98,5 @@ test('price snapshot: a later price row never changes an old bill; profile card:
   assert.equal('retail_kind' in p, false, 'no retail desk');
   assert.deepEqual(applyFuelKind('lpg').industry_packs, ['lpg']);
   assert.equal(fuelLanding('pump'), '/inventory?tab=fuel&view=shift');
-  assert.equal(fuelLanding('lpg'), '/pos');
+  assert.equal(fuelLanding('lpg'), '/inventory?tab=fuel&view=lpg');
 });

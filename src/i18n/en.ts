@@ -112,6 +112,7 @@ export const en = {
   'nav.w.appointments': 'Appointments',
   'nav.w.matters': 'Matters',
   'nav.w.fuel': 'Pump',
+  'nav.w.gas': 'Cylinders',
   'nav.w.pharmacy': 'Pharmacy',
   'nav.w.jewellery': 'Jewellery',
   'nav.w.apparel': 'Garments',

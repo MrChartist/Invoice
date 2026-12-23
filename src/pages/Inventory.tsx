@@ -32,7 +32,7 @@ import { DEFAULT_EXPIRY_ALERT_DAYS } from '../lib/inventory';
 import { expiringBatches, godownSummary, liveTrackingInputs, computeTracking } from '../lib/stock-tracking';
 import { godownsDb, rollUpGodowns } from '../lib/godowns';
 import { MAIN_GODOWN_ID } from '../types/stock';
-import { useT } from '../i18n';
+import { t, useT } from '../i18n';
 import { invT } from '../i18n/areas/inventory';
 import { imT } from '../i18n/areas/inventory-masters';
 import { skT } from '../i18n/areas/stock-depth';
@@ -53,7 +53,7 @@ import controls from '../styles/controls.module.css';
 import styles from './Inventory.module.css';
 import { INVENTORY_PACK_TABS, INVENTORY_PRIMARY, INVENTORY_TABS, type InventoryPackTab, type InventoryTab } from './page-tabs'; // R6-B1; R9 pack desks; UX-L3
 import { TabStrip } from '../components/ui/TabStrip';
-import { visiblePackTabs } from '../lib/industry-packs';
+import { activePacks, visiblePackTabs } from '../lib/industry-packs';
 import { defineArea } from '../i18n/area';
 import { getJson, peekTable, DB_PREFIX } from '../lib/storage';
 import { discoverT } from '../i18n/areas/discover-r6';
@@ -175,6 +175,7 @@ export function Inventory() {
   const expiring = useMemo(() => (showBatches ? expiringBatches(tracking, today, expiryDays) : []), [showBatches, tracking, today, expiryDays]);
   const godownRows = useMemo(() => (multi ? godownSummary(tracking) : []), [multi, tracking]);
   const transfersUse = useMemo(() => new Set(transfers.flatMap((t) => [t.from_godown, t.to_godown])), [transfers]);
+  const fuelOn = activePacks(localDb.settings.get()).includes('fuel');
   const tabs = ([
     ['summary', invT('tabSummary')], ['movement', invT('tabMovement')], ['dead', invT('tabDead')], ['margin', invT('tabMargin')],
     ...(showBatches ? [['batches', invT('tabBatches')]] : []),
@@ -184,7 +185,7 @@ export function Inventory() {
     ['analysis', skT('tabAnalysis')], ['depth', skT('tabDepth')], ...(showBatches ? [['expiry', skT('tabExpiry')]] : []),
     ['hsn', trT('hsnTitle')], // R8-C (TR-C4)
     ...(shortBookShown() || tab === 'shortbook' ? [['shortbook', r9TabT('shortbook')]] : []), // R9 (RT-A4)
-    ...visiblePackTabs(INVENTORY_PACK_TABS, localDb.settings.get(), tab).map((t) => [t.id, r9TabT(t.id)]), // R9 pack desks
+    ...visiblePackTabs(INVENTORY_PACK_TABS, localDb.settings.get(), tab).map((x) => [x.id, x.id === 'fuel' && !fuelOn ? t('nav.w.gas') : r9TabT(x.id)]), // R9 pack desks
   ] as [Tab, string][]);
   // Stock groups / categories (WP-8): filters appear once any exist.
   /* eslint-disable react-hooks/exhaustive-deps */
@@ -193,6 +194,8 @@ export function Inventory() {
   /* eslint-enable react-hooks/exhaustive-deps */
   const activeTab: Tab = tabs.some(([k]) => k === tab) ? tab : 'summary';
   const isDeskTab = activeTab === 'shortbook' || INVENTORY_PACK_TABS.some((t) => t.id === activeTab);
+  // R21-D4: an LPG distributor's cylinders are the whole page: no stock tiles, card frame or second main button.
+  const cylinders = activeTab === 'fuel' && (searchParams.get('view') === 'lpg' || !fuelOn);
 
   const desk = INVENTORY_PACK_TABS.find((t) => t.id === activeTab)?.id; // pharmacy, fuel …: the desk is the page
   const addItem = () => setEditing({ item: blankStockItem(), isNew: true });
@@ -278,7 +281,7 @@ export function Inventory() {
 
   return (
     <Page
-      title={desk ? r9TabT(desk) : invT('title')}
+      title={cylinders ? t('nav.w.gas') : desk ? r9TabT(desk) : invT('title')}
       subtitle={desk ? undefined : invT('subtitle')}
       actions={
         // UX-L7: one primary (Add item) + "More actions". Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock,
@@ -303,7 +306,7 @@ export function Inventory() {
           ]}
         />
       }
-      notices={<Suspense fallback={null}><ScreenTip id="inventory" /></Suspense>}
+      notices={!cylinders && <Suspense fallback={null}><ScreenTip id="inventory" /></Suspense>}
     >
 
       {!desk && <div className={surface.statGrid}>
@@ -358,7 +361,7 @@ export function Inventory() {
         </div>
       )}
 
-      <div className={surface.card}>
+      <div className={cylinders ? undefined : surface.card}>
         {(activeTab === 'summary' || activeTab === 'movement' || activeTab === 'analysis' || activeTab === 'dead') && (
           <div className={styles.toolbar} data-filter-bar>
             {activeTab === 'summary' && (

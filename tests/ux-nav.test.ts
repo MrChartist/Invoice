@@ -97,10 +97,12 @@ test('"Your work" is the active pack desk, else Time, else Recurring', () => {
   assert.deepEqual(workDesk(['kusum']), ['/time?tab=solar', 'solar']);
   assert.deepEqual(workDesk(['courier']), ['/time?tab=shipments', 'shipments']);
   assert.deepEqual(workDesk(['pharmacy']), ['/inventory?tab=pharmacy', 'pharmacy'], 'a retail pack has its own desk row');
+  assert.deepEqual(workDesk(['lpg']), ['/inventory?tab=fuel&view=lpg', 'gas'], 'an LPG distributor opens its cylinders, not the pump');
+  assert.deepEqual(workDesk(['fuel', 'lpg']), ['/inventory?tab=fuel', 'fuel'], 'a pump with LPG keeps the pump');
   assert.equal(workDesk(['marketplace']), undefined);
   const clinic = { ...applyServiceKind('clinic'), profiles: [] };
   assert.ok(rows(clinic).includes('/time?tab=clinic') && !rows(clinic).includes('/time'));
-  for (const [, tab] of ['society', 'fees', 'leases', 'solar', 'logistics', 'travel', 'manpower', 'works', 'clinic', 'workshop', 'fitness', 'salon', 'practice', 'fuel', 'pharmacy', 'jewellery', 'apparel', 'electronics', 'agri_inputs', 'dairy', 'mill', 'coldstore', 'fpo', 'agri'].map((p) => workDesk([p])!)) {
+  for (const [, tab] of ['society', 'fees', 'leases', 'solar', 'logistics', 'travel', 'manpower', 'works', 'clinic', 'workshop', 'fitness', 'salon', 'practice', 'fuel', 'lpg', 'pharmacy', 'jewellery', 'apparel', 'electronics', 'agri_inputs', 'dairy', 'mill', 'coldstore', 'fpo', 'agri'].map((p) => workDesk([p])!)) {
     assert.ok(en[`nav.w.${tab}` as keyof typeof en] && hi[`nav.w.${tab}` as keyof typeof hi], `label nav.w.${tab}`);
   }
 });

@@ -167,7 +167,9 @@ export interface FuelShift {
 export interface FuelTankLog {
   id: string;
   date: string;
-  kind: 'dip' | 'density' | 'receipt';
+  /** `cyl` = an LPG cylinder entry (`cyl` below); every pump reader filters by its own kind. */
+  kind: 'dip' | 'density' | 'receipt' | 'cyl';
+  cyl?: FuCyl;
   time?: string;
   tank_id?: string;
   nozzle_id?: string;
@@ -211,6 +213,35 @@ declare module './manufacturing' {
 export interface FuLicence { kind: 'peso' | 'wm_du' | 'fire' | 'calibration' | 'dealership' | 'other'; ref: string; valid_to: string }
 
 /* ════════════════════════════════════════ R21-D ════════════════════════════════════════ */
+
+/** D4: one cylinder size of an LPG entry (whole cylinders; absent = 0). */
+export interface FuCylRow {
+  /** Kg as printed on the cylinder ("14.2", "19", "5 FTL"). */
+  size: string;
+  /** Count: filled / empty / defective in hand. Load: filled received, empties / defective sent. Defect: `d` found. Trip: `e` collected. */
+  f?: number;
+  e?: number;
+  d?: number;
+  /** Trip: filled taken, filled brought back, sold as new connections (no empty is due), price each as typed. */
+  out?: number;
+  back?: number;
+  fresh?: number;
+  price?: number;
+}
+/** D4: an LPG entry on `fuel_tank_logs`: a stock count (`start` = opening, `end` = evening), plant load, defect or delivery trip. */
+export interface FuCyl {
+  t: 'count' | 'load' | 'bad' | 'trip';
+  rows: FuCylRow[];
+  at?: 'start' | 'end';
+  /** Load: the plant's challan or bill no. */
+  ref?: string;
+  /** Trip: the delivery person; `back_on` = the day it was settled (absent = still out) and what was handed in. */
+  who?: string;
+  back_on?: string;
+  cash?: number;
+  upi?: number;
+  credit?: number;
+}
 
 export type FuLpgUse = 'household' | 'ndec' | 'other';
 

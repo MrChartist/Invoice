@@ -291,12 +291,21 @@ would need copies of that code in C's files.
   `PACK_TABS` row resolves there — adding pack-tab rows would put bytes in first paint; the desk's Ctrl+K row
   `inventory.fuel` lists "credit slips".
 
+- **LPG distributor's day (D4, Dec 2026).** View `lpg` (`components/fuel/LpgView.tsx`, pure sums + writer
+  `fu-lpg.ts`, strings `lpT` in `fuel-r21d.ts`). Entries are `fuel_tank_logs` rows of kind `cyl` (`FuelTankLog.cyl`; no new
+  table or key): an opening / evening count, a plant load, a defect and a delivery trip (sent out, settled on `back_on`).
+  Per size: filled = opening + from plant - sent out + returned - defective; empty = opening + collected - to plant;
+  defective = opening + found - to plant. An evening count shows the difference and opens the next day. Settling checks
+  cash + UPI + credit against cylinders sold x the typed price. **Nothing is billed or posted**: GST bills are made at the
+  counter. On this view Inventory drops its stock tiles and card frame. Still out: customer LPG use and its rate
+  (`LPG_RATE_RULES`, FU20), security deposits and forfeits (FU21), delivery charge (FU23).
+
 ### Cuts and deviations (PRD §3, §11 stop rule)
 
 First build with all four items measured **+14.2 kB** core (cap 7): splitting `deposits`, `netting` and `credit-limit`
 out of their screens' chunks cost ~2 kB on its own. Cuts in the PRD order:
 
-- **Cut 1 — LPG (D4)**: `fu-lpg.ts`, `LpgView`, `LPG_RATE_RULES` / `LPG_FORFEIT_RULES`, the refill bill and the
+- **Cut 1 — LPG (D4)** (the daily view came back in Dec 2026, above): `fu-lpg.ts`, `LpgView`, `LPG_RATE_RULES` / `LPG_FORFEIT_RULES`, the refill bill and the
   cylinder deposit / forfeit (R5-C6) were built and tested, then removed (−5.6 kB with two import fixes that kept `fu-price` / `fu-settings` in the desk chunk → +8.6 kB). `Client.fu.lpg_use` and
   `FuSnapshot.lpg_use` stay declared (A) and unused. Round 22 candidate.
 - **Cut 2 — OMC account (D3)**: statement CSV matching and the netting set-off (`fu-omc.ts`, `OmcView`, the

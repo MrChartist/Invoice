@@ -107,6 +107,7 @@ export const hi: Messages = {
   'nav.w.appointments': 'अपॉइंटमेंट',
   'nav.w.matters': 'मामले',
   'nav.w.fuel': 'पंप',
+  'nav.w.gas': 'सिलेंडर',
   'nav.w.pharmacy': 'फ़ार्मेसी',
   'nav.w.jewellery': 'ज्वेलरी',
   'nav.w.apparel': 'गारमेंट',
