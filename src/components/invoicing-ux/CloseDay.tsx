@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, MessageCircle } from 'lucide-react';
+import { ArrowRight, Banknote, Check, HandCoins, Landmark, MessageCircle, Receipt, Smartphone, type LucideIcon } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { can } from '../../lib/access';
 import { getLastBackup } from '../../lib/backup';
@@ -17,11 +17,11 @@ import { cn, formatCurrency } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { bnkT } from '../../i18n/areas/banking';
 import { posT } from '../../i18n/areas/pos';
-import { pwaT } from '../../i18n/areas/pwa';
 import { uxT } from '../../i18n/areas/invoicing-ux';
 import { DenominationGrid } from '../bank/docs/DenominationGrid';
 import controls from '../../styles/controls.module.css';
 import ux from './ux.module.css';
+import css from './close-day.module.css';
 
 /** `/?close=1`: today's figures, the cash count, what is still open, then one button that saves the count and backs up. */
 export default function CloseDay({ onClose }: { onClose: () => void }) {
@@ -68,9 +68,9 @@ export default function CloseDay({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const rows: [string, number][] = [
-    [uxT('tdSales', { n: s.bills }), s.sales], [uxT('tdCash'), s.cash], [uxT('tdUpi'), s.upi],
-    [uxT('tdBank'), s.bank], [uxT('tdUdhaar'), s.udhaar], [uxT('tdExpenses'), s.expenses],
+  const rows: [LucideIcon, string, number][] = [
+    [Banknote, uxT('tdCash'), s.cash], [Smartphone, uxT('tdUpi'), s.upi], [Landmark, uxT('tdBank'), s.bank],
+    [HandCoins, uxT('tdUdhaar'), s.udhaar], [Receipt, uxT('tdExpenses'), s.expenses],
   ];
   const share = (
     <a className={closed ? controls.btnPrimary : controls.btnOutline} target="_blank" rel="noreferrer" data-close-share
@@ -87,25 +87,28 @@ export default function CloseDay({ onClose }: { onClose: () => void }) {
         </>
       }>
       <div className={ux.sheet} data-close-day={closed ? 'closed' : 'open'}>
-        <ul className={ux.list}>
-          {rows.map(([label, v]) => <li key={label}><span>{label}</span><strong>{m(v)}</strong></li>)}
+        <div className={css.hero}>
+          <span>{uxT('tdSales', { n: s.bills })}</span><strong>{m(s.sales)}</strong>
+        </div>
+        <ul className={css.tiles}>
+          {rows.map(([Icon, label, v]) => <li key={label}><Icon size={18} aria-hidden="true" /><span>{label}</span><strong>{m(v)}</strong></li>)}
         </ul>
-        {mayCount && !closed && (
-          <>
-            <h3 className={ux.cardTitle}>{bnkT('docCash')}</h3>
-            <DenominationGrid counts={counts} onChange={(c) => { setCounts(c); setTyped(true); }} />
-          </>
-        )}
-        <ul className={ux.list}>
-          <li><span>{bnkT('expected')}</span><strong>{m(expected)}</strong></li>
-          {counted && (
-            <li><span>{bnkT('counted')}: {m(tally.counted)}</span>
-              <strong className={tally.status === 'tallied' ? ux.good : ux.bad} data-close-tally={tally.status}>
+        <section className={css.drawer}>
+          <h3 className={ux.cardTitle}>{bnkT('docCash')}</h3>
+          {mayCount && !closed && <DenominationGrid counts={counts} onChange={(c) => { setCounts(c); setTyped(true); }} />}
+          <dl className={css.tally}>
+            <div><dt>{bnkT('expected')}</dt><dd>{m(expected)}</dd></div>
+            {counted && <div><dt>{bnkT('counted')}</dt><dd>{m(tally.counted)}</dd></div>}
+            {counted && (
+              <div className={cn(css.result, tally.status === 'tallied' ? css.good : css.bad)} data-close-tally={tally.status} role="status">
                 {tally.status === 'tallied' ? bnkT('tallied') : tally.status === 'excess' ? bnkT('excess', { amount: m(tally.difference) }) : bnkT('short', { amount: m(-tally.difference) })}
-              </strong></li>
-          )}
-          {zDue && <li><span>{posT('title')}</span><Link className={controls.link} to="/pos?z=1">{posT('zReport')} <ArrowRight size={14} aria-hidden="true" /></Link></li>}
-          {mayBackup && <li><span>{pwaT('backupNow')}</span><strong className={cn(backed && ux.good)}>{backed ? <Check size={16} role="img" aria-label="✓" /> : '-'}</strong></li>}
+              </div>
+            )}
+          </dl>
+        </section>
+        <ul className={css.checks}>
+          {zDue && <li><i aria-hidden="true" /><span>{uxT('cdPos')}</span><Link className="btn sm" to="/pos?z=1">{posT('zReport')} <ArrowRight size={14} aria-hidden="true" /></Link></li>}
+          {mayBackup && <li data-done={backed ? '' : undefined}><i aria-hidden="true">{backed && <Check size={14} />}</i><span>{uxT('cdBackup')}</span><small>{uxT(backed ? 'cdYes' : 'cdNot')}</small></li>}
         </ul>
         {error && <p className={controls.error} role="alert">{error}</p>}
       </div>

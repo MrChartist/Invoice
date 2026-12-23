@@ -1,0 +1,24 @@
+/* Close my day: the day's sales on navy, where the money came in, the drawer count against Books, what is left to do. */
+.hero { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-4); border-radius: var(--r-12); background: var(--navy); color: var(--on-navy-2); }
+.hero strong { color: var(--marigold); font-family: var(--font-heading); font-size: 1.875rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.tiles li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--sp-2); padding: var(--sp-3); border: var(--card-edge); border-radius: var(--r-10); }
+.tiles svg { color: var(--tint); }
+.tiles span { font-size: var(--text-sm); color: var(--label-2); }
+.tiles strong { grid-column: 1 / -1; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.drawer { display: grid; gap: var(--sp-3); }
+.tally { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-6); margin: 0; padding: var(--sp-3); border-radius: var(--r-10); background: var(--fill-3); }
+.tally dt { font-size: var(--text-sm); color: var(--label-2); }
+.tally dd { margin: 0; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.result { margin-inline-start: auto; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-full); font-weight: 600; }
+.good { background: var(--sys-green-soft); color: var(--sys-green-ink); }
+.bad { background: var(--sys-red-soft); color: var(--sys-red-ink); }
+
+.checks { display: grid; margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: center; gap: var(--sp-3); min-height: 2.75rem; border-top: var(--hairline) solid var(--sep); }
+.checks span { flex: 1; }
+.checks small { color: var(--label-2); font-size: var(--text-sm); }
+.checks i { display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border: 2px solid var(--label-3); border-radius: var(--r-full); }
+.checks li[data-done] i { border-color: var(--sys-green-tile); background: var(--sys-green-tile); color: var(--on-navy); }
