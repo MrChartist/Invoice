@@ -250,6 +250,11 @@
   gap: var(--sp-1);
 }
 
+/* With a mouse the label carries its key ("Shift+F6"): room for both beside the field. */
+@media (pointer: fine) {
+  .tender { grid-template-columns: 7.75rem minmax(0, 1fr) auto; }
+}
+
 /* Change / still to pay: a well inside the tender card. */
 .changeRow {
   display: flex;

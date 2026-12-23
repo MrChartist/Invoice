@@ -293,10 +293,10 @@ export function Clients() {
                           <Avatar name={c.name} size={34} square />
                           <div>
                             <div className={styles.name} title={c.name}>{c.name}</div>
-                            {c.company && <div className={`${styles.sub} ${styles.oneLine}`}>{c.company}</div>}
+                            {c.company && c.company.trim() !== c.name.trim() && <div className={`${styles.sub} ${styles.oneLine}`}>{c.company}</div>}
                             {(c.phone || c.email) && <div className={`${surface.foldP2} ${styles.sub} ${styles.oneLine}`}>{c.phone || c.email}</div>}
                             {(c.city || c.gstin) && (
-                              <div className={`${surface.foldP3} ${styles.sub} ${styles.oneLine}`}>{[c.city, c.gstin].filter(Boolean).join(' · ')}</div>
+                              <div className={`${surface.foldP3} ${styles.where} ${styles.sub} ${styles.oneLine}`}>{[c.city, c.gstin].filter(Boolean).join(' · ')}</div>
                             )}
                           </div>
                         </div>

@@ -83,9 +83,9 @@
   margin-top: var(--sp-2);
   padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-12);
-  /* The grand total: an inverted ink well (not a button; the type system's num-hero, scaled for the card). */
-  background: var(--label);
-  color: var(--bg);
+  /* The grand total: a navy well with the figure in marigold. */
+  background: var(--navy);
+  color: var(--on-navy);
   font-family: var(--font-display);
 }
 
@@ -96,7 +96,8 @@
 }
 
 .total span:last-child {
-  font-size: 1.5rem;
+  color: var(--marigold);
+  font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;

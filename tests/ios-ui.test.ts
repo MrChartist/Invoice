@@ -465,11 +465,11 @@ test('the token files themselves stay inside the rules they define', () => {
 
 // ── 13. Shell facts ───────────────────────────────────────────────────────────────────────────────────────────
 
-test('13. viewport-fit=cover and one pair of theme colours equal to --bg-grouped', () => {
+test('13. viewport-fit=cover and one pair of theme colours equal to --navy (the phone bar)', () => {
   const html = read('index.html');
   assert.match(html, /<meta name="viewport" content="[^"]*viewport-fit=cover/);
-  const light = THEMES.light['--bg-grouped'].toLowerCase();
-  const dark = THEMES.dark['--bg-grouped'].toLowerCase();
+  const light = THEMES.light['--navy'].toLowerCase();
+  const dark = THEMES.dark['--navy'].toLowerCase();
   const init = read('public/theme-init.js');
   assert.ok(init.includes(`dark ? '${dark}' : '${light}'`), `theme-init.js writes ${dark} / ${light}`);
   const hook = read('src/hooks/useTheme.ts');

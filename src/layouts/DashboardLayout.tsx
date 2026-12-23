@@ -416,7 +416,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
         </button>
         <span className={styles.brandRow}>
           <Link to="/" aria-label={t('shell.home')}>
-            <Logo height={30} product={false} />
+            <Logo height={30} product={false} tone="on-dark" />
           </Link>
           {beta}
         </span>
@@ -439,7 +439,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
       >
         <div className={styles.brandRow}>
           <Link to="/" className={styles.brand} aria-label={t('shell.home')}>
-            <Logo height={40} />
+            <Logo height={40} tone="on-dark" />
           </Link>
           {beta}
         </div>

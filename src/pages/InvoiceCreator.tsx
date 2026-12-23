@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Eye, History, X } from 'lucide-react';
+import { Check, Eye, History, X } from 'lucide-react';
 import { useInvoiceStore } from '../store/useInvoiceStore';
 import { pick } from '../store/pick';
 import { useShallow } from 'zustand/react/shallow';
@@ -112,6 +112,16 @@ function useSaveDock(ref: RefObject<HTMLDivElement | null>, paneOn: boolean): 's
   return em < 37.5 || (paneOn && em >= 52.125 && em < 120) ? 'bar' : 'side';
 }
 
+/** "1 Bill to · 2 Items · 3 Summary": the bill as three steps; a finished step shows a check. */
+function StepTitle({ n, done, children }: { n: number; done: boolean; children: ReactNode }) {
+  return (
+    <span className={styles.step}>
+      <span className={cn(styles.stepNo, done && styles.stepOk)} aria-hidden="true">{done ? <Check size={14} /> : n}</span>
+      {children}
+    </span>
+  );
+}
+
 export function InvoiceCreator() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -120,7 +130,7 @@ export function InvoiceCreator() {
   useHsnDefaultRate(); // WP-6: HSN master rate on lines whose HSN is typed
   const { t, lang } = useT();
   const s = useInvoiceStore(
-    useShallow((st) => pick(st, ['approval', 'attachments', 'currency', 'dirty', 'doc_type', 'id', 'invoice_number', 'issue_date', 'items', 'notes', 'patch', 'setNotes', 'setTerms', 'status', 'terms', 'total'])),
+    useShallow((st) => pick(st, ['client', 'approval', 'attachments', 'currency', 'dirty', 'doc_type', 'id', 'invoice_number', 'issue_date', 'items', 'notes', 'patch', 'setNotes', 'setTerms', 'status', 'terms', 'total'])),
   );
 
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -477,7 +487,7 @@ export function InvoiceCreator() {
             </MetaSummary>
 
             <section className={surface.card} data-r3c-section="party">
-              <div className={surface.cardHead}>{t('editor.parties')}</div>
+              <div className={surface.cardHead}><StepTitle n={1} done={!!s.client.name.trim()}>{t('parties.billTo')}</StepTitle></div>
               <div className={surface.cardBody}>
                 <PartiesSection profiles={profiles} onSearchClients={() => setClientsOpen(true)} nameError={errors.find((e) => errorField(e) === 'party')} />
               </div>
@@ -489,7 +499,7 @@ export function InvoiceCreator() {
 
             <section className={surface.card} data-r3c-section="items">
               <div className={surface.cardHead}>
-                <span>{t('editor.items')}</span>
+                <StepTitle n={2} done={s.items.some((i) => i.name.trim() && i.rate > 0)}>{t('editor.items')}</StepTitle>
                 <span className={styles.muted}>
                   {(() => {
                     const n = s.items.filter((i) => i.name.trim() || i.rate > 0).length;
@@ -511,7 +521,7 @@ export function InvoiceCreator() {
 
         <aside className={styles.side}>
           <section className={surface.card} data-r3c-section="totals">
-            <div className={surface.cardHead}>{t('editor.summary')}</div>
+            <div className={surface.cardHead}><StepTitle n={3} done={!!s.id && !s.dirty}>{t('editor.summary')}</StepTitle></div>
             <div className={surface.cardBody}>
               <fieldset className={cn(styles.fieldset, readOnly && styles.frozen)} disabled={readOnly}>
                 <legend className={surface.srOnly}>{t('editor.summaryLegend')}</legend>

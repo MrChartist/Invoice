@@ -67,11 +67,10 @@ test('R7: Trash2 is never drawn in a list row, only as a menu icon; rows use Row
 });
 
 test('R4: Billed / Received / Outstanding look the same as on Home', () => {
-  const tx = src('pages/Transactions.tsx');
-  const home = src('pages/Dashboard.tsx');
-  const tile = (text: string, key: string) => text.match(new RegExp(`<StatCard label=\\{\\w+\\('(?:dash|tx)\\.${key}'\\)\\}[^\\n]*`))?.[0] ?? '';
-  const look = (line: string) => [line.match(/icon=\{(\w+)\}/)?.[1], line.match(/tile="(\w+)"/)?.[1], line.match(/tone="(\w+)"/)?.[1]];
-  for (const key of ['billed', 'received', 'outstanding']) assert.deepEqual(look(tile(tx, key)), look(tile(home, key)), key);
+  // One shared component draws both, so the figures cannot drift apart.
+  for (const f of ['pages/Transactions.tsx', 'pages/Dashboard.tsx']) assert.match(src(f), /<MoneySummary summary=\{summary\}/, f);
+  const m = src('components/dashboard/MoneySummary.tsx');
+  for (const key of ['billed', 'received', 'outstanding', 'overdue']) assert.ok(m.includes(`t('dash.${key}')`), key);
 });
 
 test('Customers: reminders live in More actions, a zero is not coloured, the sort has a visible label', () => {

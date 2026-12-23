@@ -22,11 +22,11 @@
   --font-display: var(--font-heading);
   --font-num: var(--font-body);
 
-  /* Weight map (light): text 400, interface 400, labels 500, figures 350, headings 600. Nothing above 600. */
+  /* Weight map (light): text 400, interface 400, labels 500, figures 500 (money is the point of the app), headings 600. Nothing above 600 (the fonts stop there). */
   --fw-body: 400;
   --fw-ui: 400;
   --fw-label: 500;
-  --fw-num: 350;
+  --fw-num: 500;
   --fw-heading: 600;
 
   /* Type scale — use these instead of raw sizes */
@@ -44,7 +44,7 @@
   --pal-lapis: #072b6b;
   --pal-topaz: #1a4d94;
   --pal-macaw: #357cb6;
-  --pal-gold: #d5a25e;
+  --pal-gold: #ffb627;
   --pal-clay: #ab6d48;
   /* Text on a --pal-gold fill (selection bars): dark in both themes. */
   --pal-on-gold: #0a0a0b;

@@ -1,0 +1,134 @@
+/* The money picture shared by Home (.hero, the navy panel, as on the lock screen) and Invoices (a quiet card).
+   Every part has its word and figure; the bar and the dots only repeat them, so colour is never alone. */
+.summary {
+  composes: continuous from global;
+  --rc: var(--r-16);
+  --ms-muted: var(--label-2);
+  --ms-open: var(--sys-orange);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  container-type: inline-size;
+  padding: var(--sp-4) var(--card-pad);
+  border: var(--card-edge);
+  background: var(--bg-grouped-2);
+  color: var(--label);
+}
+
+.hero {
+  --rc: var(--r-20);
+  --ms-muted: var(--on-navy-2);
+  --ms-open: var(--marigold);
+  position: relative;
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+  background: radial-gradient(120% 180% at 100% 0%, var(--navy-2), var(--navy) 62%);
+  color: var(--on-navy);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4) var(--sp-8);
+}
+
+.lead,
+.rest {
+  display: flex;
+  margin: 0;
+}
+
+.rest {
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-8);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0-5);
+  min-width: 0;
+}
+
+.figure dt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-base);
+  font-weight: var(--fw-label);
+  color: var(--ms-muted);
+}
+
+.figure dd { margin: 0; }
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.value {
+  font-family: var(--font-num);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.hint {
+  font-size: var(--text-sm);
+  color: var(--ms-muted);
+}
+
+.hero .lead .value {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 9cqi, 3.75rem);
+  font-weight: var(--fw-heading);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.bar {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.hero .bar { height: 10px; }
+
+.bar > span {
+  flex: 0 1 0;
+  min-width: 6px;
+  border-radius: var(--r-full);
+}
+
+.received { background: var(--sys-green); }
+.open { background: var(--ms-open); }
+.late { background: var(--sys-red); }
+
+.go {
+  align-self: flex-start;
+  font-size: var(--text-md);
+}
+
+/* Phones: the lead takes the row, the other three sit in a tidy grid (the last one, Billed, across). */
+@container (width < 37.5em) {
+  .rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3) var(--sp-4);
+    width: 100%;
+  }
+  .value { font-size: 1.0625rem; }
+  .rest > :last-child { grid-column: 1 / -1; }
+  /* Invoices: the list matters more here, so four figures in two short rows and no hints. */
+  .summary:not(.hero) .top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-4); }
+  .summary:not(.hero) :is(.lead, .rest) { display: contents; }
+  .summary:not(.hero) .rest > :last-child { grid-column: auto; }
+  .summary:not(.hero) .hint { display: none; }
+}

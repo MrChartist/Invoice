@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
 import { useCan } from '../../hooks/useCan';
 import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
@@ -14,7 +14,6 @@ import { useT } from '../../i18n';
 import { reachT } from '../../i18n/areas/reach';
 import { frT } from '../../i18n/areas/first-run';
 import controls from '../../styles/controls.module.css';
-import own from '../layout/QuickCreate.module.css';
 import styles from './start.module.css';
 import { useAsk } from '../ui/ConfirmDialog';
 
@@ -77,12 +76,12 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
         {helpView && <HelpModal open onClose={() => setHelpView(false)} view="whatsnew" />}
       </Suspense>
       {actions.length > 0 && (
-        <nav className={own.row} aria-label={reachT('qa.row')}>
+        <nav className={styles.actions} aria-label={reachT('qa.row')}>
           {actions.map((a) => {
             const Icon = QUICK_ICONS[a.id];
             return (
-              <Link key={a.id} to={a.to} className={own.rowAction} data-quick-row={a.id}>
-                <Icon size={16} aria-hidden="true" /> {reachT(`qa.${a.id}`)}
+              <Link key={a.id} to={a.to} className={styles.action} data-quick-row={a.id}>
+                <Icon size={20} aria-hidden="true" /> {reachT(`qa.${a.id}`)}
               </Link>
             );
           })}
@@ -100,36 +99,39 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
         <section className={styles.checklist} aria-label={reachT('ck.head')} data-setup-card>
           <div className={styles.checklistHead}>
             <h2>{reachT('ck.head')}</h2>
-            <span>
-              {done > 0 && <>{reachT('ck.doneOf', { done, total: steps.length })}{' '}</>}
-              <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => void hide()} data-hide-checklist>
-                {reachT('ck.hide')}
-              </button>
-            </span>
+            <progress className={styles.progress} value={done} max={steps.length} aria-label={reachT('ck.head')} />
+            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => void hide()} data-hide-checklist>
+              {reachT('ck.hide')}
+            </button>
           </div>
           {first && (
             <div className={styles.next}>
-              <Link to={first.to} className={controls.btnPrimary} data-step={first.key} data-next-step>
+              <Link to={first.to} className={`${facts.invoices ? controls.btnOutline : controls.btnPrimary}`} data-step={first.key} data-next-step>
                 <span className={styles.nextLabel}>{frT('nextStep')}: {stepLabel(first)}</span> <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {skipButton(first.key)}
             </div>
           )}
-          <ul>
-            {steps.filter((c) => c !== first).map((c) => (
-              <li key={c.key} className={styles.row}>
-                <Link to={c.to} className={c.done ? styles.stepDone : styles.step} data-step={c.key}>
-                  {c.done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
-                  <span>
-                    {stepLabel(c)}
-                    {c.skipped ? ` · ${reachT('ck.skipped')}` : ''}
-                  </span>
-                  {!c.done && <ArrowRight size={14} className={styles.stepArrow} />}
-                </Link>
-                {!c.done && skipButton(c.key)}
-              </li>
-            ))}
-          </ul>
+          {/* One next step at a time; the whole list is a click away (open on a brand-new company). */}
+          <details className={styles.all} open={facts.invoices === 0}>
+            <summary>
+              {reachT('ck.doneOf', { done, total: steps.length })} <ChevronDown size={14} aria-hidden="true" />
+            </summary>
+            <ul>
+              {steps.filter((c) => c !== first).map((c) => (
+                <li key={c.key} className={styles.row}>
+                  <Link to={c.to} className={c.done ? styles.stepDone : styles.step} data-step={c.key}>
+                    {c.done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+                    <span>
+                      {stepLabel(c)}
+                      {c.skipped ? ` · ${reachT('ck.skipped')}` : ''}
+                    </span>
+                  </Link>
+                  {!c.done && skipButton(c.key)}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       )}
     </>

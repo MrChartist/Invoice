@@ -6,31 +6,34 @@
    Labels: Chartist Sans Flex (--font-body) at 600, never below 12px.
    Kinds:   .btn (button)  .join (connected bar)  .seg (segmented control)  .chip  .btn.icon / .btn.round  .lk (link)
    Intents: (secondary, the default)  .primary  .quiet  .glass  .buy  .sell  .danger (= sell, for destructive actions)
-   Sizes:   .xs  .sm  (default)  .lg  .xl  .stack      Shape: capsule; .lg .xl .full .rect are rounded rectangles.
+   Sizes:   .xs  .sm  (default)  .lg  .xl  .stack      Shape: rounded rectangle; icon buttons are circles.
    The app's CSS-module classes (controls.btnPrimary …) compose these from global (styles/controls.module.css).
    ================================================================ */
 
 :root {
-  --btn-ink: #000;
+  --btn-ink: #0d2145; /* navy: labels, the chosen segment, a chip that is on */
   --btn-paper: #fff;
-  --btn-edge: rgb(0 0 0 / 0.16);
-  --btn-edge-strong: rgb(0 0 0 / 0.34);
-  --btn-mute: #52525b; /* unchosen segment labels: 7.7:1 on paper */
+  --btn-main: var(--marigold); /* the one main action of a screen */
+  --btn-main-h: var(--marigold-hover);
+  --btn-on-main: var(--on-marigold);
+  --btn-edge: rgb(20 45 90 / 0.2);
+  --btn-edge-strong: rgb(20 45 90 / 0.42);
+  --btn-mute: #46546d; /* unchosen segment labels: 7.5:1 on paper */
   --btn-gain: var(--profit);
   --btn-loss: var(--loss);
   --btn-on-trade: #fff;
   --btn-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 6px -2px rgb(0 0 0 / 0.12);
   --btn-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.14), 0 4px 10px -3px rgb(0 0 0 / 0.18);
   --btn-spring: cubic-bezier(0.3, 1.45, 0.55, 1);
-  --fin: 1;
+  --fin: 0; /* flat: no gloss (data-finish brings it back) */
 }
 
 .dark {
-  --btn-ink: #fff;
-  --btn-paper: #000;
-  --btn-edge: rgb(255 255 255 / 0.2);
-  --btn-edge-strong: rgb(255 255 255 / 0.42);
-  --btn-mute: #a1a1aa;
+  --btn-ink: #e8effc;
+  --btn-paper: #17253d;
+  --btn-edge: rgb(140 170 220 / 0.28);
+  --btn-edge-strong: rgb(140 170 220 / 0.5);
+  --btn-mute: #aebbd1;
   --btn-on-trade: #000;
   --btn-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 6px -2px rgb(0 0 0 / 0.5);
   --btn-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.6), 0 4px 10px -3px rgb(0 0 0 / 0.6);
@@ -51,8 +54,8 @@ html.dark.a11y-contrast { --btn-edge: rgb(255 255 255 / 0.65); --btn-edge-strong
   --b-fs: 0.875rem;
   --b-pad: 1.125rem;
   --b-icon: 1rem;
-  --b-rr: 10px;
-  --b-rad: 999px;
+  --b-rr: 12px;
+  --b-rad: var(--b-rr);
   --b-press: 0.97;
   --b-fin: var(--fin, 1);
   /* intent: secondary (the default) */
@@ -206,7 +209,16 @@ html.a11y-focus .btn:focus {
 .btn .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* ── Intents ─────────────────────────────────────────────────── */
-.btn.primary,
+.btn.primary {
+  --b-bg: var(--btn-main);
+  --b-fg: var(--btn-on-main);
+  --b-edge: var(--btn-main);
+  --b-bg-h: var(--btn-main-h);
+  --b-edge-h: var(--btn-main-h);
+  --b-sheen: 0.5;
+  --b-rim: 0.75;
+  --b-shade: 0.35;
+}
 .btn[aria-pressed='true'] {
   --b-bg: var(--btn-ink);
   --b-fg: var(--btn-paper);
@@ -269,8 +281,8 @@ html.a11y-focus .btn:focus {
 .btn.quiet.danger:disabled { opacity: 0.45; color: var(--btn-loss); }
 
 /* ── Sizes ───────────────────────────────────────────────────── */
-.btn.xs { --b-h: 1.875rem; --b-fs: 0.78125rem; --b-pad: 0.75rem; --b-icon: 0.875rem; --b-rr: 6px; gap: 0.375rem; }
-.btn.sm { --b-h: 2.25rem; --b-fs: 0.8125rem; --b-pad: 0.875rem; --b-icon: 1rem; --b-rr: 8px; gap: 0.4rem; }
+.btn.xs { --b-h: 1.875rem; --b-fs: 0.78125rem; --b-pad: 0.75rem; --b-icon: 0.875rem; --b-rr: 8px; gap: 0.375rem; }
+.btn.sm { --b-h: 2.25rem; --b-fs: 0.8125rem; --b-pad: 0.875rem; --b-icon: 1rem; --b-rr: 10px; gap: 0.4rem; }
 .btn.lg { --b-h: 3.25rem; --b-fs: 0.9375rem; --b-pad: 1.5rem; --b-rr: 12px; --b-press: 0.985; }
 .btn.xl { --b-h: 4rem; --b-fs: 1.0625rem; --b-pad: 2rem; --b-icon: 1.25rem; --b-rr: 14px; --b-press: 0.985; }
 .btn.stack {
@@ -284,7 +296,7 @@ html.a11y-focus .btn:focus {
   min-width: 4rem;
 }
 
-/* Shape: a capsule by default; a rounded rectangle (22% of the height) only where the place asks for one. */
+/* Shape: a rounded rectangle everywhere. */
 .btn.lg,
 .btn.xl,
 .btn.full,
@@ -301,7 +313,7 @@ html.a11y-focus .btn:focus {
 /* ── Connected bar (.join) ─────────────────────────────────────
    Halves sit edge to edge and overlap by their 1px edge: one line per seam. */
 .join {
-  --j-end: 999px;
+  --j-end: 12px;
   display: inline-flex;
   align-items: stretch;
   max-width: 100%;
@@ -310,7 +322,7 @@ html.a11y-focus .btn:focus {
 }
 .join.rect,
 .join.full,
-.join:has(> .btn.lg) { --j-end: 10px; }
+.join:has(> .btn.lg) { --j-end: 12px; }
 .join:has(> .btn.sm).rect { --j-end: 8px; }
 .join:has(> .btn.lg) { --j-end: 12px; }
 .join.full { display: flex; width: 100%; }
@@ -343,7 +355,7 @@ html.a11y-focus .btn:focus {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--btn-edge);
-  border-radius: 1.375rem;
+  border-radius: 12px;
   background: var(--btn-paper);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / calc(0.06 * var(--fin, 1)));
 }
@@ -357,7 +369,7 @@ html.a11y-focus .btn:focus {
   min-height: 2rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9px;
   background: transparent;
   color: var(--btn-mute);
   font-family: var(--font-body); /* Chartist Sans Flex at 600, every size */
@@ -466,6 +478,7 @@ html.a11y-focus .btn:focus {
   cursor: pointer;
   transition: text-decoration-color 0.15s ease;
 }
+.lk > svg { display: inline-block; vertical-align: -2px; }
 .lk:hover { text-decoration-color: currentColor; }
 .lk:focus-visible { outline: 2px solid currentColor; outline-offset: 0; border-radius: 2px; }
 

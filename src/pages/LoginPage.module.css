@@ -1,10 +1,10 @@
 /* ================================================================
-   Login — split layout: always-dark brand panel + themed form panel.
+   Login — split layout: always-navy brand panel + themed form panel.
    The brand panel stays dark in both themes; it is derived from the
    theme tokens with color-mix so no raw hex lives here.
    ================================================================ */
 .shell {
-  --panel: linear-gradient(160deg, black, color-mix(in srgb, black 88%, white));
+  --panel: linear-gradient(160deg, var(--navy), var(--navy-2));
   --panel-text: white;
   --panel-muted: color-mix(in srgb, white 62%, transparent);
   min-height: 100dvh;
@@ -35,7 +35,7 @@
   width: 90%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--pal-gold) 28%, transparent), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--marigold) 24%, transparent), transparent 65%);
   pointer-events: none;
 }
 
@@ -48,7 +48,7 @@
 
 .headline {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: clamp(2rem, 4vw, 3.5rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.1;

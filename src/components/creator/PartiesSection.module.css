@@ -1,69 +1,57 @@
 .grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: var(--sp-5);
-}
-
-.col {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  min-width: 0;
+  gap: var(--sp-4);
 }
 
-.colHead {
+.col { min-width: 0; }
+
+/* "From": who issues the document, on one line. */
+.from {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  min-height: 2rem;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-12);
+  background: var(--bg-grouped-3);
 }
 
 .profileSelect {
   width: auto;
-  max-width: 12.5rem;
-  padding-block: var(--sp-1);
-  font-size: var(--text-base);
-}
-
-.card {
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-12);
-  background: var(--bg-grouped-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.name {
-  font-family: var(--font-display);
+  max-width: 16rem;
   font-weight: 600;
-  font-size: var(--text-xl);
-  letter-spacing: -0.015em;
 }
 
-.tag {
-  font-size: var(--text-sm);
-  color: var(--label-2);
-}
-
-.lines {
-  margin-top: var(--sp-1);
-  font-size: var(--text-base);
-  line-height: 1.55;
-  color: var(--label-2);
-}
+.name { font-weight: 600; }
 
 .mono {
-  font-family: var(--font-num); font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-  color: var(--label);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-base);
+  color: var(--label-2);
 }
 
 .hint {
-  margin: var(--sp-2) 0 0;
   font-size: var(--text-sm);
   color: var(--sys-orange-ink);
+}
+
+/* The customer: name with its two shortcuts, then GSTIN, phone and place of supply side by side. */
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: var(--sp-2);
+}
+
+/* The shortcuts line up with the field, below its label. */
+.pick > button { margin-top: 1.5rem; }
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
 }
 
 .warn {
@@ -96,30 +84,21 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.supply {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(12.5rem, 20rem) 1fr;
-  gap: var(--sp-4);
-  align-items: end;
-  padding-top: var(--sp-4);
-  border-top: var(--hairline) solid var(--sep);
+  align-items: stretch;
+  gap: var(--sp-3);
 }
 
 .supplyNote {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--text-base);
+  margin: 0;
+  font-size: var(--text-sm);
   color: var(--label-2);
 }
 
-@container page (width < 52.125em) {
-  .grid,
-  .supply {
-    grid-template-columns: 1fr;
-  }
+@container page (width < 37.5em) {
+  .pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pick > :first-child { grid-column: 1 / -1; }
+  .pick > button { margin-top: 0; }
+  .three { grid-template-columns: minmax(0, 1fr); }
 }
 
 .shipToggle {
@@ -141,3 +120,5 @@
   border-radius: var(--r-12);
   background: var(--bg-grouped-3);
 }
+
+.more { align-self: flex-start; }

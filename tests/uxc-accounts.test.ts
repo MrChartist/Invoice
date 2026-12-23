@@ -186,7 +186,7 @@ test('GST turnover: a Done footer, plain labels first, and the JSON check names 
   assert.doesNotMatch(tiles, /icon: (FileJson|FileSpreadsheet)/);
   // The scope text has a visible affordance and no marker in any browser.
   assert.match(gst, /className=\{`lk \$\{local\.caScope\}`\}>\{helpT\('scope'\)\}/);
-  assert.match(src('pages/GstReports.module.css'), /\.caMore > summary::marker \{ content: ''; \}/);
+  assert.match(src('components/gst-reports/gst-reports.module.css'), /\.caMore > summary::marker \{ content: ''; \}/);
 });
 
 test('For your CA: a disabled Tally item says why (R9)', () => {

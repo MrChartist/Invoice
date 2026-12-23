@@ -45,7 +45,7 @@
   --on-tile: #ffffff;
   --on-tile-yellow: #000000;
   /* Brand accent (never interactive, D2): logo area, Gateway cursor, gold-coded data. */
-  --brand-gold: #d5a25e;
+  --brand-gold: #ffb627;
   /* Chart series (2.9): light uses the -tile values for green, orange and teal (3:1 on white). */
   --chart-1: var(--sys-blue);
   --chart-2: var(--sys-green-tile);
@@ -57,50 +57,50 @@
   --chart-8: var(--sys-brown);
 
   /* ── 1.2 Tint (one app tint, D2) ── */
-  --tint: #1a4d94;
+  --tint: #1b52a4;
   --tint-soft-pct: 12%;
   --tint-soft: color-mix(in srgb, var(--tint) var(--tint-soft-pct), transparent);
   --on-tint: #ffffff;
 
   /* ── 1.3 Labels (opaque, D3) ── */
-  --label: #000000;
-  --label-2: #5c5c63;
-  --label-3: #636366;
-  --label-4: rgb(60 60 67 / 0.18);
+  --label: #0b1a33;
+  --label-2: #46546d;
+  --label-3: #505e77;
+  --label-4: rgb(20 45 90 / 0.2);
 
   /* ── 1.4 Backgrounds: plain and grouped ── */
   --bg: #ffffff;
-  --bg-2: #f2f2f7;
+  --bg-2: #edf1f8;
   --bg-3: #ffffff;
-  --bg-grouped: #f2f2f7;
+  --bg-grouped: #edf1f8;
   --bg-grouped-2: #ffffff;
-  --bg-grouped-3: #f2f2f7;
+  --bg-grouped-3: #f3f6fb;
   --bg-elevated: #ffffff;
-  --bg-elevated-2: #f2f2f7;
+  --bg-elevated-2: #edf1f8;
 
   /* ── 1.5 Fills (behind controls, never a page) ── */
-  --fill: rgb(120 120 128 / 0.2);
-  --fill-2: rgb(120 120 128 / 0.16);
-  --fill-3: rgb(118 118 128 / 0.12);
-  --fill-4: rgb(116 116 128 / 0.08);
+  --fill: rgb(30 65 125 / 0.18);
+  --fill-2: rgb(30 65 125 / 0.13);
+  --fill-3: rgb(30 65 125 / 0.08);
+  --fill-4: rgb(30 65 125 / 0.05);
 
   /* ── 1.6 Separators and edges ── */
-  --sep: rgb(60 60 67 / 0.29);
-  --sep-opaque: #c6c6c8;
+  --sep: rgb(20 45 90 / 0.14);
+  --sep-opaque: #cfd8e6;
   --hairline: 1px;
-  --field-edge: rgb(60 60 67 / 0.29);
-  --card-edge: none;
+  --field-edge: rgb(20 45 90 / 0.24);
+  --card-edge: 1px solid rgb(20 45 90 / 0.09);
 
   /* ── 1.7 Materials: background + blur pairs (use .material, never your own blur) ── */
   --mat-ultrathin: rgb(255 255 255 / 0.48);
   --mat-ultrathin-blur: blur(12px) saturate(180%);
   --mat-thin: rgb(255 255 255 / 0.64);
   --mat-thin-blur: blur(20px) saturate(180%);
-  --mat-regular: rgb(246 246 248 / 0.78);
+  --mat-regular: rgb(250 251 254 / 0.92);
   --mat-regular-blur: blur(24px) saturate(180%);
-  --mat-thick: rgb(246 246 248 / 0.9);
+  --mat-thick: rgb(247 249 253 / 0.95);
   --mat-thick-blur: blur(30px) saturate(180%);
-  --mat-chrome: rgb(249 249 249 / 0.94);
+  --mat-chrome: rgb(247 249 253 / 0.94);
   --mat-chrome-blur: blur(20px) saturate(180%);
 
   /* ── 1.8 Radii and shape ── */
@@ -120,10 +120,10 @@
 
   /* ── 1.9 Elevation (cards have none, D4) ── */
   --elev-0: none;
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
-  --elev-2: 0 4px 16px rgb(0 0 0 / 0.08), 0 1px 4px rgb(0 0 0 / 0.04);
-  --elev-3: 0 16px 48px rgb(0 0 0 / 0.14), 0 4px 12px rgb(0 0 0 / 0.06);
-  --scrim: rgb(0 0 0 / 0.2);
+  --elev-1: 0 1px 2px rgb(11 26 51 / 0.08), 0 1px 1px rgb(11 26 51 / 0.04);
+  --elev-2: 0 8px 24px rgb(11 26 51 / 0.12), 0 2px 6px rgb(11 26 51 / 0.06);
+  --elev-3: 0 24px 64px rgb(11 26 51 / 0.22), 0 6px 16px rgb(11 26 51 / 0.08);
+  --scrim: rgb(11 26 51 / 0.4);
 
   /* ── 1.10 Spacing (rem, so the text-size pref scales it) and layout margins ── */
   --sp-0-5: 0.125rem;
@@ -196,6 +196,27 @@
   --card-pad: var(--sp-5);
   --cell-py: var(--sp-3);
   --cell-px: var(--sp-4);
+
+  /* ── Midnight & Marigold (docs/theme/THEME.md): the navy frame (sidebar, phone bar, hero, grand total) and the one
+        marigold action per screen. --navy is the same family in both themes. ── */
+  --navy: #0d2145;
+  --navy-2: #1c3d78;
+  --on-navy: #ffffff;
+  --on-navy-2: #b9c6de;
+  --marigold: #ffb627;
+  --marigold-hover: #ffc44f;
+  --on-marigold: #0b1a33;
+  /* The page's own colours, so a popover opened from inside the navy frame can go back to them (.off-navy). */
+  --page-label: var(--label);
+  --page-label-2: var(--label-2);
+  --page-label-3: var(--label-3);
+  --page-tint: var(--tint);
+  --page-on-tint: var(--on-tint);
+  --page-tint-soft: var(--tint-soft);
+  --page-sep: var(--sep);
+  --page-fill-3: var(--fill-3);
+  --page-fill-4: var(--fill-4);
+  --page-card: var(--bg-grouped-2);
 }
 
 /* ── Dark ─────────────────────────────────────────────────────── */
@@ -223,43 +244,46 @@
   --chart-3: var(--sys-orange);
   --chart-5: var(--sys-teal);
 
-  --tint: #7fb0ff;
+  --tint: #8ab6ff;
   --tint-soft-pct: 20%;
-  --on-tint: #000000;
+  --on-tint: #07101f;
 
   --label: #ffffff;
-  --label-2: #aeaeb2;
-  --label-3: #a1a1a6;
-  --label-4: rgb(235 235 245 / 0.16);
+  --label-2: #aebbd1;
+  --label-3: #a3b0c7;
+  --label-4: rgb(190 210 245 / 0.18);
 
-  --bg: #000000;
-  --bg-2: #1c1c1e;
-  --bg-3: #2c2c2e;
-  --bg-grouped: #000000;
-  --bg-grouped-2: #1c1c1e;
-  --bg-grouped-3: #2c2c2e;
-  --bg-elevated: #1c1c1e;
-  --bg-elevated-2: #2c2c2e;
+  --bg: #070e1b;
+  --bg-2: #0f1b30;
+  --bg-3: #1a2943;
+  --bg-grouped: #070e1b;
+  --bg-grouped-2: #0f1b30;
+  --bg-grouped-3: #17253d;
+  --bg-elevated: #14223a;
+  --bg-elevated-2: #1a2943;
 
-  --fill: rgb(120 120 128 / 0.36);
-  --fill-2: rgb(120 120 128 / 0.32);
-  --fill-3: rgb(118 118 128 / 0.24);
-  --fill-4: rgb(118 118 128 / 0.18);
+  --fill: rgb(130 165 225 / 0.28);
+  --fill-2: rgb(130 165 225 / 0.22);
+  --fill-3: rgb(130 165 225 / 0.14);
+  --fill-4: rgb(130 165 225 / 0.08);
 
-  --sep: rgb(84 84 88 / 0.65);
-  --sep-opaque: #38383a;
-  --field-edge: rgb(84 84 88 / 0.65);
+  --sep: rgb(140 170 220 / 0.2);
+  --sep-opaque: #263754;
+  --field-edge: rgb(140 170 220 / 0.32);
 
   --mat-ultrathin: rgb(28 28 30 / 0.48);
   --mat-thin: rgb(28 28 30 / 0.64);
-  --mat-regular: rgb(30 30 32 / 0.78);
-  --mat-thick: rgb(30 30 32 / 0.9);
-  --mat-chrome: rgb(18 18 18 / 0.94);
+  --mat-regular: rgb(20 34 58 / 0.94);
+  --mat-thick: rgb(15 27 48 / 0.95);
+  --mat-chrome: rgb(10 19 35 / 0.94);
 
   --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
   --elev-2: 0 4px 16px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.08);
   --elev-3: 0 16px 48px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(255 255 255 / 0.1);
   --scrim: rgb(0 0 0 / 0.48);
+  --card-edge: 1px solid rgb(140 170 220 / 0.12);
+  --navy: #0c1930;
+  --navy-2: #1b3767;
 }
 
 /* ── High contrast light: backgrounds kept; labels, inks, tint and separators stronger ── */
@@ -360,6 +384,43 @@ html.a11y-motion-reduce .material {
 }
 @media (prefers-reduced-transparency: reduce) {
   .material { background: var(--mat-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── The navy frame: whatever sits inside reads light on navy, controls included ── */
+.on-navy {
+  --label: var(--on-navy);
+  --label-2: var(--on-navy-2);
+  --label-3: var(--on-navy-2);
+  --tint: var(--marigold);
+  --on-tint: var(--on-marigold);
+  --tint-soft: rgb(255 255 255 / 0.13);
+  --sep: rgb(255 255 255 / 0.16);
+  --field-edge: rgb(255 255 255 / 0.24);
+  --fill-2: rgb(255 255 255 / 0.18);
+  --fill-3: rgb(255 255 255 / 0.1);
+  --fill-4: rgb(255 255 255 / 0.07);
+  --bg-3: rgb(255 255 255 / 0.08);
+  --btn-ink: #ffffff;
+  --btn-paper: #1c3d78;
+  --btn-edge: rgb(255 255 255 / 0.24);
+  --btn-edge-strong: rgb(255 255 255 / 0.45);
+  background-color: var(--navy);
+  color: var(--on-navy);
+}
+/* A floating panel opened from the frame takes the page's colours back. */
+.off-navy {
+  --label: var(--page-label);
+  --label-2: var(--page-label-2);
+  --label-3: var(--page-label-3);
+  --tint: var(--page-tint);
+  --on-tint: var(--page-on-tint);
+  --tint-soft: var(--page-tint-soft);
+  --sep: var(--page-sep);
+  --fill-3: var(--page-fill-3);
+  --fill-4: var(--page-fill-4);
+  --btn-ink: var(--page-label);
+  --btn-paper: var(--page-card);
+  --btn-edge: var(--page-sep);
 }
 
 /* ── 2.11 Icon tile: <span class="tile" style="--tile: var(--sys-blue-tile)"> (P4 adds sizes / uses) ── */

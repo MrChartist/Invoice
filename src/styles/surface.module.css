@@ -76,8 +76,8 @@
   padding: var(--sp-4) var(--card-pad);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--text-lg);
-  letter-spacing: -0.01em;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
   color: var(--label);
 }
 
@@ -192,9 +192,9 @@
 .statValue {
   font-family: var(--font-num);
   font-size: clamp(1.0625rem, 11cqi, 1.75rem); /* "₹12,04,756.00" fits a 150px tile; floor 17px */
-  font-weight: var(--fw-num);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   color: var(--label);
   overflow-wrap: anywhere;

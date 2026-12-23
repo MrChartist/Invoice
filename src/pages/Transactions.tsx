@@ -12,12 +12,11 @@ import {
   Eye,
   FilePlus2,
   FileText,
-  Hourglass,
   Layers,
   Lock,
   Pencil,
-  Receipt,
   Search,
+  SlidersHorizontal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,7 +25,7 @@ import { useMedia } from '../hooks/useMedia';
 import { splitT } from '../i18n/areas/split-pl';
 import page from '../styles/page.module.css';
 import { uxT } from '../i18n/areas/invoicing-ux';
-import { StatCard } from '../components/ui/StatCard';
+import { MoneySummary } from '../components/dashboard/MoneySummary';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { wireT } from '../i18n/areas/wiring';
 import { BranchFilter } from '../components/branches/BranchFilter';
@@ -158,6 +157,7 @@ export function Transactions() {
   });
   // Sales orders only: Open / Partly fulfilled / Fulfilled / Closed.
   const [orderState, setOrderState] = useState<OrderState | ''>('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   // WP-9: branch filter (own tag, else the branch inferred from the sender profile / GSTIN).
@@ -435,6 +435,9 @@ export function Transactions() {
     }
   };
 
+  const narrowed = [docType, from || to].filter(Boolean).length;
+  const showFilters = filtersOpen || narrowed > 0;
+
   return (
     <Page
       title={salesT('tx.title')}
@@ -457,12 +460,8 @@ export function Transactions() {
       notices={<Suspense fallback={null}><ScreenTip id="invoices" /></Suspense>}
     >
 
-      <div className={surface.statGrid}>
-        {/* UX-C B4: the same name, icon and colour as Home's tiles (Billed / Received / Outstanding). */}
-        <StatCard label={salesT('tx.billed')} value={formatCurrency(summary.billed)} icon={Receipt} tile="blue" hint={salesT('tx.issued', { n: summary.count })} />
-        <StatCard label={salesT('tx.received')} value={formatCurrency(summary.received)} icon={Banknote} tone="profit" />
-        <StatCard label={salesT('tx.outstanding')} value={formatCurrency(summary.outstanding)} icon={Hourglass} tone="warning" />
-      </div>
+      {/* The same money picture as Home, as one quiet row: the list is what this page is for. */}
+      <MoneySummary summary={summary} />
 
       <SplitView
         id="invoices"
@@ -507,31 +506,39 @@ export function Transactions() {
               </button>
             ))}
           </div>
-          <SelectField className={controls.select} aria-label={salesT('tx.docType')} value={docType} onChange={(e) => setDocType(e.target.value as DocumentType | '')}>
-            <option value="">{salesT('tx.allTypes')}</option>
-            {docTypes.map((t) => (
-              <option key={t} value={t}>{t in DOCUMENT_LABELS ? docLabel(t) : t}</option>
-            ))}
-          </SelectField>
-          {docType === 'SALES_ORDER' && (
-            <SelectField className={controls.select} aria-label={salesT('tx.orderStatus')} value={orderState} onChange={(e) => setOrderState(e.target.value as OrderState | '')}>
-              <option value="">{salesT('tx.allOrders')}</option>
-              {ORDER_STATES.map((s) => (
-                <option key={s} value={s}>{stateLabel(s)}</option>
-              ))}
-            </SelectField>
-          )}
           <BranchFilter value={branch} onChange={setBranch} testId="tx-branch" />
-          <span className={styles.dates} data-filter-dates>
-            <label className={styles.range}>
-              <span>{salesT('tx.from')}</span>
-              <DateField className={controls.input} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} range={{ from, to, edge: 'from', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.fromDate')} />
-            </label>
-            <label className={styles.range}>
-              <span>{salesT('tx.to')}</span>
-              <DateField className={controls.input} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} range={{ from, to, edge: 'to', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.toDate')} />
-            </label>
-          </span>
+          {/* Search and status answer most questions; type and dates open on demand (and stay open while one is set). */}
+          <button type="button" className={cn('chip', narrowed > 0 && 'on')} aria-expanded={showFilters} onClick={() => setFiltersOpen((v) => !v)} data-filters-toggle>
+            <SlidersHorizontal size={14} aria-hidden="true" /> {salesT('tx.filters')}{narrowed > 0 ? ` · ${narrowed}` : ''}
+          </button>
+          {showFilters && (
+            <>
+              <SelectField className={controls.select} aria-label={salesT('tx.docType')} value={docType} onChange={(e) => setDocType(e.target.value as DocumentType | '')}>
+                <option value="">{salesT('tx.allTypes')}</option>
+                {docTypes.map((t) => (
+                  <option key={t} value={t}>{t in DOCUMENT_LABELS ? docLabel(t) : t}</option>
+                ))}
+              </SelectField>
+              {docType === 'SALES_ORDER' && (
+                <SelectField className={controls.select} aria-label={salesT('tx.orderStatus')} value={orderState} onChange={(e) => setOrderState(e.target.value as OrderState | '')}>
+                  <option value="">{salesT('tx.allOrders')}</option>
+                  {ORDER_STATES.map((s) => (
+                    <option key={s} value={s}>{stateLabel(s)}</option>
+                  ))}
+                </SelectField>
+              )}
+              <span className={styles.dates} data-filter-dates>
+                <label className={styles.range}>
+                  <span>{salesT('tx.from')}</span>
+                  <DateField className={controls.input} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} range={{ from, to, edge: 'from', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.fromDate')} />
+                </label>
+                <label className={styles.range}>
+                  <span>{salesT('tx.to')}</span>
+                  <DateField className={controls.input} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} range={{ from, to, edge: 'to', onRange: (f, t) => { setFrom(f); setTo(t); } }} aria-label={salesT('tx.toDate')} />
+                </label>
+              </span>
+            </>
+          )}
           {superseded.size > 0 && (
             <button type="button" className={cn('chip', showSuperseded && 'on')} aria-pressed={showSuperseded} onClick={() => setShowSuperseded((v) => !v)} data-show-superseded>
               {s2T('q.showSuperseded')}

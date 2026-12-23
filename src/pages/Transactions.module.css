@@ -141,11 +141,11 @@
   width: 2rem;
 }
 
-/* QA: a laptop frame (table 52 to 75em, e.g. 1280px with the sidebar) fits every p1 column at comfortable density.
+/* QA: a laptop frame (table 52 to 90em, e.g. 1280 or 1440px with the sidebar) fits every p1 column at comfortable density.
    Total folds under Balance (the cell's second line), cells take the compact inset, a mouse gets 32px row buttons
    (touch keeps 44px). No JS: the fold line is already rendered for the narrower band. */
 @media (min-width: 37.5em) {
-  @container table (52.125em <= width < 74.6875em) {
+  @container table (52.125em <= width < 90em) {
     table.ledger :is(th, td)[data-priority='3'] { display: none; }
     table.ledger td.cBal > div { display: block; }
     table.ledger :is(th, td) { padding-inline: var(--sp-2); }
@@ -171,8 +171,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'doc status'
       'client total'
+      'doc status'
       'date bal'
       'act act';
     gap: var(--sp-1) var(--sp-3);
@@ -188,6 +188,7 @@
     border-top: var(--hairline) solid var(--sep);
   }
   table.ledger td { display: block; padding: 0; border: none; min-width: 0; max-width: none; }
+  table.ledger td.cCheck { grid-area: act; justify-self: start; z-index: 1; width: auto; }
   table.ledger td.cDoc { grid-area: doc; }
   table.ledger td.cClient { grid-area: client; }
   table.ledger td.cStatus { grid-area: status; justify-self: end; }
@@ -198,7 +199,8 @@
   table.ledger td.cAct { grid-area: act; margin: 0 calc(-1 * var(--sp-2)); }
   table.ledger td.cAct { display: flex; justify-content: flex-end; }
   .paySlot { display: none; }
-  .search { max-width: none; flex-basis: 100%; }
+  .search { max-width: none; flex: 1 1 55%; }
+  .filterSeg { order: 1; }
   .dates { flex: 1 1 100%; }
   .dates > label { flex: 1 1 0; min-width: 0; }
   .dates input { min-width: 0; width: 100%; }

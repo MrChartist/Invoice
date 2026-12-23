@@ -8,10 +8,41 @@
   padding: var(--sp-4) var(--card-pad);
 }
 
+/* Everyday actions: big equal targets (four across, two by two on a phone). */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sp-3);
+}
+
+.action {
+  composes: continuous from global;
+  --rc: var(--r-12);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 3.5rem;
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--card-edge);
+  background: var(--bg-grouped-2);
+  color: var(--label);
+  font-size: var(--text-md);
+  font-weight: 600;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.action svg { flex: none; }
+
+@media (hover: hover) {
+  .action:hover { background-image: linear-gradient(var(--fill-4), var(--fill-4)); }
+}
+
+.action:active { background-image: linear-gradient(var(--fill-2), var(--fill-2)); }
+
 .checklistHead {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: var(--sp-3);
   margin-bottom: var(--sp-2);
 }
 
@@ -21,16 +52,44 @@
   font-weight: 600;
 }
 
-.checklistHead span {
-  font-size: var(--text-sm);
-  color: var(--label-2);
+.progress {
+  flex: 1;
+  max-width: 14rem;
+  height: 6px;
+  margin-inline-end: auto;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--fill-3);
 }
 
-.checklist ul {
+.progress::-webkit-progress-bar { background: transparent; }
+.progress::-webkit-progress-value { border-radius: var(--r-full); background: var(--sys-green); }
+.progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--sys-green); }
+
+.all summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 2rem;
+  font-size: var(--text-base);
+  font-weight: var(--fw-label);
+  color: var(--label-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.all summary::-webkit-details-marker { display: none; }
+.all[open] summary svg { transform: rotate(180deg); }
+
+.all ul {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--sp-1) var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 var(--sp-6);
+  margin: 0;
+  padding: 0;
 }
 
 .step,
@@ -44,36 +103,24 @@
   font-weight: var(--fw-label);
 }
 
-.step svg:first-child {
-  color: var(--label-3);
-}
+.step svg,
+.stepDone svg { flex: none; }
+
+.step svg { color: var(--label-3); }
 
 @media (hover: hover) {
-  .step:hover {
-    background: var(--fill-4);
-  }
+  .step:hover { background: var(--fill-4); }
 }
 
-.step:active {
-  background: var(--fill-2);
-}
+.step:active { background: var(--fill-2); }
 
+/* Done: a green check beside quieter words (the glyph carries it, not the colour alone). */
 .stepDone {
   color: var(--label-2);
-  text-decoration: line-through;
   pointer-events: none;
 }
 
-/* Done: a green check glyph next to the struck-through words (never colour alone). */
-.stepDone svg {
-  color: var(--sys-green);
-}
-
-.stepArrow {
-  margin-left: auto;
-  color: var(--label-3);
-}
-
+.stepDone svg { color: var(--sys-green); }
 
 /* UX-L5: one row per step (the link takes the width, Skip at the end), wrapping words, never sideways at 375 px. */
 .row {
@@ -86,16 +133,6 @@
 .row > a {
   flex: 1;
   min-width: 0;
-}
-
-.checklist ul,
-.checklistHead {
-  min-width: 0;
-}
-
-.checklistHead {
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-2);
 }
 
 /* The one highlighted "Next step" (an ink button) with its Skip. */

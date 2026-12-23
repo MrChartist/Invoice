@@ -157,9 +157,8 @@
   }
 }
 
-/* Narrow card: each line becomes a labelled mini-form (3 fields per row). The table needs about 920px, so it
-   shows from the 1195px (74.6875em) container breakpoint (spec 3.1). */
-@container (max-width: 74.625em) {
+/* Narrow card: each line becomes a labelled mini-form (3 fields per row). */
+@container (max-width: 52.0625em) {
   .head {
     display: none;
   }
@@ -219,19 +218,27 @@
   }
 }
 
-/* Mid width: two compact rows of fields instead of three. */
-@container (min-width: 37.5em) and (max-width: 74.625em) {
-  .body {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  .cell[data-label='HSN / SAC'] { grid-column: span 3; }
-  .cell[data-label='Qty'] { grid-column: span 2; }
-  .cell[data-label='Unit'] { grid-column: span 3; }
-  .cell[data-label='Rate'] { grid-column: span 4; }
-  .cell[data-label='Disc %'] { grid-column: span 2; }
-  .cell[data-label='GST'] { grid-column: span 2; }
-  .amount { grid-column: span 4; }
-  .actions { grid-column: span 4; }
+/* Mid width: the name on its own line, every number on one line under it. */
+@container (min-width: 37.5em) and (max-width: 52.0625em) {
+  .body { grid-template-columns: 1.1fr 0.9fr 1.1fr 1.4fr 0.8fr 1fr minmax(6rem, 1.4fr); }
+  .body .cell[data-label]:not(.cName) { grid-column: auto; }
+  .amount { text-align: right; align-self: end; padding-bottom: var(--sp-2); }
+  .actions { grid-column: 1 / -1; }
+}
+
+/* A real table from 834px-class cards up; the row tools sit on a second line so the numbers keep the width. */
+@container (52.125em <= width < 74.6875em) {
+  .row { grid-template-columns: minmax(9rem, 1fr) 4.5rem 3.5rem 4.75rem 5.5rem 3.25rem 4.25rem minmax(5.75rem, auto); }
+  .head > :last-child { display: none; }
+  .cName { grid-row: 1 / span 2; }
+  .actions { grid-column: 2 / -1; grid-row: 2; }
+  .body { row-gap: 0; }
+}
+
+/* The cells look like what they are: places to type. */
+@container (min-width: 52.125em) {
+  .cell :is(input, select) { background-color: var(--fill-4); }
+  .cell :is(input, select):focus { background-color: var(--bg-grouped-2); }
 }
 
 .cessToggle {
@@ -336,6 +343,7 @@
   padding: var(--sp-3) var(--sp-4) 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--sp-1);
 }
 

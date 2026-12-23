@@ -1,16 +1,13 @@
-/* Sidebar switcher: an inset grouped row (spec 2.5) with a sentence-case label (D5) over the select. */
+/* Sidebar switcher: a sentence-case label (D5) over the select, no box of its own. */
 .switcher {
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
   margin: 0 0 var(--sp-4);
-  padding: var(--sp-2) var(--sp-3) var(--sp-3);
-  border: var(--card-edge);
-  border-radius: var(--r-12);
-  background: var(--bg-3);
 }
 
 .switcherLabel {
+  padding-inline: var(--sp-3);
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--label-2);

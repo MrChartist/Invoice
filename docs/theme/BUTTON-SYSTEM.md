@@ -1,5 +1,8 @@
 # Mr Chartist button system
 
+> **In the invoice app, `THEME.md` wins on colour and shape:** the main action is marigold with navy text, the finish is
+> flat, and buttons are 12px rounded rectangles instead of capsules. Kinds, sizes, states and motion below still apply.
+
 _29 Oct 2026. The rulebook for every button on mrchartist.com and the ecosystem sites. Read it before you add, change or
 style anything a person can press. It is written as instructions: follow them as they stand._
 

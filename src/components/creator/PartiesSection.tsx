@@ -17,6 +17,7 @@ import type { Client, SenderProfile } from '../../types/invoice';
 import { useT } from '../../i18n';
 import '../../i18n/en-pages'; // page strings (5.4)
 import controls from '../../styles/controls.module.css';
+import { cn } from '../../lib/utils';
 import styles from './PartiesSection.module.css';
 import { SelectField } from '../ui/SelectField';
 import { Field } from '../ui/TypedInput';
@@ -74,10 +75,22 @@ export function PartiesSection({ profiles, onSearchClients, nameError }: Props) 
 
   return (
     <div className={styles.grid}>
-      <div className={styles.col}>
-        <div className={styles.colHead}>
+      {/* Who issues the bill: one quiet line (it rarely changes); the customer gets the room. */}
+      {missingSender ? (
+        <div className={styles.warn} role="alert">
+          <AlertTriangle size={16} />
+          <div>
+            <strong>{t('parties.addBusinessTitle')}</strong>
+            <p>
+              {t('parties.addBusinessText')}{' '}
+              <Link to="/settings">{t('parties.openSettings')}</Link>
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.from}>
           <span className={controls.label}>{t('parties.from')}</span>
-          {profiles.length > 1 && (
+          {profiles.length > 1 ? (
             <SelectField
               className={`${controls.select} ${styles.profileSelect}`}
               value={sender?.id ?? ''}
@@ -93,47 +106,16 @@ export function PartiesSection({ profiles, onSearchClients, nameError }: Props) 
                 </option>
               ))}
             </SelectField>
+          ) : (
+            <strong className={styles.name}>{sender!.companyName}</strong>
           )}
+          {sender!.companyGstin ? <span className={styles.mono}>GSTIN {sender!.companyGstin}</span> : <span className={styles.hint}>{t('parties.noGstin')}</span>}
         </div>
-
-        {missingSender ? (
-          <div className={styles.warn} role="alert">
-            <AlertTriangle size={16} />
-            <div>
-              <strong>{t('parties.addBusinessTitle')}</strong>
-              <p>
-                {t('parties.addBusinessText')}{' '}
-                <Link to="/settings">{t('parties.openSettings')}</Link>
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className={styles.card}>
-            <div className={styles.name}>{sender!.companyName}</div>
-            {sender!.companyTagline && <div className={styles.tag}>{sender!.companyTagline}</div>}
-            <div className={styles.lines}>
-              {sender!.companyAddress?.split('\n').filter(Boolean).map((l, i) => <div key={i}>{l}</div>)}
-              {sender!.companyGstin && <div className={styles.mono}>GSTIN {sender!.companyGstin}</div>}
-              {[sender!.companyPhone, sender!.companyEmail].filter(Boolean).length > 0 && (
-                <div>{[sender!.companyPhone, sender!.companyEmail].filter(Boolean).join(' · ')}</div>
-              )}
-            </div>
-            {!sender!.companyGstin && (
-              <p className={styles.hint}>{t('parties.noGstin')}</p>
-            )}
-          </div>
-        )}
-      </div>
+      )}
 
       <div className={styles.col}>
-        <div className={styles.colHead}>
-          <span className={controls.label}>{t('parties.billTo')}</span>
-          <button type="button" className="lk" onClick={onSearchClients}>
-            <Search size={14} aria-hidden="true" /> {t('parties.findClient')}
-          </button>
-        </div>
-
         <div className={styles.form}>
+          <div className={styles.pick}>
           <div data-key-field="picker" data-picker="party">{/* R20-B: Alt+C new party, Ctrl+Enter alter (Tally keys) */}
           {/* UX-C R12: a visible label above every field; the placeholder is never the label. */}
           <Field label={t('parties.clientName')} error={nameError}>
@@ -151,23 +133,44 @@ export function PartiesSection({ profiles, onSearchClients, nameError }: Props) 
           />
           </Field>
           </div>
+          <button type="button" className={controls.btnOutline} onClick={onSearchClients}>
+            <Search size={16} aria-hidden="true" /> {t('parties.findClient')}
+          </button>
           {/* A6: walk-in counter sale — no address, paid in cash in full. */}
-          <div className={controls.row}>
-            <button type="button" className="lk" aria-pressed={client.name === WALK_IN_NAME} onClick={cashSale} data-cash-sale>
-              {uxT('cashSale')}
-            </button>
+          <button type="button" className={controls.btnOutline} aria-pressed={client.name === WALK_IN_NAME} onClick={cashSale} data-cash-sale>
+            {uxT('cashSale')}
+          </button>
           </div>
+          <div className={styles.three}>
           <Field label={t('parties.clientGstinPh')}>
             <GstinInput value={client.gstin ?? ''} onChange={(v) => setClient({ gstin: v })} />
           </Field>
           <Field label={t('parties.phone')} optional>
             <input className={controls.input} type="tel" value={client.phone ?? ''} onChange={(e) => setClient({ phone: e.target.value })} />
           </Field>
+        <label className={controls.field}>
+          <span className={controls.label}>{t('parties.placeOfSupply')}</span>
+          <SelectField className={controls.select} value={placeOfSupply} onChange={(e) => setPlaceOfSupply(e.target.value)}>
+            <option value="">{t('parties.notSet')}</option>
+            {INDIAN_STATES.map((s) => (
+              <option key={s.code} value={s.code}>
+                {s.code} : {s.name}
+              </option>
+            ))}
+          </SelectField>
+        </label>
+          </div>
+        <p className={styles.supplyNote}>
+          {gstMode === 'CGST_SGST' && t('parties.supplyIntra', { state: stateByCode(placeOfSupply)?.name ?? t('parties.sameState') })}
+          {gstMode === 'IGST' && t('parties.supplyInter', { state: formatPlaceOfSupply(placeOfSupply) || t('parties.anotherState') })}
+          {gstMode === 'SINGLE' && t('parties.supplySingle')}
+          {gstMode === 'NONE' && t('parties.supplyNone')}
+        </p>
           {/* R2-B4: Kind attn. + ship-to from the party's address book */}
           <PartyBookPickers />
           {picked && <Suspense fallback={null}><PartyHabitsStrip key={picked.seq} party={picked.client} /></Suspense>}
           {/* A5: name, GSTIN and phone first; the rest behind "More details". */}
-          <button type="button" className="lk" aria-expanded={more} onClick={() => setMore((m) => !m)} data-party-more>
+          <button type="button" className={cn('lk', styles.more)} aria-expanded={more} onClick={() => setMore((m) => !m)} data-party-more>
             {more ? uxT('lessDetails') : uxT('moreDetails')}
           </button>
           {more && (
@@ -227,25 +230,6 @@ export function PartiesSection({ profiles, onSearchClients, nameError }: Props) 
         </div>
       </div>
 
-      <div className={styles.supply}>
-        <label className={controls.field}>
-          <span className={controls.label}>{t('parties.placeOfSupply')}</span>
-          <SelectField className={controls.select} value={placeOfSupply} onChange={(e) => setPlaceOfSupply(e.target.value)}>
-            <option value="">{t('parties.notSet')}</option>
-            {INDIAN_STATES.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.code} : {s.name}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <p className={styles.supplyNote}>
-          {gstMode === 'CGST_SGST' && t('parties.supplyIntra', { state: stateByCode(placeOfSupply)?.name ?? t('parties.sameState') })}
-          {gstMode === 'IGST' && t('parties.supplyInter', { state: formatPlaceOfSupply(placeOfSupply) || t('parties.anotherState') })}
-          {gstMode === 'SINGLE' && t('parties.supplySingle')}
-          {gstMode === 'NONE' && t('parties.supplyNone')}
-        </p>
-      </div>
     </div>
   );
 }

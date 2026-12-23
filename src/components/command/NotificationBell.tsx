@@ -472,7 +472,7 @@ export function NotificationBell({ onNavigate, pollMs = 60000, className }: Noti
         <div
           ref={panelRef}
           id={panelId}
-          className={cn('material', styles.popover)}
+          className={cn('material off-navy', styles.popover)}
           data-mat="regular"
           role="dialog"
           aria-label="Notifications"

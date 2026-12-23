@@ -3,16 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  Banknote,
   CheckCircle2,
   FilePlus2,
   FileText,
-  Hourglass,
   Receipt,
-  Users,
 } from 'lucide-react';
 import { Page } from '../components/ui/Page';
-import { StatCard } from '../components/ui/StatCard';
+import { MoneySummary } from '../components/dashboard/MoneySummary';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Avatar } from '../components/ui/Avatar';
@@ -71,12 +68,11 @@ export function Dashboard() {
     () => can('settings.manage') && shouldShowWizard(localDb.settings.get(), peekTable<InvoiceRecord>(KEYS.invoices).length),
   );
   // PERF-2: one shared, parsed-once read of each table (read-only here: everything below derives new arrays).
-  const [{ invoices, clientCount, profileReady, links }] = useState(() => {
+  const [{ invoices, profileReady, links }] = useState(() => {
     const settings = localDb.settings.get();
     const profile = localDb.settings.activeProfile();
     return {
       invoices: peekTable<InvoiceRecord>(KEYS.invoices),
-      clientCount: peekTable(KEYS.clients).length,
       links: peekTable<CreditLink>('doc_links'),
       profileReady:
         settings.onboarded && Boolean(profile?.companyName?.trim()) && Boolean(profile?.upiId || profile?.accountNumber),
@@ -129,7 +125,6 @@ export function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoices, links, day]);
   const peak = Math.max(...months.map((m) => m.billed), 1);
-  const collectedPct = summary.billed > 0 ? Math.round((summary.received / summary.billed) * 100) : 0;
   const hasData = invoices.some(isRevenueDoc);
 
   return (
@@ -138,7 +133,7 @@ export function Dashboard() {
       subtitle={t('dash.subtitle', { fy: fy.label, date: now.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }) })}
       actions={
         can('doc.create') ? (
-          <Link to="/invoice" className={controls.btnPrimary}>
+          <Link to="/invoice" className={cn(controls.btnPrimary, styles.headNew)}>
             <FilePlus2 size={16} /> {t('nav.newInvoice')}
           </Link>
         ) : undefined
@@ -162,94 +157,88 @@ export function Dashboard() {
         </Suspense>
       )}
 
+      {/* The money leads once there is any; a new company starts with its next step instead of four zeros. */}
+      {hasData && <MoneySummary summary={summary} noRate={noRate} hero />}
+
       {/* 8H: quick actions, checklist v2 and "Try with sample data" — lazy, after first paint. */}
       <Suspense fallback={null}>
         <DashboardStart profileReady={profileReady} />
       </Suspense>
 
-      <div className={surface.statGrid}>
-        <StatCard label={t('dash.billed')} value={formatCurrency(summary.billed)} hint={`${summary.count === 1 ? t('dash.issuedOne') : t('dash.issuedMany', { n: summary.count })}${noRate ? t('dash.noRate', { n: noRate }) : ''}`} icon={Receipt} tile="blue" />
-        <StatCard label={t('dash.received')} value={formatCurrency(summary.received)} hint={t('dash.collected', { pct: collectedPct })} icon={Banknote} tone="profit" />
-        <StatCard label={t('dash.outstanding')} value={formatCurrency(summary.outstanding)} hint={t('dash.yetToBePaid')} icon={Hourglass} tone="warning" />
-        <StatCard
-          label={t('dash.overdue')}
-          value={formatCurrency(summary.overdueAmount)}
-          hint={summary.overdueCount ? t('dash.pastDue', { n: summary.overdueCount }) : t('dash.nothingOverdue')}
-          icon={AlertTriangle}
-          tone={summary.overdueCount ? 'loss' : 'default'}
-        />
-      </div>
-
-      <Suspense fallback={null}>
-        <RemindersPanel />
-      </Suspense>
-
       <div className={styles.grid}>
-        <section className={surface.card}>
-          <div className={surface.cardHead}>
-            <span>{t('dash.billed6m')}</span>
-            <span className={styles.muted}>{formatCurrency(months.reduce((s, m) => s + m.billed, 0))}</span>
-          </div>
-          <div className={styles.chart} role="img" aria-label={t('dash.chartAria')}>
-            <div className={styles.columns}>
-              {months.map((m, i) => {
-                const height = Math.max((m.billed / peak) * 100, m.billed > 0 ? 4 : 0);
-                const latest = i === months.length - 1;
-                return (
-                  <div key={m.key} className={styles.column}>
-                    <span className={styles.value}>{m.billed > 0 ? compactInr(m.billed) : ''}</span>
-                    <div className={styles.track}>
-                      <div
-                        className={cn(styles.bar, !latest && styles.barPast)}
-                        style={{ height: `${height}%` }}
-                        title={`${monthName(m.key)}: ${formatCurrency(m.billed)}`}
-                      />
-                    </div>
-                    <span className={cn(styles.axis, latest && styles.axisNow)}>{monthName(m.key)}</span>
-                  </div>
-                );
-              })}
+        <Suspense fallback={<div className={styles.slot} aria-hidden="true" />}>
+          <RemindersPanel />
+        </Suspense>
+        <div className={styles.stack}>
+          <section className={surface.card}>
+            <div className={surface.cardHead}>
+              <span>{t('dash.billed6m')}</span>
+              <span className={styles.muted}>{formatCurrency(months.reduce((s, m) => s + m.billed, 0))}</span>
             </div>
-          </div>
-          {!hasData && <p className={styles.chartEmpty}>{t('dash.chartEmpty')}</p>}
-        </section>
-
-        <section className={surface.card}>
-          <div className={surface.cardHead}>
-            <span>{t('dash.needsAttention')}</span>
-            <Link to="/transactions" className={styles.link}>
-              {t('dash.viewAll')}
-            </Link>
-          </div>
-          {attention.length === 0 ? (
-            <EmptyState
-              icon={CheckCircle2}
-              tone="green"
-              title={t('dash.allClear')}
-              text={chasing.size > 0 ? t('dash.allInReminders') : t('dash.noUnpaid')}
-            />
-          ) : (
-            <ul className={styles.list}>
-              {attention.map((inv) => {
-                const late = daysOverdue(inv.due_date, now);
-                return (
-                  <li key={inv.id}>
-                    <Link to={`/invoice/${inv.id}`} className={styles.row}>
-                      <Avatar name={inv.client?.name || '?'} size={34} />
-                      <div className={styles.rowMain}>
-                        <span className={styles.rowTitle}>{inv.client?.name || t('dash.unknownClient')}</span>
-                        <span className={late ? styles.late : styles.muted}>
-                          {late ? (late === 1 ? t('dash.lateOne') : t('dash.lateMany', { n: late })) : t('dash.due', { date: formatDate(inv.due_date) })}
-                        </span>
+            <div className={styles.chart} role="img" aria-label={t('dash.chartAria')}>
+              <div className={styles.columns}>
+                {months.map((m, i) => {
+                  const height = Math.max((m.billed / peak) * 100, m.billed > 0 ? 4 : 0);
+                  const latest = i === months.length - 1;
+                  return (
+                    <div key={m.key} className={styles.column}>
+                      <span className={styles.value}>{m.billed > 0 ? compactInr(m.billed) : ''}</span>
+                      <div className={styles.track}>
+                        <div
+                          className={cn(styles.bar, !latest && styles.barPast)}
+                          style={{ height: `${height}%` }}
+                          title={`${monthName(m.key)}: ${formatCurrency(m.billed)}`}
+                        />
                       </div>
-                      <span className={styles.amount}>{formatCurrency(amountDue(inv, credits.get(inv.id)), inv.currency)}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+                      <span className={cn(styles.axis, latest && styles.axisNow)}>{monthName(m.key)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {!hasData && <p className={styles.chartEmpty}>{t('dash.chartEmpty')}</p>}
+          </section>
+
+          {/* Nothing to add when every unpaid bill is already in the reminders beside it. */}
+          {(attention.length > 0 || chasing.size === 0) && (
+            <section className={surface.card}>
+              <div className={surface.cardHead}>
+                <span>{t('dash.needsAttention')}</span>
+                <Link to="/transactions" className={styles.link}>
+                  {t('dash.viewAll')}
+                </Link>
+              </div>
+              {attention.length === 0 ? (
+                <EmptyState
+                  icon={CheckCircle2}
+                  tone="green"
+                  title={t('dash.allClear')}
+                  text={t('dash.noUnpaid')}
+                />
+              ) : (
+                <ul className={styles.list}>
+                  {attention.map((inv) => {
+                    const late = daysOverdue(inv.due_date, now);
+                    return (
+                      <li key={inv.id}>
+                        <Link to={`/invoice/${inv.id}`} className={styles.row}>
+                          <Avatar name={inv.client?.name || '?'} size={34} />
+                          <div className={styles.rowMain}>
+                            <span className={styles.rowTitle}>{inv.client?.name || t('dash.unknownClient')}</span>
+                            <span className={late ? styles.late : styles.muted}>
+                              {late ? (late === 1 ? t('dash.lateOne') : t('dash.lateMany', { n: late })) : t('dash.due', { date: formatDate(inv.due_date) })}
+                            </span>
+                          </div>
+                          <span className={styles.amount}>{formatCurrency(amountDue(inv, credits.get(inv.id)), inv.currency)}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+        </div>
       </div>
 
       <section className={surface.card}>
@@ -335,26 +324,6 @@ export function Dashboard() {
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         )}
-        <Link to="/clients" className={styles.quickItem}>
-          <span className={cn('tile', SYS.pink)} aria-hidden="true">
-            <Users size={18} />
-          </span>
-          <div>
-            <strong>{clientCount === 1 ? t('dash.clientsOne') : t('dash.clientsMany', { n: clientCount })}</strong>
-            <span>{t('dash.manageDirectory')}</span>
-          </div>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-        <Link to="/settings" className={styles.quickItem}>
-          <span className={cn('tile', SYS.gray)} aria-hidden="true">
-            <FileText size={18} />
-          </span>
-          <div>
-            <strong>{t('dash.profilesBackup')}</strong>
-            <span>{t('dash.profilesBackupHint')}</span>
-          </div>
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
       </div>
       {tilesReady && (
         <Suspense fallback={null}>

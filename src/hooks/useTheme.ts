@@ -22,7 +22,7 @@ let current: Theme = typeof window === 'undefined' ? 'light' : readTheme();
 const listeners = new Set<() => void>();
 
 /** Browser chrome colour = --bg-grouped (src/styles/ios.css); public/theme-init.js writes the same two at first paint. */
-const THEME_COLOR = { light: '#f2f2f7', dark: '#000000' } as const;
+const THEME_COLOR = { light: '#0d2145', dark: '#0c1930' } as const;
 
 function apply(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');

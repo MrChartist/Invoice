@@ -6,7 +6,6 @@ import {
   pendingReminders,
   type PendingReminder,
   type PriorityLevel,
-  type ReminderStage,
 } from '../../lib/reminders';
 import surface from '../../styles/surface.module.css';
 import controls from '../../styles/controls.module.css';
@@ -29,12 +28,6 @@ export interface RemindersPanelProps {
   /** Override "today" (tests / demos). */
   today?: Date;
   className?: string;
-}
-
-function stageClass(stage: ReminderStage): string {
-  if (stage === 'upcoming') return styles.stageUpcoming;
-  if (stage === 'due_today') return styles.stageDue;
-  return styles.stageLate;
 }
 
 function priorityClass(level: PriorityLevel): string {
@@ -105,7 +98,7 @@ export function RemindersPanel({ invoices, limit = 5, today, className }: Remind
                     {remindT(p.priorityLevel === 'high' ? 'high' : p.priorityLevel === 'medium' ? 'medium' : 'low')}
                   </span>
                   <span>{p.invoice.invoice_number}</span>
-                  <span>{whenText(p)}</span>
+                  <span className={p.daysToDue < 0 ? styles.whenLate : undefined} title={remindT(`stage.${p.stage}`)}>{whenText(p)}</span>
                   <span>
                     {p.count > 0 && p.lastSentAt
                       ? remindT('reminded', { n: p.count, date: formatDate(p.lastSentAt) })
@@ -114,9 +107,6 @@ export function RemindersPanel({ invoices, limit = 5, today, className }: Remind
                 </span>
               </div>
               <div className={styles.panelAside}>
-                <span className={cn(surface.badge, stageClass(p.stage))} title={remindT(`stage.${p.stage}`)}>
-                  {remindT(p.stage === 'upcoming' ? 'upcoming' : p.stage === 'due_today' ? 'due' : 'overdue')}
-                </span>
                 <span className={styles.amount}>
                   {formatCurrency(p.balance, p.invoice.currency)}
                 </span>

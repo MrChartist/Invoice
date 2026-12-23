@@ -27,7 +27,7 @@
 
 @container page (min-width: 37.5em) {
   .layout {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 22.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
   }
 }
 
@@ -59,6 +59,32 @@
     grid-row: 1;
   }
 }
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.stepNo {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.stepOk { background: var(--sys-green-tile); color: var(--on-tile); }
+
+/* Close stays on the title's row at every width. */
+.page [data-page-head] { flex-wrap: nowrap; align-items: flex-start; }
+.page [data-page-head] > :first-child { flex: 1 1 0; }
+.page [data-page-head] > :last-child:not(:first-child) { width: auto; flex: none; }
 
 .main,
 .side {

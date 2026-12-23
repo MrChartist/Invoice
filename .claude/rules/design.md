@@ -11,9 +11,10 @@ paths:
 
 # Design system: type, buttons, interface
 
-Moved word for word from `AGENTS.md`.
+**Read `docs/theme/THEME.md` first** ("Midnight & Marigold", Dec 2026): it decides colour, buttons and page layout, and wins
+over the older documents below where they differ.
 
-- **Brand source of truth**: mrchartist.com (logo `public/branding/*`, tokens in `src/index.css`; app palette = blue/gold `--pal-*`, orange kept only for the logo and the Ember template).
+- **Brand source of truth**: mrchartist.com (logo `public/branding/*`, tokens in `src/index.css`; app palette = navy frame + marigold main action, orange kept only for the logo and the Ember template).
   **Type system** (`docs/theme/TYPE-SYSTEM.md`, licences `docs/theme/type/LICENSE.md`): three self-hosted OFL fonts only —
   Chartist Sans Flex (text / UI / numbers, `--font-body`, `--font-num`), Chartist Sans (headings 600, `--font-heading` =
   `--font-display`), Chartist Serif (italic accent, `--font-accent`); files + `OFL.txt` in `public/fonts/chartist-*`,
@@ -26,6 +27,6 @@ Moved word for word from `AGENTS.md`.
   text keep accepting "—".
   Buttons follow the Mr Chartist button system (`docs/theme/BUTTON-SYSTEM.md`): every pressable kind (`.btn` + intent /
   size, `.join`, `.seg`, `.chip`, `.lk`) is drawn by `src/styles/buttons.css` (first paint, after `index.css`); the
-  `controls.btn*` / `segment*` module classes only compose it, primary = ink (black / white), destructive = `danger`
-  (loss red), no gold / blue / tinted buttons; `tests/button-system.test.ts` guards it. `<Button>` in `src/components/ui/Button.tsx` for new code.
+  `controls.btn*` / `segment*` module classes only compose it, primary = marigold with navy
+  text (one per section), a pressed toggle = ink, destructive = `danger` (loss red), no other coloured buttons; `tests/button-system.test.ts` guards it. `<Button>` in `src/components/ui/Button.tsx` for new code.
   **iOS-grade interface** (`docs/theme/IOS-UI.md`): tokens in `src/styles/ios.css` (old `index.css` names are aliases), contrast + per-package ratchets in `tests/ios-ui.test.ts`.

@@ -4,6 +4,7 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--sp-4);
 }
 
@@ -18,6 +19,17 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
+
+/* Beside the reminders: the chart, then anything else that needs attention. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* Holds the reminders' place while they load, so the page does not jump. */
+.slot { min-height: 20rem; }
 
 .muted {
   color: var(--label-2);
@@ -231,6 +243,11 @@
 .quickItem > svg:last-child {
   flex: none;
   color: var(--label-3);
+}
+
+/* The phone's tab bar already carries the ink "New" button. */
+@media (max-width: 37.4375em) {
+  .headNew.headNew { display: none; }
 }
 
 @media (max-width: 37.4375em) {
