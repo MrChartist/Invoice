@@ -206,6 +206,9 @@ export function createFreightBills(lrIds: readonly string[], date: string): Invo
   });
 }
 
+/** What `collectFreight` will take for this LR on `date` (with GST unless the party pays it), before anything is written. */
+export const freightDue = (lr: ConsignmentNote, date: string): number => round2(receivableTotal(buildFreightBill([lr], liveContext(date, payerId(lr)))));
+
 /**
  * B1.4 "Collect freight" (paid / to-pay LRs): the GTA's tax document for that one LR and the cash receipt of what the
  * party owes (under reverse charge the GST is not collected).

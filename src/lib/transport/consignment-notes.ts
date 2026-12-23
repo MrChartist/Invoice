@@ -117,7 +117,8 @@ export function derivedLiable(lr: Pick<ConsignmentNote, 'date' | 'payment_basis'
 
 const lockOf = (r: Pick<ConsignmentNote, 'id' | 'date' | 'number'>) => ({ id: r.id, issue_date: r.date, invoice_number: r.number });
 
-function validate(input: LrInput): string {
+/** What an LR still needs before it can be saved ('' = nothing); the form asks this before it adds a new party. */
+export function lrProblem(input: LrInput): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? '')) return 'Choose the LR date.';
   if (!input.consignor_id || !input.consignee_id) return 'Choose the consignor and the consignee.';
   if (!String(input.from?.place ?? '').trim() || !String(input.to?.place ?? '').trim()) return 'Enter the from and to places.';
@@ -131,7 +132,7 @@ function validate(input: LrInput): string {
 /** Create or edit an LR (not once billed or cancelled). Role, period lock, series counter, audit. */
 export function saveLr(input: LrInput, parties: readonly { id?: string; gstin?: string }[]): ConsignmentNote {
   requireAccess('doc.create');
-  const err = validate(input);
+  const err = lrProblem(input);
   if (err) throw new LrError(err);
   const all = getTable<ConsignmentNote>(LR_TABLE);
   const prev = input.id ? all.find((r) => r.id === input.id) : undefined;
@@ -145,8 +146,7 @@ export function saveLr(input: LrInput, parties: readonly { id?: string; gstin?: 
   const liable = input.liable_override ?? derived;
   const overridden = liable !== derived;
   const now = new Date().toISOString();
-  const { recipient_kind: _k, liable_override: _o, ...rest } = input;
-  void _k;
+  const { liable_override: _o, ...rest } = input;
   void _o;
   const row: ConsignmentNote = {
     ...prev,
@@ -203,11 +203,11 @@ export function cancelLr(id: string, reason: string, invoices: readonly Pick<Inv
   });
 }
 
-/** Set / clear the trip of LRs (In transit). Internal to trips.ts. */
-export function setLrTrip(ids: readonly string[], tripId: string | undefined): void {
+/** Set / clear the trip of LRs (In transit); the LR takes the trip's vehicle and driver (a vehicle no. typed on it stays). Internal to trips.ts. */
+export function setLrTrip(ids: readonly string[], tripId: string | undefined, on?: { vehicle_id: string; vehicle_no?: string; driver?: string }): void {
   const want = new Set(ids);
   if (!want.size) return;
-  setTable(LR_TABLE, getTable<ConsignmentNote>(LR_TABLE).map((r) => (want.has(r.id) ? { ...r, trip_id: tripId, status: r.status === 'booked' || r.status === 'in_transit' ? (tripId ? 'in_transit' : 'booked') : r.status } : r)));
+  setTable(LR_TABLE, getTable<ConsignmentNote>(LR_TABLE).map((r) => (want.has(r.id) ? { ...r, ...(on && (r.vehicle_id || !r.vehicle_no) ? { vehicle_id: on.vehicle_id, vehicle_no: on.vehicle_no } : {}), ...(on?.driver ? { driver: on.driver } : {}), trip_id: tripId, status: r.status === 'booked' || r.status === 'in_transit' ? (tripId ? 'in_transit' : 'booked') : r.status } : r)));
 }
 
 /* ── e-Way Part B ─────────────────────────────────────────────── */

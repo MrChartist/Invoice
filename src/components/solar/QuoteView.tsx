@@ -29,7 +29,8 @@ import desk from '../services-r10/services.module.css';
 import css from '../services-r10/desk.module.css';
 import own from '../fuel/fuel.module.css';
 import { attempt, BASES, basisName, withGst } from './so-desk-ui';
-import { Chips, SplitRows } from './so-parts';
+import { Chips } from '../ui/Chips';
+import { SplitRows } from './so-parts';
 import { In, Pick, type SoViewProps } from './so-ui';
 
 const WHY: Record<CfaReason, 'rScheme' | 'rOff' | 'rDcr' | 'rSeg' | 'rDate' | 'rUsed'> = { scheme: 'rScheme', off_grid: 'rOff', non_dcr: 'rDcr', segment: 'rSeg', date: 'rDate', used: 'rUsed' };

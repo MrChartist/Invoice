@@ -36,7 +36,8 @@ import { FormSheet } from '../ui/FormSheet';
 import { Modal } from '../ui/Modal';
 import { Toggle } from '../ui/Toggle';
 import { attempt, BASES, basisName, METHODS, printPage, stageName, withGst } from './so-desk-ui';
-import { Chips, SplitRows } from './so-parts';
+import { Chips } from '../ui/Chips';
+import { SplitRows } from './so-parts';
 import { Field, In, type SoViewProps } from './so-ui';
 
 type P = SoViewProps & { close: () => void };

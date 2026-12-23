@@ -53,9 +53,15 @@ export function langPackOf(id) {
   return null;
 }
 
-/** `codeSplitting` group name function: `lang-hi-<family>`, `lang-hi-core`, `lang-regional`, else null. */
+/** Families of a few words each: together in `lang-hi-misc` they download smaller than one file a family. */
+const SMALL = new Set('dashboard planning loyalty works timer modals split smart tab services-r10 branches creator ui closures lib demo netting bill units ita scan display layout pickers reminders credit rights statutory pwa command branch'.split(' '));
+
+/** `codeSplitting` group name function: `lang-hi-<family>` (`lang-hi-misc` for the small ones), `lang-hi-core`, `lang-regional`, else null. */
 export function langChunkName(id) {
-  if (id.startsWith(RESOLVED)) return 'lang-hi-' + id.slice(RESOLVED.length).split('/')[0];
+  if (id.startsWith(RESOLVED)) {
+    const family = id.slice(RESOLVED.length).split('/')[0];
+    return 'lang-hi-' + (SMALL.has(family) ? 'misc' : family);
+  }
   if (HI_CORE.test(id)) return 'lang-hi-core';
   if (REGIONAL.test(id)) return 'lang-regional';
   return null;

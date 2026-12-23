@@ -6613,6 +6613,59 @@ try {
     for (const k of keys) await writeJson(page, k, prev[k]);
   });
 
+  // R5-B transport desk: book an LR for two new customers, send it on a new trip, trip money, delivered, bill, receive.
+  await step('R5-B transport desk: New LR with two new customers → Send on a new lorry → diesel and driver money → Delivered → close the trip → Make bill (reverse charge) → Receive', async () => {
+    const keys = ['settings', 'clients', 'consignment_notes', 'trips', 'vehicles', 'gta_options', 'invoices', 'transactions', 'purchases', 'purchase_payments', 'vouchers', 'cost_centres'];
+    const prev = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await readJson(page, k, null)])));
+    await writeJson(page, 'settings', { ...(prev.settings ?? {}), business_type: 'transport', modules: undefined, industry_packs: ['transport'], lock_until: undefined });
+    for (const k of ['consignment_notes', 'trips', 'vehicles', 'gta_options']) await writeJson(page, k, []);
+    await page.goto(srv.origin + '/distribution?tab=transport');
+    const f = (n) => page.locator(`[data-tr-field="${n}"]`);
+    await page.locator('[data-lr-new]').first().click({ timeout: 15000 });
+    await f('from-party').fill('E2E Mills'); await f('from-gstin').fill('27AABCP1234M1ZF'); await f('from-place').fill('Pune');
+    await f('to-party').fill('E2E Stores'); await f('to-place').fill('Surat'); await f('to-state').selectOption('24');
+    await f('goods').first().fill('Cartons'); await f('packages').first().fill('20'); await f('rate').fill('10000');
+    check(/reverse charge/.test(await page.locator('[data-lr-liable]').innerText()), 'a GST registered payer: the party pays the GST');
+    await page.locator('[data-lr-save]').click();
+    const [lr] = await readJson(page, 'consignment_notes', [], (v) => v.length === 1, 15000);
+    const made = (await readJson(page, 'clients', [])).filter((c) => /^E2E (Mills|Stores)$/.test(c.name));
+    check(made.length === 2 && lr?.consignor_id === made.find((c) => c.name === 'E2E Mills')?.id && lr.from.state === '27', `LR ${lr?.number}: both customers added, State from the GSTIN`);
+    await page.locator('[data-lr-page] [data-lr-next="send"]').click();
+    await f('reg').fill('MH12ZZ0001'); await f('driver').fill('E2E Driver'); await f('start-km').fill('1000');
+    await page.locator('[data-trip-save]').click();
+    const [trip] = await readJson(page, 'trips', [], (v) => v.length === 1, 15000);
+    const [sent] = await readJson(page, 'consignment_notes', [], (v) => v[0]?.trip_id, 15000);
+    check(trip?.lr_ids[0] === lr.id && sent.vehicle_no === 'MH12ZZ0001', `sent on ${trip?.number} with ${sent.vehicle_no}`);
+    await page.locator('[data-tw-view="trips"]').click();
+    await page.locator('[data-trip-row] button').first().click();
+    await page.locator('[data-trip-adv]').click(); await f('adv-amount').fill('5000'); await page.locator('[data-trip-adv-save]').click();
+    await page.locator('[data-trip-exp]').click(); await f('exp-amount').fill('3000'); await f('exp-litres').fill('30'); await page.locator('[data-trip-exp-save]').click();
+    await page.waitForFunction(() => /7,000\.00/.test(document.querySelector('[data-trip-pnl]')?.textContent ?? ''), null, { timeout: 15000 });
+    check(true, 'profit ₹10,000 − ₹3,000 = ₹7,000');
+    await page.locator('[data-trip-lr] [data-lr-next="pod"]').click(); await f('pod-by').fill('Gate'); await page.locator('[data-lr-pod-save]').click();
+    await page.locator('[data-trip-close]').click();
+    check((await f('spent').inputValue()) === '3000', 'close: the driver spent what the trip cost');
+    await f('end-km').fill('1120'); await f('returned').fill('2000');
+    check(/0\.00/.test(await page.locator('[data-trip-left]').innerText()), 'nothing left with the driver');
+    await page.locator('[data-trip-close-save]').click();
+    await page.locator('[data-trip-reopen]').waitFor({ timeout: 15000 });
+    await page.locator('[data-tw-view="bills"]').click();
+    await page.locator('[data-fb-party="E2E Mills"] [data-fb-make]').click();
+    await page.locator('[data-fb-create]').click();
+    const bill = (await readJson(page, 'invoices', [], (v) => v.some((i) => i.lr_ids?.includes(lr.id)), 15000)).find((i) => i.lr_ids?.includes(lr.id));
+    check(bill?.reverse_charge && bill.rcm_tax_excluded && bill.taxable_value === 10000, `freight bill ${bill?.invoice_number}: ₹10,000, reverse charge`);
+    await page.locator(`[data-fb-bill="${bill.invoice_number}"] [data-fb-receive]`).click();
+    check((await f('pay-amount').inputValue()) === '10000', 'the party owes the freight without GST');
+    await page.locator('[data-tr-pay-save]').click();
+    await page.locator('[data-tr-paid]').waitFor({ timeout: 15000 });
+    const pay = await readJson(page, 'transactions', [], (v) => v.some((t) => t.invoice_id === bill.id), 15000);
+    check(pay.some((t) => t.invoice_id === bill.id && t.amount === 10000), 'payment saved on the bill');
+    await page.locator('[data-tr-paid-close]').click();
+    await page.locator('[data-tw-view="lrs"]').click();
+    check((await page.locator('[data-lr-row]').first().getAttribute('data-lr-at')) === 'done', 'the LR is done');
+    for (const k of keys) await writeJson(page, k, prev[k]);
+  });
+
   // R22-A / B: solar — the profile, a job with a 3 kW kit, the quote (70:30, subsidy, net cost), Make quotation; an advance
   // taxed on the installation share, Bill job (advance adjusted), the subsidy tracker (waiting, then collect once credited).
   await step('R22-A/B solar: Settings → Solar profile → Rooftop installer; Solar → Quote: 3.24 kWp kit, ₹1,90,000 incl. GST → subsidy ₹78,000, net ₹1,12,000, Make quotation; Money: advance ₹40,000 (GST on ₹12,000 only), Bill job (advance adjusted); Subsidy: waiting, then credited → collect', async () => {

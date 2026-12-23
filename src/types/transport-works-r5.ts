@@ -83,6 +83,8 @@ export interface ConsignmentNote {
   payment_basis: LrPaymentBasis;
   liable: GstLiable;
   liable_override_reason?: string;
+  /** Kind of a payer without a GSTIN, as typed (`GtaRecipientKind`): kept so an edit works the GST out the same way. */
+  recipient_kind?: string;
   status: LrStatus;
   pod?: LrPod;
   trip_id?: string;

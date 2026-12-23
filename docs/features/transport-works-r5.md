@@ -9,6 +9,25 @@ new tab, field, bell notice or table read appears (test `transport-works-pack-ga
 them and Ctrl+K lists them under "Industry packs" (`PACK_TABS` block `// R5-B`, labels resolved in
 `palette-destinations.ts`). No new route, no new icon name.
 
+## The Transport desk (screens)
+
+`/distribution?tab=transport&view=lrs|bills|trips|vehicles&id=` (`view=settings` opens the GST option sheet, the bell's
+link). `TransportTab.tsx` reads the tables once per change, hosts every sheet and hands one props type to the views.
+
+- **LRs**: a tile per step (`lib/transport/lr-desk.ts` `phaseOfLr`: to send, on the road, to bill, done), then the LRs,
+  longest waiting first, each with one next action (`nextOfLr`). The step follows the goods, not the money: freight
+  collected at booking leaves the LR to send. `&id=` = the LR's page.
+- **New LR** (`LrForm`): one box a party, a known name or a new customer (added only when the LR saves, in one
+  rollback); State from the GSTIN, the party or earlier LRs. The payer kind typed is kept (`recipient_kind`).
+- **Send** joins a running trip or starts one, with a new lorry by its number. The LR takes the trip's lorry and driver;
+  a number typed on the LR stays.
+- **Freight bills**: ready to bill per payer or all at once, then the bills with Receive, reminder and the LR list.
+- **Trips**: running, closed, by vehicle, by month; a trip's page has its LRs, expenses, driver money, hire bill, profit.
+  A cancelled LR earns its trip nothing.
+- **Vehicles**: free or away, papers that end soon first.
+
+Tests: `tests/transport-desk.test.ts`, the e2e step "R5-B transport desk".
+
 ## B1 Consignment notes (LR / bilty) and the GTA option
 
 - `lib/transport/gta-option.ts` — `gta_options` rows `{ fy, option: rcm | fcm_5 | fcm_18, filed_on, arn, note }`; no row

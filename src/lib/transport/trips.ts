@@ -97,7 +97,7 @@ export function saveTrip(input: TripInput): Trip {
       created_at: prev?.created_at ?? new Date().toISOString(),
     };
     if (prev) setLrTrip(prev.lr_ids.filter((l) => !lrIds.includes(l)), undefined);
-    setLrTrip(lrIds, id);
+    setLrTrip(lrIds, id, { vehicle_id: row.vehicle_id, vehicle_no: loadVehicles().find((v) => v.id === row.vehicle_id)?.reg_no, driver: row.driver });
     writeTrip(row);
     recordSeries(number);
     return row;

@@ -26,11 +26,11 @@ export interface TripPnl {
 
 const weight = (lr: ConsignmentNote) => lr.lines.reduce((s, l) => s + num(l.charged_weight ?? l.actual_weight ?? 0), 0);
 
-/** Freight income per LR id: own freight, or its charged-weight share of a live multi-LR bill's taxable value. */
+/** Freight income per LR id (a cancelled LR earns nothing): own freight, or its charged-weight share of a live multi-LR bill's taxable value. */
 export function lrIncome(lrs: readonly ConsignmentNote[], invoices: readonly Pick<InvoiceRecord, 'id' | 'status' | 'taxable_value' | 'lr_ids'>[]): Map<string, number> {
   const byId = new Map(lrs.map((l) => [l.id, l]));
   const out = new Map<string, number>();
-  for (const lr of lrs) out.set(lr.id, freightOf(lr).total);
+  for (const lr of lrs) out.set(lr.id, lr.status === 'cancelled' ? 0 : freightOf(lr).total);
   for (const inv of invoices) {
     if (inv.status === 'Cancelled' || !inv.lr_ids || inv.lr_ids.length < 2) continue;
     const on = inv.lr_ids.map((id) => byId.get(id)).filter((l): l is ConsignmentNote => !!l);

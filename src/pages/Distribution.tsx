@@ -52,13 +52,14 @@ export function Distribution() {
     next.set('tab', t);
     setParams(next, { replace: true });
   };
+  const desk = tab === 'transport';
   const onDone = (msg: string, error?: boolean) => notify(msg, error ? 'error' : undefined);
   const shown = useMemo(() => visiblePackTabs(TABS, localDb.settings.get(), tab), [tab]);
   return (
     <Page
-      title={distT('title')}
-      subtitle={distT('subtitle')}
-      actions={<Link to="/order-pad" className={controls.btnOutline}><FilePlus2 size={16} aria-hidden="true" /> {distT('orderPad')}</Link>}
+      title={desk ? trT('tab') : distT('title')}
+      subtitle={desk ? undefined : distT('subtitle')}
+      actions={desk ? undefined : <Link to="/order-pad" className={controls.btnOutline}><FilePlus2 size={16} aria-hidden="true" /> {distT('orderPad')}</Link>}
       data-distribution
     >
       <div className={own.stack}>
@@ -80,7 +81,8 @@ export function Distribution() {
             }
           />
         )}
-        <section className={surface.card}>
+        {/* The transport desk brings its own cards. */}
+        {desk ? <Suspense fallback={null}><TransportTab onDone={onDone} /></Suspense> : <section className={surface.card}>
           <div className={surface.cardBody}>
             <Suspense fallback={null}>
               {tab === 'masters' && <DistMasters onDone={onDone} />}
@@ -88,7 +90,6 @@ export function Distribution() {
               {tab === 'van' && <DistVan onDone={onDone} />}
               {tab === 'orders' && <DistOrders onDone={onDone} />}
               {tab === 'credit' && <CreditPolicyCard onDone={onDone} />}
-              {tab === 'transport' && <TransportTab onDone={onDone} />}
               {tab === 'claims' && <ClaimsTab onDone={onDone} />}
               {tab === 'packaging' && <PackagingTab onDone={onDone} />}
               {tab === 'mandi' && <MandiTab onDone={onDone} />}
@@ -96,7 +97,7 @@ export function Distribution() {
               {tab === 'agency' && <AgencyTab onDone={onDone} />}
             </Suspense>
           </div>
-        </section>
+        </section>}
       </div>
       {toastNode}
     </Page>

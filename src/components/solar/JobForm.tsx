@@ -18,7 +18,7 @@ import desk from '../services-r10/services.module.css';
 import css from '../services-r10/desk.module.css';
 import { FormSheet } from '../ui/FormSheet';
 import { attempt } from './so-desk-ui';
-import { Chips } from './so-parts';
+import { Chips } from '../ui/Chips';
 import { Field, In, Pick, type SoViewProps } from './so-ui';
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
