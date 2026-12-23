@@ -32,7 +32,13 @@ test('no agri desk for an existing company; each pack lists its desk; the curren
 
 test('hosts load Round 12 code lazily', () => {
   for (const d of ['FarmDesk', 'DairyDesk', 'MillDesk', 'ColdDesk', 'InputsDesk', 'MembersDesk']) assert.match(src('pages/Inventory.tsx'), new RegExp(`const ${d} = lazy\\(\\(\\) => import\\('\\.\\./components/agri/${d}'\\)\\);`), d);
-  for (const v of ['FarmersView', 'VouchersView', 'CyclesView', 'QualityView', 'BatchesView']) assert.match(src('components/agri/FarmDesk.tsx'), new RegExp(`lazy\\(\\(\\) => import\\('\\./${v}'\\)\\)`), v);
+  // The farm views share one lazy chunk: the desk reaches them only through a dynamic import of `farm-views.ts`.
+  const farm = src('components/agri/FarmDesk.tsx');
+  assert.match(farm, /lazy\(\(\) => import\('\.\/farm-views'\)/);
+  for (const v of ['FarmersView', 'VouchersView', 'CyclesView', 'QualityView', 'BatchesView']) {
+    assert.ok(src('components/agri/farm-views.ts').includes(`from './${v}'`), v);
+    assert.doesNotMatch(farm, new RegExp(`from '\\./(${v}|farm-views)'`), v);
+  }
   assert.match(src('components/templates/TemplateEngine.tsx'), /const LazyAgriBlock = lazy\(\(\) => import\('\.\/parts\/AgriBlock'\)\);/);
   assert.match(src('components/templates/TemplateEngine.tsx'), /invoice\.ag && layout !== 'receipt' && <Suspense/);
   assert.match(src('components/purchases/BillModal.tsx'), /const VoucherAgriPanel = lazy\(\(\) => import\('\.\.\/agri\/VoucherAgriPanel'\)\);/);
