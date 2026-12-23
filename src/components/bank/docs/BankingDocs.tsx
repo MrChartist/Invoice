@@ -8,10 +8,11 @@ import { createPortal } from 'react-dom';
 import { Download, Printer, Save } from 'lucide-react';
 import { bankAccountsDb, DEFAULT_BANK_ID, maskAccountNo, pickableBankAccounts, type BankAccount } from '../../../lib/bank-accounts';
 import { loadCheques } from '../../../lib/cheques';
-import { DENOMINATIONS, cashTotal, type DenominationCounts } from '../../../lib/denominations';
+import { cashTotal, type DenominationCounts } from '../../../lib/denominations';
 import { depositSlipView, depositableCheques, loadDepositSlips, saveDepositSlip, type DepositSlipView } from '../../../lib/deposit-slip';
 import { buildPaymentAdvice, supplierPaymentRefs, type PaymentAdvice } from '../../../lib/payment-advice';
 import { UPLOAD_PRESETS, buildUploadFile, suggestMode, validateUpload, type UploadMode, type UploadPreset, type UploadRow } from '../../../lib/bank-upload';
+import { DenominationGrid } from './DenominationGrid';
 import { loadCashTallies, saveCashTally, tallyCash } from '../../../lib/cash-tally';
 import { accountBalanceAt, buildVouchers, loadBooksData } from '../../../lib/books';
 import { paymentsDb, purchasesDb } from '../../../lib/purchases';
@@ -66,20 +67,6 @@ function usePrint(): [boolean, () => void] {
 
 function PrintPortal({ show, children }: { show: boolean; children: React.ReactNode }) {
   return show ? createPortal(<div className={styles.printRoot}>{children}</div>, document.body) : null;
-}
-
-function DenominationGrid({ counts, onChange }: { counts: DenominationCounts; onChange: (c: DenominationCounts) => void }) {
-  return (
-    <div className={styles.denoms}>
-      {DENOMINATIONS.map((d) => (
-        <label key={d} className={styles.denom}>
-          <span className={styles.denomLabel}>₹{d} ×</span>
-          <input className={`${controls.input} ${controls.inputNumeric}`} inputMode="numeric" aria-label={`₹${d} ${bnkT('count')}`} value={counts[String(d)] ? String(counts[String(d)]) : ''}
-            onChange={(e) => onChange({ ...counts, [String(d)]: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
-        </label>
-      ))}
-    </div>
-  );
 }
 
 function AccountSelect({ id, label, accounts, value, onChange }: { id: string; label: string; accounts: BankAccount[]; value: string; onChange: (v: string) => void }) {

@@ -86,6 +86,7 @@ export const uxT = defineArea(
     ssHint: 'The message includes the balance and the next instalment due.',
     ssHintBalance: 'The message includes the balance due.',
     // Today
+    cdTitle: 'Close my day', cdFinish: 'Save and back up', cdDone: 'Day closed and backed up',
     tdTitle: 'Today',
     tdShare: 'Share to my WhatsApp',
     tdSales: 'Sales ({n} bills)',
@@ -278,6 +279,7 @@ export const uxT = defineArea(
     ssPdf: 'प्रीव्यू / PDF',
     ssHint: 'संदेश में बकाया और अगली देय किस्त शामिल है।',
     ssHintBalance: 'संदेश में बकाया राशि शामिल है।',
+    cdTitle: 'दिन बंद करें', cdFinish: 'सेव करें और बैकअप लें', cdDone: 'दिन बंद, बैकअप हो गया',
     tdTitle: 'आज',
     tdShare: 'मेरे WhatsApp पर भेजें',
     tdSales: 'बिक्री ({n} बिल)',

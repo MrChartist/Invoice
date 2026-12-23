@@ -1,6 +1,7 @@
 /** R2-C: command palette destinations (searched only, like the Tally rows). */
 import { can } from '../../lib/access';
 import type { StaticEntry } from '../../lib/search';
+import { uxT } from '../../i18n/areas/invoicing-ux';
 import { defineArea } from '../../i18n/area';
 
 const cT = defineArea(
@@ -33,5 +34,6 @@ export function r2cDestinations(): StaticEntry[] {
     { key: 'display', href: '/settings?tab=display', keywords: ['text size', 'font size', 'contrast', 'accessibility', 'motion', 'zoom'] },
     { key: 'pkgTypes', href: '/settings?tab=items', keywords: ['package', 'carton', 'packing list', 'weight', 'cbm'] },
   ];
-  return rows.filter((r) => !r.books || can('view')).map((r) => ({ id: `r2c:${r.key}`, title: cT(r.key), subtitle: cT('group'), icon: 'page', href: r.href, keywords: r.keywords }));
+  const day: StaticEntry = { id: 'r2c:closeDay', title: uxT('cdTitle'), icon: 'page', href: '/?close=1', keywords: ['day end', 'day close', 'eod', 'cash count', 'z report', 'galla'] };
+  return [day, ...rows.filter((r) => !r.books || can('view')).map((r) => ({ id: `r2c:${r.key}`, title: cT(r.key), subtitle: cT('group'), icon: 'page', href: r.href, keywords: r.keywords }))];
 }

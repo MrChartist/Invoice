@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { CalendarDays, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, MessageCircle, MoonStar } from 'lucide-react';
 import { localDb } from '../../lib/localDb';
 import { peekTable } from '../../lib/storage';
 import { accountBalanceAt, buildVouchers, type BooksData } from '../../lib/books';
@@ -49,6 +50,7 @@ export function TodayPanel({ books }: { books: BooksData }) {
           {rows.map(([label, v]) => <li key={label}><span>{label}</span><strong>{m(v)}</strong></li>)}
           {s.cashInHand !== null && <li><span>{uxT('tdCashInHand')}</span><strong className={s.cashInHand < 0 ? ux.bad : undefined}>{m(s.cashInHand)}</strong></li>}
         </ul>
+        <Link className={cn(controls.btnOutline, controls.btnSm)} to="/?close=1" data-close-link><MoonStar size={14} aria-hidden="true" /> {uxT('cdTitle')}</Link>
       </div>
     </div>
   );

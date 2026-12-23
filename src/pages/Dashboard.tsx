@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
@@ -48,6 +48,7 @@ const DashboardStart = lazy(() => import('../components/dashboard/DashboardStart
 // R2-A: the reminders card now follows the reminder schedule, party modes, promises and payment grades; it loads
 // right after first paint with that logic instead of sitting in the shell bundle.
 const RemindersPanel = lazy(() => import('../components/share/RemindersPanel').then((m) => ({ default: m.RemindersPanel })));
+const CloseDay = lazy(() => import('../components/invoicing-ux/CloseDay')); // `/?close=1`
 const DemoNotice = lazy(() => import('../components/demo').then((m) => ({ default: m.DemoNotice })));
 // 8.20: "Backed up 2 h ago ✓ / Not backed up — tap to save" where folder backups cannot run (phones).
 const BackupStatusLine = lazy(() => import('../components/pwa/BackupStatusLine').then((m) => ({ default: m.BackupStatusLine })));
@@ -62,6 +63,7 @@ export function Dashboard() {
   const { t } = useT();
   const user = getCurrentUser() ?? getUser();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   // Local roles (6.21): set-up and creation prompts only for roles that may act on them.
   const { can } = useCan();
   // Brand-new account: walk through the essentials once (existing users never see it).
@@ -149,6 +151,8 @@ export function Dashboard() {
         <DemoNotice />
       </Suspense>
       <Suspense fallback={null}>{can('data.backup') && !('showDirectoryPicker' in window) && <BackupStatusLine />}</Suspense>
+
+      {params.get('close') === '1' && <Suspense fallback={null}><CloseDay onClose={() => setParams({}, { replace: true })} /></Suspense>}
 
       {wizardOpen && (
         <Suspense fallback={null}>
