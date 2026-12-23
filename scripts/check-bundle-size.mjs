@@ -63,8 +63,9 @@ const BUDGET_INITIAL_FILES = env('BUDGET_INITIAL_FILES', 5);
 // R16-A4: lowered to 3300 and now measures the CORE precache only (all JS minus the language packs): Hindi left the
 // English chunks (A1, −279 kB) and the safe family / leaves groups merged small chunks (A2). ≈ 190 kB for Round 17.
 const BUDGET_TOTAL = env('BUDGET_TOTAL_GZ_KB', 3300);
+// Dec 2026: Hindi 400 → 410 for the LPG screen, paste an order, bank file messages and the trade words (Hindi loads on demand).
 // R16-A4: the language packs have their own budgets (Hindi = lang-hi-* area chunks + hi.ts; regional = regional.ts).
-const BUDGET_LANG_HI = env('BUDGET_LANG_HI_GZ_KB', 400);
+const BUDGET_LANG_HI = env('BUDGET_LANG_HI_GZ_KB', 410);
 const BUDGET_LANG_REGIONAL = env('BUDGET_LANG_REGIONAL_GZ_KB', 25);
 // R16-A1: Devanagari left in English chunks (help glossary / topics, keymap, WhatsApp texts, bilingual prints).
 const BUDGET_HI_LEAK = env('BUDGET_HI_LEAK_GZ_KB', 36);

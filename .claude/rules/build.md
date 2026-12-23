@@ -27,5 +27,5 @@ never a `:global`, element or `@page` rule); `lazy-leaves-ui` takes leaves ≤ 2
 Vite's preload helper resolve to entry-chunk ES re-exports (`scripts/vite-vendor-esm.mjs`, build only; only named imports
 of the ESM ids; no per-chunk CommonJS interop); `mapDepsCompact` (`vite-preload-trim.mjs`) writes the preload lists as
 `__vmd` without the `assets/` prefix (exact-text rewrite, fails loud). Budgets: first paint 185 kB, core 3,300 kB,
-Hindi pack 400 kB, Hindi left in English chunks ≤ 36 kB, leaves 20 / 28 kB (`scripts/check-bundle-size.mjs`). HTML escaping: `escHtml`
+Hindi pack 410 kB, Hindi left in English chunks ≤ 36 kB, leaves 20 / 28 kB (`scripts/check-bundle-size.mjs`). HTML escaping: `escHtml`
 (`src/lib/html-esc.ts`, escapes `'` too).

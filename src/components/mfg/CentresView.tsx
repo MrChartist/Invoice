@@ -1,4 +1,5 @@
 /** MF-A2 Floor → Work centres: machine-hour rate as a breakdown, shifts, working days, efficiency, parallel units, holidays. */
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { WorkCentre } from '../../types/mfg-r13';
 import type { MfgContext } from '../manufacturing/context';
@@ -88,7 +89,7 @@ export default function CentresView({ ctx }: { ctx: MfgContext }) {
         `${[c.hourly_rate, c.labour_rate, c.power_rate, c.overhead_rate].filter((x) => num(x) > 0).map((x) => fmt(num(x))).join(' + ')} = ₹${fmt(machineHourRate(c))}`,
         `${fmt(shiftHours(c))} × ${c.capacity_units ?? 1} @ ${c.efficiency_pct ?? 100}%`,
         DAYS.filter((n) => c.days.includes(n)).map((n) => fT(`d${n}` as 'd0')).join(' '),
-        ctx.canMasters ? <span style={row}><button type="button" className={controls.btnOutline} onClick={() => setD(draftOf(c))}>{fT('edit')}</button><button type="button" className={controls.btnDanger} onClick={() => remove(c)}>{fT('delete')}</button></span> : null,
+        ctx.canMasters ? <span style={row}><button type="button" className={controls.btnOutline} onClick={() => setD(draftOf(c))}><Pencil size={14} aria-hidden="true" /> {fT('edit')}</button><button type="button" className={controls.btnDanger} onClick={() => remove(c)}>{fT('delete')}</button></span> : null,
       ])} />
     </section>
   );

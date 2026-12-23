@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, Circle } from 'lucide-react';
 import { useCan } from '../../hooks/useCan';
 import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
@@ -8,6 +8,7 @@ import { homeActionIds, quickActions, tradeJobs } from '../../lib/quick-create';
 import { buildChecklist } from '../../lib/checklist';
 import { loadSetupProgress, nextStep, readChecklistInputs, saveSetupProgress, showCard, withSkipped, type SetupProgress } from '../../lib/checklist-steps';
 import { companiesSupported } from '../../lib/companies';
+import { deskIcon } from '../layout/desk-icons';
 import { QUICK_ICONS } from '../layout/quick-icons';
 import { stepLabel } from '../help/labels';
 import { useT, type MessageKey } from '../../i18n';
@@ -80,11 +81,12 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
       {actions.length + jobs.length > 0 && (
         <nav className={styles.actions} aria-label={reachT('qa.row')}>
           {/* The trade's own screens first (appointments, tables, pump …), then the everyday actions. */}
-          {jobs.map((j) => (
-            <Link key={j.to} to={j.to} className={styles.action} data-trade-job={j.to}>
-              <Briefcase size={20} aria-hidden="true" /> {t(j.label as MessageKey)}
-            </Link>
-          ))}
+          {jobs.map((j) => {
+            const Icon = deskIcon(j.label);
+            return <Link key={j.to} to={j.to} className={styles.action} data-trade-job={j.to}>
+              <Icon size={20} aria-hidden="true" /> {t(j.label as MessageKey)}
+            </Link>;
+          })}
           {actions.map((a) => {
             const Icon = QUICK_ICONS[a.id];
             return (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Landmark, Plus } from 'lucide-react';
+import { Pencil, Landmark, Plus } from 'lucide-react';
 import { DEFAULT_BANK_ID, bankAccountsDb, maskAccountNo, type BankAccount, liveBankAccountUsage } from '../../lib/bank-accounts';
 import { bnkT } from '../../i18n/areas/banking';
 import type { BankStatement } from '../../lib/bank-recon';
@@ -143,7 +143,7 @@ export function BankAccountsCard({ accounts, statements, payments, onChange, not
               {/* UX-C (R7): Edit visible; deactivate and delete (asked first) in the row menu. */}
               <RowActions
                 label={a.name}
-                primary={<button type="button" className="btn sm" onClick={() => setDraft(toDraft(a))}>{bankT('edit')}</button>}
+                primary={<button type="button" className="btn sm" onClick={() => setDraft(toDraft(a))}><Pencil size={14} aria-hidden="true" /> {bankT('edit')}</button>}
                 more={[
                   a.id !== DEFAULT_BANK_ID && { label: a.active === false ? bankT('reactivate') : bankT('deactivate'), onSelect: () => toggle(a) },
                   a.id !== DEFAULT_BANK_ID && !inUse(a.id) && { label: bankT('delete'), destructive: true, separator: true, onSelect: () => void remove(a) },

@@ -4,7 +4,7 @@
  * Lazy-loaded from Document actions. The document snapshot is never changed.
  */
 import { useMemo, useState } from 'react';
-import { Package, Plus, Printer, Trash2 } from 'lucide-react';
+import { Pencil, Package, Plus, Printer, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import type { InvoiceRecord } from '../../types/invoice';
 import type { PackingList, PackingPackage } from '../../types/books-r2';
@@ -127,7 +127,7 @@ export function PackingListDialog({ invoice, onClose, notify }: { invoice: Invoi
                   <li key={pl.id} className={styles.listItem}>
                     <strong>{pl.number}</strong>
                     <span className={`${styles.muted} ${styles.grow}`}>{pkT('totals', { n: t.packages, net: n3(t.net_kg), gross: n3(t.gross_kg), cbm: n3(t.cbm) })}</span>
-                    <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => edit(pl)}>{pkT('edit')}</button>
+                    <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => edit(pl)}><Pencil size={14} aria-hidden="true" /> {pkT('edit')}</button>
                     <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => print(pl)}><Printer size={14} aria-hidden /> {pkT('print')}</button>
                     <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => void excel(pl)}>{pkT('excel')}</button>
                     <button type="button" className={controls.btnIcon} aria-label={`${pkT('delete')} ${pl.number}`} onClick={() => remove(pl)}><Trash2 size={14} /></button>

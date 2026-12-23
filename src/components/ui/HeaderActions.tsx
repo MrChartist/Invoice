@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BookOpen, ChevronDown } from 'lucide-react';
+import { BookOpen, ChevronDown, LayoutGrid } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Menu, type MenuItem } from './Menu';
 import { defineArea } from '../../i18n/area';
@@ -35,7 +35,7 @@ export function HeaderActions({ primary, more = [], children }: HeaderActionsPro
       {items.length > 0 && (
         <span data-header-more>
           <Menu label={headT('more')} triggerClassName="btn" items={items}
-            trigger={<>{headT('more')} <ChevronDown size={14} aria-hidden="true" /></>} />
+            trigger={<><LayoutGrid size={16} aria-hidden="true" /> {headT('more')} <ChevronDown size={14} aria-hidden="true" /></>} />
         </span>
       )}
       {primary}

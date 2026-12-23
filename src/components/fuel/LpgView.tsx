@@ -5,7 +5,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Truck } from 'lucide-react';
+import { ClipboardCheck, HandCoins, PackagePlus, Pencil, TriangleAlert, Truck } from 'lucide-react';
 import { t, useT } from '../../i18n';
 import { fuT } from '../../i18n/areas/fuel-r21a';
 import { lpT } from '../../i18n/areas/fuel-r21d';
@@ -15,8 +15,9 @@ import { CYL_KINDS, CYL_SIZES, cylDay, hasCount, lastPrice, readCyl, removeCyl, 
 import type { FuCyl, FuCylRow } from '../../types/fuel-r21';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
+import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
-import { DateField } from '../ui/DateField';
+import { DayStepper } from '../ui/DayStepper';
 import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../ui/Modal';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -97,15 +98,20 @@ function EntryForm({ open, day, logs, stock, onClose, act }: { open: Open; day: 
   );
 }
 
+const ADD_ICONS = { load: PackagePlus, count: ClipboardCheck, bad: TriangleAlert };
+
 const Money = ({ diff }: { diff: number }) => <StatusBadge status="" tone={diff < 0 ? 'overdue' : diff > 0 ? 'partial' : 'paid'} label={diff < 0 ? lpT('short', { a: formatCurrency(-diff) }) : diff > 0 ? lpT('extra', { a: formatCurrency(diff) }) : lpT('ok')} />;
 
 function SizeCard({ s }: { s: CylDay }) {
   const off = CYL_KINDS.filter((k) => s[k].diff);
   const counted = s.f.counted !== undefined;
+  const now = (k: (typeof CYL_KINDS)[number]) => Math.max(s[k].counted ?? s[k].book, 0);
   return (
     <div className={`${surface.card} ${css.card}`} data-lpg-card={s.size}>
       <div className={css.head}><h3>{kg(s.size)}</h3>{off.length ? off.map((k) => <StatusBadge key={k} status="" tone="overdue" label={lpT(s[k].diff! < 0 ? 'miss' : 'more', { k: lpT(k), n: Math.abs(s[k].diff!) })} />) : <StatusBadge status="" tone={counted ? 'paid' : 'draft'} label={lpT(counted ? 'match' : 'none')} />}</div>
-      <dl className={css.nums}>{CYL_KINDS.map((k) => { const n = s[k].counted ?? s[k].book; return <div key={k}><dt>{lpT(k)}</dt><dd data-lpg-n={k} data-neg={n < 0 ? '' : undefined}>{n}</dd></div>; })}</dl>
+      {/* The stock at a glance; the numbers below say the same in words. */}
+      <div className={css.stock} aria-hidden="true">{CYL_KINDS.filter((k) => now(k)).map((k) => <i key={k} data-k={k} style={{ flexGrow: now(k) }} />)}</div>
+      <dl className={css.nums}>{CYL_KINDS.map((k) => { const n = s[k].counted ?? s[k].book; return <div key={k}><dt data-k={k}>{lpT(k)}</dt><dd data-lpg-n={k} data-neg={n < 0 ? '' : undefined}>{n}</dd></div>; })}</dl>
       {CYL_KINDS.some((k) => s[k].book < 0) && <p className={controls.error}>{lpT('neg')}</p>}
       {(s.withStaff > 0 || s.emptiesDue > 0) && <div className={css.sub}>{s.withStaff > 0 && <span>{lpT('staff', { n: s.withStaff })}</span>}{s.emptiesDue > 0 && <span>{lpT('due', { n: s.emptiesDue })}</span>}</div>}
       <details className={css.work}><summary>{lpT('how')}</summary>
@@ -125,7 +131,7 @@ export default function LpgView({ onDone }: { onDone: Done }) {
   const stock = cylDay(logs, day);
   const act = (fn: () => unknown) => { try { fn(); setOpen(null); onDone(fuT('saved')); } catch (e) { onDone((e as Error).message, true); } };
   const form = open && <EntryForm key={`${open.kind}${open.log?.id ?? ''}`} open={open} day={day} logs={logs} stock={stock} onClose={() => setOpen(null)} act={act} />;
-  const date = <div className={css.day}><Field label={lpT('date')}><DateField className={controls.input} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} data-lpg-day /></Field></div>;
+  const date = <div className={css.day}><DayStepper label={lpT('date')} value={day} onChange={setDay} data-lpg-day /></div>;
   if (!hasCount(logs, day)) return (
     <div className={css.view} data-fuel-lpg>
       {logs.length > 0 && <div className={css.bar}>{date}</div>}
@@ -140,8 +146,8 @@ export default function LpgView({ onDone }: { onDone: Done }) {
     <div className={css.view} data-fuel-lpg>
       <div className={css.bar}>
         {date}
-        <Button variant="primary" onClick={() => setOpen({ kind: 'out' })} data-lpg-out>{lpT('out')}</Button>
-        {(['load', 'count', 'bad'] as const).map((k) => <Button key={k} onClick={() => setOpen({ kind: k })} data-lpg-add={k}>{lpT(k)}</Button>)}
+        <Button variant="primary" onClick={() => setOpen({ kind: 'out' })} data-lpg-out><Truck size={16} aria-hidden="true" /> {lpT('out')}</Button>
+        {(['load', 'count', 'bad'] as const).map((k) => { const Icon = ADD_ICONS[k]; return <Button key={k} onClick={() => setOpen({ kind: k })} data-lpg-add={k}><Icon size={16} aria-hidden="true" /> {lpT(k)}</Button>; })}
       </div>
       <div className={css.cards}>{stock.map((s) => <SizeCard key={s.size} s={s} />)}</div>
       <div className={`${surface.card} ${css.card}`} data-lpg-trips>
@@ -152,8 +158,10 @@ export default function LpgView({ onDone }: { onDone: Done }) {
           const s = tripSum(l.cyl);
           return (
             <li key={l.id} data-lpg-trip={l.cyl.who}>
-              <div className={css.what}><strong>{l.cyl.who}</strong><span>{l.cyl.rows.map((r) => `${kg(r.size)}: ${lpT(back ? 'sold' : 'took', { n: (r.out ?? 0) - (back ? r.back ?? 0 : 0) })}`).join(' · ')}</span><span>{back ? <Money diff={s.diff} /> : <StatusBadge status="" tone="sent" label={lpT('outNow')} />}</span></div>
-              <Button onClick={() => setOpen({ kind: 'settle', log: l })} data-lpg-settle>{lpT(back ? 'edit' : 'settle')}</Button>
+              <Avatar name={l.cyl.who ?? ''} size={40} />
+              <div className={css.what}><strong>{l.cyl.who}</strong><span>{l.cyl.rows.map((r) => `${kg(r.size)}: ${lpT(back ? 'sold' : 'took', { n: (r.out ?? 0) - (back ? r.back ?? 0 : 0) })}`).join(' · ')}</span></div>
+              <div className={css.end}>{back && <strong>{formatCurrency(s.got)}</strong>}{back ? <Money diff={s.diff} /> : <StatusBadge status="" tone="sent" label={lpT('outNow')} />}</div>
+              <Button className={css.act} variant={back ? 'quiet' : undefined} onClick={() => setOpen({ kind: 'settle', log: l })} data-lpg-settle>{back ? <Pencil size={15} aria-hidden="true" /> : <HandCoins size={16} aria-hidden="true" />} {lpT(back ? 'edit' : 'settle')}</Button>
             </li>
           );
         })}</ul>}
@@ -163,7 +171,7 @@ export default function LpgView({ onDone }: { onDone: Done }) {
           <h3>{lpT('other')}</h3>
           <ul className={css.list}>{others.map((l) => {
             const k = l.cyl.t as 'count' | 'load' | 'bad';
-            return <li key={l.id}><div className={css.what}><strong>{l.cyl.at === 'start' ? lpT('opening') : lpT(k)}{l.cyl.ref ? ` · ${l.cyl.ref}` : ''}</strong><span>{list(l, COLS[k], k)}</span></div><Button onClick={() => setOpen({ kind: k, log: l })}>{lpT('edit')}</Button></li>;
+            return <li key={l.id}><div className={css.what}><strong>{l.cyl.at === 'start' ? lpT('opening') : lpT(k)}{l.cyl.ref ? ` · ${l.cyl.ref}` : ''}</strong><span>{list(l, COLS[k], k)}</span></div><Button variant="quiet" onClick={() => setOpen({ kind: k, log: l })}><Pencil size={15} aria-hidden="true" /> {lpT('edit')}</Button></li>;
           })}</ul>
         </div>
       )}

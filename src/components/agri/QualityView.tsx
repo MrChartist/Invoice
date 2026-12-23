@@ -1,4 +1,5 @@
 /** AG-A3 Farm → Quality: cut tables per commodity (no preset values — contract / agency terms; starter rows in help). */
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useT } from '../../i18n';
 import { agT } from '../../i18n/areas/agri-r12a';
@@ -53,7 +54,7 @@ export default function QualityView({ onDone }: { onDone: Done }) {
         <button type="button" className={controls.btnPrimary} onClick={() => run(save)} data-ag-q-save>{agT('save')}</button>
       </div>
       <Grid attr="quality" head={[agT('commodity'), agT('params'), '']} rows={tables.map((t) => [t.commodity, t.params.map((p) => `${p.label ?? agT(`q.${p.key}`)} ${p.norm_pct}% (${p.per_point_pct}%/pt ${agT(p.mode)})`).join(' · '), (
-        <span key="a"><button type="button" className={controls.btnGhost} onClick={() => edit(t)}>{agT('edit')}</button><button type="button" className={controls.btnGhost} onClick={() => run(() => { removeQualityTable(t.id); return agT('deleted'); })}>{agT('delete')}</button></span>
+        <span key="a"><button type="button" className={controls.btnGhost} onClick={() => edit(t)}><Pencil size={14} aria-hidden="true" /> {agT('edit')}</button><button type="button" className={controls.btnGhost} onClick={() => run(() => { removeQualityTable(t.id); return agT('deleted'); })}>{agT('delete')}</button></span>
       )])} />
     </div>
   );

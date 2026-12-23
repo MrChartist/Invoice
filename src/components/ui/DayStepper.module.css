@@ -1,0 +1,15 @@
+/* One pill: ‹ Wed 23 Dec 2026 ▦ › */
+.row { display: inline-flex; align-items: center; gap: var(--sp-2); max-width: 100%; }
+.box { display: inline-flex; align-items: center; min-width: 0; min-height: 2.75rem; background: var(--bg-elevated); border: var(--card-edge); border-radius: var(--r-12); box-shadow: var(--elev-1); }
+.box:focus-within { box-shadow: 0 0 0 2px var(--tint); }
+.step { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--r-10); background: none; color: var(--label-2); cursor: pointer; }
+.step:hover:not(:disabled) { background: var(--fill-3); color: var(--label); }
+.step:disabled { color: var(--label-3); cursor: not-allowed; }
+.step:focus-visible { outline: 2px solid var(--tint); outline-offset: -3px; }
+.wd { padding-inline-start: var(--sp-1); color: var(--label-2); font-size: var(--text-sm); font-weight: 500; }
+.field { width: 9rem; min-width: 0; min-height: 2.75rem; padding: 0 var(--sp-2); border: 0; background-color: transparent; color: var(--label); font: inherit; font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.field:focus { outline: none; }
+@media (max-width: 37.4375em) {
+  .row { display: flex; }
+  .box { flex: 1; justify-content: space-between; }
+}

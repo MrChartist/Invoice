@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { Logo } from '../components/brand/Logo';
 import { CompanySwitcher } from '../components/companies/CompanySwitcher';
+import { deskIcon } from '../components/layout/desk-icons';
 import { Avatar } from '../components/ui/Avatar';
 import { useToast } from '../components/ui/useToast';
 import { readRaw, storageFailure, subscribeStorageFailure } from '../lib/storage';
@@ -216,7 +217,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
           : stockDesk && i.path === '/inventory' ? { ...i, match: (p: string, q: string) => p.startsWith('/inventory') && !(p + q).startsWith(desk![0]) } : i));
       if (desk && g.title === 'nav.groupWork' && !posOnly && can('books.edit')) {
         const [to, tab] = desk;
-        items.unshift({ label: `nav.w.${tab}` as MessageKey, path: to, icon: to.startsWith('/r') ? Repeat : Timer, match: (p, q) => (p + q).startsWith(to) });
+        items.unshift({ label: `nav.w.${tab}` as MessageKey, path: to, icon: deskIcon(tab), match: (p, q) => (p + q).startsWith(to) });
       }
       return { ...g, items };
     }).filter((g) => g.items.length > 0);

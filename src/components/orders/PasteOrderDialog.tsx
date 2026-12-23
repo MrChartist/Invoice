@@ -1,3 +1,4 @@
+import { Pencil } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { NumberInput } from '../ui/NumberInput';
@@ -135,7 +136,7 @@ export default function PasteOrderDialog({ sources, stock, currency, priced = tr
         rows ? (
           <>
             {left > 0 && <span className={styles.left} data-paste-left>{poT('left', { n: left })}</span>}
-            <button type="button" className={controls.btnOutline} onClick={() => setRows(null)}>{poT('edit')}</button>
+            <button type="button" className={controls.btnOutline} onClick={() => setRows(null)}><Pencil size={14} aria-hidden="true" /> {poT('edit')}</button>
             <button type="button" className={controls.btnPrimary} disabled={!picks.length} onClick={() => onAdd(picks)} data-paste-add>
               {picks.length === 1 ? poT('addOne') : poT('add', { n: picks.length })}
             </button>

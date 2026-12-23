@@ -7,7 +7,7 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Building2, CalendarDays, ClipboardList, FileText, Landmark, Receipt, Scale, XCircle } from 'lucide-react';
+import { Pencil, Building2, CalendarDays, ClipboardList, FileText, Landmark, Receipt, Scale, XCircle } from 'lucide-react';
 import { useT } from '../../i18n';
 import { rcT, type RcKey } from '../../i18n/areas/construction-r11c';
 import type { CostHead, PaymentPlan, RealtyProject, RealtyUnit, RealtyUnitType } from '../../types/construction-r11';
@@ -128,7 +128,7 @@ function Projects({ run, projects }: Body) {
   });
   return (
     <>
-      <Table d="projects" head={[T('name'), T('reraNo'), T('v.units'), T('cc'), '']} rows={projects.map((p) => [p.name, p.rera_no ?? '', p.towers.map((t) => t.name).join(', '), p.cc_date ?? '', <span key="a"><button type="button" className={sm} onClick={() => load(p)}>{T('edit')}</button> <button type="button" className={sm} onClick={() => run(() => deleteProject(p.id))}>{T('del')}</button></span>])} />
+      <Table d="projects" head={[T('name'), T('reraNo'), T('v.units'), T('cc'), '']} rows={projects.map((p) => [p.name, p.rera_no ?? '', p.towers.map((t) => t.name).join(', '), p.cc_date ?? '', <span key="a"><button type="button" className={sm} onClick={() => load(p)}><Pencil size={14} aria-hidden="true" /> {T('edit')}</button> <button type="button" className={sm} onClick={() => run(() => deleteProject(p.id))}>{T('del')}</button></span>])} />
       <div className={controls.row} style={row} data-rc-project-form>
         <Txt l={T('name')} v={f.name} set={set('name')} w={220} d="p-name" />
         <Txt l={T('reraNo')} v={f.rera_no} set={set('rera_no')} w={170} d="p-rera" />

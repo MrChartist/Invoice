@@ -1,6 +1,6 @@
 /** R5-A2: the channel master — operator GSTINs / TAN, party, godowns, payout cycle, fee %, claim window, clearing. */
 import { useMemo, useState } from 'react';
-import { Store } from 'lucide-react';
+import { Pencil, Store } from 'lucide-react';
 import { mT } from '../../i18n/areas/packs-marketplace-r5';
 import { PLATFORMS, OPERATOR_NAMES, saveChannel, validateChannel } from '../../lib/marketplace/channels';
 import { clearingBalance } from '../../lib/marketplace/settlement-post';
@@ -95,7 +95,7 @@ export function ChannelsPanel({ channels, notify, refresh, tick }: PanelProps) {
                   <td className={surface.mono}>{c.gstins.map((g) => g.gstin).join(', ') || '-'}</td>
                   <td>{banks.get(c.clearing_bank_id) ?? '-'}</td>
                   <td className={surface.numeric}>{fmtMoney(clearingBalance(c.clearing_bank_id, today()))}</td>
-                  <td><button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(toForm(c))}>{mT('edit')}</button></td>
+                  <td><button type="button" className={`${controls.btn} ${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(toForm(c))}><Pencil size={14} aria-hidden="true" /> {mT('edit')}</button></td>
                 </tr>
               ))}
             </tbody>

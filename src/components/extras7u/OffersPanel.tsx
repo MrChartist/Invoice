@@ -3,7 +3,7 @@
  * Same-item "buy X get Y" schemes stay in Settings → Items → Price levels & schemes.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { useCan } from '../../hooks/useCan';
 import { schemeLabel, schemesDb, type BillSlab, type Scheme } from '../../lib/pricing';
 import { localDb } from '../../lib/localDb';
@@ -66,7 +66,7 @@ export function OffersPanel({ notify, icon }: { notify: Notify; icon?: ReactNode
                 {edit && (
                   <span className={own.tools}>
                     <label className={controls.check}><input type="checkbox" checked={s.active !== false} onChange={(e) => run(() => schemesDb.save({ ...s, active: e.target.checked }), x7T('offerSaved'))} /> {x7T('active')}</label>
-                    <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setForm({ ...s })}>{x7T('edit')}</button>
+                    <button type="button" className={cn(controls.btnGhost, controls.btnSm)} onClick={() => setForm({ ...s })}><Pencil size={14} aria-hidden="true" /> {x7T('edit')}</button>
                     <button type="button" className={cn(controls.btnGhost, controls.btnSm)} aria-label={x7T('remove')} onClick={() => run(() => schemesDb.remove(s.id), x7T('offerDeleted'))}><Trash2 size={14} /></button>
                   </span>
                 )}

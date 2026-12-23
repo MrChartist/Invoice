@@ -2,6 +2,7 @@
  * Distribution → Mandi (TR-B2; commodity / agency pack): bill-charge heads (no preset rates, §8 Q6) and the market fee
  * register per period (sales and purchase sides, CSV), with what is payable to the mandi. Working paper (TR6, TR7).
  */
+import { Pencil } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { tbT } from '../../i18n/areas/trade-r8b';
@@ -60,7 +61,7 @@ export default function MandiTab({ onDone }: { onDone: Done }) {
                   <td className={own.num}>{h.rate}</td>
                   <td>{tbT(`gst.${h.gst}`)}{h.gst === 'own_rate' ? ` ${h.sac} @ ${h.gst_rate}%` : ''}</td>
                   <td>
-                    <button type="button" className={controls.btnGhost} onClick={() => setForm({ ...h })}>{tbT('edit')}</button>
+                    <button type="button" className={controls.btnGhost} onClick={() => setForm({ ...h })}><Pencil size={14} aria-hidden="true" /> {tbT('edit')}</button>
                     <button type="button" className={controls.btnGhost} onClick={() => run(() => { removeHead(h.id); return tbT('done'); })}>{tbT('remove')}</button>
                   </td>
                 </tr>

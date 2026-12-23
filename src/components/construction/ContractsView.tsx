@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2 } from 'lucide-react';
+import { Pencil, Building2 } from 'lucide-react';
 import { cbT } from '../../i18n/areas/construction-r11b';
 import { twT } from '../../i18n/areas/packs-transport-works-r5';
 import type { Payment } from '../../types/invoice';
@@ -90,7 +90,7 @@ export default function ContractsView({ notify, refresh, tick }: PanelProps) {
                   <td className={surface.numeric}>{fmtMoney(s.retention)}</td>
                   <td className={s.delay ? styles.bad : ''}>{s.delay ? cbT('delayDays', { n: s.delay }) : cbT('daysLeft', { n: s.daysLeft })}</td>
                   <td className={surface.numeric}>{s.ld ? fmtMoney(s.ld) : '-'}</td>
-                  <td><button type="button" className={B.gs} onClick={() => setV(toVals(k))}>{twT('edit')}</button><button type="button" className={B.gs} onClick={() => setSel(k.id)} data-cn-closure-open>{cbT('closure')}</button></td>
+                  <td><button type="button" className={B.gs} onClick={() => setV(toVals(k))}><Pencil size={14} aria-hidden="true" /> {twT('edit')}</button><button type="button" className={B.gs} onClick={() => setSel(k.id)} data-cn-closure-open>{cbT('closure')}</button></td>
                 </tr>
               );
             })}

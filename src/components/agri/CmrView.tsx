@@ -1,4 +1,5 @@
 /** AG-C3 Mill → Custom milling: CMR agreements, paddy lots, deliveries, the account, milling-charges bill; job milling. */
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CmrAgreement } from '../../types/agri-r12';
@@ -53,7 +54,7 @@ export default function CmrView({ onDone }: { onDone: Done }) {
         const c = cmrAccount(x, today());
         return [x.agency_name, x.season, T(`k.${x.kind}`), x.outturn_pct, c.due, c.delivered, x.status, <span key="a" style={row}>
           <button type="button" className={B.gs} onClick={() => setSel(x.id)} data-ml-open-agreement>{W('open')}</button>
-          <button type="button" className={B.gs} onClick={() => edit(x)}>{T('edit')}</button>
+          <button type="button" className={B.gs} onClick={() => edit(x)}><Pencil size={14} aria-hidden="true" /> {T('edit')}</button>
           <button type="button" className={B.gs} onClick={() => run(() => { saveAgreement({ id: x.id, agency_id: x.agency_id, season: x.season, kind: x.kind, outturn_pct: x.outturn_pct, milling_rate: x.milling_rate, byproduct_recovery: x.byproduct_recovery, due_by: x.due_by, bg_id: x.bg_id, status: x.status === 'open' ? 'closed' : 'open' }, today()); })}>{T(x.status === 'open' ? 'close' : 'reopen')}</button>
           {!x.paddy_lots.length && !x.deliveries.length && <button type="button" className={B.gs} onClick={() => run(() => { deleteAgreement(x.id); })}>{T('del')}</button>}
         </span>];

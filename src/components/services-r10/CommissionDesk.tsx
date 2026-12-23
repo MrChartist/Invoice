@@ -4,6 +4,7 @@
  * monthly statement per staff member with its payout (payroll adjustment for employees, else a journal with opt-in
  * TDS) and undo. Part of the front-desk chunk. Working papers — verify with your CA (SV16).
  */
+import { Pencil } from 'lucide-react';
 import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { InvoiceRecord, Payment } from '../../types/invoice';
@@ -110,7 +111,7 @@ function StaffView({ staff, plans, run }: { staff: ServiceStaff[]; plans: Commis
               <tr key={s.id}>
                 <td>{s.name}{s.active === false ? ' ·' : ''}</td><td>{svT(`role.${s.role}`)}</td><td>{svT(`emp.${s.employment}`)}</td><td>{plans.find((p) => p.id === s.plan_id)?.name ?? '-'}</td>
                 <td>
-                  <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(s)}>{svT('edit')}</button>
+                  <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(s)}><Pencil size={14} aria-hidden="true" /> {svT('edit')}</button>
                   <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => deleteStaff(s.id), svT('deleted'))}>{svT('del')}</button>
                 </td>
               </tr>
@@ -167,7 +168,7 @@ function PlansView({ plans, run }: { plans: CommissionPlan[]; run: Run }) {
         {plans.map((p) => (
           <li key={p.id}>
             <strong>{p.name}</strong> · {p.rules.map((r) => `${r.kind ? svT(`k.${r.kind}`) : r.item_id ? catalog.find((c) => c.id === r.item_id)?.name ?? '?' : r.category} ${r.pct ? `${r.pct}%` : `₹${r.per_unit}`}`).join(', ')}
-            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(p)}>{svT('edit')}</button>
+            <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setF(p)}><Pencil size={14} aria-hidden="true" /> {svT('edit')}</button>
             <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => run(() => deletePlan(p.id), svT('deleted'))}>{svT('del')}</button>
           </li>
         ))}

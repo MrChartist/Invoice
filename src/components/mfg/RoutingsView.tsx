@@ -1,4 +1,5 @@
 /** MF-A2 Floor → Routings: operations per item (work centre, set-up, run time or rate, batch size, inspection, piece rate); CSV in / out. */
+import { Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Routing, RoutingOp } from '../../types/mfg-r13';
 import type { MfgContext } from '../manufacturing/context';
@@ -90,7 +91,7 @@ export default function RoutingsView({ ctx }: { ctx: MfgContext }) {
         name(r.item_id), `${r.name}${r.revision ? ` (${r.revision})` : ''}${r.is_default ? ` · ${fT('isDefault')}` : ''}`,
         r.ops.map((o) => `${o.seq} ${o.name}`).join(' → '),
         `₹${fmt(standardConversion(opsForQty(r, 100, centres), 100))}`,
-        ctx.canMasters ? <span style={row}><button type="button" className={controls.btnOutline} onClick={() => setD(r)}>{fT('edit')}</button><button type="button" className={controls.btnDanger} onClick={() => { removeRouting(r.id); done(fT('deleted')); }}>{fT('delete')}</button></span> : null,
+        ctx.canMasters ? <span style={row}><button type="button" className={controls.btnOutline} onClick={() => setD(r)}><Pencil size={14} aria-hidden="true" /> {fT('edit')}</button><button type="button" className={controls.btnDanger} onClick={() => { removeRouting(r.id); done(fT('deleted')); }}>{fT('delete')}</button></span> : null,
       ])} />
     </section>
   );

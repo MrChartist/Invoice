@@ -3,7 +3,7 @@
  * pre-filled from the suggestions strip after a manual categorisation ("Create rule for similar lines?").
  */
 import { useMemo, useState } from 'react';
-import { Plus, Trash2, Wand2 } from 'lucide-react';
+import { Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
 import { gstRateOptions } from '../../../lib/tax-rules';
 import { PURCHASE_CATEGORIES } from '../../../types/purchases';
 import { rulesDb, validateRule, type BankRule, type RuleAction, type RuleCondition } from '../../../lib/bank-rules';
@@ -243,7 +243,7 @@ export default function BankRulesPanel({ notify }: { notify: (m: string, tone?: 
                 </div>
                 {writable && (
                   <div className={css.actions}>
-                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setEditing(r)}>{capT('edit')}</button>
+                    <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setEditing(r)}><Pencil size={14} aria-hidden="true" /> {capT('edit')}</button>
                     <button type="button" className={cn(controls.btnGhost, controls.btnSm)} aria-label={capT('deleteRule', { name: r.name })} onClick={() => {
                       try {
                         rulesDb.remove(r.id);

@@ -3,7 +3,7 @@
  * invoices, one invoice can take many IRMs), with the e-BRC number / date / status per IRM.
  */
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import { Pencil, Trash2, Upload } from 'lucide-react';
 import type { ExportIrm, IrmAllocation, EbrcStatus } from '../../types/trade-r4';
 import { Modal } from '../ui/Modal';
 import { NumberInput } from '../ui/NumberInput';
@@ -59,7 +59,7 @@ export default function IrmsTab({ rows, notify, changed }: { rows: RealisationRo
                     </td>
                     <td>{r.ebrc_no ? `${r.ebrc_no} · ${trT(`ebrc_${r.ebrc_status ?? 'pending'}`)}` : '-'}</td>
                     <td>
-                      {canBooks && <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setEditing({ ...r })}>{trT('edit')}</button>}
+                      {canBooks && <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} onClick={() => setEditing({ ...r })}><Pencil size={14} aria-hidden="true" /> {trT('edit')}</button>}
                       {canBooks && (
                         <button type="button" className={`${controls.btnGhost} ${controls.btnSm}`} aria-label={`${trT('remove')} ${r.irm_no}`} onClick={() => {
                           try {

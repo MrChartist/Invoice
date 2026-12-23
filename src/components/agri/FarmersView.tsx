@@ -2,6 +2,7 @@
  * AG-A2 Farm → Farmers: farmers / members by centre and village with balances, search by code / phone / name, add and
  * edit (Aadhaar: last 4 digits only), duplicate warnings, centres, CSV import / export and farmer cards (8 per A4).
  */
+import { Pencil } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useT } from '../../i18n';
 import { agT } from '../../i18n/areas/agri-r12a';
@@ -74,7 +75,7 @@ export default function FarmersView({ onDone }: { onDone: Done }) {
           </div>
         </fieldset>
       )}
-      <Grid attr="farmers" head={[agT('code'), agT('name'), agT('village'), agT('centre'), agT('phone'), agT('payable'), agT('receivable'), '']} rows={list.map((x) => [x.ag.code, x.name, x.ag.village ?? '', cName(x.ag.centre_id), x.ag.phone ?? '', money(bal.get(x.id)?.payable), <span key="r" data-ag-carry={bal.get(x.id)?.carry ?? 0}>{money(bal.get(x.id)?.receivable)}{bal.get(x.id)?.carry ? <small className={controls.hint}> · {agT('inclCarry', { amt: money(bal.get(x.id)?.carry) })}</small> : null}</span>, <button key="e" type="button" className={controls.btnGhost} onClick={() => setF(formOf(x))}>{agT('edit')}</button>])} />
+      <Grid attr="farmers" head={[agT('code'), agT('name'), agT('village'), agT('centre'), agT('phone'), agT('payable'), agT('receivable'), '']} rows={list.map((x) => [x.ag.code, x.name, x.ag.village ?? '', cName(x.ag.centre_id), x.ag.phone ?? '', money(bal.get(x.id)?.payable), <span key="r" data-ag-carry={bal.get(x.id)?.carry ?? 0}>{money(bal.get(x.id)?.receivable)}{bal.get(x.id)?.carry ? <small className={controls.hint}> · {agT('inclCarry', { amt: money(bal.get(x.id)?.carry) })}</small> : null}</span>, <button key="e" type="button" className={controls.btnGhost} onClick={() => setF(formOf(x))}><Pencil size={14} aria-hidden="true" /> {agT('edit')}</button>])} />
       <div style={wrap}>
         <F label={agT('newCentre')}><In v={centre} set={setCentre} /></F>
         <button type="button" className={controls.btnOutline} disabled={!centre.trim()} onClick={() => run(() => { saveAgriSettings({ centres: [...centres, { id: '', name: centre, kind: 'cluster' } as AgCentre] }); setCentre(''); return agT('saved'); })}>{agT('addCentre')}</button>

@@ -298,11 +298,11 @@ function DateBody({ spec, phone, close }: { spec: DatePopupSpec; phone: boolean;
     const y = d.getFullYear();
     const m = d.getMonth();
     const cells = monthCells(y, m);
-    const rows = Array.from({ length: 6 }, (_, r) => cells.slice(r * 7, r * 7 + 7));
+    const rows = Array.from({ length: 6 }, (_, r) => cells.slice(r * 7, r * 7 + 7)).filter((row) => row.some((iso) => iso.startsWith(ym(y, m))));
     return (
       <div key={k} className={s.month}>
         {months > 1 && <div className={s.monthName} aria-hidden="true">{monthTitle(y, m)}</div>}
-        <table role="grid" className={s.grid} aria-label={monthTitle(y, m)} onKeyDown={onKey}>
+        <table role="grid" className={s.grid} aria-label={monthTitle(y, m)} onKeyDown={onKey} onMouseLeave={() => range || setHover('')}>
           <thead>
             <tr>
               {wd.map((w) => <th key={w.long} scope="col" abbr={w.long} className={s.wd}>{w.short}</th>)}
@@ -326,9 +326,9 @@ function DateBody({ spec, phone, close }: { spec: DatePopupSpec; phone: boolean;
                         aria-label={longDay(iso)}
                         aria-current={iso === today ? 'date' : undefined}
                         aria-disabled={off || undefined}
-                        className={cn(s.day, out && s.outside, iso === today && s.today, sel && s.selected, off && s.disabled)}
+                        className={cn(s.day, out && s.outside, localDate(iso)!.getDay() === 0 && s.sunday, iso === today && s.today, sel && s.selected, off && s.disabled)}
                         onClick={() => pick(iso)}
-                        onMouseEnter={() => range && setHover(iso)}
+                        onMouseEnter={() => setHover(iso)}
                         onFocus={() => setFocusDay(iso)}
                       >
                         {+iso.slice(8)}
@@ -349,6 +349,7 @@ function DateBody({ spec, phone, close }: { spec: DatePopupSpec; phone: boolean;
 
   return (
     <div className={cn(s.cal, months > 1 && s.calWide)} ref={gridRef}>
+      {!range && <DayBand iso={hover || focusDay} />}
       <div className={s.head}>
         <button type="button" id={titleId} className={s.title} aria-expanded={grid} aria-label={`${monthTitle(view.y, view.m)}, ${pkT('pickMonthYear')}`} onClick={() => setGrid((g) => !g)}>
           {months > 1 ? `${monthTitle(view.y, view.m)} · ${monthTitle(new Date(view.y, view.m + 1).getFullYear(), (view.m + 1) % 12)}` : monthTitle(view.y, view.m)}
@@ -397,13 +398,28 @@ function DateBody({ spec, phone, close }: { spec: DatePopupSpec; phone: boolean;
                   </button>
                 );
               })}
+          {!phone && spec.clearable && (range ? range.from || range.to : spec.value) && (
+            <button type="button" className={cn('lk', s.clear)} onClick={() => { if (range) range.onRange('', ''); else spec.onPick(''); close(); }}>{pkT('clear')}</button>
+          )}
         </div>
       )}
-      {!phone && spec.clearable && (range ? range.from || range.to : spec.value) && (
-        <div className={s.foot}>
-          <button type="button" className="lk" onClick={() => { if (range) range.onRange('', ''); else spec.onPick(''); close(); }}>{pkT('clear')}</button>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/** The day in the calendar's band: weekday and date, how far it is from today, and its financial year and quarter. */
+function DayBand({ iso }: { iso: string }) {
+  const d = localDate(iso)!;
+  const n = Math.round((utc(d.getFullYear(), d.getMonth(), d.getDate()) - Date.parse(`${todayIso()}T00:00:00Z`)) / 864e5);
+  const fy = +fyBounds(iso).start.slice(0, 4);
+  const at = utc(d.getFullYear(), d.getMonth(), d.getDate());
+  return (
+    <div className={s.band}>
+      <span className={s.leaf} aria-hidden="true"><b>{monthShort(d.getMonth())}</b>{d.getDate()}</span>
+      <span className={s.bandText}>
+        <strong>{fmt({ weekday: 'long', day: 'numeric', month: 'long' }, 'wdm').format(at)}</strong>
+        <span>{n === 0 ? pkT('today') : n === -1 ? pkT('yesterday') : n === 1 ? pkT('tomorrow') : pkT(n < 0 ? 'ago' : 'away', { n: Math.abs(n) })} · {pkT('fyq', { y: `${fy}-${String(fy + 1).slice(2)}`, q: Math.floor(((d.getMonth() + 9) % 12) / 3) + 1 })}</span>
+      </span>
     </div>
   );
 }
