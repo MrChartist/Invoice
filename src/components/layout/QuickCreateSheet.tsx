@@ -6,12 +6,16 @@ import { localDb } from '../../lib/localDb';
 import { enabledModules } from '../../lib/shop-mode';
 import { PLUS_ONE_TAP_KEY, quickActions, sheetActionIds } from '../../lib/quick-create';
 import { QUICK_ICONS } from './quick-icons';
+import { SYS, type SysColour } from '../ui/sys-colour';
+import type { QuickId } from '../../lib/quick-create';
 import { readRaw, removeRaw, writeRaw } from '../../lib/storage';
 import { useT } from '../../i18n';
 import { reachT } from '../../i18n/areas/reach';
 import controls from '../../styles/controls.module.css';
 import styles from './QuickCreate.module.css';
 import { MoreSheet, type MoreSheetProps } from './MoreSheet';
+
+const QUICK_COLOURS: Record<QuickId, SysColour> = { sale: 'green', pos: 'orange', payment: 'blue', expense: 'purple', bill: 'red', quote: 'teal' };
 
 /** Phone "+" sheet (8H): the everyday "new …" actions this user and company use. */
 export function QuickCreateSheet({ onClose }: { onClose: () => void }) {
@@ -26,7 +30,7 @@ export function QuickCreateSheet({ onClose }: { onClose: () => void }) {
           const Icon = QUICK_ICONS[a.id];
           return (
             <Link key={a.id} to={a.to} className={styles.action} onClick={onClose} data-quick={a.id}>
-              <Icon size={22} aria-hidden="true" />
+              <span className={`tile ${SYS[QUICK_COLOURS[a.id]]}`} aria-hidden="true"><Icon size={18} /></span>
               <span>{reachT(`qa.${a.id}`)}</span>
             </Link>
           );

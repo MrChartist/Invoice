@@ -15,7 +15,7 @@ export interface Tip {
 }
 
 export const TIPS: readonly Tip[] = [
-  { id: 'dashboard', route: '/', en: 'Tip: Ctrl+K (or /) finds any screen, customer, document or GST tab.', hi: 'टिप: Ctrl+K (या /) से कोई भी स्क्रीन, ग्राहक, दस्तावेज़ या GST टैब खोजें।' },
+  { id: 'dashboard', route: '/', en: 'Tip: Search, at the top, finds any screen, customer, document or GST tab.', hi: 'टिप: ऊपर दी गई खोज से कोई भी स्क्रीन, ग्राहक, दस्तावेज़ या GST टैब खोजें।' },
   { id: 'invoices', route: '/transactions', en: 'Tip: search understands amounts and filters, try "> 5000" or "unpaid".', hi: 'टिप: खोज रकम और फ़िल्टर समझती है, "> 5000" या "unpaid" आज़माएँ।' },
   { id: 'editor', route: '/invoice', en: 'Tip: Alt+R repeats the last bill; the arrow on Save chooses what happens after saving.', hi: 'टिप: Alt+R पिछला बिल दोहराता है; Save के तीर से चुनें कि सेव के बाद क्या हो।' },
   { id: 'pos', route: '/pos', en: 'Tip: F9 saves the bill, F1 recalls held bills.', hi: 'टिप: F9 बिल सेव करता है, F1 रोके गए बिल वापस लाता है।' },

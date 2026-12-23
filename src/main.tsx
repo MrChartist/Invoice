@@ -12,6 +12,7 @@ import './fonts.css';
 import './index.css';
 import './styles/ios.css';
 import './styles/buttons.css';
+import './styles/mac.css';
 
 // Beta: keep the last console errors in memory for Help → Report a problem (never stored or sent).
 installErrorRing();

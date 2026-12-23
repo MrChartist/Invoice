@@ -77,3 +77,24 @@
 .previewBar {
   fill: black;
 }
+
+/* Phones: each item is one row, name and details on the left, rate and tools on the right. */
+.iFold { display: none; }
+
+@media (max-width: 37.4375em) {
+  .items, .items tbody { display: block; }
+  .items thead, .items td.iWide { display: none; }
+  .items .iFold { display: block; }
+  .items tbody tr {
+    display: grid;
+    grid-template: 'check name rate' auto 'check name act' auto / auto minmax(0, 1fr) auto;
+    gap: 0 var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: var(--hairline) solid var(--sep);
+  }
+  .items td { display: block; padding: 0; border: 0; }
+  .items td.iCheck { grid-area: check; padding-top: var(--sp-0-5); }
+  .items td.iName { grid-area: name; }
+  .items td.iRate { grid-area: rate; font-weight: 600; }
+  .items td.iAct { grid-area: act; justify-self: end; }
+}

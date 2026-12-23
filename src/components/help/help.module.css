@@ -159,8 +159,9 @@
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 0.5rem 0.75rem;
-  border: var(--hairline) solid var(--sep);
-  border-radius: var(--r-12);
+  border: var(--card-edge);
+  border-radius: var(--r-16);
+  background: var(--bg-grouped-2);
   font-size: var(--text-sm);
   color: var(--label-2);
 }
@@ -191,3 +192,10 @@
 
 .stepRow { display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; }
 .stepSkip { font-size: var(--text-xs); color: var(--label-2); }
+
+/* Phones: the sentence takes the row, its two quiet buttons sit together under it. */
+@media (max-width: 37.4375em) {
+  .tip { gap: 0 0.5rem; padding: 0.5rem 0.75rem 0.125rem; }
+  .tip > svg { align-self: flex-start; margin-top: 0.2rem; }
+  .tip > span { flex: 1 1 calc(100% - 2rem) !important; }
+}

@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { PanelLeft,
   Banknote,
   BarChart3,
   BookOpen,
@@ -40,7 +40,8 @@ import {
 import { Logo } from '../components/brand/Logo';
 import { CompanySwitcher } from '../components/companies/CompanySwitcher';
 import { deskIcon } from '../components/layout/desk-icons';
-import { SYS, type SysColour } from '../components/ui/sys-colour';
+import { SYS } from '../components/ui/sys-colour';
+import { navColour } from '../components/ui/nav-colour';
 import { Avatar } from '../components/ui/Avatar';
 import { useToast } from '../components/ui/useToast';
 import { readRaw, storageFailure, subscribeStorageFailure } from '../lib/storage';
@@ -171,16 +172,6 @@ const NAV_GROUPS: { title?: MessageKey; items: NavEntry[] }[] = [
 
 // Settings is pinned beside the profile card so it is reachable at any window height.
 const SETTINGS_ENTRY: NavEntry = { label: 'nav.settings', path: '/settings', icon: Settings };
-
-/** Icon-tile colour of a menu row, by route (a trade's own desk is pink wherever it lives). */
-const NAV_COLOURS: Record<string, SysColour> = {
-  '/': 'blue', '/invoice': 'green', '/pos': 'orange', '/tables': 'brown', '/transactions': 'blue', '/clients': 'indigo',
-  '/receivables': 'green', '/expenses': 'red', '/reconcile': 'cyan', '/cheques': 'teal', '/loans': 'purple',
-  '/inventory': 'orange', '/manufacturing': 'gray', '/distribution': 'teal', '/time': 'purple', '/recurring': 'teal',
-  '/books': 'brown', '/reports': 'blue', '/gst-reports': 'indigo', '/tds': 'purple', '/payroll': 'cyan', '/exports': 'green',
-  '/design': 'pink',
-};
-const navColour = (path: string): SysColour => NAV_COLOURS[path] ?? (path.includes('?tab=') ? 'pink' : 'gray');
 
 const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ENTRY];
 
@@ -387,6 +378,33 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
   // default on a fresh device (F5 reloads); always on /gateway.
   useEffect(() => installKeysStub((to, state) => navigate(to, state ? { state } : undefined)), [navigate]);
 
+  // A new page opens at its top; Back and Forward return to where that page was left.
+  const navType = useNavigationType();
+  const scrolls = useRef(new Map<string, number>());
+  const barTitle = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const main = document.getElementById('main');
+    if (!main) return;
+    const seen = scrolls.current;
+    main.scrollTop = navType === 'POP' ? seen.get(location.pathname) ?? 0 : 0;
+    // Mac toolbar: once the large title has scrolled away, its words show in the bar. Written straight to the
+    // element, so scrolling never re-renders the shell.
+    let on = false;
+    main.removeAttribute('data-scrolled');
+    const keep = () => {
+      seen.set(location.pathname, main.scrollTop);
+      const next = main.scrollTop > 64;
+      if (next === on) return;
+      on = next;
+      main.toggleAttribute('data-scrolled', on);
+      const h1 = on && main.querySelector('h1');
+      if (h1 && barTitle.current) barTitle.current.textContent = [...h1.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('') || h1.textContent;
+    };
+    main.addEventListener('scroll', keep, { passive: true });
+    return () => main.removeEventListener('scroll', keep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
   // UX-L1: the quick actions load with the palette (`shell-actions.ts`), so their code and strings stay off first paint.
   const actions = useMemo<PaletteAction[]>(
     () => actMod
@@ -546,16 +564,18 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               aria-controls="app-sidebar"
               data-rail-toggle
             >
-              <Menu size={18} />
+              <PanelLeft size={18} />
             </button>
+            <span ref={barTitle} className={styles.barTitle} aria-hidden="true" />
+          </div>
+          <div className={styles.utilActions}>
+            <TimerPill />
             <button type="button" className={styles.searchBtn} onClick={() => openPalette()}>
               <Search size={15} />
               <span>{t('shell.searchPlaceholder')}</span>
               <kbd>{formatCombo('mod+k')}</kbd>
             </button>
-          </div>
-          <div className={styles.utilActions}>
-            <TimerPill />
+            <div className={styles.toolGroup}>
             <button type="button" className={styles.iconBtn} onClick={() => openHelp()} aria-label={t('shell.helpAria')} title={t('shell.help')}>
               <HelpCircle size={18} />
             </button>
@@ -566,6 +586,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
             <NotificationBellSlot onNavigate={navigate} />
+            </div>
           </div>
         </div>
         <div className={styles.content} key={`${location.pathname.startsWith('/invoice') ? 'invoice' : location.pathname}#${refreshKey}`}>
@@ -574,7 +595,7 @@ export function DashboardLayout({ onLogout }: { onLogout?: () => void }) {
             value={
               <>
                 <CrossTabNotice onRefresh={() => setRefreshKey((k) => k + 1)} />
-                {can('data.backup') && <BackupNudge onResult={(r) => notify(r.ok ? t('shell.backupSaved', { file: r.filename }) : r.message, r.ok ? 'success' : 'error')} />}
+                {can('data.backup') && location.pathname === '/' && <BackupNudge onResult={(r) => notify(r.ok ? t('shell.backupSaved', { file: r.filename }) : r.message, r.ok ? 'success' : 'error')} />}
                 {tidy && location.pathname === '/' && <Suspense fallback={null}><TidyMenuCard /></Suspense>}
               </>
             }

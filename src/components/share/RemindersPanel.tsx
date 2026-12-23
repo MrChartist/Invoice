@@ -5,11 +5,11 @@ import { formatCurrency, formatDate, cn } from '../../lib/utils';
 import {
   pendingReminders,
   type PendingReminder,
-  type PriorityLevel,
 } from '../../lib/reminders';
 import surface from '../../styles/surface.module.css';
 import controls from '../../styles/controls.module.css';
 import styles from './share.module.css';
+import { Avatar } from '../ui/Avatar';
 import { useReminderLog } from './useReminderLog';
 import { KEYS, peekTable } from '../../lib/storage';
 import { linkedCredits, type CreditLinkRow } from '../../lib/amount-due';
@@ -30,11 +30,6 @@ export interface RemindersPanelProps {
   className?: string;
 }
 
-function priorityClass(level: PriorityLevel): string {
-  if (level === 'high') return styles.stageLate;
-  if (level === 'medium') return styles.stageDue;
-  return styles.stageUpcoming;
-}
 
 function whenText(p: PendingReminder): string {
   if (p.daysToDue > 0) return p.daysToDue === 1 ? remindT('dueInOne') : remindT('dueInMany', { n: p.daysToDue });
@@ -88,22 +83,13 @@ export function RemindersPanel({ invoices, limit = 5, today, className }: Remind
         <ul className={styles.panelList}>
           {shown.map((p) => (
             <li key={p.invoice.id} className={styles.panelRow}>
+              <Avatar name={p.invoice.client?.name || '?'} size={36} />
               <div className={styles.panelMain}>
                 <span className={styles.panelClient}>{p.invoice.client?.name || remindT('client')}</span>
-                <span className={styles.panelMeta}>
-                  <span
-                    className={cn(surface.badge, priorityClass(p.priorityLevel))}
-                    title={remindT('priorityTitle', { score: p.priority, reasons: p.priorityReasons.join(', ') })}
-                  >
-                    {remindT(p.priorityLevel === 'high' ? 'high' : p.priorityLevel === 'medium' ? 'medium' : 'low')}
-                  </span>
-                  <span>{p.invoice.invoice_number}</span>
+                <span className={styles.panelMeta} title={remindT('priorityTitle', { score: p.priority, reasons: p.priorityReasons.join(', ') })}>
                   <span className={p.daysToDue < 0 ? styles.whenLate : undefined} title={remindT(`stage.${p.stage}`)}>{whenText(p)}</span>
-                  <span>
-                    {p.count > 0 && p.lastSentAt
-                      ? remindT('reminded', { n: p.count, date: formatDate(p.lastSentAt) })
-                      : remindT('notReminded')}
-                  </span>
+                  <span>{p.invoice.invoice_number}</span>
+                  {p.count > 0 && p.lastSentAt && <span>{remindT('reminded', { n: p.count, date: formatDate(p.lastSentAt) })}</span>}
                 </span>
               </div>
               <div className={styles.panelAside}>

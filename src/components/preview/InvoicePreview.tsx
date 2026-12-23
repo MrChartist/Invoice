@@ -92,7 +92,7 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
   const fit = useCallback(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const available = stage.clientWidth - 8;
+    const available = stage.clientWidth - 24; // the stage's side padding, so the paper's right edge is never cut
     setFitScale(Math.min(1, Math.max(0.3, available / PAPER_W)));
     if (paperRef.current) setPaperHeight(Math.max(paperRef.current.offsetHeight, PAPER_H));
   }, [PAPER_W, PAPER_H]);
@@ -297,6 +297,9 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
   return createPortal(
     <div ref={overlayRef} className={cn(styles.overlay, 'print-host')} role="dialog" aria-modal="true" aria-label="Document preview">
       <div className={cn('material', styles.toolbar, 'no-print')}>
+        <button type="button" className={cn(controls.btnIcon, styles.close)} onClick={onClose} aria-label="Close preview">
+          <X size={20} />
+        </button>
         <div className={styles.templatePicker}>
           <button type="button" className={controls.btnIcon} onClick={() => step(-1)} aria-label="Previous template">
             <ChevronLeft size={18} />
@@ -304,6 +307,7 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
           <div className={styles.templateName}>
             <span className={styles.swatch} style={{ background: meta.accent }} />
             <SelectField
+              className={controls.select}
               value={invoice.template_id}
               onChange={(e) => invoice.setTemplate(e.target.value)}
               aria-label="Template"
@@ -317,18 +321,6 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
           </div>
           <button type="button" className={controls.btnIcon} onClick={() => step(1)} aria-label="Next template">
             <ChevronRight size={18} />
-          </button>
-        </div>
-
-        <div className={styles.zoom} role="group" aria-label="Zoom">
-          <button type="button" className={controls.btnIcon} onClick={() => setZoom(Math.max(0.3, Math.round((scale - 0.15) * 100) / 100))} aria-label="Zoom out">
-            <ZoomOut size={17} />
-          </button>
-          <button type="button" className={styles.zoomValue} onClick={() => setZoom(zoom === null ? 1 : null)} title={zoom === null ? 'Show at 100%' : 'Fit to width'}>
-            {zoom === null ? 'Fit' : `${Math.round(scale * 100)}%`}
-          </button>
-          <button type="button" className={controls.btnIcon} onClick={() => setZoom(Math.min(2, Math.round((scale + 0.15) * 100) / 100))} aria-label="Zoom in">
-            <ZoomIn size={17} />
           </button>
         </div>
 
@@ -358,13 +350,23 @@ const PreviewBody = ({ isOpen, onClose, autoAction }: InvoicePreviewModalProps) 
           <button type="button" className={controls.btnPrimary} onClick={handleExportPDF} disabled={busy || !canDocRight(invoice.doc_type ?? '', 'print')}>
             {busy ? <Loader2 size={16} className={styles.spin} /> : <Download size={16} />} PDF
           </button>
-          <button type="button" className={controls.btnIcon} onClick={onClose} aria-label="Close preview">
-            <X size={20} />
-          </button>
         </div>
       </div>
 
       {error && <div className={cn(styles.error, 'no-print')}>{error}</div>}
+
+      {/* Zoom floats over the paper, as in a document viewer. */}
+      <div className={cn('material', styles.zoom, 'no-print')} data-mat="regular" role="group" aria-label="Zoom">
+        <button type="button" className={controls.btnIcon} onClick={() => setZoom(Math.max(0.3, Math.round((scale - 0.15) * 100) / 100))} aria-label="Zoom out">
+          <ZoomOut size={17} />
+        </button>
+        <button type="button" className={styles.zoomValue} onClick={() => setZoom(zoom === null ? 1 : null)} title={zoom === null ? 'Show at 100%' : 'Fit to width'}>
+          {zoom === null ? 'Fit' : `${Math.round(scale * 100)}%`}
+        </button>
+        <button type="button" className={controls.btnIcon} onClick={() => setZoom(Math.min(2, Math.round((scale + 0.15) * 100) / 100))} aria-label="Zoom in">
+          <ZoomIn size={17} />
+        </button>
+      </div>
 
       <div className={styles.stage} ref={stageRef}>
         <div className={styles.paperFrame} style={{ width: PAPER_W * scale, height: paperHeight * scale }}>

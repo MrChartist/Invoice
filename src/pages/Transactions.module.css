@@ -149,7 +149,7 @@
     table.ledger :is(th, td)[data-priority='3'] { display: none; }
     table.ledger td.cBal > div { display: block; }
     table.ledger :is(th, td) { padding-inline: var(--sp-2); }
-    table.ledger .client > span { max-width: 8.5rem; }
+    table.ledger .client > span { max-width: 10.5rem; }
   }
 }
 @media (pointer: fine) {
@@ -169,12 +169,12 @@
   table.ledger tbody tr {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'client total'
-      'doc status'
-      'date bal'
-      'act act';
+      'check client total'
+      'check doc status'
+      'check date bal'
+      '. act act';
     gap: var(--sp-1) var(--sp-3);
     align-items: center;
     padding: var(--sp-3) var(--sp-4) var(--sp-2);
@@ -188,7 +188,15 @@
     border-top: var(--hairline) solid var(--sep);
   }
   table.ledger td { display: block; padding: 0; border: none; min-width: 0; max-width: none; }
-  table.ledger td.cCheck { grid-area: act; justify-self: start; z-index: 1; width: auto; }
+  table.ledger td.cCheck { grid-area: check; align-self: start; width: auto; padding-top: var(--sp-0-5); }
+  /* Nothing to collect: the "⋯" joins the date line, so a paid bill takes three lines, not four. */
+  table.ledger tbody tr:not(:has(.payBtn:not(.paySlot))) {
+    grid-template-areas:
+      'check client total'
+      'check doc status'
+      'check date act';
+  }
+  table.ledger tbody tr:not(:has(.payBtn:not(.paySlot))) td.cBal { display: none; }
   table.ledger td.cDoc { grid-area: doc; }
   table.ledger td.cClient { grid-area: client; }
   table.ledger td.cStatus { grid-area: status; justify-self: end; }

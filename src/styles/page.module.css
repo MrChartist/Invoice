@@ -34,8 +34,9 @@
 
 .title {
   display: flex;
+  flex-wrap: wrap; /* a number or status after the name drops under it, never squeezes it */
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
   margin: 0;
   font-family: var(--font-display);
   font-size: 2rem;
@@ -196,6 +197,12 @@
   background-color: var(--tint-soft);
 }
 
+/* ── Mac: a smaller large title, as in a Mac window ───────────────────────── */
+@media (min-width: 52.125em) and (pointer: fine) {
+  .title { font-size: 1.625rem; }
+  .head { min-height: 2rem; }
+}
+
 /* ── Phones ──────────────────────────────────────────────────────────────── */
 @media (width < 37.5em) {
   .title {
@@ -205,6 +212,8 @@
     justify-content: flex-start;
     width: 100%;
   }
+  /* "More actions" gives its picture up so the primary's words fit. */
+  .actions [data-header-more] button > svg:first-child { display: none; }
   /* The primary (HeaderActions renders it last) grows into the free width; a long label is cut (wraps only under 8rem). */
   .actions > :global(.primary) {
     flex: 1 1 8rem;

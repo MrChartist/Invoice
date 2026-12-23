@@ -309,7 +309,7 @@ export function Settings() {
           <section className={surface.card} aria-labelledby="settings-language">
             <div className={surface.cardHead} id="settings-language">{t('common.language')}</div>
             <div className={surface.cardBody}>
-              <LanguageSwitch />
+              <div><LanguageSwitch /></div>
               <p className={surface.sectionNote}>{t('settings.languageHint')}</p>
             </div>
           </section>

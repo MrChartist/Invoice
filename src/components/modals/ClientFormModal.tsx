@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { CustomFieldInputs } from '../custom-fields/CustomFieldInputs';
 import { cleanValueMap, customFieldsDb } from '../../lib/custom-fields';
@@ -24,6 +25,13 @@ import { normalizeAddresses, normalizeContacts } from '../../lib/contacts';
 import { s2T } from '../../i18n/areas/sales-r2';
 import { SelectField } from '../ui/SelectField';
 import { Field } from '../ui/TypedInput';
+import { defineArea } from '../../i18n/area';
+import cstyles from '../clients/clients.module.css';
+
+const moreT = defineArea(
+  { title: 'More details', hint: 'PAN, credit limit, late fee, contacts, notes' } as const,
+  { title: 'और जानकारी', hint: 'PAN, उधार सीमा, विलंब शुल्क, संपर्क, नोट' },
+);
 
 // R2-A: payment term + reminder mode fields, loaded with their own strings.
 const ReminderModeField = lazy(() => import('../collections/ReminderModeField'));
@@ -230,6 +238,16 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
           <span className={controls.hint}>{salesT('cf.gstinHint')}</span>
           {errAt('cf.errGstin') && <span className={controls.error} role="alert">{error}</span>}
         </div>
+        {open && (agriOn || !!client?.ag) && <Suspense fallback={null}><FarmerPartyRow key={client?.id ?? 'new'} party={client ?? {}} side="client" onChange={(p) => setForm((f) => ({ ...f, ...p }))} onProblem={setFarmerProblem} /></Suspense>}
+        {(legalOn || !!(form as { ps?: unknown }).ps) && <Suspense fallback={null}><ClientLegalRow value={form as { ps?: unknown }} onChange={(p) => setForm((f) => ({ ...f, ...p }))} /></Suspense>}
+        {/* A new customer needs a name; everything a CA or a long-standing account asks for waits one tap away. */}
+        <details className={cstyles.more} open={!!client || undefined} data-client-more
+          ref={(el) => { if (el && (errAt('cf.errPan') || errAt('cf.errTan'))) el.open = true; /* never hide a refused field */ }}>
+          <summary>
+            <span><strong>{moreT('title')}</strong><small>{moreT('hint')}</small></span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className={cstyles.moreBody}>
         <label className={controls.field}>
           <span className={controls.label}>{salesT('cf.regType')}</span>
           <SelectField className={controls.select} value={form.gst_reg_type ?? ''} onChange={(e) => set('gst_reg_type', (e.target.value || undefined) as Client['gst_reg_type'])} data-client-reg-type>
@@ -319,8 +337,6 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
         <ContactsEditor value={form.contacts ?? []} onChange={(v) => set('contacts', v)} />
         <AddressBookEditor value={form.addresses ?? []} onChange={(v) => set('addresses', v)} />
         <Suspense fallback={null}><DocDefaultsFields value={form.doc_defaults} onChange={(v) => set('doc_defaults', v)} /></Suspense>
-        {open && (agriOn || !!client?.ag) && <Suspense fallback={null}><FarmerPartyRow key={client?.id ?? 'new'} party={client ?? {}} side="client" onChange={(p) => setForm((f) => ({ ...f, ...p }))} onProblem={setFarmerProblem} /></Suspense>}
-        {(legalOn || !!(form as { ps?: unknown }).ps) && <Suspense fallback={null}><ClientLegalRow value={form as { ps?: unknown }} onChange={(p) => setForm((f) => ({ ...f, ...p }))} /></Suspense>}
         <label className={controls.field}>
           <span className={controls.label}>{reachT('msgLang')}</span>
           <SelectField className={controls.select} value={form.message_lang ?? ''} onChange={(e) => set('message_lang', isMessageLang(e.target.value) ? e.target.value : undefined)}>
@@ -333,6 +349,8 @@ export function ClientFormModal({ open, client, onClose, onSaved }: ClientFormMo
           <span className={controls.label}>{salesT('cf.notes')}</span>
           <textarea className={controls.textarea} rows={2} value={form.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder={salesT('cf.notesPh')} />
         </label>
+          </div>
+        </details>
       </form>
     </Modal>
   );

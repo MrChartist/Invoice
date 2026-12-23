@@ -63,6 +63,14 @@
   }
 }
 
+@media (min-width: 52.125em) and (pointer: fine) {
+  .tabItem {
+    min-height: 1.875rem;
+    padding: 0 var(--sp-3);
+    font-size: var(--text-base);
+  }
+}
+
 .tabItem[aria-selected='true'] {
   background-color: var(--tint-soft);
   color: var(--tint);

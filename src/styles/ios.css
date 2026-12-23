@@ -452,3 +452,8 @@ html.a11y-motion-reduce .material {
   .continuous { border-radius: calc(var(--rc, var(--r-16)) * var(--squircle-boost)); }
   .tile { border-radius: calc(var(--r-tile) * var(--squircle-boost)); }
 }
+
+/* Number fields: no spinner arrows (a slip of the wheel or a tap must not change an amount). */
+input[type='number'] { appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { appearance: none; margin: 0; }

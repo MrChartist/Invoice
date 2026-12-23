@@ -468,6 +468,8 @@
 }
 
 @media (max-width: 37.4375em) {
+  /* A head's buttons drop under its title instead of squeezing it. */
+  .cardHead { flex-wrap: wrap; }
   .card { --rc: var(--r-12); --card-pad: var(--sp-4); }
   /* The filter bar's search is row one on a phone. */
   [data-filter-bar] > :has(input[type='search']) { flex-basis: 100%; order: -1; }

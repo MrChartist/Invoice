@@ -101,12 +101,12 @@ export function DocumentActions({
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.row}>
-        {payable && (
-          <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} onClick={() => setPayOpen(true)} data-record-payment>
-            <IndianRupee size={16} /> {uxT('raRecord')}
-          </button>
-        )}
+      {payable && (
+        <button type="button" className={`${controls.btnOutline} ${styles.pay}`} onClick={() => setPayOpen(true)} data-record-payment>
+          <IndianRupee size={16} /> {uxT('raRecord')}
+        </button>
+      )}
+      <div className={styles.list}>
         <span data-share-anchor>
           <ShareMenu invoice={saved} hideReminder={saved.doc_type === 'QUOTATION' || saved.doc_type === 'SALES_ORDER' || saved.status === 'Paid'} />
         </span>

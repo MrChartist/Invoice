@@ -88,10 +88,18 @@
   font-size: var(--text-base);
 }
 
+/* The same up / down glyph as every other select, in a tighter cell. */
 .unit,
 .rate {
   cursor: pointer;
-  padding-inline: var(--sp-1);
+  appearance: none;
+  padding-inline: var(--sp-2) var(--sp-5);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--label-2) 50%),
+    linear-gradient(135deg, var(--label-2) 50%, transparent 50%);
+  background-position: right 11px center, right 7px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
 }
 
 .rate {
@@ -222,7 +230,9 @@
   .body { grid-template-columns: 1.1fr 0.9fr 1.1fr 1.4fr 0.8fr 1fr minmax(6rem, 1.4fr); }
   .body .cell[data-label]:not(.cName) { grid-column: auto; }
   .amount { text-align: right; align-self: end; padding-bottom: var(--sp-2); }
-  .actions { grid-column: 1 / -1; }
+  /* Copy and delete sit beside the name they act on, not on a line of their own. */
+  .cName { grid-column: 1 / -3; grid-row: 1; }
+  .actions { grid-column: -3 / -1; grid-row: 1; align-self: start; }
 }
 
 /* A real table from 834px-class cards up; the row tools sit on a second line so the numbers keep the width. */

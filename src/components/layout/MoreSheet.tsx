@@ -5,6 +5,8 @@ import { Modal } from '../ui/Modal';
 import { useT, type MessageKey } from '../../i18n';
 import { cn } from '../../lib/utils';
 import controls from '../../styles/controls.module.css';
+import { SYS } from '../ui/sys-colour';
+import { navColour } from '../ui/nav-colour';
 import styles from './QuickCreate.module.css';
 
 /** One sidebar row, as the shell computed it (DashboardLayout `navGroups`: the same rows, so the two never disagree). */
@@ -41,9 +43,9 @@ export function MoreSheet({ groups, onClose, onAllTools }: MoreSheetProps) {
     .filter((g) => g.items.length > 0);
   // On a touch screen the keyboard would cover the grid: land on the first row instead of the search box.
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const row = (Icon: LucideIcon, label: MessageKey) => (
+  const row = (Icon: LucideIcon, label: MessageKey, path = '') => (
     <>
-      <Icon className={styles.moreIcon} size={20} aria-hidden="true" />
+      <span className={cn('tile', SYS[navColour(path)])} aria-hidden="true"><Icon size={18} /></span>
       <span>{t(label)}</span>
     </>
   );
@@ -62,7 +64,7 @@ export function MoreSheet({ groups, onClose, onAllTools }: MoreSheetProps) {
               const on = i.match ? i.match(pathname, search) : pathname === i.path || (i.path !== '/' && pathname.startsWith(i.path + '/'));
               return (
                 <Link key={i.path} to={i.path} className={cls(on)} aria-current={on ? 'page' : undefined} onClick={onClose} data-autofocus={(touch && !gi && !ii) || undefined}>
-                  {row(i.icon, i.label)}
+                  {row(i.icon, i.label, i.path)}
                 </Link>
               );
             })}

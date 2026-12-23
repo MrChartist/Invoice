@@ -1,15 +1,19 @@
+/* One strip of three figures, split by hairlines. */
 .summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 0.75rem;
+  background: var(--fill-4);
+  border-radius: var(--r-12);
 }
 
 .summary > div {
-  padding: 0.75rem 0.875rem;
-  background: var(--bg-grouped-3);
-  border: var(--hairline) solid var(--sep);
-  border-radius: var(--r-12);
+  min-width: 0;
+  padding-inline: 0.875rem;
+  overflow-wrap: anywhere;
 }
+
+.summary > div + div { border-left: var(--hairline) solid var(--sep); }
 
 .summary dt {
   font-size: var(--text-xs);

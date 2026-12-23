@@ -174,7 +174,8 @@ export function Dashboard() {
         <DashboardStart profileReady={profileReady} />
       </Suspense>
 
-      <div className={styles.grid}>
+      {/* A new company has nothing to chase or chart yet: its first step leads instead. */}
+      {hasData && <div className={styles.grid}>
         <Suspense fallback={<div className={styles.slot} aria-hidden="true" />}>
           <RemindersPanel />
         </Suspense>
@@ -205,7 +206,6 @@ export function Dashboard() {
                 })}
               </div>
             </div>
-            {!hasData && <p className={styles.chartEmpty}>{t('dash.chartEmpty')}</p>}
           </section>
 
           {/* Nothing to add when every unpaid bill is already in the reminders beside it. */}
@@ -248,7 +248,7 @@ export function Dashboard() {
             </section>
           )}
         </div>
-      </div>
+      </div>}
 
       <section className={surface.card}>
         <div className={surface.cardHead}>

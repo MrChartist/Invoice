@@ -62,3 +62,31 @@
   color: var(--label-2);
   margin: 0;
 }
+
+/* "More details" of the customer form: one row that opens the rest. */
+.more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 3.25rem;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-12);
+  background: var(--fill-4);
+  color: var(--label);
+  cursor: pointer;
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary strong { display: block; font-size: var(--text-md); font-weight: 600; }
+.more > summary small { color: var(--label-2); font-size: var(--text-sm); }
+.more > summary > svg { flex: none; color: var(--label-2); }
+.more[open] > summary > svg { transform: rotate(180deg); }
+
+.moreBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding-top: 0.875rem;
+}

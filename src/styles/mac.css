@@ -1,0 +1,35 @@
+/* ================================================================
+   Mac layer (docs/theme/THEME.md, "On a computer"): the same theme at Mac proportions. Loaded after buttons.css.
+   A window with a pointer and room for the full sidebar gets Mac control sizes, tighter corners, hairline-edged
+   groups. Control sizes and row buttons: the Mac block at the end of buttons.css. Phones and tablets keep the iOS sizes. Sizes follow the density setting:
+   Display > Comfortable keeps the larger controls on a computer too. No colours of its own: light, dark and high
+   contrast all come from ios.css.
+   ================================================================ */
+
+@media (min-width: 52.125em) and (pointer: fine) {
+  :root {
+    --r-28: 18px;
+    --r-20: 14px;
+    --r-16: 12px;
+    --r-12: 10px;
+    --r-10: 8px;
+    --r-8: 7px;
+    --squircle-boost: 1.5;
+    --bar-h: 52px;
+    --sidebar-w: 244px;
+    --section-gap: var(--sp-5);
+  }
+  @media (max-width: 90em) { :root { --gutter: 24px; } }
+
+  /* A group on the window: white with a barely visible edge. */
+  html:not(.a11y-contrast) { --card-edge: 1px solid color-mix(in srgb, var(--label) 7%, transparent); }
+
+  html.density-compact {
+    --row-h: 2rem;
+    --field-h: 2rem;
+    --cell-py: 0.4375rem;
+  }
+
+  /* A section that opens fades its content in. */
+  details[open] > :not(summary) { animation: fadeIn var(--dur-2) var(--ease-out); }
+}

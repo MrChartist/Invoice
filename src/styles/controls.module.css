@@ -63,7 +63,7 @@
 .input {
   width: 100%;
   min-width: 0;
-  min-height: 2.25rem;
+  min-height: min(2.25rem, var(--field-h));
   background: var(--fill-3);
   border: var(--hairline) solid transparent;
   padding: var(--sp-2) var(--sp-3);
@@ -282,4 +282,14 @@
 @media (pointer: coarse), (max-width: 37.4375em) {
   .input, .select, .textarea, .search { min-height: var(--field-h); }
   .input, .select, .textarea, .search input { font-size: var(--text-xl); }
+}
+
+/* Mac proportions: one line of text in a --field-h (32px) field. */
+@media (min-width: 52.125em) and (pointer: fine) {
+  :global(html.density-compact) :is(.input, .select):not(.textarea) {
+    padding-block: var(--sp-1);
+    line-height: 1.4;
+  }
+  :global(html.density-compact) .search { min-height: var(--field-h); }
+  :global(html.density-compact) .search input { padding-block: var(--sp-1); }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, Factory, LayoutGrid, Store, Truck, Utensils, type LucideIcon } from 'lucide-react';
+import { SYS, type SysColour } from '../ui/sys-colour';
 import { Modal } from '../ui/Modal';
 import { GstinInput } from '../ui/GstinInput';
 import { ImageSlot } from '../settings/ProfileEditor';
@@ -48,6 +49,14 @@ import { SelectField } from '../ui/SelectField';
 
 /** Suggested starting designs (the full gallery stays in the editor and Design Studio). */
 const PICKS = ['classic_orange', 'corporate_navy', 'minimal_clean', 'modern_teal', 'freelancer_light', 'tech_startup', 'retail_receipt', 'gst_tax_invoice'];
+
+const GROUP_LOOK: Readonly<Record<WizardGroup, readonly [LucideIcon, SysColour]>> = {
+  shop: [Store, 'green'], food: [Utensils, 'orange'], trade: [Truck, 'teal'], services: [BriefcaseBusiness, 'blue'], making: [Factory, 'indigo'], other: [LayoutGrid, 'purple'],
+};
+function GroupTile({ group }: { group: WizardGroup }) {
+  const [Icon, colour] = GROUP_LOOK[group];
+  return <i className={`tile ${SYS[colour]}`} aria-hidden="true"><Icon size={20} /></i>;
+}
 
 const KIND_STEP = WIZARD_STEPS.indexOf('kind');
 const BUSINESS_STEP = WIZARD_STEPS.indexOf('business');
@@ -305,7 +314,8 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
             ) : <p className={controls.hint} role="status">{frT('noMatch')}</p>)}
             <div className={styles.groupGrid} role="radiogroup" aria-label={reachT('title.shop')}>
               {WIZARD_GROUPS.map((g) => (
-                <button key={g} type="button" role="radio" aria-checked={group === g} className={styles.groupCard} onClick={() => openGroup(g)} data-wizard-group={g}>
+                <button key={g} type="button" role="radio" aria-checked={group === g} className={styles.groupCard} onClick={() => openGroup(g)} data-wizard-group={g} data-autofocus={g === WIZARD_GROUPS[0] || undefined}>
+                  <GroupTile group={g} />
                   <strong>{frT(`group.${g}`)}</strong>
                   <span>{frT(`groupHint.${g}`)}</span>
                 </button>

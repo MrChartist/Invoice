@@ -22,6 +22,7 @@ import { levelRate, mrpLessRate, priceLevelsDb } from '../../lib/pricing';
 import { retailT } from '../../i18n/areas/retail';
 import { getTable } from '../../lib/storage';
 import { TABLES, type StockItem } from '../../lib/inventory';
+import { HeaderActions } from '../ui/HeaderActions';
 import { cn, formatCurrency } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { setT } from '../../i18n/areas/settings';
@@ -165,25 +166,19 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
           <Package size={16} /> {setT('itemsRates')}
         </span>
         <div className={surface.pageActions}>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setSheet(true)} disabled={items.length === 0 || !can('master.edit')} data-catalog-sheet>
-            <FileSpreadsheet size={14} /> {sheetT('open')}
-          </button>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setLabels(true)} disabled={items.length === 0}>
-            <Barcode size={14} /> {setT('printLabels')}
-          </button>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setPkgTypes(true)}>
-            <Package size={14} /> {pkT('typesTitle')}
-          </button>
-          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setRevise(true)} disabled={items.length === 0}>
-            <Percent size={14} /> {setT('reviseRates')}
-          </button>
-          <button
-            type="button"
-            className={cn(controls.btnPrimary, controls.btnSm)}
-            onClick={() => openDraft({ ...BLANK })}
-          >
-            <Plus size={14} /> {setT('addItem')}
-          </button>
+          <HeaderActions
+            more={[
+              can('master.edit') && { label: sheetT('open'), icon: <FileSpreadsheet size={16} />, onSelect: () => setSheet(true), disabled: items.length === 0, attrs: { 'data-catalog-sheet': true } },
+              { label: setT('reviseRates'), icon: <Percent size={16} />, onSelect: () => setRevise(true), disabled: items.length === 0 },
+              { label: setT('printLabels'), icon: <Barcode size={16} />, onSelect: () => setLabels(true), disabled: items.length === 0 },
+              { label: pkT('typesTitle'), icon: <Package size={16} />, onSelect: () => setPkgTypes(true) },
+            ]}
+            primary={(
+              <button type="button" className={controls.btnPrimary} onClick={() => openDraft({ ...BLANK })}>
+                <Plus size={16} /> {setT('addItem')}
+              </button>
+            )}
+          />
         </div>
       </div>
 
@@ -207,7 +202,7 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
             {selected.size > 0 && <span className={styles.selCount}>{setT('nSelected', { n: selected.size })}</span>}
           </div>
           <div className={surface.tableWrap}>
-            <table className={surface.table}>
+            <table className={cn(surface.table, styles.items)}>
               <thead>
                 <tr>
                   <th style={{ width: 36 }}>
@@ -229,7 +224,7 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
               <tbody>
                 {filtered.map((i) => (
                   <tr key={i.id}>
-                    <td>
+                    <td className={styles.iCheck}>
                       <input
                         type="checkbox"
                         checked={selected.has(i.id)}
@@ -244,17 +239,18 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
                         aria-label={setT('selectNamed', { name: i.name })}
                       />
                     </td>
-                    <td>
+                    <td className={styles.iName}>
                       <div className={styles.name}>{i.name}</div>
                       <div className={styles.sub}>
                         {[i.type === 'Product' ? setT('type.Product') : i.type && i.type !== 'Service' ? i.type : setT('type.Service'), i.sku && setT('skuN', { sku: i.sku }), i.barcode && setT('barcodeN', { code: i.barcode }), i.qty_slabs?.length ? setT(i.qty_slabs.length === 1 ? 'slabsOne' : 'slabsMany', { n: i.qty_slabs.length }) : ''].filter(Boolean).join(' · ')}
                       </div>
+                      <div className={cn(styles.sub, styles.iFold)}>{[i.hsn, i.unit, typeof i.tax_rate === 'number' && `GST ${i.tax_rate}%`].filter(Boolean).join(' · ')}</div>
                     </td>
-                    <td className={surface.mono}>{i.hsn || '-'}</td>
-                    <td>{i.unit || '-'}</td>
-                    <td className={surface.numeric}>{typeof i.tax_rate === 'number' ? `${i.tax_rate}%` : '-'}</td>
-                    <td className={surface.numeric}>{formatCurrency(i.rate ?? 0)}</td>
-                    <td>
+                    <td className={cn(surface.mono, styles.iWide)}>{i.hsn || '-'}</td>
+                    <td className={styles.iWide}>{i.unit || '-'}</td>
+                    <td className={cn(surface.numeric, styles.iWide)}>{typeof i.tax_rate === 'number' ? `${i.tax_rate}%` : '-'}</td>
+                    <td className={cn(surface.numeric, styles.iRate)}>{formatCurrency(i.rate ?? 0)}</td>
+                    <td className={styles.iAct}>
                       <div className={surface.rowActions}>
                         <button
                           type="button"

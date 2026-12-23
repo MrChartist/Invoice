@@ -386,11 +386,9 @@ export default function FeaturesPanel({ settings, onChange }: Props) {
       </div>
       <div className={surface.cardBody}>
         <p className={surface.sectionNote}>{discoverT('featSub')}</p>
-        <label className={controls.field} style={{ maxWidth: 360 }}>
-          <span className={controls.label}>
-            <Search size={14} aria-hidden="true" /> {discoverT('featSearch')}
-          </span>
-          <input className={controls.input} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className={controls.search} style={{ maxWidth: 420 }}>
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={discoverT('featSearch')} aria-label={discoverT('featSearch')} />
         </label>
         {rows.length === 0 && <p className={controls.hint}>{discoverT('featNoMatch', { q: q.trim() })}</p>}
         {SECTIONS.map((sec) => {

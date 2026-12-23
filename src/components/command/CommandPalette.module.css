@@ -254,3 +254,8 @@
     animation: none;
   }
 }
+
+/* A phone has no Esc, arrows or shortcuts to advertise. */
+@media (pointer: coarse), (max-width: 37.4375em) {
+  .kbd, [data-palette-try] { display: none; }
+}

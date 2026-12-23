@@ -114,14 +114,15 @@ export function DashboardStart({ profileReady }: { profileReady: boolean }) {
               {reachT('ck.hide')}
             </button>
           </div>
-          {first && (
+          {first && (<>
+            <p className={styles.nextHead}>{frT('nextStep')}</p>
             <div className={styles.next}>
               <Link to={first.to} className={`${facts.invoices ? controls.btnOutline : controls.btnPrimary}`} data-step={first.key} data-next-step>
-                <span className={styles.nextLabel}>{frT('nextStep')}: {stepLabel(first)}</span> <ArrowRight size={16} aria-hidden="true" />
+                <span className={styles.nextLabel}>{stepLabel(first)}</span> <ArrowRight size={16} aria-hidden="true" />
               </Link>
               {skipButton(first.key)}
             </div>
-          )}
+          </>)}
           {/* One next step at a time; the whole list is a click away (open on a brand-new company). */}
           <details className={styles.all} open={facts.invoices === 0}>
             <summary>

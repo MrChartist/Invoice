@@ -101,8 +101,8 @@ export const setT = defineArea(
     defaultNotePh: 'e.g. Thank you for your business.',
     appearance: 'Appearance',
     theme: 'Theme',
-    light: 'Paper (light)',
-    dark: 'Void (dark)',
+    light: 'Light',
+    dark: 'Dark',
     themeNote: 'Applies instantly and is remembered on this device. Invoices always print on white paper.',
     // Lock books
     lockBooks: 'Lock books',
@@ -424,8 +424,8 @@ export const setT = defineArea(
     defaultNotePh: 'जैसे आपके व्यापार के लिए धन्यवाद।',
     appearance: 'दिखावट',
     theme: 'थीम',
-    light: 'पेपर (लाइट)',
-    dark: 'वॉइड (डार्क)',
+    light: 'लाइट',
+    dark: 'डार्क',
     themeNote: 'तुरंत लागू होती है और इस डिवाइस पर याद रहती है। इनवॉइस हमेशा सफ़ेद कागज़ पर छपते हैं।',
     lockBooks: 'बही-खाता लॉक करें',
     lockNote:

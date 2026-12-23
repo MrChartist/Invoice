@@ -3,6 +3,7 @@ import { ShieldAlert, X } from 'lucide-react';
 import { getLastBackup, getSnooze, hasBackupWorthyData, neverBackedUp, shouldNudge, snoozeNudge } from '../../lib/auto-backup-schedule';
 // The backup builder / folder writer loads only when the user acts on the nudge.
 import type { BackupResult } from '../../lib/auto-backup';
+import { activeCompanyId, readRegistry } from '../../lib/company-registry';
 import { useT } from '../../i18n';
 import { pwaT } from '../../i18n/areas/pwa';
 import controls from '../../styles/controls.module.css';
@@ -25,7 +26,9 @@ function due(): boolean {
   });
 }
 
+/** On Home only (the bell carries the warning on every screen), and never over the sample company: nothing there is real. */
 export function BackupNudge(props: BackupNudgeProps) {
+  if (readRegistry().list.find((c) => c.id === activeCompanyId())?.demo) return null;
   return typeof window !== 'undefined' && !('showDirectoryPicker' in window)
     ? <Suspense fallback={null}><PhoneBackupNudge /></Suspense>
     : <FolderBackupNudge {...props} />;

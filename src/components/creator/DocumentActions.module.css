@@ -10,6 +10,47 @@
   gap: var(--sp-2);
 }
 
+/* Recording the payment is what a saved bill is opened for most: the full width, above the rest. */
+.pay { width: 100%; }
+
+/* Everything else is one grouped list, a row each, whatever the words' length. */
+.list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-12);
+  background: var(--fill-4);
+}
+
+.list > * + * { border-top: var(--hairline) solid var(--sep); }
+
+.list > span,
+.list > div,
+.list > span > div { display: block; }
+
+.list.list > button,
+.list.list > div > button,
+.list.list > div > div > button,
+.list.list > span > div > button,
+.list.list > span > div > div > button {
+  --b-bg: transparent;
+  --b-rad: 0;
+  --b-h: 2.75rem;
+  --b-pad: 0.875rem;
+  --b-fin: 0;
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: start;
+}
+
+.list.list > :first-child,
+.list.list > :first-child button { --b-rad: var(--r-12) var(--r-12) 0 0; }
+.list.list > :last-child,
+.list.list > :last-child button { --b-rad: 0 0 var(--r-12) var(--r-12); }
+
+/* A row that opens a menu keeps its arrow at the end. */
+.list button[aria-haspopup] > svg:last-child { margin-inline-start: auto; }
+
 .activity {
   border-top: var(--hairline) solid var(--sep);
   padding-top: var(--sp-3);

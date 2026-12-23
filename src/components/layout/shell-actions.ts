@@ -2,10 +2,20 @@
  * UX-L1: the shell's Ctrl+K quick actions, loaded with the palette (kept off first paint). Local roles (6.21): only
  * what this role may do is offered.
  */
+import { createElement } from 'react';
 import type { PaletteAction } from '../command/CommandPalette';
 import type { AccessAction } from '../../lib/access';
 import { getLanguage, setLanguage, t } from '../../i18n';
 import { actT } from '../../i18n/areas/layout-actions';
+import { ArrowLeftRight, ClipboardList, DownloadCloud, FilePlus2, FileText, IndianRupee, Languages, Lock, Receipt, Settings, ShoppingCart, SunMoon, Trophy, UserPlus, Landmark, type LucideIcon } from 'lucide-react';
+
+/** One picture per action, the same ones the menus use. */
+const ICONS: Readonly<Record<string, LucideIcon>> = {
+  'new-invoice': FilePlus2, 'new-quotation': FileText, 'new-sales-order': ClipboardList, 'sales-orders': ClipboardList,
+  'purchase-orders': ShoppingCart, 'add-client': UserPlus, 'add-expense': Receipt, 'record-payment': IndianRupee,
+  gst: Landmark, brs: ArrowLeftRight, 'top-customers': Trophy, settings: Settings, language: Languages, theme: SunMoon,
+  backup: DownloadCloud, lock: Lock,
+};
 
 /** UX-L1: the sidebar's old names (Clients, Receivables …), so Ctrl+K still finds a renamed page by them. */
 export const OLD_NAMES: Readonly<Record<string, string[]>> = {
@@ -64,5 +74,5 @@ export function shellActions({ navigate, can, notify, theme, lock }: ShellAction
     lock,
   ] as Array<PaletteAction & { need?: AccessAction }>)
     .filter((a) => !a.need || can(a.need))
-    .map(({ need: _need, ...a }) => a);
+    .map(({ need: _need, ...a }) => (ICONS[a.id] ? { icon: createElement(ICONS[a.id], { size: 16 }), ...a } : a));
 }

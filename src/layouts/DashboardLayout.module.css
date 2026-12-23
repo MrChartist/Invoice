@@ -14,7 +14,10 @@
   padding-inline: var(--safe-l) var(--safe-r);
   background-color: var(--background);
   color: var(--foreground);
-  overflow: hidden;
+  /* `clip`, and the containing block of everything inside: a hidden label or a focus() far down a form can never
+     scroll the frame itself away. Only <main> scrolls. */
+  position: relative;
+  overflow: clip;
 }
 
 /* ── Sidebar ─────────────────────────────────────────────────── */
@@ -227,6 +230,7 @@
 /* ── Main ────────────────────────────────────────────────────── */
 /* layout */
 .main {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -256,7 +260,9 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  width: min(420px, 100%);
+  width: 18.5rem;
+  flex-shrink: 1;
+  min-width: 0;
   min-height: var(--field-h);
   padding: 0 var(--sp-2) 0 var(--sp-3);
   background: var(--fill-3);
@@ -301,7 +307,36 @@
   gap: 0.25rem;
 }
 
-/* layout: the sidebar toggle and the search share the bar's leading side. */
+/* The page's title, once its large one has scrolled away. */
+.barTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity var(--dur-2) var(--ease-out), translate var(--dur-2) var(--ease-out);
+}
+
+.main[data-scrolled] .barTitle {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* The bar's tools: one capsule, as in a Mac toolbar. */
+.toolGroup {
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-full);
+  background: var(--fill-4);
+}
+
+.toolGroup > button,
+.toolGroup > div > button { --b-bg: transparent; }
+
+/* layout: the sidebar toggle and the title share the bar's leading side. */
 .utilLead {
   display: flex;
   align-items: center;
@@ -318,6 +353,13 @@
   max-width: var(--page-max);
   margin-inline: auto;
   padding: var(--sp-8) var(--gutter) var(--sp-12);
+}
+
+/* A page arrives with a short fade (reduced motion: none, index.css). */
+.content { animation: pageIn var(--dur-2) var(--ease-out); }
+
+@keyframes pageIn {
+  from { opacity: 0.2; }
 }
 
 .content:has([data-tier='bleed']) {
@@ -611,4 +653,40 @@
   .navItem {
     min-height: var(--row-h);
   }
+}
+
+/* ── Mac (a pointer and a full-width window): a compact source list and an edge-to-edge unified toolbar ── */
+@media (min-width: 52.125em) and (pointer: fine) {
+  .sidebar {
+    margin: var(--sp-2) 0 var(--sp-2) var(--sp-2);
+  }
+  .sidebar:not(.rail) { padding: var(--sp-3) var(--sp-2) var(--sp-2); }
+  .brand { padding: var(--sp-1) var(--sp-2) var(--sp-3); }
+  .nav { gap: var(--sp-3); margin-top: var(--sp-2); }
+  .groupTitle {
+    padding: 0 var(--sp-2) var(--sp-0-5);
+    font-weight: 600;
+    color: var(--label-3);
+  }
+  .sidebar:not(.rail) .navItem {
+    min-height: 1.75rem;
+    padding: 0 var(--sp-2);
+    gap: var(--sp-2);
+    border-radius: var(--r-8);
+    font-size: var(--text-base);
+  }
+  .rail .navItem { min-height: 2.25rem; }
+  .sidebar:not(.rail) .navIcon {
+    width: 20px;
+    height: 20px;
+    padding: 3.5px;
+  }
+  .bottom { padding-top: var(--sp-2); }
+  .userCard {
+    padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
+    gap: var(--sp-2);
+    border-radius: var(--r-10);
+  }
+  .userName { font-size: var(--text-base); }
+  .content { padding-top: var(--sp-4); }
 }

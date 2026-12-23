@@ -474,3 +474,29 @@
   gap: var(--section-gap);
   margin-top: var(--sp-3);
 }
+
+/* "Kind of business" (all the pickers share this shape): a tidy grid, the name over its short description. */
+.panel [role='radiogroup']:has(> button > strong) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.panel [role='radiogroup'] > button:has(> strong) {
+  --b-rr: 14px;
+  --b-pad: 0.875rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.125rem;
+  height: auto;
+  min-height: 3.75rem;
+  padding-block: 0.5rem;
+  white-space: normal;
+  text-align: start;
+}
+
+.panel [role='radiogroup'] > button > span {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  opacity: 0.85;
+}
