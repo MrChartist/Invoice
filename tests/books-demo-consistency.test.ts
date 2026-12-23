@@ -1,6 +1,6 @@
 /**
  * Loop 10 (books): every Demo company profile ties out. For each profile (and the pack-driven rows of agri, mfg,
- * professional, travel, manpower, society and logistics) the sample data is loaded into a Demo company and:
+ * professional, travel, manpower, society, logistics and the single trades of profiles.ts `demoTrade`) the sample data is loaded into a Demo company and:
  *   - the trial balance balances (movements and closing), the ledger has no warnings and the integrity check passes;
  *   - the balance sheet balances (with and without the closing-stock valuer) and its profit is the P&L's;
  *   - the cash-flow statement explains the change in cash;
@@ -57,6 +57,18 @@ const CASES: Array<{ name: string; profile: DemoProfile; business_type: string; 
   { name: 'manpower', profile: 'services', business_type: 'services', packs: ['manpower'] },
   { name: 'society', profile: 'services', business_type: 'nonprofit', packs: ['society'] },
   { name: 'logistics', profile: 'transport', business_type: 'transport', packs: ['logistics'] },
+  { name: 'petrol pump', profile: 'counter', business_type: 'kirana', packs: ['fuel'] },
+  { name: 'LPG distributor', profile: 'counter', business_type: 'kirana', packs: ['lpg'] },
+  { name: 'hotel', profile: 'trading', business_type: 'hotel', packs: ['hotel'] },
+  { name: 'restaurant', profile: 'counter', business_type: 'restaurant', packs: [] },
+  { name: 'solar', profile: 'trading', business_type: 'contractor', packs: ['solar'] },
+  { name: 'clinic', profile: 'services', business_type: 'services', packs: ['clinic'] },
+  { name: 'salon', profile: 'services', business_type: 'services', packs: ['salon'] },
+  { name: 'gym', profile: 'services', business_type: 'services', packs: ['fitness'] },
+  { name: 'workshop', profile: 'services', business_type: 'services', packs: ['workshop'] },
+  { name: 'school', profile: 'trading', business_type: 'institution', packs: ['fees'] },
+  { name: 'coaching', profile: 'services', business_type: 'services', packs: ['fees'] },
+  { name: 'leases', profile: 'trading', business_type: 'property', packs: ['leases'] },
 ];
 
 const paise = (r: number) => Math.round(r * 100);
