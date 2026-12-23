@@ -901,7 +901,7 @@ export function Pos() {
           more={[
             { label: returnsT('title'), icon: <RotateCcw size={16} />, onSelect: () => setRetOpen(true), attrs: { 'data-pos-returns': true } },
             { label: posT('zReport'), icon: <ReceiptText size={16} />, onSelect: () => setZOpen(true), attrs: { 'data-pos-zreport': true } },
-            { label: rPosT('tables'), icon: <Store size={16} />, onSelect: () => navigate('/tables'), attrs: { 'data-pos-tables': true } },
+            { label: rPosT('tables'), icon: <Store size={16} />, onSelect: () => navigate('/tables?tab=floor'), attrs: { 'data-pos-tables': true } },
             { label: retailT('display'), icon: <Monitor size={16} />, hint: keys.display, onSelect: openDisplay, attrs: { 'data-pos-display-open': true } },
             { label: retailT('setTitle'), icon: <Settings2 size={16} />, onSelect: () => setSettingsOpen(true), separator: true, attrs: { 'data-pos-settings': true } },
           ]}

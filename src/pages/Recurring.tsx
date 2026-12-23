@@ -80,6 +80,8 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
   const prefillId = fromInvoiceId ?? queryFrom;
   const tab: RecTab = REC_TABS.find((t) => t.id === params.get('tab'))?.id ?? 'schedules';
 
+  const desk = REC_TABS.find((t) => t.id === tab && t.pack); // fees, leases, society: the desk is the page
+
   const [schedules, setSchedules] = useState<RecurringSchedule[]>(() => recurringDb.getAll());
   const [editorOpen, setEditorOpen] = useState(Boolean(prefillId));
   const [editing, setEditing] = useState<RecurringSchedule | undefined>();
@@ -214,9 +216,9 @@ export function Recurring({ fromInvoiceId }: RecurringPageProps = {}) {
 
   return (
     <Page
-      title={recT('title')}
-      subtitle={recT('subtitle')}
-      actions={
+      title={desk ? desk.label() : recT('title')}
+      subtitle={desk ? undefined : recT('subtitle')}
+      actions={desk ? undefined :
         // UX-C R1: the page's one primary through HeaderActions, as on Invoices and Customers.
         <HeaderActions
           primary={

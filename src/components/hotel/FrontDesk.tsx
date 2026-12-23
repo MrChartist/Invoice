@@ -130,7 +130,7 @@ export default function FrontDesk() {
   const Extra = EXTRA_VIEWS[view];
   return (
     <Page data-front-desk-view={view} title={hT('tab.frontdesk')} subtitle={hT('bizDate', { d: day })}
-      actions={<Link className={controls.btnOutline} to="/tables"><Building2 size={16} aria-hidden="true" /> {hT('restaurant')}</Link>}>
+      actions={<Link className={controls.btnOutline} to="/tables?tab=floor"><Building2 size={16} aria-hidden="true" /> {hT('restaurant')}</Link>}>
       <div className={styles.stack}>
         {!isPackOn(localDb.settings.get(), 'hotel') && <p className={styles.warn}>{hT('packOff')}</p>}
         <div className={styles.row} role="tablist">

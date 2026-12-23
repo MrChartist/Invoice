@@ -119,6 +119,13 @@ export function Inventory() {
     const t = searchParams.get('tab') as Tab | null;
     return t && TABS.includes(t) ? t : 'summary';
   });
+  // The sidebar opens a trade's desk (`?tab=pharmacy`) while this page is already up: follow the address when it changes.
+  const asked = searchParams.get('tab') as Tab | null;
+  const [seen, setSeen] = useState(asked);
+  if (asked !== seen) {
+    setSeen(asked);
+    setTab(asked && TABS.includes(asked) ? asked : 'summary');
+  }
   const [godownsOpen, setGodownsOpen] = useState(false);
   const [mastersOpen, setMastersOpen] = useState<'' | 'groups' | 'units'>('');
   const [groupFilter, setGroupFilter] = useState('');
@@ -186,6 +193,9 @@ export function Inventory() {
   /* eslint-enable react-hooks/exhaustive-deps */
   const activeTab: Tab = tabs.some(([k]) => k === tab) ? tab : 'summary';
   const isDeskTab = activeTab === 'shortbook' || INVENTORY_PACK_TABS.some((t) => t.id === activeTab);
+
+  const desk = INVENTORY_PACK_TABS.find((t) => t.id === activeTab)?.id; // pharmacy, fuel …: the desk is the page
+  const addItem = () => setEditing({ item: blankStockItem(), isNew: true });
 
   const guard = (fn: () => void, okMsg: string) => {
     try {
@@ -268,19 +278,20 @@ export function Inventory() {
 
   return (
     <Page
-      title={invT('title')}
-      subtitle={invT('subtitle')}
+      title={desk ? r9TabT(desk) : invT('title')}
+      subtitle={desk ? undefined : invT('subtitle')}
       actions={
         // UX-L7: one primary (Add item) + "More actions". Phase 7: BOM, Manufacturing / Stock Journal, Physical Stock,
         // Reorder Status, stock reports; R6-C1 (line added by R6-B): landed cost vouchers live under Manufacturing.
         // UXC-D: the masters (godowns, groups, units), Distribution and the catalogue import moved here from a second toolbar.
         <HeaderActions
-          primary={
-            <button type="button" className={controls.btnPrimary} onClick={() => setEditing({ item: blankStockItem(), isNew: true })}>
+          primary={!desk &&
+            <button type="button" className={controls.btnPrimary} onClick={addItem}>
               <Plus size={16} aria-hidden="true" /> {invT('addItem')}
             </button>
           }
           more={[
+            !!desk && { label: invT('addItem'), icon: <Plus size={16} />, onSelect: addItem },
             { label: `${invT('godowns')}${multi ? ` (${godowns.length})` : ''}`, icon: <Warehouse size={16} />, onSelect: () => setGodownsOpen(true), attrs: { 'data-inv-godowns': true } },
             { label: imT('groupsBtn'), icon: <FolderTree size={16} />, onSelect: () => setMastersOpen('groups') },
             { label: imT('unitsBtn'), icon: <Ruler size={16} />, onSelect: () => setMastersOpen('units') },
@@ -295,16 +306,16 @@ export function Inventory() {
       notices={<Suspense fallback={null}><ScreenTip id="inventory" /></Suspense>}
     >
 
-      <div className={surface.statGrid}>
+      {!desk && <div className={surface.statGrid}>
         <StatCard label={invT('statValue')} value={`₹${formatMoney(totals.stockValue)}`} hint={settings.method === 'FIFO' ? invT('costingFifo') : invT('costingAvg')} icon={Boxes} />
         <StatCard label={invT('statSkus')} value={String(totals.skus)} hint={invT('tracked', { n: totals.tracked })} icon={PackagePlus} />
         <StatCard label={invT('statLow')} value={String(totals.lowCount)} hint={invT('outCount', { n: totals.outCount })} icon={TrendingDown} tone={totals.lowCount ? 'warning' : 'default'} />
         <StatCard label={invT('statNegative')} value={String(totals.negativeCount)} hint={totals.negativeCount ? invT('soldMore') : invT('allValid')} icon={AlertTriangle} tone={totals.negativeCount ? 'loss' : 'default'} />
-      </div>
+      </div>}
 
       {/* UXC-D (R3): the tabs sit on the page, after the tiles, never inside a card. */}
       <TabStrip label={invT('reports')} value={activeTab} onChange={setTab} items={tabs.map(([id, label]) => ({ id, label }))}
-        primary={[...INVENTORY_PRIMARY, ...tabs.filter(([k]) => INVENTORY_PACK_TABS.some((t) => t.id === k)).map(([k]) => k)]} />
+        primary={[...tabs.filter(([k]) => INVENTORY_PACK_TABS.some((t) => t.id === k)).map(([k]) => k), ...INVENTORY_PRIMARY]} />
 
       {/* UXC-D: valuation settings as one quiet row under the tabs (settings that apply at once are a Toggle). */}
       {!isDeskTab && (

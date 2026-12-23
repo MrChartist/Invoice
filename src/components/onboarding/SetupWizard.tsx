@@ -52,6 +52,8 @@ const PICKS = ['classic_orange', 'corporate_navy', 'minimal_clean', 'modern_teal
 const KIND_STEP = WIZARD_STEPS.indexOf('kind');
 const BUSINESS_STEP = WIZARD_STEPS.indexOf('business');
 
+const FRESH = 'fresh';
+
 export interface SetupWizardProps {
   open: boolean;
   /** `finished` = saved (true, or the route to open next, e.g. '/pos' for a kirana counter); false = skipped. */
@@ -66,7 +68,7 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
   const [step, setStep] = useState(0);
   const [a, setA] = useState<WizardAnswers>(() => answersFrom(localDb.settings.activeProfile(), localDb.template.get()));
   const [error, setError] = useState('');
-  const [tally, setTally] = useState<boolean | null>(null); // R20-D4: "Have you used Tally before?"
+  const [from, setFrom] = useState(''); // where the records are now: '' = not answered (R20-D4: 'Tally' also turns the Tally keys on)
   // Shop mode (8H) and every profile picker (R8-C … R22-A1): one state holding the old wizard's fields.
   const [k, setK] = useState<KindState>(() => kindStateFrom(localDb.settings.get()));
   // UX-L5: the step-1 group (null = none yet, or the accountant link) and the search box.
@@ -164,8 +166,8 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
       if (retail) void import('../../lib/retail/rt-profile').then((m) => m.applyRetailSwitches(retail)).catch(() => undefined);
       window.dispatchEvent(new Event(SHOP_MODE_EVENT));
       localDb.template.set(a.templateId);
-      applyTallyAnswer(tally);
-      onClose(landing);
+      applyTallyAnswer(from ? from === 'Tally' : null);
+      onClose(!from || from === FRESH ? landing : `/settings?tab=data&import=${from === 'Tally' ? 'tally' : '1'}`);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -478,9 +480,9 @@ export function SetupWizard({ open, onClose }: SetupWizardProps) {
             <div className={controls.field}>
               <span className={controls.label} id="wizard-tally">{navT('qTally')}</span>
               <div className={styles.choice} role="radiogroup" aria-labelledby="wizard-tally">
-                {([true, false] as const).map((v) => (
-                  <button key={String(v)} type="button" role="radio" aria-checked={tally === v} className={tally === v ? controls.btnPrimary : controls.btnOutline} onClick={() => setTally(v)} data-wizard-tally={v ? 'yes' : 'no'}>
-                    {navT(v ? 'qYes' : 'qNo')}
+                {[FRESH, 'Tally', 'Excel', 'Vyapar', 'Zoho', 'Busy', 'Marg'].map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={from === v} className={from === v ? controls.btnPrimary : controls.btnOutline} onClick={() => setFrom(v)} data-wizard-from={v}>
+                    {v === FRESH ? navT('qFresh') : v}
                   </button>
                 ))}
               </div>

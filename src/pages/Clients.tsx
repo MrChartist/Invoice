@@ -113,6 +113,14 @@ export function Clients() {
   const foreign = useMemo(() => foreignBalances(khata.input, currenciesIn(khata.input.invoices)), [khata]);
   const rows = useMemo(() => khataRows(clients, report), [clients, report]);
   const totals = useMemo(() => khataTotals(rows), [rows]);
+  // `/clients?receive=<id>` (Ctrl+K → "Payment in: Ramesh") opens the receipt sheet on that customer.
+  useEffect(() => {
+    const id = searchParams.get('receive');
+    if (!id) return;
+    const row = rows.find((r) => r.client?.id === id);
+    if (row && canReceive) setEntry({ mode: 'received', row });
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams, rows, canReceive]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const quietCount = useMemo(() => quietCustomers(localDb.invoices.getAll(), clients, loadQuietSettings(), todayInput()).length, [clients, version, quietOnly]);
 

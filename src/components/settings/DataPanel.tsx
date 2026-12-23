@@ -85,7 +85,7 @@ export function DataPanel({ notify, children }: Props) {
     const v = new URLSearchParams(window.location.search).get('import');
     return !v ? null : v === '1' ? 'clients' : (Object.keys(KIND_LABELS) as ImportKind[]).includes(v as ImportKind) ? (v as ImportKind) : null;
   });
-  const [wp7, setWp7] = useState<'tally' | 'yearEnd' | null>(null);
+  const [wp7, setWp7] = useState<'tally' | 'yearEnd' | null>(() => (new URLSearchParams(window.location.search).get('import') === 'tally' ? 'tally' : null));
   // R4-C: `?bin=1` / `?export=1` (command palette) open the dialog directly.
   const [trust, setTrust] = useState<'bin' | 'export' | null>(() => {
     const q = new URLSearchParams(window.location.search);

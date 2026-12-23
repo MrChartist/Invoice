@@ -59,10 +59,12 @@ function loadMenu() {
   };
 }
 
-/** `/tables`: the restaurant floor, or (R7-A, hotel pack) the front desk for `?tab=frontdesk`. */
+/** `/tables`: the restaurant floor, or (R7-A, hotel pack) the front desk for `?tab=frontdesk`. A hotel opens its front desk
+ * (`?tab=floor` is its restaurant). */
 export function Tables() {
   const [params] = useSearchParams();
-  if (params.get('tab') === 'frontdesk') return <Suspense fallback={null}><FrontDesk /></Suspense>;
+  const tab = params.get('tab') ?? (localDb.settings.get()?.business_type === 'hotel' ? 'frontdesk' : '');
+  if (tab === 'frontdesk') return <Suspense fallback={null}><FrontDesk /></Suspense>;
   return <RestaurantFloor />;
 }
 

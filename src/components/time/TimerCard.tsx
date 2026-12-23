@@ -22,7 +22,8 @@ import { todayInput } from '../../lib/utils';
 const WhoRow = lazy(() => import('../prof/WhoRow'));
 
 /** Start / pause / resume / stop. Stopping turns the clock into a time entry. */
-export function TimerCard({ clients, prefs, onLogged }: { clients: Client[]; prefs: TimePrefs; onLogged: (message: string) => void }) {
+/** `quiet` (a trade desk is open): only a started timer shows, never the empty start form. */
+export function TimerCard({ clients, prefs, onLogged, quiet }: { clients: Client[]; prefs: TimePrefs; onLogged: (message: string) => void; quiet?: boolean }) {
   useT(); // re-render on a language switch (5.4)
   const { timer, now } = useTimer();
   const [clientId, setClientId] = useState('');
@@ -125,6 +126,7 @@ export function TimerCard({ clients, prefs, onLogged }: { clients: Client[]; pre
       </section>
     );
   }
+  if (quiet) return null;
 
   return (
     <section className={surface.card} aria-label={timeT('timer')}>

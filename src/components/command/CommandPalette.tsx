@@ -234,6 +234,7 @@ export function CommandPalette({ open, onClose, navItems = [], actions = [], onN
   const tabEntries = useMemo(() => (open && disc ? disc.tabDestinations() : []), [open, disc]); // re-read per open (shop mode)
   const featureEntries = useMemo(() => (open && disc ? disc.featureDestinations() : []), [open, disc]);
   const offered = useMemo(() => (open && disc ? disc.offeredHere() : null), [open, disc]); // UX-L8: per open (business type)
+  const withParty = useMemo(() => (open && disc && !mode ? disc.partyDesk() : null), [open, disc, mode]); // balances per open
   const labels = useMemo(() => (disc ? disc.discoverLabels() : null), [disc, open]); // eslint-disable-line react-hooks/exhaustive-deps
   const [helpRaw, setHelpRaw] = useState<HelpIndexRow[]>([]);
   // PERF-6: the help topics' Hindi titles are a language-pack chunk: asked for in Hindi, or for a Devanagari query.
@@ -277,6 +278,7 @@ export function CommandPalette({ open, onClose, navItems = [], actions = [], onN
     if (mode) found = found.filter((r) => r.group === 'pages');
     else if (offered) found = found.filter((r) => !r.href || r.id.startsWith('nav:') || offered(r.href)); // UX-L8
     else if (allCompanies && peeked) for (const c of peeked) found.push(...searchPeek(q, c, c.data));
+    if (withParty) found = withParty(found);
     // Render order follows group relevance, so flatten through groupResults.
     const groups = groupResults(found).map((g) => g.items.map((r): Option => ({ key: r.id, kind: 'result', result: r })));
     if (disc && labels) {
@@ -290,7 +292,7 @@ export function CommandPalette({ open, onClose, navItems = [], actions = [], onN
       if (feats.length) groups.push(feats);
     }
     return groups.flat();
-  }, [open, recents, pageEntries, tallyEntries, r2aEntries, r2cEntries, r2bEntries, r3aEntries, r3bEntries, r3cEntries, r4aEntries, r4bEntries, r4cEntries, packEntries, actionEntries, allCompanies, peeked, disc, labels, tabEntries, featureEntries, helpEntries, mode, gotoRows, offered]);
+  }, [open, recents, pageEntries, tallyEntries, r2aEntries, r2cEntries, r2bEntries, r3aEntries, r3bEntries, r3cEntries, r4aEntries, r4bEntries, r4cEntries, packEntries, actionEntries, allCompanies, peeked, disc, labels, tabEntries, featureEntries, helpEntries, mode, gotoRows, offered, withParty]);
   const options = useMemo(() => optionsFor(searchQuery), [optionsFor, searchQuery]);
 
   // Reset on open; remember and restore focus.

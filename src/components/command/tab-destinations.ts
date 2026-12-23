@@ -8,9 +8,46 @@ import { TAB_PAGES, buildTabIndex, offForBusiness, tabAllowed, withSynonyms } fr
 import { can, type AccessAction } from '../../lib/access';
 import { FEATURE_ROWS } from '../../lib/features-catalog';
 import { featureText } from '../settings/feature-text';
+import { loadKhataReport } from '../../lib/khata-actions';
+import { formatCurrency } from '../../lib/utils';
+import { khataT } from '../../i18n/areas/khata';
+import { reachT } from '../../i18n/areas/reach';
+import { t } from '../../i18n/index';
 import { tabsT } from '../../i18n/areas/discover-r6-tabs';
 
 export { withSynonyms };
+
+/**
+ * A customer found by name opens their own statement with the balance beside the name, and the best match offers
+ * "Payment in" and "New invoice" for them. One closure per palette open: the balances are worked out on the first
+ * customer hit, never while typing something else. A customer with no entries yet opens their details.
+ */
+export function partyDesk(allow: (a: AccessAction) => boolean = can): (found: readonly SearchResult[]) => SearchResult[] {
+  let parties: Map<string, number> | null = null;
+  const net = (id: string) => (parties ??= new Map(loadKhataReport().report.parties.map((p) => [p.key, p.net]))).get(id);
+  return (found) => {
+    let first = true;
+    return found.flatMap((r) => {
+      const id = r.group === 'clients' && !r.company && r.id.startsWith('client:') ? r.id.slice(7) : '';
+      if (!id || !localDb.clients.getById(id)) return [r];
+      const due = net(id);
+      const balance = due === undefined ? '' : due > 0.004 ? khataT('toCollect', { amount: formatCurrency(due) }) : due < -0.004 ? khataT('advance', { amount: formatCurrency(-due) }) : khataT('settled');
+      const row: SearchResult = {
+        ...r,
+        subtitle: [balance, r.subtitle].filter(Boolean).join(' · '),
+        href: due === undefined ? (allow('master.edit') ? `/clients?edit=${encodeURIComponent(id)}` : r.href) : `/receivables?tab=statements&party=${encodeURIComponent(id)}`,
+      };
+      if (!first) return [row];
+      first = false;
+      const act = (key: string, title: string, href: string): SearchResult => ({ id: `${key}:${id}`, group: 'clients', title: `${title}: ${r.title}`, icon: 'action', href, score: r.score, ranges: [] });
+      return [
+        row,
+        ...(allow('payment.record') ? [act('receive', reachT('qa.payment'), `/clients?receive=${encodeURIComponent(id)}`)] : []),
+        ...(allow('doc.create') ? [act('bill', t('nav.newInvoice'), `/invoice?party=${encodeURIComponent(id)}`)] : []),
+      ];
+    });
+  };
+}
 
 /** Every tab of every page this role may open (QA7 G8), marked "(hidden)" where shop mode hides its screen. */
 export function tabDestinations(allow: (a: AccessAction) => boolean = can): StaticEntry[] {

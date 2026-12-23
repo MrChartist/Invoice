@@ -100,7 +100,8 @@ test('/tables without tab=frontdesk never loads hotel code; first-paint files ne
   const tables = src('src/pages/Tables.tsx').replace(/^import type [^;]*;/gm, '');
   assert.ok(!/^import [^;]*(components\/hotel|lib\/hotel)/m.test(tables), 'no static hotel import in Tables.tsx');
   assert.match(tables, /lazy\(\(\) => import\('\.\.\/components\/hotel\/FrontDesk'\)\)/);
-  assert.match(tables, /params\.get\('tab'\) === 'frontdesk'/);
+  assert.match(tables, /tab === 'frontdesk'\) return <Suspense/);
+  assert.match(tables, /business_type === 'hotel' \? 'frontdesk'/, 'a hotel lands on its front desk; ?tab=floor is the restaurant');
   for (const f of ['src/main.tsx', 'src/App.tsx', 'src/layouts/DashboardLayout.tsx', 'src/pages/Dashboard.tsx', 'src/store/useInvoiceStore.ts', 'src/store/invoice-defaults.ts', 'src/components/command/NotificationBell.tsx']) {
     const text = src(f).replace(/^import type [^;]*;/gm, '');
     assert.ok(!/^import [^;]*(lib\/hotel|components\/hotel|hotel-rules)/m.test(text), f);

@@ -147,6 +147,10 @@ export function Time() {
   const { lang } = useT(); // re-render on a language switch (5.4)
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'timesheet') as Tab;
+  // A trade desk (clinic, workshop, solar …) is the page: its own name, no work timer, hours or km. The professional
+  // firms' desks (R14) bill by the hour, so they keep them.
+  const own = TABS.find((t) => t.id === tab);
+  const desk = own?.pack && !PS_DESKS.has(tab) ? own.label() : '';
   const { notify, toastNode } = useToast();
 
   const [entries, setEntries] = useState<TimeEntry[]>(() => timeDb.all());
@@ -270,9 +274,9 @@ export function Time() {
 
   return (
     <Page
-      title={timeT('title')}
-      subtitle={timeT('subtitle')}
-      actions={
+      title={desk || timeT('title')}
+      subtitle={desk ? undefined : timeT('subtitle')}
+      actions={desk ? undefined :
         // UX-L7: one primary (Add time) + "More actions" (Log trip).
         <HeaderActions
           primary={<button type="button" className={controls.btnPrimary} onClick={() => setEditEntry(null)}><Plus size={16} /> {timeT('addTime')}</button>}
@@ -281,18 +285,18 @@ export function Time() {
       }
     >
 
-      {!clients.length && (
+      {!clients.length && !desk && (
         <p className={surface.sectionNote}>{areaNodes(timeT('needClient'), { link: <Link to="/clients?new=1">{timeT('addClient')}</Link> })}</p>
       )}
 
-      <TimerCard clients={clients} prefs={prefs} onLogged={saved} />
+      <TimerCard clients={clients} prefs={prefs} onLogged={saved} quiet={!!desk} />
 
-      <div className={surface.statGrid}>
+      {!desk && <div className={surface.statGrid}>
         <StatCard label={timeT('thisWeek')} value={formatMinutes(stats.week)} icon={Clock} />
         <StatCard label={timeT('unbilledTime')} value={formatMinutes(stats.unbilledMinutes)} icon={Timer} />
         <StatCard label={timeT('readyToBill')} value={formatCurrency(stats.amount)} hint={timeT('readyHint')} icon={IndianRupee} />
         <StatCard label={timeT('kmMonth')} value={String(stats.km)} icon={Car} />
-      </div>
+      </div>}
 
       {(() => {
         const listed = visiblePackTabs(TABS, localDb.settings.get(), tab);
