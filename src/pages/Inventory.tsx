@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, FolderTree, PackagePlus, Plus, Ruler,
+  AlertTriangle, ArrowDownToLine, BookOpen, Boxes, Download, FileSpreadsheet, FolderTree, PackagePlus, Plus, Ruler,
   Search, Trash2, TrendingDown, Warehouse,
 } from 'lucide-react';
 import { cn, formatMoney, formatDate, todayInput } from '../lib/utils';
@@ -58,6 +58,8 @@ import { defineArea } from '../i18n/area';
 import { getJson, peekTable, DB_PREFIX } from '../lib/storage';
 import { discoverT } from '../i18n/areas/discover-r6';
 
+const ItemSheet = lazy(() => import('../components/inventory/ItemSheet')); // every item in one grid
+const sheetT = defineArea({ open: 'Edit as a sheet' } as const, { open: 'शीट में बदलें' });
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
 const HsnStockTab = lazy(() => import('../components/trade/HsnStockTab')); // R8-C (TR-C4)
 // R9: retail pack desks (one lazy chunk each; stubs until RT-B … RT-E merge), the short book and the relabel queue (RT-A).
@@ -134,6 +136,7 @@ export function Inventory() {
   const [filter, setFilter] = useState<Filter>('all');
   // `?new=1` (the checklist's "Add your first item", the empty POS / table order) opens the new-item form.
   const [editing, setEditing] = useState<{ item: StockItem; isNew: boolean } | null>(() => (searchParams.get('new') ? { item: blankStockItem(), isNew: true } : null));
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [adjustId, setAdjustId] = useState<string | null>(null);
   const [ledgerId, setLedgerId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<StockItem | null>(null);
@@ -295,6 +298,7 @@ export function Inventory() {
           }
           more={[
             !!desk && { label: invT('addItem'), icon: <Plus size={16} />, onSelect: addItem },
+            can('master.edit') && { label: sheetT('open'), icon: <FileSpreadsheet size={16} />, onSelect: () => setSheetOpen(true), attrs: { 'data-inv-sheet': true } },
             { label: `${invT('godowns')}${multi ? ` (${godowns.length})` : ''}`, icon: <Warehouse size={16} />, onSelect: () => setGodownsOpen(true), attrs: { 'data-inv-godowns': true } },
             { label: imT('groupsBtn'), icon: <FolderTree size={16} />, onSelect: () => setMastersOpen('groups') },
             { label: imT('unitsBtn'), icon: <Ruler size={16} />, onSelect: () => setMastersOpen('units') },
@@ -676,6 +680,7 @@ export function Inventory() {
         onClose={() => setGodownsOpen(false)}
         onChanged={(m) => { refresh(); notify(m); }}
       />
+      {sheetOpen && <Suspense fallback={null}><ItemSheet onClose={() => setSheetOpen(false)} onSaved={refresh} /></Suspense>}
       {mastersOpen && (
         <Suspense fallback={null}>
           {mastersOpen === 'groups' && <StockGroupsModal open items={positions.map((p) => p.item)} onClose={() => setMastersOpen('')} onChanged={(m) => { refresh(); notify(m); }} />}

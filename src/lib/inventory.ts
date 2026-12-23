@@ -1335,6 +1335,25 @@ export const stockDb = {
     else all.push(row);
     setTable(TABLES.items, all);
   },
+  /**
+   * `saveItem` for many items with one read and one write ("Edit as a sheet"): `edit` returns the new row, or the same
+   * object to leave it alone. A rename keeps the old name as an alias, unless `exact` (undo puts the row back as it was).
+   */
+  updateItems(edit: (item: StockItem) => StockItem, opts: { exact?: boolean } = {}): number {
+    requireAccess('master.edit');
+    let n = 0;
+    const next = getTable<StockItem>(TABLES.items).map((prev) => {
+      const row = edit(prev);
+      if (row === prev) return prev;
+      n++;
+      if (opts.exact) return row;
+      const aliases = aliasesAfterRename(prev, row);
+      const { aliases: _old, ...rest } = row;
+      return aliases ? { ...rest, aliases } : rest;
+    });
+    if (n) setTable(TABLES.items, next);
+    return n;
+  },
   /** Deleting an item also removes its manual moves. Refused while a BOM or stock voucher uses it (WP-8). */
   deleteItem(id: string): void {
     const refs = itemVoucherReferences(id, {

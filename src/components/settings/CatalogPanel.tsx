@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Barcode, Package, Pencil, Percent, Plus, Search, Trash2, X } from 'lucide-react';
+import { Barcode, FileSpreadsheet, Package, Pencil, Percent, Plus, Search, Trash2, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { CustomFieldInputs } from '../custom-fields/CustomFieldInputs';
 import { cleanValueMap, customFieldsDb } from '../../lib/custom-fields';
@@ -25,6 +25,8 @@ import { TABLES, type StockItem } from '../../lib/inventory';
 import { cn, formatCurrency } from '../../lib/utils';
 import { useT } from '../../i18n';
 import { setT } from '../../i18n/areas/settings';
+import { defineArea } from '../../i18n/area';
+import { can } from '../../lib/access';
 import controls from '../../styles/controls.module.css';
 import surface from '../../styles/surface.module.css';
 import styles from './CatalogPanel.module.css';
@@ -47,6 +49,8 @@ import { stockGroupsDb } from '../../lib/stock-groups';
 import { errText, libMsg } from '../../i18n/lib-msg';
 import { SelectField } from '../ui/SelectField';
 
+const ItemSheet = lazy(() => import('../inventory/ItemSheet')); // every item in one grid
+const sheetT = defineArea({ open: 'Edit as a sheet' } as const, { open: 'शीट में बदलें' });
 const LabelSheetModal = lazy(() => import('./LabelSheetModal').then((m) => ({ default: m.LabelSheetModal })));
 
 const BLANK: CatalogDraft = { name: '', type: 'Service', hsn: '', unit: 'NOS', rate: 0, tax_rate: 18, barcode: '', sku: '', mrp: 0, qty_slabs: [] };
@@ -87,6 +91,7 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
   const [percent, setPercent] = useState(10);
   const [roundMode, setRoundMode] = useState<RoundTo>('rupee');
   const [labels, setLabels] = useState(false);
+  const [sheet, setSheet] = useState(false);
   // Per-level own rates being edited for the open item (level id → text; blank = use the level's % off).
   const [levelRates, setLevelRates] = useState<Record<string, string>>({});
   const [levels, setLevels] = useState(() => priceLevelsDb.all());
@@ -160,6 +165,9 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
           <Package size={16} /> {setT('itemsRates')}
         </span>
         <div className={surface.pageActions}>
+          <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setSheet(true)} disabled={items.length === 0 || !can('master.edit')} data-catalog-sheet>
+            <FileSpreadsheet size={14} /> {sheetT('open')}
+          </button>
           <button type="button" className={cn(controls.btnOutline, controls.btnSm)} onClick={() => setLabels(true)} disabled={items.length === 0}>
             <Barcode size={14} /> {setT('printLabels')}
           </button>
@@ -597,6 +605,7 @@ export function CatalogPanel({ notify }: { notify: Notify }) {
           </Suspense>
         </Modal>
       )}
+      {sheet && <Suspense fallback={null}><ItemSheet onClose={() => setSheet(false)} onSaved={reload} /></Suspense>}
       {labels && (
         <Suspense fallback={null}>
           <LabelSheetModal open={labels} onClose={() => setLabels(false)} onChanged={reload} preselected={selected} />

@@ -232,3 +232,7 @@ one conversion per concern: `lineFactor` on invoice lines, `item_id` / `unitFact
   `saleLimitGate` in `liveDocTrackingIssues`).
 - Delivery challan lines snapshot the bin (`InvoiceItem.bin`); pick lists sort by bin.
 - Thermal roll label presets and raw TSPL / EPL / ZPL (`label-raw.ts`).
+
+## Edit as a sheet (`src/lib/item-sheet.ts`, `ItemSheet.tsx`, lazy)
+
+Items & stock → More actions, and Settings → Items. One row per item name over both tables (`stock_items` and `items_catalog`): a cell shows the value bills use (the item list's, else the stock item's) and a change is written to every side the item has. "Purchase rate" is the stock item's standard cost, saved as an entry dated today. Saves go through `stockDb.updateItems` and `updateCatalogRows` (one read, one write each, both or neither); rows with an error are left out. Invoices are never read or written.
