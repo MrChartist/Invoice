@@ -138,7 +138,7 @@ test('POS: the "not available today" ask is the question with "Add anyway"; no "
   const pos = read('src/pages/Pos.tsx');
   assert.match(pos, /ask\(\{ title: rPosT\('unavailable', \{ name: source\.name \}\), message: rPosT\('unavailableText'\), confirmLabel: rPosT\('addAnyway'\) \}\)\)\) return false;/);
   assert.match(read('src/i18n/areas/restaurant-pos.ts'), /unavailable: 'Add \{name\} anyway\?',\n\s+unavailableText: 'Marked not available today\.',\n\s+addAnyway: 'Add anyway',/);
-  assert.match(pos, /const addPicked = async \(source: InvoiceItem, qty\?: number\): Promise<boolean>/);
+  assert.match(pos, /const addPicked = async \(source: InvoiceItem, qty\?: number, rate\?: number\): Promise<boolean \| null>/);
   const scan = pos.slice(pos.indexOf('const asks = hit.row.unavailable_on === day86;'));
   assert.match(scan, /^const asks[\s\S]{0,260}if \(asks\) \{\s*void added\.then\(\(ok\) => ok && notify\(posT\('added'/, '"Added" only once the line is on the bill');
   assert.match(scan, /return \{ ok: true, message: '' \};/);
