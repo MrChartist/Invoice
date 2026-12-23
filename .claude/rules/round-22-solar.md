@@ -16,8 +16,8 @@ Moved word for word from `AGENTS.md`. Loads when a session touches this area. Fu
   `solar_settings` (`settings.manage`, audited on save, a singleton; absent = nothing solar — `soDefaultsFor`); D reserves
   `solar_work_orders`), all backed up and synced. Settings `solar_kind` (`rooftop` / `epc` / `pumps` / `multi`): a wizard
   card, not a business type — business type `contractor` with EXPLICIT `modules` and `industry_packs` ∪ `solar` (+ `works`,
-  `kusum`). Desk tab `solar` on `/time` (`alsoPacks` `kusum`), views mounted by file name through `import.meta.glob` over
-  `components/solar/*View.tsx` (views, never tabs). Billed / received state of a job is derived from live documents with
+  `kusum`). Desk tab `solar` on `/time` (`alsoPacks` `kusum`), views in `components/solar/*View.tsx` (never tabs) drawn from
+  `SolarDesk.tsx`'s props (`SoViewProps`: load nothing in a view that the desk already loads). Billed / received state of a job is derived from live documents with
   `so.job_id`, never stored. Rights and audit labels are registered at runtime by `src/lib/solar/so-registry.ts`: **every
   module that writes a Round 22 table must `import './so-registry'`**, and so do `sync-engine.ts` and
   `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Round 22 invoice snapshots live under ONE record key `so`

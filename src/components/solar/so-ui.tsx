@@ -1,20 +1,32 @@
-/** R22: the UI bits every Solar desk view shares (props, a labelled field, a select, an input, money / kWp format). */
+/** R22: the UI bits the Solar desk's screens share (what a view gets, a labelled field, a select, an input). */
 import type { ReactNode } from 'react';
-import { Sun } from 'lucide-react';
-import { soT } from '../../i18n/areas/solar-r22a';
+import type { AdvanceRecord } from '../../types/advances';
+import type { Client, InvoiceRecord } from '../../types/invoice';
+import type { SolarJob, SoStage } from '../../types/solar-r22';
+import type { soDefaultsFor } from '../../lib/solar/so-settings';
 import controls from '../../styles/controls.module.css';
-import { EmptyState } from '../ui/EmptyState';
 import { SelectField } from '../ui/SelectField';
 import { TypedInput } from '../ui/TypedInput';
 
 export type Notify = (message: string, tone?: 'success' | 'error' | 'info') => void;
-/** `startNew`: the jobs view opens on a blank job; `onNewJob`: another view's empty state asks for it. */
-export interface SoViewProps { notify: Notify; startNew?: boolean; onNewJob?: () => void }
-
-/** No solar jobs yet: the one next step of the whole desk. */
-export const NoJobs = ({ onNew, title = soT('none') }: { onNew?: () => void; title?: string }) => (
-  <EmptyState icon={Sun} title={title} action={onNew && <button type="button" className={controls.btnPrimary} onClick={onNew} data-so-new-job>{soT('newJob')}</button>} />
-);
+/** What a sheet over the desk does; `job` missing = a new one. */
+export type SoSheet = { k: 'form' | 'settings'; job?: SolarJob } | { k: 'pay' | 'bill'; job: SolarJob } | { k: 'step'; job: SolarJob; stage: SoStage };
+/** One read of the company's data for every view of the desk. */
+export interface SoViewProps {
+  jobs: SolarJob[];
+  clients: Map<string, Client>;
+  invoices: InvoiceRecord[];
+  advances: AdvanceRecord[];
+  money: Map<string, { billed: number; paid: number; due: number }>;
+  s: ReturnType<typeof soDefaultsFor>;
+  today: string;
+  /** The job in the URL (`&job=`). */
+  jobId: string;
+  notify: Notify;
+  refresh: () => void;
+  go: (view: string, jobId?: string) => void;
+  act: (sheet: SoSheet) => void;
+}
 
 export const Field = ({ label, children }: { label: string; children: ReactNode }) => <label className={controls.field}><span className={controls.label}>{label}</span>{children}</label>;
 

@@ -27,8 +27,8 @@ import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 import { useAskText } from '../ui/ConfirmDialog';
 
-const DispatchDialog = lazy(() => import('./DispatchDialog'));
-const ReceiveDialog = lazy(() => import('./ReceiveDialog'));
+const DispatchDialog = lazy(() => import('./request-dialogs').then((m) => ({ default: m.DispatchDialog })));
+const ReceiveDialog = lazy(() => import('./request-dialogs').then((m) => ({ default: m.ReceiveDialog })));
 
 /** Transfer requests (R4-B4): raise, approve, dispatch into transit, receive with shortages, resolve, close. */
 export default function RequestsTab({ ctx }: { ctx: TransferCtx }) {

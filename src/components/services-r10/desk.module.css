@@ -194,6 +194,8 @@
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--sp-3); }
   .figures > div:nth-child(3) { border-inline-start: 0; }
   .beds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strip { display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--sp-4)); padding: 0 var(--sp-4) var(--sp-1); scrollbar-width: none; }
+  .strip > .bed { flex: 0 0 9rem; }
   .row { padding-inline: var(--sp-3); }
   .wrap { flex-wrap: wrap; }
   .wrap > .open { flex-basis: 100%; }

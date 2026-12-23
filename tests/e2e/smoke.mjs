@@ -6641,7 +6641,7 @@ try {
     await page.locator('[data-so-quote] [data-so-field="kit"]').selectOption('e2e-so-kit');
     check((await page.locator('[data-so-quote] [data-so-field="kwp"]').inputValue()) === '3.24', 'kWp from the kit: 6 × 540 Wp = 3.24');
     await page.locator('[data-so-quote] [data-so-field="price"]').fill('190000');
-    await page.locator('[data-so-quote] select').last().selectOption('inclusive');
+    await page.locator('[data-so-quote] .chip', { hasText: 'With GST' }).click();
     await page.waitForFunction(() => /78,000/.test(document.querySelector('[data-so-cfa]')?.textContent ?? ''), null, { timeout: 15000 });
     const net = await page.locator('[data-so-net]').innerText();
     check(/1,12,000\.00/.test(net), `subsidy ₹78,000 (capped at 3 kW), net cost ₹1,12,000 (${net})`);
@@ -6651,13 +6651,15 @@ try {
     check(qtn?.so?.quote?.cfa === 78000 && qtn.items.length === 2 && qtn.items[0].hsn === '8541' && qtn.items[0].tax_rate === 5 && qtn.items[1].hsn === '9954' && qtn.items[1].tax_rate === 18 && qtn.so.split?.goods_pct === 70, `quotation: kit at 5 % + installation at 18 %, so.quote (${JSON.stringify(qtn?.so?.quote)})`);
     await page.locator('[data-solar-view="money"]').click();
     await page.locator('[data-so-money]').waitFor({ timeout: 15000 });
-    await page.locator('[data-so-money-job="e2e-so-j"] button').click();
-    await page.locator('[data-so-field="advance"]').fill('40000');
-    await page.locator('[data-so-advance]').click();
+    await page.locator('[data-so-money-job="e2e-so-j"] [data-so-row-pay]').click();
+    await page.locator('[data-so-field="pay-amount"]').fill('40000');
+    await page.locator('[data-so-pay-save]').click();
     const advs = await readJson(page, 'advances', [], (v) => v.some((a) => a.so?.job_id === 'e2e-so-j'), 15000);
     const adv = advs.find((a) => a.so?.job_id === 'e2e-so-j');
     check(adv?.tax?.share === 0.3 && Math.abs(adv.tax.cgst + adv.tax.sgst - 1830.51) < 0.02 && adv.tax.taxable === 10169.49, `advance ₹40,000: GST on ₹12,000 only (${JSON.stringify(adv?.tax)})`);
-    await page.locator('[data-so-field="contract"]').fill('190000');
+    await page.locator('[data-so-paid-close]').click();
+    await page.locator('[data-so-money-job="e2e-so-j"] [data-so-row-bill]').click();
+    check((await page.locator('[data-so-field="contract"]').inputValue()) === '190000', 'the bill starts from the price quoted');
     await page.locator('[data-so-bill]').click();
     const bill = (await readJson(page, 'invoices', [], (v) => v.some((i) => i.so?.job_id === 'e2e-so-j' && i.doc_type === 'INVOICE'), 15000)).find((i) => i.so?.job_id === 'e2e-so-j' && i.doc_type === 'INVOICE');
     const pays = await readJson(page, 'transactions', [], (v) => v.some((p) => p.invoice_id === bill?.id && p.advance_id === adv.id), 15000);
@@ -6666,8 +6668,11 @@ try {
     const card = page.locator('[data-so-subsidy-job="e2e-so-j"]');
     await card.waitFor({ timeout: 15000 });
     check(/Waiting for subsidy: ₹78,000/.test(await card.innerText()), 'the balance shows "Waiting for subsidy" up to the CFA');
-    await card.locator('input[type="number"]').nth(1).fill('78000');
-    await card.locator('[data-so-subsidy-save]').click();
+    for (const next of ['token', 'cfa_credited']) {
+      await card.locator(`[data-so-subsidy-next="${next}"]`).click();
+      await page.locator('[data-so-field="step-amount"]').fill('78000');
+      await page.locator('[data-so-step-save]').click();
+    }
     await readJson(page, 'solar_jobs', [], (v) => v[0]?.cfa?.credited_amount === 78000, 15000);
     await page.locator('[data-so-collect]').waitFor({ timeout: 15000 });
     check(/Collect ₹78,000/.test(await page.locator('[data-so-collect]').innerText()), 'credited → "Collect ₹78,000 …" listed');

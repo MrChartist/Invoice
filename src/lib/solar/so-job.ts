@@ -13,6 +13,8 @@ import { SO_STAGES } from './so-shared';
 export const SO_SEGMENTS = ['home', 'rwa', 'ci', 'pump', 'other'] as const satisfies readonly SoSegment[];
 export const SO_SCHEMES = ['pmsg', 'state', 'kusum', 'none'] as const satisfies readonly SoScheme[];
 export const SO_GRIDS = ['net', 'gross', 'net_billing', 'behind_meter', 'off_grid'] as const satisfies readonly SoGrid[];
+/** On the roof: by its date, or by a status set by hand (older jobs carry no dates). */
+export const isInstalled = (j: Pick<SolarJob, 'status' | 'stages'>): boolean => !!(j.stages.installed || j.stages.commissioned) || j.status === 'installed' || j.status === 'commissioned';
 export const SO_STATUSES = ['lead', 'won', 'installed', 'commissioned', 'closed', 'cancelled'] as const satisfies readonly SoJobStatus[];
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -85,12 +87,26 @@ export function stageOrderHints(stages: SolarJob['stages']): string[] {
   return out;
 }
 
-/** The last stage reached (by order) and the next one waiting, or null when every stage is dated. */
-export function stageOf(job: Pick<SolarJob, 'stages'>): { reached?: SoStage; next?: SoStage; since?: string } {
+/**
+ * The stages this job goes through: no portal upload without a scheme, no e-token or credit when no subsidy is expected,
+ * no DISCOM inspection or net meter off the grid. A stage that has a date always stays.
+ */
+export function stagesFor(job: Pick<SolarJob, 'stages' | 'scheme' | 'grid' | 'cfa'>): SoStage[] {
+  const skip = new Set<SoStage>([
+    ...(job.scheme === 'none' ? (['portal_upload'] as const) : []),
+    ...(job.scheme === 'none' || !(job.cfa.expected > 0) ? (['token', 'cfa_credited'] as const) : []),
+    ...(job.grid === 'off_grid' ? (['inspection', 'net_meter'] as const) : []),
+  ]);
+  return SO_STAGES.filter((s) => !skip.has(s) || job.stages[s]);
+}
+
+/** The last stage reached (by order) and the next one waiting, or none when every stage is dated. */
+export function stageOf(job: Pick<SolarJob, 'stages' | 'scheme' | 'grid' | 'cfa'>): { reached?: SoStage; next?: SoStage; since?: string } {
   let reached: SoStage | undefined;
-  for (const s of SO_STAGES) if (job.stages[s]) reached = s;
-  const i = reached ? SO_STAGES.indexOf(reached) : -1;
-  return { reached, next: SO_STAGES[i + 1], since: reached ? job.stages[reached] : undefined };
+  const stages = stagesFor(job);
+  for (const s of stages) if (job.stages[s]) reached = s;
+  const i = reached ? stages.indexOf(reached) : -1;
+  return { reached, next: stages[i + 1], since: reached ? job.stages[reached] : undefined };
 }
 
 /** Days `next` has waited since the last stage (or the booking), when that is longer than its typical days. */

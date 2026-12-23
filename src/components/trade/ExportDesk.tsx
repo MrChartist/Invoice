@@ -25,8 +25,8 @@ import styles from './trade.module.css';
 import { SelectField } from '../ui/SelectField';
 import { DateField } from '../ui/DateField';
 
-const IrmsTab = lazy(() => import('./IrmsTab'));
-const IncentivesTab = lazy(() => import('./IncentivesTab'));
+const IrmsTab = lazy(() => import('./export-views').then((m) => ({ default: m.IrmsTab })));
+const IncentivesTab = lazy(() => import('./export-views').then((m) => ({ default: m.IncentivesTab })));
 
 type View = 'register' | 'irms' | 'incentives' | 'imports';
 const VIEWS: readonly View[] = ['register', 'irms', 'incentives', 'imports'];

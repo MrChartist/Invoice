@@ -1,120 +1,130 @@
 /**
- * R22-A3 quote calculator (`view=quote`): a job (or none), a system kit (kWp from its module components, editable), the
- * price typed including or excluding GST; shows the 70:30 shares and their GST (`soSplit`), the PM Surya Ghar subsidy
- * estimate with its reason when zero (`cfaFor`), and "Your net cost after subsidy". "Make quotation" saves a `QUOTATION`
- * with the two contract lines and the `so` snapshot (`so-issue-io.ts`). Estimates: verify with your CA.
+ * R22-A3 quote (`view=quote`): on the left the job, the kit or the size and the price; on the right what it comes to: the
+ * 70:30 lines with their GST (`soSplit`), the PM Surya Ghar subsidy estimate with its reason when zero (`cfaFor`) and what
+ * the customer pays in the end. "Make quotation" saves a `QUOTATION` (`so-issue-io.ts`), then offers it to open or send.
  */
 import { useMemo, useState } from 'react';
-import { useT } from '../../i18n';
+import { useNavigate } from 'react-router-dom';
+import { CircleCheckBig, MessageCircle, Plus } from 'lucide-react';
 import { soList, soT } from '../../i18n/areas/solar-r22a';
 import { soQT } from '../../i18n/areas/solar-r22a-quote';
+import { soBT } from '../../i18n/areas/solar-r22b';
+import { dT } from '../../i18n/areas/solar-desk';
 import { localDb } from '../../lib/localDb';
 import { getTable } from '../../lib/storage';
-import { todayInput } from '../../lib/utils';
+import { whatsappLink } from '../../lib/share';
 import { cfaFor, kitKwp, type CfaReason } from '../../lib/solar/so-cfa';
 import { isSplit, soSplit } from '../../lib/solar/so-split';
+import { contractOf } from '../../lib/solar/so-desk';
 import { makeQuotation } from '../../lib/solar/so-issue-io';
-import { loadSolarJobs, tagSolarItem } from '../../lib/solar/so-save';
-import { soDefaultsFor } from '../../lib/solar/so-settings';
+import { tagSolarItem } from '../../lib/solar/so-save';
 import { SO_SEGMENTS, specialFor } from '../../lib/solar/so-job';
 import { kwp as fmtKwp, num, rupees } from '../../lib/solar/so-fmt';
 import type { StockItem } from '../../lib/inventory';
 import type { Bom } from '../../types/manufacturing';
+import type { InvoiceRecord } from '../../types/invoice';
 import type { SolarJob } from '../../types/solar-r22';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
+import css from '../services-r10/desk.module.css';
+import own from '../fuel/fuel.module.css';
+import { attempt, BASES, basisName, withGst } from './so-desk-ui';
+import { Chips, SplitRows } from './so-parts';
 import { In, Pick, type SoViewProps } from './so-ui';
 
-const BASES = ['inclusive', 'exclusive'] as const;
 const WHY: Record<CfaReason, 'rScheme' | 'rOff' | 'rDcr' | 'rSeg' | 'rDate' | 'rUsed'> = { scheme: 'rScheme', off_grid: 'rOff', non_dcr: 'rDcr', segment: 'rSeg', date: 'rDate', used: 'rUsed' };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export default function QuoteView({ notify }: SoViewProps) {
-  useT();
+export default function QuoteView({ jobs, clients, invoices, s, today: date, jobId: from, notify, refresh, act }: SoViewProps) {
+  const navigate = useNavigate();
   const [tick, setTick] = useState(0);
-  const data = useMemo(() => {
+  const { items, kits, boms } = useMemo(() => {
     void tick;
     const items = getTable<StockItem>('stock_items');
-    return { jobs: loadSolarJobs().filter((j) => j.status !== 'cancelled'), items, kits: items.filter((i) => i.kit), boms: getTable<Bom>('boms'), names: new Map(localDb.clients.getAll().map((c) => [c.id ?? '', c.name])) };
+    return { items, kits: items.filter((i) => i.kit), boms: getTable<Bom>('boms') };
   }, [tick]);
-  const s = soDefaultsFor(localDb.settings.get().solar_kind);
-  const date = todayInput();
-  const [jobId, setJobId] = useState('');
-  const [kitId, setKitId] = useState('');
+  const open = jobs.filter((j) => j.status !== 'cancelled' && (j.id === from || !invoices.some((d) => d.so?.job_id === j.id && d.doc_type !== 'QUOTATION' && d.status !== 'Cancelled')));
+  const before = contractOf(from, invoices);
+  const [jobId, setJobId] = useState(from);
+  const [kitId, setKitId] = useState(() => kits.find((k) => k.name === before?.kit?.name)?.id ?? '');
   const [kw, setKw] = useState<number | undefined>();
-  const [price, setPrice] = useState<number | undefined>();
-  const [basis, setBasis] = useState<'inclusive' | 'exclusive'>(s.price_basis ?? 'inclusive');
+  const [price, setPrice] = useState<number | undefined>(before?.amount);
+  const [basis, setBasis] = useState<(typeof BASES)[number]>(before?.basis ?? s.price_basis);
   const [seg, setSeg] = useState<SolarJob['segment']>('home');
-  const job = data.jobs.find((j) => j.id === jobId);
-  const kitKw = kitId ? kitKwp(kitId, data.items, data.boms) : 0;
-  const kwp = kw ?? (kitKw || job?.dc_kwp || 0);
-  const split = price ? soSplit(price, basis, date) : null;
-  const cfaJob = job ? { ...job, dc_kwp: kwp } : { scheme: 'pmsg' as const, segment: seg, grid: 'net' as const, dc_kwp: kwp, special_category: specialFor(localDb.settings.activeProfile()?.stateCode ?? '', date), households: undefined };
-  const cfa = cfaFor(cfaJob, date);
-  const ok = isSplit(split) ? split : null;
-  const gstG = ok ? r2(ok.goods.value * ok.goods.rate / 100) : 0;
-  const gstS = ok ? r2(ok.service.value * ok.service.rate / 100) : 0;
-  const withTax = ok ? r2(ok.gross + gstG + gstS) : 0;
-  const net = r2(withTax - cfa.amount);
-  const kit = data.kits.find((k) => k.id === kitId);
-  const make = () => {
-    if (!job) return notify(soQT('needJob'), 'error');
-    if (!ok) return;
-    const rec = makeQuotation({ job, split: ok, basis, kit: kit && { name: kit.name, hsn: kit.hsn }, kwp, cfa: cfa.amount, net, date });
-    notify(soQT('made', { n: rec.invoice_number }), 'success');
-  };
+  const [made, setMade] = useState<InvoiceRecord>();
+  const job = open.find((j) => j.id === jobId), who = job && clients.get(job.client_id);
+  const kwp = kw ?? ((kitId ? kitKwp(kitId, items, boms) : 0) || job?.dc_kwp || 0);
+  const got = price ? soSplit(price, basis, date) : null;
+  const ok = isSplit(got) ? got : null;
+  const cfa = cfaFor(job ? { ...job, dc_kwp: kwp } : { scheme: 'pmsg', segment: seg, grid: 'net', dc_kwp: kwp, special_category: specialFor(localDb.settings.activeProfile()?.stateCode ?? '', date) }, date);
+  const total = ok ? withGst(ok) : 0, net = r2(total - cfa.amount);
+  const kit = kits.find((k) => k.id === kitId);
+  const make = () => attempt(notify, () => { setMade(makeQuotation({ job: job!, split: ok!, basis, kit: kit && { name: kit.name, hsn: kit.hsn }, kwp, cfa: cfa.amount, net, date })); refresh(); });
+  const reset = <T,>(f: (v: T) => void) => (v: T) => { setMade(undefined); f(v); };
   return (
-    <div className={desk.stack} data-so-quote>
-      <div className={desk.form}>
-        <Pick label={soQT('jobOpt')} value={jobId} ids={data.jobs.map((j) => j.id)} name={(id) => { const j = data.jobs.find((x) => x.id === id)!; return `${data.names.get(j.client_id) ?? ''} · ${j.consumer_no}`; }} blank={soQT('noJob')} onChange={(v) => { setJobId(v); setKw(undefined); }} attr="job" />
-        {!job && <Pick label={soT('segment')} value={seg} ids={SO_SEGMENTS} name={(x) => soList('segments', SO_SEGMENTS, x)} onChange={(v) => setSeg(v as SolarJob['segment'])} />}
-        <Pick label={soQT('kit')} value={kitId} ids={data.kits.map((k) => k.id)} name={(id) => data.kits.find((k) => k.id === id)?.name ?? id} blank={soQT('noKit')} onChange={(v) => { setKitId(v); setKw(undefined); }} attr="kit" />
-        <In label={soT('dcKwp')} type="number" value={kwp || ''} onChange={(v) => setKw(num(v))} attr="kwp" />
-        <In label={soQT('price')} type="number" value={price} onChange={(v) => setPrice(num(v))} attr="price" />
-        <Pick label={soQT('basis')} value={basis} ids={BASES} name={(x) => soQT('basisList').split(',')[BASES.indexOf(x as 'inclusive')]} onChange={(v) => setBasis(v as 'inclusive')} />
-      </div>
-      {kit && <KitParts kitId={kit.id} items={data.items} boms={data.boms} onTag={(id, so) => { tagSolarItem(id, so); setKw(undefined); setTick((t) => t + 1); }} />}
-      {split && !ok && <p className={controls.hint}>{soQT('ask')}</p>}
-      {ok && (
-        <div className={surface.tableWrap}>
-          <table className={surface.table} data-so-quote-figures>
-            <tbody>
-              <tr><td>{soQT('gross')}</td><td>{rupees(ok.gross)}</td></tr>
-              <tr><td>{soQT('goods', { p: ok.goods_pct, r: ok.goods.rate })}</td><td>{rupees(ok.goods.value)} + {rupees(gstG)}</td></tr>
-              <tr><td>{soQT('service', { p: 100 - ok.goods_pct, r: ok.service.rate })}</td><td>{rupees(ok.service.value)} + {rupees(gstS)}</td></tr>
-              <tr><td><strong>{soQT('withTax')}</strong></td><td><strong>{rupees(withTax)}</strong></td></tr>
-              <tr><td>{soQT('cfa')} ({fmtKwp(cfa.kw)})</td><td data-so-cfa>{rupees(cfa.amount)}</td></tr>
-              <tr><td><strong>{soQT('net')}</strong></td><td data-so-net><strong>{rupees(net)}</strong></td></tr>
-            </tbody>
-          </table>
+    <div className={css.pair} data-so-quote>
+      <section className={css.panel}>
+        <Pick label={dT('forJob')} value={jobId} ids={open.map((j) => j.id)} name={(id) => { const j = open.find((x) => x.id === id)!; return `${clients.get(j.client_id)?.name ?? ''} · ${fmtKwp(j.dc_kwp)} · ${j.consumer_no}`; }} blank={dT('without')} onChange={reset((v) => { setJobId(v); setKw(undefined); })} attr="job" />
+        {!job && <Chips label={dT('kind')} ids={SO_SEGMENTS} name={(x) => soList('segments', SO_SEGMENTS, x)} value={seg} on={setSeg} />}
+        <div className={desk.form}>
+          {kits.length > 0 && <Pick label={dT('kitIs')} value={kitId} ids={kits.map((k) => k.id)} name={(id) => kits.find((k) => k.id === id)?.name ?? id} blank={dT('byHand')} onChange={reset((v) => { setKitId(v); setKw(undefined); })} attr="kit" />}
+          <In label={dT('size')} type="number" value={kwp || ''} onChange={reset((v) => setKw(num(v)))} attr="kwp" />
+          <In label={soBT('contract')} type="number" value={price} onChange={reset((v) => setPrice(num(v)))} attr="price" />
         </div>
-      )}
-      {cfa.reason && kwp > 0 && <p className={controls.hint}>{soQT(WHY[cfa.reason])}</p>}
-      <button type="button" className={controls.btnPrimary} disabled={!ok} onClick={make} data-so-make-quote>{soQT('make')}</button>
+        <Chips label={dT('basis')} ids={BASES} name={basisName} value={basis} on={reset(setBasis)} />
+        {kit && <KitParts kitId={kit.id} items={items} boms={boms} onTag={(id, so) => { if (attempt(notify, () => tagSolarItem(id, so))) { setKw(undefined); setTick((t) => t + 1); } }} />}
+      </section>
+      <section className={css.panel}>
+        {!ok ? <p className={css.sub}>{got ? soQT('ask') : dT('typePrice')}</p> : (
+          <>
+            <div><p className={css.sub}>{dT('netCost')}</p><p className={own.big} style={{ margin: 0 }} data-so-net>{rupees(net)}</p></div>
+            <dl className={own.sum} data-so-quote-figures>
+              <SplitRows sp={ok} />
+              <div><dt>{dT('subEst', { k: fmtKwp(cfa.kw) })}</dt><dd data-so-cfa>{rupees(cfa.amount)}</dd></div>
+            </dl>
+          </>
+        )}
+        {cfa.reason && kwp > 0 && <p className={css.sub}>{soQT(WHY[cfa.reason])}</p>}
+        {made ? (
+          <>
+            <p className={css.picked} data-so-quote-made><CircleCheckBig size={18} aria-hidden="true" /> {dT('qSaved', { n: made.invoice_number })}</p>
+            <div className={desk.choices}>
+              <a className={controls.btnPrimary} href={whatsappLink(who?.phone, dT('qText', { k: fmtKwp(kwp), a: rupees(total), s: rupees(cfa.amount), c: rupees(net), n: made.invoice_number }))} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden="true" /> {dT('sendR')}</a>
+              <button type="button" className={controls.btnOutline} onClick={() => navigate(`/invoice/${made.id}`)}>{dT('openDoc')}</button>
+            </div>
+          </>
+        ) : job ? <button type="button" className={controls.btnPrimary} disabled={!ok || !(kwp > 0)} onClick={make} data-so-make-quote>{dT('makeQuote')}</button> : (
+          <>
+            <p className={css.sub}>{dT('needJob')}</p>
+            <button type="button" className={controls.btnOutline} onClick={() => act({ k: 'form' })}><Plus size={16} aria-hidden="true" /> {soT('newJob')}</button>
+          </>
+        )}
+      </section>
     </div>
   );
 }
 
-/** QA26 W4: the kit's BOM parts, each tickable as a panel with its Wp and DCR (saved on the stock item as `so`). */
+/** QA26 W4: the kit's BOM parts, each tickable as a panel with its Wp and DCR (saved on the stock item as `so`); open until one is ticked. */
 function KitParts({ kitId, items, boms, onTag }: { kitId: string; items: readonly StockItem[]; boms: readonly Bom[]; onTag: (id: string, so: StockItem['so']) => void }) {
   const bom = boms.find((b) => b.item_id === kitId && b.is_default) ?? boms.find((b) => b.item_id === kitId);
-  const parts = (bom?.components ?? []).map((c) => ({ c, it: items.find((i) => i.id === c.item_id) })).filter((x) => x.it);
+  const parts = (bom?.components ?? []).flatMap((c) => { const it = items.find((i) => i.id === c.item_id); return it ? [{ c, it }] : []; });
+  const [start] = useState(() => !parts.some(({ it }) => it.so?.role === 'module' && it.so.wp));
   if (!parts.length) return null;
   return (
-    <div className={desk.stack} data-so-kit-parts>
-      <p className={controls.hint}>{soQT('tagLede')}</p>
-      {parts.map(({ c, it }) => {
-        const so = it!.so;
-        const mod = so?.role === 'module';
-        return (
-          <div key={c.id} className={desk.form}>
-            <label className={controls.check}><input type="checkbox" checked={mod} onChange={(e) => onTag(it!.id, e.target.checked ? { role: 'module', wp: so?.wp, dcr: so?.dcr } : undefined)} data-so-part-module={it!.id} /> {soQT('isModule')}: {it!.name} × {c.qty}</label>
-            {mod && <In label={soQT('wp')} type="number" value={so?.wp} onChange={(v) => onTag(it!.id, { ...so!, wp: num(v) })} attr={`wp-${it!.id}`} />}
-            {mod && <label className={controls.check}><input type="checkbox" checked={!!so?.dcr} onChange={(e) => onTag(it!.id, { ...so!, dcr: e.target.checked || undefined })} /> {soQT('dcr')}</label>}
-          </div>
-        );
-      })}
-    </div>
+    <details className={desk.fold} open={start} data-so-kit-parts><summary>{dT('kitParts')}</summary>
+      <div className={desk.stack}>
+        <p className={css.sub}>{soQT('tagLede')}</p>
+        {parts.map(({ c, it }) => {
+          const so = it.so, mod = so?.role === 'module';
+          return (
+            <div key={c.id} className={desk.form}>
+              <label className={controls.check}><input type="checkbox" checked={mod} onChange={(e) => onTag(it.id, e.target.checked ? { role: 'module', wp: so?.wp, dcr: so?.dcr } : undefined)} data-so-part-module={it.id} /> {it.name} × {c.qty}</label>
+              {mod && <In label={soQT('wp')} type="number" value={so?.wp} onChange={(v) => onTag(it.id, { ...so!, wp: num(v) })} attr={`wp-${it.id}`} />}
+              {mod && <label className={controls.check}><input type="checkbox" checked={!!so?.dcr} onChange={(e) => onTag(it.id, { ...so!, dcr: e.target.checked || undefined })} /> {soQT('dcr')}</label>}
+            </div>
+          );
+        })}
+      </div>
+    </details>
   );
 }

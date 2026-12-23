@@ -1,77 +1,68 @@
 /**
- * R22-B2 subsidy and loan tracker (`view=subsidy`): per job the CFA expected, "expected by" (inspection + 15 days, R7),
- * the e-token and the credited amount with their dates (typed here, saved on the job), "Waiting for subsidy" vs overdue
- * (collect-after-subsidy setting), the collect note once credited, the loan case (the CFA goes to the loan account, nothing
- * to collect, SO31) and an e-token mismatch. No GST event (SO9, SO10). Verify with your CA.
+ * R22-B2 subsidy tracker (`view=subsidy`): what is awaited, late, credited and to collect now, then a row per job with
+ * its next step: the e-token, then the credit (a sheet with the day and the amount), then the balance to collect from the
+ * customer (collect-after-subsidy setting). A loan job's subsidy goes to the loan account: nothing to collect (SO31).
+ * No GST event (SO9, SO10). Verify with your CA.
  */
-import { useMemo, useState } from 'react';
-import { useT } from '../../i18n';
+import { Landmark, MessageCircle, Settings2 } from 'lucide-react';
 import { soT } from '../../i18n/areas/solar-r22a';
 import { soBT } from '../../i18n/areas/solar-r22b';
-import { localDb } from '../../lib/localDb';
-import { formatDate, todayInput } from '../../lib/utils';
-import { jobMoney } from '../../lib/solar/so-job';
+import { dT } from '../../i18n/areas/solar-desk';
+import { whatsappLink } from '../../lib/share';
+import { formatDate } from '../../lib/utils';
 import { subsidyRow } from '../../lib/solar/so-bill';
-import { loadSolarJobs, saveSolarJob } from '../../lib/solar/so-save';
-import { soDefaultsFor } from '../../lib/solar/so-settings';
-import { num, rupees } from '../../lib/solar/so-fmt';
-import type { SolarJob } from '../../types/solar-r22';
+import { rupees } from '../../lib/solar/so-fmt';
 import controls from '../../styles/controls.module.css';
-import desk from '../services-r10/services.module.css';
-import surface from '../../styles/surface.module.css';
-import { In, NoJobs, type SoViewProps } from './so-ui';
+import css from '../services-r10/desk.module.css';
+import { Avatar } from '../ui/Avatar';
+import { EmptyState } from '../ui/EmptyState';
+import { stageName } from './so-desk-ui';
+import type { SoViewProps } from './so-ui';
 
-export default function SubsidyView({ notify, onNewJob }: SoViewProps) {
-  useT();
-  const [tick, setTick] = useState(0);
-  const today = todayInput();
-  const after = !!soDefaultsFor(localDb.settings.get().solar_kind).collect_after_subsidy;
-  const data = useMemo(() => {
-    void tick;
-    return { jobs: loadSolarJobs().filter((j) => j.status !== 'cancelled' && j.cfa.expected > 0), money: jobMoney(localDb.invoices.getAll()), names: new Map(localDb.clients.getAll().map((c) => [c.id ?? '', c.name])) };
-  }, [tick]);
-  type Draft = { cfa: Partial<SolarJob['cfa']>; stages: Partial<SolarJob['stages']> };
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const edit = (id: string, d: Partial<Draft>) => setDrafts((all) => ({ ...all, [id]: { cfa: { ...all[id]?.cfa, ...d.cfa }, stages: { ...all[id]?.stages, ...d.stages } } }));
-  const save = (j: SolarJob) => {
-    const d = drafts[j.id];
-    if (!d) return;
-    try {
-      saveSolarJob({ ...j, cfa: { ...j.cfa, ...d.cfa }, stages: { ...j.stages, ...d.stages } });
-      notify(soBT('saved'), 'success');
-      setDrafts(({ [j.id]: _, ...rest }) => rest);
-      setTick((t) => t + 1);
-    } catch (e) { notify(e instanceof Error ? e.message : String(e), 'error'); }
-  };
-  if (!data.jobs.length) return <NoJobs onNew={onNewJob} title={soBT('none')} />;
+export default function SubsidyView({ jobs, clients, money, s, today, go, act }: SoViewProps) {
+  const rows = jobs.filter((j) => j.status !== 'cancelled' && j.cfa.expected > 0).map((j) => ({ j, r: subsidyRow(j, money.get(j.id)?.due ?? 0, s.collect_after_subsidy, today), name: clients.get(j.client_id)?.name ?? j.consumer_no }))
+    .sort((a, b) => Number(!!b.r.collect) - Number(!!a.r.collect) || Number(b.r.late) - Number(a.r.late) || Number(!!a.r.credited) - Number(!!b.r.credited) || (a.r.expectedBy ?? '9').localeCompare(b.r.expectedBy ?? '9'));
+  if (!rows.length) return <EmptyState icon={Landmark} title={dT('noneSub')} text={dT('noneSubText')} />;
+  const sum = (f: (x: (typeof rows)[number]) => number) => rupees(rows.reduce((t, x) => t + f(x), 0));
   return (
-    <div className={desk.stack} data-so-subsidy>
-      {data.jobs.map((j) => {
-        const r = subsidyRow(j, data.money.get(j.id)?.due ?? 0, after, today);
-        const d = drafts[j.id];
-        const cfa = { ...j.cfa, ...d?.cfa };
-        const st = { ...j.stages, ...d?.stages };
-        return (
-          <section key={j.id} className={`${surface.panel} ${desk.stack}`} data-so-subsidy-job={j.id}>
-            <strong>{data.names.get(j.client_id) ?? ''}</strong> <span className={controls.hint}>{j.discom} · {j.consumer_no}</span>
-            <p className={controls.hint}>
-              {soT('cfaExp')}: {rupees(r.expected)}{r.expectedBy && <> · {soBT('expectedBy')} {formatDate(r.expectedBy)}{r.late && <> <span className={surface.badge} data-so-late>{soBT('late')}</span></>}</>}
-              {r.waiting > 0 && <> · {soBT('waiting')}: {rupees(r.waiting)}</>}
-              {r.overdue > 0 && <> · {soBT('overdue')}: {rupees(r.overdue)}</>}
-            </p>
-            <div className={desk.form}>
-              <In label={soBT('token')} type="number" value={cfa.token_amount} onChange={(v) => edit(j.id, { cfa: { token_amount: num(v) } })} />
-              <In label={`${soBT('token')} (${soBT('on')})`} type="date" value={st.token} onChange={(v) => edit(j.id, { stages: { token: v || undefined } })} />
-              <In label={soBT('credited')} type="number" value={cfa.credited_amount} onChange={(v) => edit(j.id, { cfa: { credited_amount: num(v) } })} />
-              <In label={`${soBT('credited')} (${soBT('on')})`} type="date" value={st.cfa_credited} onChange={(v) => edit(j.id, { stages: { cfa_credited: v || undefined } })} />
-              <button type="button" className={controls.btnPrimary} disabled={!d} onClick={() => save(j)} data-so-subsidy-save>{soT('save')}</button>
-            </div>
-            {r.collect && <p className={controls.hint} data-so-collect>{soBT('collect', { a: rupees(r.collect.amount), d: r.collect.on ? formatDate(r.collect.on) : '-' })}</p>}
-            {r.loan && <p className={controls.hint}>{soBT('loan', { l: j.loan?.lender ?? '-' })}</p>}
-            {r.mismatch !== undefined && <p className={controls.hint} data-so-mismatch>{soBT('mismatch', { a: rupees(r.mismatch) })}</p>}
-          </section>
-        );
-      })}
+    <div className={css.desk} data-so-subsidy>
+      <dl className={css.figures}>
+        <div><dt>{dT('awaited')}</dt><dd>{sum((x) => (x.r.credited ? 0 : x.r.expected))}</dd></div>
+        <div><dt>{dT('lateSub')}</dt><dd>{sum((x) => (x.r.late ? x.r.expected : 0))}</dd></div>
+        <div><dt>{dT('askNow')}</dt><dd>{sum((x) => x.r.collect?.amount ?? 0)}</dd></div>
+        <div><dt>{dT('gotSub')}</dt><dd>{sum((x) => x.r.credited?.amount ?? 0)}</dd></div>
+      </dl>
+      <div className={css.tools}>
+        <span className={`${css.gap} ${css.sub}`}>{s.collect_after_subsidy && dT('collectAfter')}</span>
+        <button type="button" className="btn ghost icon" aria-label={dT('settings')} title={dT('settings')} onClick={() => act({ k: 'settings' })}><Settings2 size={18} aria-hidden="true" /></button>
+      </div>
+      <ul className={css.sheet}>
+        {rows.slice(0, 300).map(({ j, r, name }) => {
+          const next = !j.stages.token && j.cfa.token_amount === undefined ? 'token' : 'cfa_credited', phone = clients.get(j.client_id)?.phone;
+          return (
+            <li key={j.id} className={`${css.row} ${css.wrap}`} data-so-subsidy-job={j.id}>
+              <button type="button" className={css.open} onClick={() => go('jobs', j.id)}>
+                <Avatar name={name} size={32} />
+                <span className={css.who}>
+                  <strong>{name}</strong>
+                  <span>{j.discom} {j.consumer_no}</span>
+                  <span className={r.late ? css.alert : undefined}>{r.credited ? dT('creditedOn', { a: rupees(r.credited.amount), d: r.credited.on ? formatDate(r.credited.on) : '-' }) : r.expectedBy ? dT('by', { d: formatDate(r.expectedBy) }) + (r.late ? `: ${soBT('late')}` : '') : dT('noInsp')}</span>
+                  {r.waiting > 0 && <span>{soBT('waiting')}: {rupees(r.waiting)}</span>}
+                  {r.collect && <span className={css.alert} data-so-collect>{dT('collectNow', { a: rupees(r.collect.amount) })}</span>}
+                  {r.loan && <span>{soBT('loan', { l: j.loan?.lender ?? '-' })}</span>}
+                  {r.mismatch !== undefined && !r.credited && <span className={css.alert} data-so-mismatch>{soBT('mismatch', { a: rupees(r.mismatch) })}</span>}
+                </span>
+              </button>
+              <span className={css.meta}><strong>{rupees(r.expected)}</strong><span>{soT('cfaExp')}</span></span>
+              <span className={css.acts}>
+                {r.collect && <a className="btn ghost sm icon" href={whatsappLink(phone, dT('remind', { who: name, a: rupees(r.collect.amount) }))} target="_blank" rel="noreferrer" aria-label={`${dT('sendR')}: ${name}`} title={dT('sendR')}><MessageCircle size={18} aria-hidden="true" /></a>}
+                {r.collect ? <button type="button" className={`${controls.btnPrimary} ${controls.btnSm}`} aria-label={`${dT('receive')}: ${name}`} onClick={() => act({ k: 'pay', job: j })}>{dT('receive')}</button>
+                  : !r.credited && <button type="button" className={`${controls.btnOutline} ${controls.btnSm}`} aria-label={`${stageName(next)}: ${name}`} onClick={() => act({ k: 'step', job: j, stage: next })} data-so-subsidy-next={next}>{stageName(next)}</button>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

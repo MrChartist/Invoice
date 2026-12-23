@@ -4,6 +4,7 @@
  * row of a job (B2: "waiting for subsidy" vs overdue, CFA expected by inspection + 15 days, collect after credit, the
  * loan case, e-token mismatch) and the money pipeline buckets (B3). No storage access. Verify with your CA (SO8–SO10, SO31).
  */
+import { isInstalled } from './so-job';
 import { PMSG_PROCESS_RULES, SOLAR_SPLIT_RULES, soAt } from '../solar-rules';
 import type { SolarJob, SolarSettings, SoStage } from '../../types/solar-r22';
 
@@ -74,7 +75,7 @@ export function moneyBuckets(jobs: readonly SolarJob[], money: Map<string, { bil
     if (j.status === 'cancelled' || j.status === 'closed') continue;
     const m = money.get(j.id) ?? { billed: 0, due: 0 };
     const s = j.stages;
-    if (!m.billed) add(s.installed ? 'unbilled' : 'booked', j, 0);
+    if (!m.billed) add(isInstalled(j) ? 'unbilled' : 'booked', j, 0);
     const row = subsidyRow(j, m.due, collectAfter, today);
     if (row.overdue > 0) add('unpaid', j, row.overdue);
     if (row.waiting > 0 || (!row.credited && j.cfa.expected > 0 && s.inspection)) add('subsidy', j, row.waiting || j.cfa.expected);

@@ -19,17 +19,17 @@ import { getTable } from '../lib/storage';
 import { discoverT } from '../i18n/areas/discover-r6';
 import { trT as r8T } from '../i18n/areas/trade-r8c';
 
-const DistMasters = lazy(() => import('../components/distribution/DistMasters'));
-const DistReports = lazy(() => import('../components/distribution/DistReports'));
+const DistMasters = lazy(() => import('../components/distribution/dist-views').then((m) => ({ default: m.DistMasters })));
+const DistReports = lazy(() => import('../components/distribution/dist-views').then((m) => ({ default: m.DistReports })));
 const DistVan = lazy(() => import('../components/distribution/DistVan'));
-const DistOrders = lazy(() => import('../components/distribution/DistOrders'));
-const CreditPolicyCard = lazy(() => import('../components/distribution/CreditPolicyCard'));
+const DistOrders = lazy(() => import('../components/distribution/dist-views').then((m) => ({ default: m.DistOrders })));
+const CreditPolicyCard = lazy(() => import('../components/distribution/dist-views').then((m) => ({ default: m.CreditPolicyCard })));
 // R5-B: transport pack (LRs, freight bills, trips, vehicles, GTA option) — listed only with the pack on; its URL still opens it.
 const TransportTab = lazy(() => import('../components/transport/TransportTab'));
 const trT = defineArea({ tab: 'Transport' } as const, { tab: 'ट्रांसपोर्ट' });
 // R8: trading packs (A: claims, packaging; B: mandi, brokers; C: agency). Listed only with a pack on; URLs still open.
 const ClaimsTab = lazy(() => import('../components/trade/ClaimsTab'));
-const PackagingTab = lazy(() => import('../components/trade/PackagingTab'));
+const PackagingTab = lazy(() => import('../components/distribution/dist-views').then((m) => ({ default: m.PackagingTab })));
 const MandiTab = lazy(() => import('../components/trade/MandiTab'));
 const BrokersTab = lazy(() => import('../components/trade/BrokersTab'));
 const AgencyTab = lazy(() => import('../components/trade/AgencyTab'));

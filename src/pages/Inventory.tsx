@@ -40,14 +40,14 @@ import { itemsUnder, stockCategoriesDb, stockGroupsDb, treeRows } from '../lib/s
 import { compoundText } from '../lib/units';
 
 // WP-8 masters & analysis: loaded only when opened.
-const StockGroupsModal = lazy(() => import('../components/inventory/StockGroupsModal').then((m) => ({ default: m.StockGroupsModal })));
-const UnitsModal = lazy(() => import('../components/inventory/UnitsModal').then((m) => ({ default: m.UnitsModal })));
-const StockQueryTab = lazy(() => import('../components/inventory/StockQueryTab').then((m) => ({ default: m.StockQueryTab })));
+const StockGroupsModal = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.StockGroupsModal })));
+const UnitsModal = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.UnitsModal })));
+const StockQueryTab = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.StockQueryTab })));
 // 8F stock depth: analysis, variants / kits / bins, pharma operations (each its own chunk).
-const StockAnalysisTab = lazy(() => import('../components/distribution/StockAnalysisTab'));
-const DepthTab = lazy(() => import('../components/distribution/DepthTab'));
+const StockAnalysisTab = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.StockAnalysisTab })));
+const DepthTab = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.DepthTab })));
 const ExpiryOpsTab = lazy(() => import('../components/distribution/ExpiryOpsTab'));
-const OrdersOutstandingTab = lazy(() => import('../components/inventory/OrdersOutstandingTab').then((m) => ({ default: m.OrdersOutstandingTab })));
+const OrdersOutstandingTab = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.OrdersOutstandingTab })));
 import surface from '../styles/surface.module.css';
 import controls from '../styles/controls.module.css';
 import styles from './Inventory.module.css';
@@ -61,7 +61,7 @@ import { discoverT } from '../i18n/areas/discover-r6';
 const ItemSheet = lazy(() => import('../components/inventory/ItemSheet')); // every item in one grid
 const sheetT = defineArea({ open: 'Edit as a sheet' } as const, { open: 'शीट में बदलें' });
 const ScreenTip = lazy(() => import('../components/help/ScreenTip')); // R6-A6 one-time tip
-const HsnStockTab = lazy(() => import('../components/trade/HsnStockTab')); // R8-C (TR-C4)
+const HsnStockTab = lazy(() => import('../components/inventory/stock-views').then((m) => ({ default: m.HsnStockTab }))); // R8-C (TR-C4)
 // R9: retail pack desks (one lazy chunk each; stubs until RT-B … RT-E merge), the short book and the relabel queue (RT-A).
 const PharmacyDesk = lazy(() => import('../components/retail-r9/PharmacyDesk'));
 const ApparelDesk = lazy(() => import('../components/retail-r9/ApparelDesk'));

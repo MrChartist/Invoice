@@ -18,8 +18,12 @@ runtime by `so-registry.ts` (a lazy leaf); every module that writes a Round 22 t
 `sync-engine.ts` and `trust/recycle-bin.ts` (`tests/so-registry.test.ts`). Record key `so` (`R22_RECORD_KEYS`, spread
 into `R9_RECORD_KEYS`); never add keys. Types in `src/types/solar-r22.ts` (B–D sub-field types declared there too).
 
-**Desk.** Tab `solar` on `/time` (`TIME_TABS`, `alsoPacks: ['kusum']`), views in `&view=` mounted by file name through
-`import.meta.glob` over `components/solar/*View.tsx`; the daily views share one lazy chunk, `job-views.ts` (A ships `jobs`). Help topics `time:solar`, `time:solar:jobs`;
+**Desk.** Tab `solar` on `/time` (`TIME_TABS`, `alsoPacks: ['kusum']`), views in `&view=`, a job in `&job=`. `SolarDesk.tsx`
+loads every table once and hosts the sheets (`sheets.tsx`: a step done, money received, job bill, settings; `JobForm.tsx`);
+the views are drawn from those props and share one lazy chunk. `jobs` lists phases (`so-desk.ts` `phaseOf`) and opens
+`JobPage.tsx`: steps, money, papers. A step's date moves the status forward (`withStage`); a job without a subsidy has no
+subsidy steps (`stagesFor`); the bill starts from the last quotation (`contractOf`); a payment after the bill fills the
+oldest bill first (`spreadPay`), before it it is an advance. Help topics `time:solar`, `time:solar:jobs`;
 Ctrl+K title `time.solar`.
 
 **Jobs (A2).** `so-job.ts` (pure): cleaning, validation (DISCOM + consumer no. and portal application no. unique among
