@@ -1963,7 +1963,7 @@ export function buildGstReport(
         severity: p.supplierGstin ? 'error' : 'warning',
         code: 'ITC_NO_GSTIN',
         message: `Purchase ${p.number || p.id}: ITC is claimed but the supplier GSTIN is ${p.supplierGstin ? 'invalid' : 'missing'}; it will not match GSTR-2B.`,
-        link: '/purchases',
+        link: p.id ? `/expenses?doc=${encodeURIComponent(p.id)}` : '/expenses',
         linkLabel: 'Open purchases',
       });
     }
@@ -1976,7 +1976,7 @@ export function buildGstReport(
       severity: 'info',
       code: 'NO_PURCHASES',
       message: 'No purchase bills found in this period, so GSTR-3B shows no input tax credit. Add purchases to claim ITC.',
-      link: '/purchases',
+      link: '/expenses',
       linkLabel: 'Open purchases',
     });
   }

@@ -14,7 +14,8 @@ const EXTENSIONS = ['.ts', '.tsx'];
 export async function resolve(specifier, context, nextResolve) {
   if ((specifier.startsWith('./') || specifier.startsWith('../')) && !path.extname(specifier)) {
     const baseDir = path.dirname(fileURLToPath(context.parentURL));
-    for (const ext of EXTENSIONS) {
+    // `./ledger` may be a file or, as in Vite, a folder with an index file.
+    for (const ext of [...EXTENSIONS, '/index.ts']) {
       const candidate = path.resolve(baseDir, specifier + ext);
       if (existsSync(candidate)) {
         return nextResolve(pathToFileURL(candidate).href, context);

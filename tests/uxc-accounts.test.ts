@@ -114,7 +114,8 @@ test('R4: StatCard tiles with ₹; no meaning colour on "Top-3 customer share"; 
   assert.match(rep, /tone=\{modes\.total \? 'profit' : 'default'\}/);
   const ex = src('components/exports/ExportCenter.tsx');
   assert.equal((ex.match(/<StatCard\b/g) ?? []).length, 4, 'four count tiles');
-  assert.equal((code('components/exports/ExportCenter.tsx').match(/controls\.btnPrimary/g) ?? []).length, 1, 'one ink button: Download for Tally');
+  assert.equal((code('components/exports/ExportCenter.tsx').match(/controls\.btnPrimary/g) ?? []).length, 0, 'the one main button of the page is the month card\'s');
+  assert.equal((code('components/exports/CaMonthCard.tsx').match(/controls\.btnPrimary/g) ?? []).length, 1);
   assert.match(ex, /uxcExpT\('tally'\)/);
 });
 

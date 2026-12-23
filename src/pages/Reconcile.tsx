@@ -4,6 +4,7 @@ import { BookOpen, CheckCheck, Landmark, ListChecks, Scale, Upload } from 'lucid
 import {
   applySuggestions,
   bankDb,
+  bookIndexOf,
   buildBrs,
   closingAcross,
   confirmableAll,
@@ -136,10 +137,7 @@ export function Reconcile() {
   // QA6-1 F5: bank lines of manual vouchers (payout contras, deposits, voucher sales) are book entries too.
   const fromVouchers = useMemo(() => voucherCandidates(vouchers, new Set(accounts.filter((a) => a.clearing).map((a) => a.id))), [vouchers, accounts]);
   const index = useMemo(
-    () => ({
-      payments: new Set([...books.transactions.map((t) => t.id), ...fromVouchers.receipts.map((c) => c.id)]),
-      purchasePayments: new Set([...books.purchasePayments.map((p) => String(p.id ?? '')), ...fromVouchers.payouts.map((c) => c.id)]),
-    }),
+    () => bookIndexOf(books.transactions, books.purchasePayments, fromVouchers),
     [books, fromVouchers],
   );
   const inAccount = useCallback((c: Candidate) => !multi || accountIdOf(c) === accountId, [multi, accountId]);

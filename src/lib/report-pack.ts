@@ -9,7 +9,7 @@ import { loadLedger, loadStockValuer } from './ledger';
 import { balanceSheetLedgerCsv, ledgerBalanceSheet, ledgerProfitAndLoss, type LedgerProfitLoss } from './ledger/reports';
 import { agingCsv, buildReceivables, type ReceiptRow } from './receivables';
 import { loadReceivableOpeningBills } from './opening-bills';
-import { buildGstReport, journalItcReversals, periodForDate, periodLabel } from './gst-reports';
+import { loadGstMonth } from './gst-month';
 import { buildSummaryHtml, gstr3bCsv, sectionCsv, type SectionId } from './gstr-json';
 import { toCsv } from './csv';
 import { localDb } from './localDb';
@@ -56,19 +56,12 @@ export function buildPackFiles(month: string, now: Date = new Date()): PackFile[
     { currency: 'INR', now: new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, Number(period.end.slice(8, 10)), 12) },
   );
   files.push({ name: `Ageing_${period.end}.csv`, text: agingCsv(receivables) });
-  const gstPeriod = periodForDate('month', period.start);
-  const profile = localDb.settings.activeProfile();
-  const rep = buildGstReport(localDb.invoices.getAll(), getTable('purchases'), {
-    period: gstPeriod,
-    gstin: profile?.companyGstin?.trim().toUpperCase() || undefined,
-    filerStateCode: profile?.stateCode,
-    links: getTable('doc_links'),
-    purchaseNotes: getTable('purchase_returns'),
-    itcReversals: journalItcReversals(getTable('vouchers')), // R6-C4: Rule 42 / 43 journals in the pack's 3B
-  });
+  // The same working as the GST page (gst-month.ts), so the pack and the page show the same tax.
+  const gst = loadGstMonth(month);
+  const rep = gst.report;
   for (const id of GST_SECTIONS) files.push({ name: `GSTR1_${month}_${id}.csv`, text: sectionCsv(rep.gstr1, id) });
   files.push({ name: `GSTR3B_${month}.csv`, text: gstr3bCsv(rep.gstr3b) });
-  files.push({ name: `GST_summary_${month}.html`, text: buildSummaryHtml(rep, periodLabel(gstPeriod), profile?.companyName ?? '') });
+  files.push({ name: `GST_summary_${month}.html`, text: buildSummaryHtml(rep, gst.label, gst.companyName) });
   files.push({ name: 'README.txt', text: `Month-end pack for ${month}, generated ${now.toISOString()} on this device by Mr. Chartist Invoice.\nAll files are working papers, not portal-validated returns: verify with your CA before filing.\n` });
   return files;
 }
