@@ -365,7 +365,7 @@ export function Inventory() {
         </div>
       )}
 
-      <div className={activeTab === 'fuel' || activeTab === 'jewellery' ? undefined : surface.card}>
+      <div className={['fuel', 'jewellery', 'pharmacy'].includes(activeTab) ? undefined : surface.card}>
         {(activeTab === 'summary' || activeTab === 'movement' || activeTab === 'analysis' || activeTab === 'dead') && (
           <div className={styles.toolbar} data-filter-bar>
             {activeTab === 'summary' && (

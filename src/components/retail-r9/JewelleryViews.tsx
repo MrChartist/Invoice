@@ -3,10 +3,9 @@
  * time"), *Tags* (pieces in stock with today's price, found by typing), *Old gold* (what the shop owes, one sheet with a
  * live value) and *Karigar* (metal with each karigar, give / receive / metal back). Forms wait in a sheet.
  */
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Banknote, Calculator, Ellipsis, Landmark, Pencil, Plus, Printer, Scale, Tags, Trash2, Undo2 } from 'lucide-react';
 import { rteT } from '../../i18n/areas/retail-r9e';
-import { t as tx } from '../../i18n';
 import type { InvoiceRecord, Payment } from '../../types/invoice';
 import type { KarigarLine, MakingBasis, Metal } from '../../types/retail-r9';
 import { METALS, PURITIES, fineness, lastBoard, loadRates, purityLabel, rateFor, ratesOn, saveRates } from '../../lib/retail/rt-jewel-rates';
@@ -34,7 +33,7 @@ import { Avatar } from '../ui/Avatar';
 import { DateField } from '../ui/DateField';
 import { EmptyState } from '../ui/EmptyState';
 import { Menu } from '../ui/Menu';
-import { Modal } from '../ui/Modal';
+import { FormSheet as Sheet } from '../ui/FormSheet';
 import { NumberInput } from '../ui/NumberInput';
 import { SelectField } from '../ui/SelectField';
 import { useAsk, useAskText } from '../ui/ConfirmDialog';
@@ -63,12 +62,6 @@ const useRun = (onDone: Done) => {
   };
   return [tick, run] as const;
 };
-
-const Sheet = ({ title, onClose, save, label, hook, off, children }: { title: string; onClose: () => void; save: () => void; label: string; hook: string; off?: boolean; children: ReactNode }) => (
-  <Modal open onClose={onClose} title={title} footer={<><button type="button" className={controls.btnOutline} onClick={onClose}>{tx('common.cancel')}</button><button type="button" className={controls.btnPrimary} disabled={off} onClick={save} {...{ [hook]: '' }}>{label}</button></>}>
-    <div className={desk.stack}>{children}</div>
-  </Modal>
-);
 
 /* ── RT-E1 rates ── */
 
@@ -134,7 +127,7 @@ export function RatesView({ onDone }: { onDone: Done }) {
         </section>
       )}
       {d && (
-        <Sheet title={rteT('ratesTitle')} onClose={() => setD(null)} save={() => put(d.day, d.grid) && setD(null)} label={rteT('save')} hook="data-rates-save" off={!Object.values(d.grid).some((r) => r.sale > 0 || r.buy > 0)}>
+        <Sheet title={rteT('ratesTitle')} onClose={() => setD(null)} save={() => put(d.day, d.grid) && setD(null)} label={rteT('save')} hook="data-rates-save" disabled={!Object.values(d.grid).some((r) => r.sale > 0 || r.buy > 0)}>
           <div className={css.tools}><F l={rteT('date')} w={170}><DateField className={controls.input} value={d.day} onChange={(e) => e.target.value && open(e.target.value)} /></F><span className={css.gap} /><button type="button" className={sm} disabled={!(base && base.sale > 0)} onClick={fromFine} data-rates-derive><Calculator size={16} aria-hidden="true" /> {rteT('derive')}</button></div>
           <div>{KEYS.filter(([m, p]) => USUAL.includes(`${m}:${p}`)).map(line)}</div>
           <details className={desk.fold}><summary>{rteT('otherPurities')}</summary>{KEYS.filter(([m, p]) => !USUAL.includes(`${m}:${p}`)).map(line)}</details>
@@ -196,7 +189,7 @@ export function TagsView({ onDone }: { onDone: Done }) {
         </>
       )}
       {f && (
-        <Sheet title={rteT('newTag')} onClose={() => setF(null)} save={save} label={rteT('addTags')} hook="data-tag-save" off={!(f.gross_wt > 0) && !f.bulk.trim()}>
+        <Sheet title={rteT('newTag')} onClose={() => setF(null)} save={save} label={rteT('addTags')} hook="data-tag-save" disabled={!(f.gross_wt > 0) && !f.bulk.trim()}>
           <div data-tag-form className={desk.stack}>
             <div className={desk.form}>
               <F l={rteT('item')}><input className={controls.input} list="jw-items" value={f.item} placeholder={rteT('defaultItem')} onChange={(e) => s('item')(e.target.value)} data-jw="item" /></F>
@@ -301,7 +294,7 @@ export function OldGoldView({ onDone }: { onDone: Done }) {
         </>
       )}
       {f && (
-        <Sheet title={rteT('ogNew')} onClose={() => setF(null)} save={save} label={rteT('ogSave')} hook="data-og-save" off={!f.name.trim() || !(v.value > 0)}>
+        <Sheet title={rteT('ogNew')} onClose={() => setF(null)} save={save} label={rteT('ogSave')} hook="data-og-save" disabled={!f.name.trim() || !(v.value > 0)}>
           <div data-og-form className={desk.stack}>
             <div className={desk.form}>
               <F l={rteT('customer')}><input className={controls.input} value={f.name} onChange={(e) => s('name')(e.target.value)} data-og="name" /></F>
@@ -396,7 +389,7 @@ export function KarigarView({ onDone }: { onDone: Done }) {
         </>
       )}
       {f && (
-        <Sheet title={rteT(`do.${f.kind}`)} onClose={() => setF(null)} save={save} label={rteT('save')} hook="data-k-save" off={!f.karigar.trim() || !(f.gross > 0 || f.net > 0)}>
+        <Sheet title={rteT(`do.${f.kind}`)} onClose={() => setF(null)} save={save} label={rteT('save')} hook="data-k-save" disabled={!f.karigar.trim() || !(f.gross > 0 || f.net > 0)}>
           <div data-k-form className={desk.stack}>
             <div className={desk.form}>
               <F l={rteT('karigar')}><input className={controls.input} list="jw-k-people" value={f.karigar} onChange={(e) => s('karigar')(e.target.value)} data-k="karigar" /></F>

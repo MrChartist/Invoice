@@ -3380,14 +3380,15 @@ try {
     await page.locator('[data-rtb-row]', { hasText: bill.invoice_number }).first().waitFor({ timeout: 15000 });
     check(true, 'Pharmacy → Registers (H1) lists the bill');
     await page.goto(srv.origin + '/inventory?tab=pharmacy&view=rx');
+    await page.locator('[data-rtb-make-refill]').first().click({ timeout: 15000 });
     await page.getByLabel('Every (days)').fill('3', { timeout: 15000 });
-    await page.locator('[data-rtb-make-refill]').first().click();
+    await page.locator('[data-rtb-refill-save]').click();
     const refills = await readJson(page, 'rx_refills', [], (v) => v.length > 0);
     check(refills.length === 1 && refills[0].every_days === 3 && refills[0].name === 'E2E Asha', 'Make refill saves the schedule');
     await page.goto(srv.origin + '/inventory?tab=pharmacy&view=refills');
     const due = page.locator('[data-rtb-row]', { hasText: 'E2E Asha' }).first();
     await due.waitFor({ timeout: 15000 });
-    check(/in 3 day\(s\)/.test(await due.innerText()), 'the due list shows the refill 3 days ahead');
+    check(/Days left: 3/.test(await due.innerText()), 'the due list shows the refill 3 days ahead');
     await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog', { name: 'Command palette' });
     await palette.waitFor();

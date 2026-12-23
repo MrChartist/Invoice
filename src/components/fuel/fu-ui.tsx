@@ -2,9 +2,7 @@
 import type { ReactNode } from 'react';
 import controls from '../../styles/controls.module.css';
 import desk from '../services-r10/services.module.css';
-import { t } from '../../i18n';
 import css from './fuel.module.css';
-import { Modal } from '../ui/Modal';
 import { TypedInput } from '../ui/TypedInput';
 import { SelectField } from '../ui/SelectField';
 
@@ -22,12 +20,7 @@ export const Sel = ({ d, set, k, label, opts }: { d: Draft; set: (d: Draft) => v
   <label className={controls.field}><span className={controls.label}>{label}</span><SelectField className={controls.select} value={d[k] ?? ''} onChange={(e) => set({ ...d, [k]: e.target.value })} data-fu-field={k}><option value="" />{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</SelectField></label>
 );
 
-/** A form in a sheet: Cancel and one blue button (`hook` = its data attribute). */
-export const Sheet = ({ title, onClose, save, label, hook, close, disabled, children }: { title: string; onClose: () => void; save: () => void; label: string; hook: string; close?: string; disabled?: boolean; children: ReactNode }) => (
-  <Modal open onClose={onClose} title={title} footer={<><button type="button" className={controls.btnOutline} onClick={onClose}>{close ?? t('common.cancel')}</button><button type="button" className={controls.btnPrimary} disabled={disabled} onClick={save} {...{ [hook]: '' }}>{label}</button></>}>
-    <div className={desk.stack}>{children}</div>
-  </Modal>
-);
+export { FormSheet as Sheet } from '../ui/FormSheet';
 
 /** Numbers in columns; on a phone every row is a card of labels and values. `text` = columns that read left to right. */
 export const Grid = ({ head, rows, text = [], rowKey = 'data-row', keys, ...hook }: { head: readonly string[]; rows: readonly (readonly (string | number)[])[]; text?: readonly number[]; rowKey?: `data-${string}`; keys?: readonly string[] } & Record<`data-${string}`, string>) => (
